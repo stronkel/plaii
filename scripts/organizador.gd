@@ -1,0 +1,144 @@
+class_name Organizador
+extends RefCounted
+## Biblioteca base y bandeja «Soltar aquí».
+##
+## crear_biblioteca(): monta en una carpeta la estructura de Plaii
+##   <raíz>/roms/<sistema>, bios/<sistema>, media, saves y «Soltar aquí».
+## ordenar_bandeja(): clasifica lo que haya en la bandeja (por extensión; en los ZIP, por el juego
+##   de dentro) y lo MUEVE a roms/<sistema>. Nunca sobrescribe: si el nombre existe, añade « (2)».
+##   Lo que no sabe clasificar va a «Soltar aquí/Sin clasificar». No toca archivos que aún se están
+##   descargando (.crdownload, .part…) ni los modificados hace menos de unos segundos.
+## Las funciones de ordenar están pensadas para un hilo: reciben copias de la configuración.
+
+const BANDEJA := "Soltar aquí"
+const SIN_CLASIFICAR := "Sin clasificar"
+const TEMPORALES := ["crdownload", "part", "tmp", "download", "partial", "!ut"]
+const ESPERA_SEGUNDOS := 5   # un archivo modificado hace menos se considera «aún copiándose»
+
+
+## Crea (o completa) la estructura. Devuelve { ok, error, rutas: {roms, media, bios, saves, bandeja} }.
+static func crear_biblioteca(raiz: String, sistemas: Dictionary) -> Dictionary:
+	raiz = raiz.strip_edges().trim_suffix("/")
+	if raiz == "":
+		return {"ok": false, "error": "Indica primero la carpeta de la biblioteca.", "rutas": {}}
+	var rutas := {
+		"roms": raiz.path_join("roms"),
+		"media": raiz.path_join("media"),
+		"bios": raiz.path_join("bios"),
+		"saves": raiz.path_join("saves"),
+		"bandeja": raiz.path_join(BANDEJA),
+	}
+	var carpetas: Array[String] = [rutas.bandeja.path_join(SIN_CLASIFICAR), rutas.media, rutas.saves]
+	for id in sistemas:
+		carpetas.append(rutas.roms.path_join(sistemas[id].get("carpeta", id)))
+		carpetas.append(rutas.bios.path_join(id))
+	for c in carpetas:
+		var err := DirAccess.make_dir_recursive_absolute(c)
+		if err != OK and not DirAccess.dir_exists_absolute(c):
+			return {"ok": false, "error": "No se pudo crear %s (%s)." % [c, error_string(err)], "rutas": {}}
+	var leeme: String = rutas.bandeja.path_join("LEEME.txt")
+	if not FileAccess.file_exists(leeme):
+		var f := FileAccess.open(leeme, FileAccess.WRITE)
+		if f:
+			f.store_string("Suelta aquí tus ROMs (o arrástralas a la ventana de Plaii).\n"
+				+ "Plaii las mueve solo a roms/<sistema>. Lo que no sepa clasificar\n"
+				+ "(por ejemplo los .7z) lo deja en «Sin clasificar» para que lo coloques tú.\n")
+	return {"ok": true, "error": "", "rutas": rutas}
+
+
+## Ordena la bandeja. Devuelve { movidos: {sistema_id: n}, repetidos: n, sin_clasificar: [nombres], errores: [textos] }.
+static func ordenar_bandeja(bandeja: String, raiz_roms: String, sistemas: Dictionary,
+		espera: int = ESPERA_SEGUNDOS) -> Dictionary:
+	var res := {"movidos": {}, "repetidos": 0, "sin_clasificar": [], "errores": []}
+	if bandeja == "" or raiz_roms == "" or not DirAccess.dir_exists_absolute(bandeja):
+		return res
+	var ahora := Time.get_unix_time_from_system()
+	for ruta in _archivos(bandeja):
+		var nombre: String = ruta.get_file()
+		if nombre == "LEEME.txt" or nombre.begins_with("."):
+			continue
+		if nombre.get_extension().to_lower() in TEMPORALES:
+			continue
+		if ahora - FileAccess.get_modified_time(ruta) < espera:
+			continue   # aún se está copiando o descargando
+		var id := Biblioteca.sistema_de_archivo(ruta, sistemas)
+		var destino_dir: String
+		if id != "":
+			destino_dir = raiz_roms.path_join(sistemas[id].get("carpeta", id))
+		else:
+			destino_dir = bandeja.path_join(SIN_CLASIFICAR)
+		DirAccess.make_dir_recursive_absolute(destino_dir)
+		if id != "" and _identico(ruta, destino_dir.path_join(nombre)):
+			# Ya estaba en la biblioteca: se quita de la bandeja en vez de guardar una copia «(2)».
+			if DirAccess.remove_absolute(ruta) == OK:
+				res.repetidos += 1
+			continue
+		var destino := _nombre_libre(destino_dir, nombre)
+		var err := _mover(ruta, destino)
+		if err != OK:
+			res.errores.append("%s: %s" % [nombre, error_string(err)])
+		elif id != "":
+			res.movidos[id] = res.movidos.get(id, 0) + 1
+		else:
+			res.sin_clasificar.append(nombre)
+	return res
+
+
+## Copia a la bandeja los archivos arrastrados a la ventana (no se tocan los originales).
+## Devuelve el número de archivos copiados.
+static func copiar_a_bandeja(rutas: PackedStringArray, bandeja: String) -> int:
+	var n := 0
+	for origen in rutas:
+		if not FileAccess.file_exists(origen):
+			continue   # carpetas: no se copian (se avisa desde la App)
+		var destino := _nombre_libre(bandeja, origen.get_file())
+		if DirAccess.copy_absolute(origen, destino) == OK:
+			n += 1
+	return n
+
+
+## Archivos de la bandeja y de sus subcarpetas (salvo «Sin clasificar»), un nivel.
+static func _archivos(bandeja: String) -> Array:
+	var lista: Array = []
+	for f in DirAccess.get_files_at(bandeja):
+		lista.append(bandeja.path_join(f))
+	for d in DirAccess.get_directories_at(bandeja):
+		if d == SIN_CLASIFICAR:
+			continue
+		for f in DirAccess.get_files_at(bandeja.path_join(d)):
+			lista.append(bandeja.path_join(d).path_join(f))
+	return lista
+
+
+## ¿Mismo contenido? (tamaño y MD5)
+static func _identico(a: String, b: String) -> bool:
+	if not FileAccess.file_exists(b):
+		return false
+	var fa := FileAccess.open(a, FileAccess.READ)
+	var fb := FileAccess.open(b, FileAccess.READ)
+	if fa == null or fb == null or fa.get_length() != fb.get_length():
+		return false
+	fa.close()
+	fb.close()
+	return FileAccess.get_md5(a) == FileAccess.get_md5(b)
+
+
+## «juego.gba» → «juego (2).gba» si ya existe.
+static func _nombre_libre(carpeta: String, nombre: String) -> String:
+	var ruta := carpeta.path_join(nombre)
+	var n := 2
+	while FileAccess.file_exists(ruta):
+		ruta = carpeta.path_join("%s (%d).%s" % [nombre.get_basename(), n, nombre.get_extension()])
+		n += 1
+	return ruta
+
+
+## Mueve; si es entre unidades distintas (renombrar no vale), copia y borra el original.
+static func _mover(origen: String, destino: String) -> Error:
+	var err := DirAccess.rename_absolute(origen, destino)
+	if err == OK:
+		return OK
+	err = DirAccess.copy_absolute(origen, destino)
+	if err != OK:
+		return err
+	return DirAccess.remove_absolute(origen)

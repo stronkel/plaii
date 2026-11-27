@@ -16,6 +16,7 @@ const AJUSTES := 2
 const RETARDO_REPETICION := 0.35
 const INTERVALO_REPETICION := 0.08
 const DURACION_AVISO := 3.5
+const INTERVALO_BANDEJA := 6.0
 
 var medios: Medios
 var secciones: Array = []
@@ -36,6 +37,8 @@ var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
 var aviso_salir_hasta := 0
+var _tarea_bandeja := -1
+var _resultado_bandeja: Dictionary = {}
 var dir_repeticion := Vector2i.ZERO
 var tiempo_repeticion := 0.0
 
@@ -49,6 +52,13 @@ func _ready() -> void:
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
 	_construir_ui()
 	ir_a(INICIO)
+	var reloj_bandeja := Timer.new()
+	reloj_bandeja.wait_time = INTERVALO_BANDEJA
+	reloj_bandeja.autostart = true
+	reloj_bandeja.timeout.connect(revisar_bandeja)
+	add_child(reloj_bandeja)
+	get_window().files_dropped.connect(_al_soltar_archivos)
+	revisar_bandeja.call_deferred()
 
 
 ## Compatibilidad: las secciones crean sus textos con App.etiqueta(); ahora usa el tema.
@@ -227,6 +237,90 @@ func reescanear() -> void:
 func configuracion_cambiada() -> void:
 	aplicar_pantalla()
 	secciones[JUEGOS].recargar()
+
+
+# ---------- Biblioteca y bandeja ----------
+
+func crear_biblioteca() -> void:
+	var r := Organizador.crear_biblioteca(str(Config.obtener(["rutas", "biblioteca"], "")), Config.sistemas)
+	if not r.ok:
+		mostrar_estado(r.error, true)
+		return
+	for clave in r.rutas:
+		Config.poner(["rutas", clave], r.rutas[clave])
+	Config.guardar()
+	configuracion_cambiada()
+	mostrar_estado("Biblioteca lista. Suelta tus ROMs en «Soltar aquí» o arrástralas a esta ventana.")
+
+
+func abrir_bandeja() -> void:
+	var bandeja := str(Config.obtener(["rutas", "bandeja"], ""))
+	if bandeja == "" or not DirAccess.dir_exists_absolute(bandeja):
+		mostrar_estado("Primero crea la biblioteca en Ajustes.", true)
+		return
+	OS.shell_open(ProjectSettings.globalize_path(bandeja))
+
+
+## Ordena la bandeja en segundo plano (una tarea a la vez; nunca durante una partida).
+func revisar_bandeja(espera: int = Organizador.ESPERA_SEGUNDOS) -> void:
+	var bandeja := str(Config.obtener(["rutas", "bandeja"], ""))
+	if _tarea_bandeja >= 0 or _jugando() or bandeja == "" or Config.raiz_roms() == "":
+		return
+	_resultado_bandeja = {}
+	var raiz := Config.raiz_roms()
+	var sistemas := Config.sistemas.duplicate(true)
+	_tarea_bandeja = WorkerThreadPool.add_task(func():
+		var r := Organizador.ordenar_bandeja(bandeja, raiz, sistemas, espera)
+		# Actualiza el índice de los sistemas que han recibido juegos.
+		for id in r.movidos:
+			var esc := Biblioteca.escanear_sistema(raiz, id, sistemas)
+			if esc.ok:
+				Indice.guardar(id, esc.juegos)
+		_resultado_bandeja = r
+		_bandeja_terminada.call_deferred())
+
+
+func _bandeja_terminada() -> void:
+	WorkerThreadPool.wait_for_task_completion(_tarea_bandeja)
+	_tarea_bandeja = -1
+	var r := _resultado_bandeja
+	if r.is_empty():
+		return
+	var frases: Array[String] = []
+	if not r.movidos.is_empty():
+		var partes: Array[String] = []
+		var total := 0
+		for id in r.movidos:
+			partes.append("%d de %s" % [r.movidos[id], Config.sistemas[id].nombre])
+			total += r.movidos[id]
+		frases.append("%s: %s." % ["Juego nuevo" if total == 1 else "Juegos nuevos", ", ".join(partes)])
+		secciones[JUEGOS].recargar()
+		if actual == INICIO:
+			secciones[INICIO].refrescar()
+	if r.repetidos > 0:
+		frases.append("%d ya %s en la biblioteca." % [r.repetidos, "estaba" if r.repetidos == 1 else "estaban"])
+	if not r.sin_clasificar.is_empty():
+		frases.append("Sin clasificar (en «Soltar aquí/Sin clasificar»): %s." % ", ".join(r.sin_clasificar))
+	if not r.errores.is_empty():
+		frases.append("No se pudo mover: %s." % ", ".join(r.errores))
+	if not frases.is_empty():
+		mostrar_estado("  ".join(frases), not r.sin_clasificar.is_empty() or not r.errores.is_empty())
+
+
+## Archivos arrastrados a la ventana: se copian a la bandeja y se ordenan al momento.
+func _al_soltar_archivos(rutas: PackedStringArray) -> void:
+	var bandeja := str(Config.obtener(["rutas", "bandeja"], ""))
+	if bandeja == "" or not DirAccess.dir_exists_absolute(bandeja):
+		mostrar_estado("Para soltar juegos aquí, crea primero la biblioteca en Ajustes.", true)
+		return
+	mostrar_estado("Copiando %d %s…" % [rutas.size(), "archivo" if rutas.size() == 1 else "archivos"])
+	var tarea := WorkerThreadPool.add_task(func(): Organizador.copiar_a_bandeja(rutas, bandeja))
+	while not WorkerThreadPool.is_task_completed(tarea):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(tarea)
+	while _tarea_bandeja >= 0:
+		await get_tree().process_frame
+	revisar_bandeja(0)
 
 
 ## Aviso flotante sobre el dock; se desvanece solo. Texto vacío = ocultar.

@@ -44,6 +44,23 @@ Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve atrás; en 
 
 Las sesiones de streaming no cuentan en el tiempo de juego ni en «Seguir jugando».
 
+## Biblioteca y bandeja «Soltar aquí»
+
+En Ajustes: «Biblioteca (carpeta principal)» → «Crear o completar la biblioteca». Plaii monta:
+
+```
+<biblioteca>/
+  Soltar aquí/        ← bandeja: suelta aquí las ROMs (o arrástralas a la ventana de Plaii)
+  roms/<sistema>/     bios/<sistema>/     media/     saves/
+```
+
+y configura solo las carpetas de ROMs y medios. Cada pocos segundos (y al arrastrar archivos a la
+ventana) Plaii ordena la bandeja: reconoce el sistema por la extensión (en los `.zip`, por el juego de
+dentro) y **mueve** cada ROM a `roms/<sistema>/`. No sobrescribe (añade « (2)»); si el mismo archivo ya
+estaba, quita el repetido de la bandeja; lo que no sabe clasificar (los `.7z`, por ejemplo) lo deja en
+`Soltar aquí/Sin clasificar`; espera a que terminen las descargas y copias. Lo arrastrado a la ventana
+se **copia** (el original no se toca). Ajustes → «Abrir la carpeta «Soltar aquí»» la abre en el Explorador.
+
 ## Carpeta de ROMs
 
 Dos formas, y Plaii usa la que encuentre:
@@ -146,6 +163,7 @@ scripts/tarjeta.gd              # tarjeta de juego o sistema: redondeada (recort
 scripts/mando.gd                # acciones de mando y teclado
 scripts/config.gd               # autoload: carga, lee, escribe y guarda la configuración
 scripts/actividad.gd            # registro de partidas, «seguir jugando» y estadísticas por juego
+scripts/organizador.gd          # crear la biblioteca y ordenar la bandeja «Soltar aquí»
 scripts/biblioteca.gd           # escaneo en hilo y nombres limpios («Golden_Sun (USA) [!]» → «Golden Sun»)
 scripts/indice.gd               # caché del índice por sistema (JSON; pasará a SQLite con filtros y favoritos)
 scripts/medios.gd               # iconos y cajas: NAS → iiDB (hash) → SteamGridDB (nombre), decodificados en hilos

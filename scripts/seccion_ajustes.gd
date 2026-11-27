@@ -77,6 +77,10 @@ func ocupado() -> bool:
 
 func _definiciones() -> Array:
 	var defs: Array = [
+		{"tipo": "texto", "etiqueta": "Biblioteca (carpeta principal)", "ruta": ["rutas", "biblioteca"], "es_ruta": "dir_o_nueva",
+			"pista": "Donde Plaii crea roms, bios, media y «Soltar aquí» (en el NAS o en este equipo)"},
+		{"tipo": "accion", "etiqueta": "Crear o completar la biblioteca", "accion": "crear_biblioteca"},
+		{"tipo": "accion", "etiqueta": "Abrir la carpeta «Soltar aquí»", "accion": "abrir_bandeja"},
 		{"tipo": "texto", "etiqueta": "Carpeta de ROMs", "ruta": ["rutas", "roms"], "es_ruta": "dir",
 			"pista": "Con subcarpetas por sistema (gba, snes…) o con las ROMs sueltas"},
 		{"tipo": "texto", "etiqueta": "Carpeta de medios (carátulas)", "ruta": ["rutas", "media"], "es_ruta": "dir",
@@ -203,6 +207,12 @@ func _estado_ruta(f: Dictionary, def: Dictionary, v: String) -> void:
 		return
 	var tipo: String = def.get("es_ruta", "")
 	if tipo == "":
+		return
+	if tipo == "dir_o_nueva":
+		# La carpeta de la biblioteca puede no existir aún: se crea con «Crear o completar».
+		var lista := DirAccess.dir_exists_absolute(v.path_join("roms"))
+		f.estado.text = "✓" if lista else "por crear"
+		f.estado.add_theme_color_override("font_color", COLOR_OK if lista else Tema.TEXTO_SUAVE)
 		return
 	var existe := DirAccess.dir_exists_absolute(v) if tipo == "dir" else FileAccess.file_exists(v)
 	f.estado.text = "✓" if existe else "no encontrado"
@@ -356,6 +366,11 @@ func _guardar_valor(def: Dictionary, valor: String) -> void:
 
 func _ejecutar(accion: String) -> void:
 	match accion:
+		"crear_biblioteca":
+			app.crear_biblioteca()
+			_construir()
+		"abrir_bandeja":
+			app.abrir_bandeja()
 		"reescanear":
 			app.reescanear()
 		"carátulas":
