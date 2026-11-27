@@ -44,6 +44,15 @@ Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve atrás; en 
 
 Las sesiones de streaming no cuentan en el tiempo de juego ni en «Seguir jugando».
 
+## Carpeta de ROMs
+
+Dos formas, y Plaii usa la que encuentre:
+
+- **Una subcarpeta por sistema** (`<raíz>/gba`, `<raíz>/snes`…), como `/retro/roms` del NAS.
+- **ROMs sueltas** en la raíz (p. ej. Descargas): cada archivo se asigna a su sistema por la extensión;
+  en los `.zip`, por la extensión del juego de dentro (leída sin descomprimir). Solo se mira un nivel
+  de subcarpetas. Los `.7z` sueltos no se pueden asignar.
+
 ## Imágenes
 
 Dos tipos por juego: **icono** cuadrado (Inicio, listas y cuadrícula; el que iiDB prepara para pantallas

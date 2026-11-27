@@ -88,6 +88,10 @@ func ids_sistemas() -> Array:
 	return ids
 
 
+func raiz_roms() -> String:
+	return dispositivo.get("rutas", {}).get("roms", "")
+
+
 func ruta_roms(sistema_id: String) -> String:
 	var raiz: String = dispositivo.get("rutas", {}).get("roms", "")
 	if raiz == "":

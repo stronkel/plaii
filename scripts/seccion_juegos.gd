@@ -87,8 +87,9 @@ func _init(p_app: Node) -> void:
 	relleno.add_child(grid)
 
 	vacio = Tema.etiqueta(22, Tema.TEXTO_SUAVE, true)
-	vacio.set_anchors_preset(PRESET_CENTER)
+	vacio.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	vacio.visible = false
 	add_child(vacio)
 
@@ -277,9 +278,13 @@ func _construir_juegos() -> void:
 	lista.visible = es_lista
 	scroll.visible = not es_lista
 	panel_info.visible = es_lista
-	info_caja.visible = es_lista and not juegos.is_empty()
+	info_caja.visible = false   # se muestra cuando haya caja del juego elegido
 	vacio.visible = juegos.is_empty()
-	vacio.text = "No hay juegos de %s todavía." % Config.sistemas[id].nombre if Config.configurado() else "Configura la carpeta de ROMs en Ajustes."
+	if not Config.configurado():
+		vacio.text = "Configura la carpeta de ROMs en Ajustes."
+	else:
+		vacio.text = "No hay juegos de %s.\nPonlos en %s\no sueltos en %s." % [
+			Config.sistemas[id].nombre, Config.ruta_roms(id), Config.raiz_roms()]
 	seleccion = clampi(seleccion, 0, maxi(juegos.size() - 1, 0))
 	for i in juegos.size():
 		var t := Tarjeta.new(juegos[i].nombre, Vector2(ListaVertical.GRANDE, ListaVertical.GRANDE) if es_lista else Tarjeta.TAM)
@@ -317,6 +322,7 @@ func _info_juego() -> void:
 		_pildora("", "★ Favorito")
 	var clave_caja := Medios.clave_de(id, j, "cover")
 	info_caja_img.texture = app.medios.textura(clave_caja)
+	info_caja.visible = info_caja_img.texture != null
 	if info_caja_img.texture == null:
 		app.medios.pedir(id, j, "cover")
 	_recolocar_info()
@@ -429,6 +435,7 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 		tarjetas[i].poner_textura(tex)
 	if nivel == "juegos" and seleccion < juegos.size() and clave == Medios.clave_de(_sistema_actual(), juegos[seleccion], "cover"):
 		info_caja_img.texture = tex
+		info_caja.visible = vista() == "lista"
 
 
 func _actualizar_favoritos() -> void:
@@ -465,11 +472,11 @@ func _reescanear() -> void:
 		return
 	var id := _sistema_actual()
 	hilo = Thread.new()
-	hilo.start(_escanear_en_hilo.bind(hilo, id, Config.ruta_roms(id), PackedStringArray(Config.sistemas[id].extensiones)))
+	hilo.start(_escanear_en_hilo.bind(hilo, id, Config.raiz_roms(), Config.sistemas.duplicate(true)))
 
 
-func _escanear_en_hilo(t: Thread, id: String, ruta: String, extensiones: PackedStringArray) -> void:
-	var resultado := Biblioteca.escanear(ruta, extensiones)
+func _escanear_en_hilo(t: Thread, id: String, raiz: String, sistemas: Dictionary) -> void:
+	var resultado := Biblioteca.escanear_sistema(raiz, id, sistemas)
 	_escaneo_terminado.call_deferred(t, id, resultado)
 
 

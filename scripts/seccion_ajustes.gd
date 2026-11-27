@@ -78,7 +78,7 @@ func ocupado() -> bool:
 func _definiciones() -> Array:
 	var defs: Array = [
 		{"tipo": "texto", "etiqueta": "Carpeta de ROMs", "ruta": ["rutas", "roms"], "es_ruta": "dir",
-			"pista": "Raíz de /retro/roms del NAS, p. ej. R:/retro/roms"},
+			"pista": "Con subcarpetas por sistema (gba, snes…) o con las ROMs sueltas"},
 		{"tipo": "texto", "etiqueta": "Carpeta de medios (carátulas)", "ruta": ["rutas", "media"], "es_ruta": "dir",
 			"pista": "Opcional: /retro/media del NAS, para compartir carátulas entre dispositivos"},
 		{"tipo": "texto", "etiqueta": "Clave de iiDB", "ruta": ["claves", "iidb"], "secreto": true,
