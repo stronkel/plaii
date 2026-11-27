@@ -29,6 +29,8 @@ func _init(p_app: Node) -> void:
 	var velo := ColorRect.new()
 	velo.color = Color(0.85, 0.87, 0.93, 0.78)
 	velo.set_anchors_preset(PRESET_FULL_RECT)
+	Tema.clicable(velo, cerrar)
+	velo.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	add_child(velo)
 
 	var centro := CenterContainer.new()
@@ -38,6 +40,7 @@ func _init(p_app: Node) -> void:
 	var panel := PanelContainer.new()
 	var estilo := Tema.caja(Tema.SUPERFICIE, 28, 24, 0, Tema.ACENTO, 32)
 	panel.add_theme_stylebox_override("panel", estilo)
+	centro.mouse_filter = MOUSE_FILTER_IGNORE
 	centro.add_child(panel)
 
 	var fila := HBoxContainer.new()
@@ -89,6 +92,7 @@ func _init(p_app: Node) -> void:
 		var b := PanelContainer.new()
 		var t := Tema.etiqueta(21, Tema.TEXTO, true)
 		b.add_child(t)
+		Tema.clicable(b, _on_boton_pulsado.bind(i))
 		botonera.add_child(b)
 		_botones.append(b)
 		_textos.append(t)
@@ -142,6 +146,16 @@ func entrada(event: InputEvent) -> bool:
 		else:
 			_alternar_favorito()
 	return true  # la ficha se queda con toda la entrada mientras está abierta
+
+
+func rueda(paso: int) -> void:
+	mover(Vector2i(paso, 0))
+
+
+func _on_boton_pulsado(i: int) -> void:
+	boton = i
+	_pintar()
+	PistaBoton._pulsar("ui_accept")
 
 
 func _alternar_favorito() -> void:

@@ -100,6 +100,16 @@ static func icono(nombre: String, tamano: int, color: Color = TEXTO) -> TextureR
 	return t
 
 
+## Hace que un control responda al clic izquierdo (cursor de mano).
+static func clicable(c: Control, al_pulsar: Callable) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	c.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			c.accept_event()
+			al_pulsar.call())
+
+
 static func color_sistema(id: String) -> Color:
 	return COLORES_SISTEMA.get(id, ACENTO)
 

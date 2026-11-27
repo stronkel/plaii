@@ -91,6 +91,12 @@ godot --headless --path . --export-release "Linux" build/linux/Plaii.x86_64
 Arranca a pantalla completa (F11 o Alt+Intro: ventana) y guarda sus datos en `%APPDATA%\Plaii`
 (Linux: `~/.local/share/Plaii`).
 
+## Ratón
+
+Todo se puede hacer también con ratón: clic para elegir y clic sobre lo ya elegido para abrir o jugar;
+rueda para moverse (en carruseles, de lado); clic derecho = B. Las pistas de botones de la barra
+inferior y los iconos del dock se pueden pulsar.
+
 ## Controles
 
 | Mando | Teclado | Acción |

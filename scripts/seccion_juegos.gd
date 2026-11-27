@@ -97,6 +97,7 @@ func _init(p_app: Node) -> void:
 
 func _ready() -> void:
 	app.medios.caratula_lista.connect(_on_caratula)
+	lista.pulsada.connect(_on_lista_pulsada)
 	app.favoritos_cambiados.connect(_actualizar_favoritos)
 	ids_sistemas = Config.ids_sistemas()
 	indice_sistema = maxi(ids_sistemas.find("gba"), 0)
@@ -185,6 +186,28 @@ func mover(d: Vector2i) -> void:
 	_mover_cuadricula(d)
 
 
+## Ratón: un clic selecciona; un clic sobre lo ya seleccionado lo abre o lo juega.
+func _on_lista_pulsada(_i: int, ya: bool) -> void:
+	if nivel == "sistemas":
+		_info_sistema()
+	else:
+		seleccion = lista.seleccion
+		_info_juego()
+		_pedir_visibles()
+	if ya:
+		PistaBoton._pulsar("ui_accept")
+
+
+func _on_cuadricula_pulsada(i: int) -> void:
+	if i == seleccion:
+		PistaBoton._pulsar("ui_accept")
+		return
+	tarjetas[seleccion].seleccionar(false)
+	seleccion = i
+	tarjetas[seleccion].seleccionar(true)
+	app.actualizar_ayuda()
+
+
 # ---------- Nivel 1: sistemas ----------
 
 func mostrar_sistemas() -> void:
@@ -266,6 +289,7 @@ func _construir_juegos() -> void:
 		if es_lista:
 			lista.agregar(t)
 		else:
+			Tema.clicable(t, _on_cuadricula_pulsada.bind(i))
 			grid.add_child(t)
 	if es_lista:
 		lista.terminar(seleccion)

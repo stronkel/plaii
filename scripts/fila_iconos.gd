@@ -5,6 +5,8 @@ extends HBoxContainer
 
 const TAM := 78
 
+signal pulsado(indice: int, ya_seleccionado: bool)
+
 var botones: Array = []    # [Control]
 var seleccion := 0
 var activo := false
@@ -34,11 +36,13 @@ func agregar(color: Color, sigla: String, icono: String = "") -> void:
 	anillo.set_anchors_preset(PRESET_FULL_RECT)
 	anillo.visible = false
 	anillo.name = "Anillo"
+	anillo.mouse_filter = MOUSE_FILTER_IGNORE
 	envoltorio.add_child(anillo)
 
 	var circulo := PanelContainer.new()
 	circulo.add_theme_stylebox_override("panel", Tema.caja(color, TAM / 2, 8))
 	circulo.set_anchors_preset(PRESET_FULL_RECT)
+	circulo.mouse_filter = MOUSE_FILTER_IGNORE
 	envoltorio.add_child(circulo)
 	if icono != "":
 		var ic := Tema.icono(icono, 36, Color.WHITE)
@@ -51,6 +55,7 @@ func agregar(color: Color, sigla: String, icono: String = "") -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		circulo.add_child(l)
+	Tema.clicable(envoltorio, _al_pulsar.bind(botones.size()))
 	add_child(envoltorio)
 	botones.append(envoltorio)
 
@@ -69,6 +74,12 @@ func mover(paso: int) -> void:
 		return
 	seleccion = clampi(seleccion + paso, 0, botones.size() - 1)
 	_marcar()
+
+
+func _al_pulsar(i: int) -> void:
+	var ya := activo and i == seleccion
+	seleccion = i
+	pulsado.emit(i, ya)
 
 
 func _marcar() -> void:

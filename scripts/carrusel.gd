@@ -8,6 +8,8 @@ const HUECO := 26
 const X_SELECCION := 96.0
 const DURACION := 0.22
 
+signal pulsada(indice: int, ya_seleccionada: bool)
+
 var tarjetas: Array = []
 var seleccion := 0
 var activo := true
@@ -31,6 +33,7 @@ func limpiar() -> void:
 
 func agregar(t: Tarjeta) -> void:
 	t.escala_seleccion = 1.14
+	Tema.clicable(t, _al_pulsar.bind(tarjetas.size()))
 	add_child(t)
 	tarjetas.append(t)
 
@@ -60,6 +63,16 @@ func mover(paso: int) -> void:
 	seleccion = wrapi(seleccion + paso, 0, tarjetas.size())
 	tarjetas[seleccion].seleccionar(true)
 	_colocar(true)
+
+
+func _al_pulsar(i: int) -> void:
+	var ya := i == seleccion and activo
+	if i != seleccion:
+		tarjetas[seleccion].seleccionar(false)
+		seleccion = i
+		tarjetas[seleccion].seleccionar(activo)
+		_colocar(true)
+	pulsada.emit(i, ya)
 
 
 ## Posición relativa a la seleccionada: -1 (asoma a la izquierda), 0, 1, 2… dando la vuelta.

@@ -5,6 +5,8 @@ extends VBoxContainer
 
 const TAM := 60
 
+signal pulsada(indice: int)
+
 var _botones: Array = []   # [PanelContainer]
 var _iconos: Array = []    # [TextureRect]
 var _nombres: Array = []
@@ -26,6 +28,7 @@ func _init(nombres: Array, iconos: Array) -> void:
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.add_child(ic)
+		Tema.clicable(b, func(): pulsada.emit(i))
 		fila.add_child(b)
 		_botones.append(b)
 		_iconos.append(ic)

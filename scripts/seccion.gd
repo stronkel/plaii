@@ -21,6 +21,11 @@ func mover(_d: Vector2i) -> void:
 	pass
 
 
+## Rueda del ratón: por defecto, como arriba/abajo.
+func rueda(paso: int) -> void:
+	mover(Vector2i(0, paso))
+
+
 ## Botones. Devuelve true si la sección ha usado el evento.
 func entrada(_event: InputEvent) -> bool:
 	return false

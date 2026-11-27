@@ -74,6 +74,8 @@ func _init(p_app: Node) -> void:
 
 func _ready() -> void:
 	app.medios.caratula_lista.connect(_on_caratula)
+	carrusel.pulsada.connect(_on_carrusel_pulsado)
+	iconos.pulsado.connect(_on_icono_pulsado)
 	app.favoritos_cambiados.connect(func(): if is_visible_in_tree(): refrescar())
 
 
@@ -223,6 +225,31 @@ func entrada(event: InputEvent) -> bool:
 		app.abrir_ficha(sel.sistema, sel.juego)
 		return true
 	return false
+
+
+func rueda(paso: int) -> void:
+	mover(Vector2i(paso, 0))
+
+
+## Ratón: un clic selecciona; un clic sobre lo ya seleccionado lo abre o lo juega.
+func _on_carrusel_pulsado(_i: int, ya: bool) -> void:
+	if en_iconos:
+		en_iconos = false
+		iconos.activar(false)
+		carrusel.activar(true)
+	_actualizar_detalle()
+	if ya:
+		PistaBoton._pulsar("ui_accept")
+
+
+func _on_icono_pulsado(_i: int, ya: bool) -> void:
+	if not en_iconos:
+		en_iconos = true
+		carrusel.activar(false)
+	iconos.activar(true)
+	_actualizar_detalle()
+	if ya:
+		PistaBoton._pulsar("ui_accept")
 
 
 func _actualizar_detalle() -> void:

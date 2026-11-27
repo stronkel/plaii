@@ -86,6 +86,8 @@ func _definiciones() -> Array:
 		{"tipo": "texto", "etiqueta": "Clave de SteamGridDB (opcional)", "ruta": ["claves", "steamgriddb"], "secreto": true,
 			"pista": "steamgriddb.com → Preferences → API"},
 		{"tipo": "opciones", "etiqueta": "Región preferida de carátulas", "ruta": ["region_preferida"], "opciones": REGIONES},
+		{"tipo": "opciones", "etiqueta": "Pantalla", "ruta": ["interfaz", "pantalla"], "opciones": ["completa", "ventana"],
+			"nombres": {"completa": "Pantalla completa", "ventana": "Ventana"}, "por_defecto": "completa"},
 	]
 	for emu in _emuladores_usados():
 		defs.append({"tipo": "texto", "etiqueta": "%s · ejecutable" % emu.nombre, "ruta": ["emuladores", emu.id, "ejecutable"],
@@ -163,6 +165,7 @@ func _construir() -> void:
 		var estado := Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
 		caja.add_child(estado)
 
+		Tema.clicable(panel, _on_fila_pulsada.bind(filas.size()))
 		_lista.add_child(panel)
 		filas.append({"def": def, "panel": panel, "valor": valor, "estado": estado})
 		_pintar(filas.size() - 1)
@@ -184,8 +187,9 @@ func _pintar(i: int) -> void:
 			f.valor.placeholder_text = def.get("pista", "")
 			_estado_ruta(f, def, v)
 		"opciones":
-			var v: String = str(Config.obtener(def.ruta, ""))
-			f.valor.text = "‹  %s  ›" % (v if v != "" else "Sin preferencia")
+			var v: String = str(Config.obtener(def.ruta, def.get("por_defecto", "")))
+			var nombre: String = def.get("nombres", {}).get(v, v)
+			f.valor.text = "‹  %s  ›" % (nombre if nombre != "" else "Sin preferencia")
 		"accion":
 			pass
 
@@ -250,7 +254,7 @@ func mover(d: Vector2i) -> void:
 		_marcar()
 	elif d.x != 0 and filas[seleccion].def.tipo == "opciones":
 		var def: Dictionary = filas[seleccion].def
-		var actual: String = str(Config.obtener(def.ruta, ""))
+		var actual: String = str(Config.obtener(def.ruta, def.get("por_defecto", "")))
 		var i := wrapi(def.opciones.find(actual) + d.x, 0, def.opciones.size())
 		_guardar_valor(def, def.opciones[i])
 
@@ -292,12 +296,24 @@ func _input(event: InputEvent) -> void:
 		_terminar_edicion(false)
 
 
+## Ratón: un clic selecciona la fila; otro clic la edita / la cambia / la ejecuta.
+func _on_fila_pulsada(i: int) -> void:
+	if editando:
+		return
+	if i != seleccion:
+		seleccion = i
+		_marcar()
+	else:
+		PistaBoton._pulsar("ui_accept")
+
+
 func _empezar_edicion() -> void:
 	var f: Dictionary = filas[seleccion]
 	editando = true
 	_texto_previo = str(Config.obtener(f.def.ruta, ""))
 	f.valor.text = _texto_previo
 	f.valor.editable = true
+	f.valor.mouse_filter = MOUSE_FILTER_STOP
 	f.valor.focus_mode = FOCUS_ALL
 	f.valor.grab_focus()
 	f.valor.caret_column = f.valor.text.length()
@@ -311,6 +327,7 @@ func _terminar_edicion(guardar: bool) -> void:
 	editando = false
 	var texto: String = f.valor.text
 	f.valor.editable = false
+	f.valor.mouse_filter = MOUSE_FILTER_IGNORE
 	f.valor.release_focus()
 	f.valor.focus_mode = FOCUS_NONE
 	if guardar and texto != _texto_previo:

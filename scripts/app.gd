@@ -42,6 +42,8 @@ var tiempo_repeticion := 0.0
 
 func _ready() -> void:
 	Mando.configurar()
+	DisplayServer.window_set_min_size(Vector2i(960, 600))
+	aplicar_pantalla()
 	medios = Medios.new()
 	add_child(medios)
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
@@ -124,6 +126,9 @@ func _construir_ui() -> void:
 	abajo.add_child(izq)
 	pistas_izq = _caja_pistas(izq)
 	barra = BarraSecciones.new(NOMBRES, ICONOS)
+	barra.pulsada.connect(func(i):
+		if not _jugando() and not ficha.visible and not secciones[actual].ocupado():
+			ir_a(i))
 	abajo.add_child(barra)
 	var der := HBoxContainer.new()
 	der.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -220,6 +225,7 @@ func reescanear() -> void:
 
 ## Ajustes avisa de cualquier cambio: rutas y claves nuevas se aplican sin reiniciar.
 func configuracion_cambiada() -> void:
+	aplicar_pantalla()
 	secciones[JUEGOS].recargar()
 
 
@@ -248,12 +254,40 @@ var estado_texto: String:
 
 # ---------- Entrada ----------
 
-## F11 / Alt+Intro: alterna pantalla completa y ventana (en cualquier momento).
+## Pantalla completa (por defecto) o ventana, según Ajustes. Se usa la pantalla completa exclusiva:
+## la normal deja en Windows una línea de 1 px que parpadea en el borde.
+func aplicar_pantalla() -> void:
+	if str(Config.obtener(["interfaz", "pantalla"], "completa")) == "ventana":
+		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			DisplayServer.window_set_size(Vector2i(1280, 800))
+			var pantalla := DisplayServer.screen_get_usable_rect()
+			DisplayServer.window_set_position(pantalla.position + (pantalla.size - Vector2i(1280, 800)) / 2)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+
+
+## F11 / Alt+Intro: alterna pantalla completa y ventana, y lo recuerda.
+## Ratón (antes que la interfaz, para que funcione sobre cualquier tarjeta o lista):
+## rueda = arriba/abajo (izquierda/derecha en carruseles) y clic derecho = B.
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and not _jugando() and actual >= 0:
+		var destino = ficha if ficha.visible else secciones[actual]
+		var ocupada: bool = destino is Seccion and destino.ocupado()
+		if not ocupada and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			destino.rueda(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+			get_viewport().set_input_as_handled()
+			return
+		if not ocupada and event.button_index == MOUSE_BUTTON_RIGHT:
+			get_viewport().set_input_as_handled()
+			PistaBoton._pulsar("ui_cancel")
+			return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F11 or (event.keycode == KEY_ENTER and event.alt_pressed):
-			var completa := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED if completa else DisplayServer.WINDOW_MODE_FULLSCREEN)
+			var ahora := str(Config.obtener(["interfaz", "pantalla"], "completa"))
+			Config.poner(["interfaz", "pantalla"], "ventana" if ahora == "completa" else "completa")
+			Config.guardar()
+			aplicar_pantalla()
 			get_viewport().set_input_as_handled()
 
 

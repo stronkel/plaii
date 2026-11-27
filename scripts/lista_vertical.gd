@@ -10,6 +10,8 @@ const VISIBLES := 3          # tarjetas pequeñas visibles a cada lado
 const DURACION := 0.2
 
 var x_centro := 200.0
+signal pulsada(indice: int, ya_seleccionada: bool)
+
 var tarjetas: Array = []
 var seleccion := 0
 var _tweens: Dictionary = {}
@@ -30,6 +32,7 @@ func limpiar() -> void:
 
 func agregar(t: Tarjeta) -> void:
 	t.escalar_al_seleccionar = false
+	Tema.clicable(t, _al_pulsar.bind(tarjetas.size()))
 	add_child(t)
 	tarjetas.append(t)
 
@@ -54,6 +57,13 @@ func mover(paso: int) -> bool:
 	tarjetas[seleccion].seleccionar(true)
 	_colocar(true)
 	return true
+
+
+func _al_pulsar(i: int) -> void:
+	var ya := i == seleccion
+	if not ya:
+		mover(i - seleccion)
+	pulsada.emit(i, ya)
 
 
 ## Índices que están a la vista (para pedir solo esas imágenes).
