@@ -45,13 +45,23 @@ func pedir(sistema_id: String, juego: Dictionary) -> void:
 		return
 	if _pedidas.has(clave):
 		return
-	_pedidas[clave] = true
 	var local := _buscar_local(sistema_id, juego)
 	if local != "":
+		_pedidas[clave] = true
 		_cargar(clave, local)
 	elif _api_disponible() and not _sin_caratula.has(clave):
+		# Sin clave de API no se marca como pedida: así se reintenta cuando se configure.
+		_pedidas[clave] = true
 		_cola.append({"clave": clave, "sistema_id": sistema_id, "juego": juego})
 		_siguiente_descarga()
+
+
+## Vuelve a buscar las carátulas que antes no se encontraron (p. ej. tras poner una clave nueva).
+func olvidar_sin_caratula() -> void:
+	for clave in _sin_caratula.keys():
+		_pedidas.erase(clave)
+	_sin_caratula.clear()
+	_guardar_sin_caratula()
 
 
 func _api_disponible() -> bool:

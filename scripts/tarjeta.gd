@@ -15,9 +15,14 @@ var _marco: Panel
 var _tween: Tween
 
 
-func _init(nombre: String) -> void:
-	custom_minimum_size = TAM
-	pivot_offset = TAM / 2
+var tam := TAM
+
+
+## tam: tamaño de la tarjeta (por defecto, carátula vertical; los sistemas usan una apaisada).
+func _init(nombre: String, p_tam: Vector2 = TAM) -> void:
+	tam = p_tam
+	custom_minimum_size = tam
+	pivot_offset = tam / 2
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
 
@@ -49,6 +54,10 @@ func _init(nombre: String) -> void:
 	_marco.set_anchors_preset(PRESET_FULL_RECT)
 	_marco.visible = false
 	add_child(_marco)
+
+
+func poner_texto(texto: String) -> void:
+	_etiqueta.text = texto
 
 
 func poner_textura(tex: Texture2D) -> void:

@@ -6,7 +6,7 @@ const NOMBRE_DISPOSITIVO := "dispositivo.json"
 
 var sistemas: Dictionary = {}     # id -> definición
 var dispositivo: Dictionary = {}  # rutas y emuladores de este equipo
-var ruta_dispositivo := ""        # de dónde se leyó (para mostrar errores)
+var ruta_dispositivo := ""        # de dónde se leyó (y dónde se guarda desde Ajustes)
 var es_windows := false
 
 
@@ -33,6 +33,51 @@ func dispositivo_cargado() -> bool:
 	return not dispositivo.is_empty()
 
 
+## ¿Hay carpeta de ROMs configurada? (lo mínimo para que haya biblioteca)
+func configurado() -> bool:
+	return dispositivo.get("rutas", {}).get("roms", "") != ""
+
+
+## Lee un valor anidado: obtener(["claves", "iidb"]) → dispositivo.claves.iidb
+func obtener(ruta: Array, por_defecto = "") -> Variant:
+	var nodo: Variant = dispositivo
+	for parte in ruta:
+		if typeof(nodo) != TYPE_DICTIONARY or not nodo.has(parte):
+			return por_defecto
+		nodo = nodo[parte]
+	return nodo
+
+
+## Escribe un valor anidado, creando los diccionarios intermedios. Un valor vacío borra la clave.
+func poner(ruta: Array, valor: Variant) -> void:
+	var nodo: Dictionary = dispositivo
+	for i in ruta.size() - 1:
+		if typeof(nodo.get(ruta[i])) != TYPE_DICTIONARY:
+			nodo[ruta[i]] = {}
+		nodo = nodo[ruta[i]]
+	if typeof(valor) == TYPE_STRING and valor == "":
+		nodo.erase(ruta[-1])
+	else:
+		nodo[ruta[-1]] = valor
+
+
+## Guarda dispositivo.json donde se leyó; si allí no se puede escribir (p. ej. res:// en una
+## versión exportada), en user://. Devuelve la ruta usada, o "" si falló.
+func guardar() -> String:
+	var candidatas: Array[String] = []
+	var editable := ruta_dispositivo != "" and not (ruta_dispositivo.begins_with("res://") and not OS.has_feature("editor"))
+	if editable:
+		candidatas.append(ruta_dispositivo)
+	candidatas.append("user://" + NOMBRE_DISPOSITIVO)
+	for ruta in candidatas:
+		var f := FileAccess.open(ruta, FileAccess.WRITE)
+		if f:
+			f.store_string(JSON.stringify(dispositivo, "  "))
+			ruta_dispositivo = ruta
+			return ruta
+	return ""
+
+
 ## Sistemas que tienen carpeta definida, en orden alfabético de id.
 func ids_sistemas() -> Array:
 	var ids := sistemas.keys()
@@ -42,6 +87,8 @@ func ids_sistemas() -> Array:
 
 func ruta_roms(sistema_id: String) -> String:
 	var raiz: String = dispositivo.get("rutas", {}).get("roms", "")
+	if raiz == "":
+		return ""
 	return raiz.path_join(sistemas[sistema_id].get("carpeta", sistema_id))
 
 
