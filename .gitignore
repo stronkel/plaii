@@ -1,5 +1,5 @@
 .godot/
 config/dispositivo.json
-export_presets.cfg
+build/
 *.tmp
 test/

@@ -77,6 +77,20 @@ y tras un 429 se espera 3 s y se reintenta. La primera carga va a unas 60 carát
 Para probar sin ROMs comerciales, usa homebrew de GBA libre (gbadev, itch.io).
 Si una carátula descargada no es la correcta, sustituye el archivo `cover.*` en la carpeta de medios.
 
+## Ejecutable
+
+`export_presets.cfg` trae dos perfiles: **Windows** (`build/windows/Plaii.exe`, con `Plaii.console.exe`
+para ver errores) y **Linux** (`build/linux/Plaii.x86_64`, para la Steam Deck). Requiere las plantillas
+de exportación de Godot 4.7.2.
+
+```sh
+godot --headless --path . --export-debug "Windows" build/windows/Plaii.exe
+godot --headless --path . --export-release "Linux" build/linux/Plaii.x86_64
+```
+
+Arranca a pantalla completa (F11 o Alt+Intro: ventana) y guarda sus datos en `%APPDATA%\Plaii`
+(Linux: `~/.local/share/Plaii`).
+
 ## Controles
 
 | Mando | Teclado | Acción |
