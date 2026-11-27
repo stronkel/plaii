@@ -179,7 +179,10 @@ func _pintar() -> void:
 		origen.append(str(datos.publisher))
 	if not origen.is_empty():
 		lineas.append(" · ".join(origen))
-	lineas.append("Emulador: %s" % cmd.get("etiqueta", "ninguno configurado en este dispositivo"))
+	if Integrado.puede(sistema_id):
+		lineas.append("Emulador: %s" % Integrado.etiqueta(sistema_id))
+	else:
+		lineas.append("Emulador: %s" % cmd.get("etiqueta", "ninguno configurado en este dispositivo"))
 	if stats.partidas > 0:
 		lineas.append("Tiempo jugado: %s en %d %s" % [Actividad.duracion(stats.total), stats.partidas, "partida" if stats.partidas == 1 else "partidas"])
 		lineas.append("Última partida: %s" % _fecha(stats.ultima))

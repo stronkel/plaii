@@ -33,6 +33,7 @@ var aviso_texto: Label
 var _tween_aviso: Tween
 
 var pid_activo := -1
+var integrado: JuegoIntegrado = null
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -433,7 +434,7 @@ func _navegar(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if _jugando():
-		if not OS.is_process_running(pid_activo):
+		if pid_activo > 0 and not OS.is_process_running(pid_activo):
 			_partida_terminada()
 		return
 	if actual >= 0 and not secciones[actual].ocupado():
@@ -445,11 +446,14 @@ func _process(delta: float) -> void:
 # ---------- Lanzar y medir partida ----------
 
 func _jugando() -> bool:
-	return pid_activo > 0
+	return pid_activo > 0 or integrado != null
 
 
 func jugar(sistema_id: String, juego: Dictionary) -> void:
 	if _jugando():
+		return
+	if Integrado.puede(sistema_id):
+		_jugar_integrado(sistema_id, juego)
 		return
 	var r := Lanzador.lanzar(sistema_id, juego)
 	if not r.ok:
@@ -460,6 +464,23 @@ func jugar(sistema_id: String, juego: Dictionary) -> void:
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
 	mostrar_estado("Jugando a %s con %s…" % [juego.nombre, r.etiqueta])
+
+
+func _jugar_integrado(sistema_id: String, juego: Dictionary) -> void:
+	var j := JuegoIntegrado.new()
+	add_child(j)
+	var error := j.iniciar(sistema_id, juego)
+	if error != "":
+		j.queue_free()
+		mostrar_estado(error, true)
+		return
+	integrado = j
+	juego_activo = juego
+	sistema_activo = sistema_id
+	inicio_partida = Time.get_ticks_msec()
+	j.terminado.connect(func(_e):
+		integrado = null
+		_partida_terminada())
 
 
 ## Streaming (Moonlight / Chiaki-ng): se lanza como un juego, pero no cuenta en la actividad.

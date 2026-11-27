@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "plaii_libretro_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+
+linux.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.linux.template_debug.x86_64.so"
+windows.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.windows.template_debug.x86_64.dll"

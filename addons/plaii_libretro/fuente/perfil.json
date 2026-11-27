@@ -1,0 +1,21 @@
+{
+  "type": "4.7",
+  "enabled_classes": [
+    "Image",
+    "ImageTexture",
+    "RefCounted",
+    "Object",
+    "Texture2D",
+    "Texture",
+    "Resource",
+    "OS",
+    "Engine",
+    "ClassDBSingleton",
+    "FileAccess",
+    "SceneTree",
+    "WorkerThreadPool",
+    "XMLParser",
+    "EditorPlugin",
+    "Node"
+  ]
+}

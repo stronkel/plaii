@@ -1,0 +1,95 @@
+class_name Integrado
+## Emulación integrada (experimental): núcleos libretro dentro de Plaii mediante la extensión
+## addons/plaii_libretro. Si la extensión o el núcleo no están, se usa el emulador externo.
+
+const EXT_LIB := {"Windows": "dll", "Linux": "so", "macOS": "dylib", "Android": "so"}
+const COMPRIMIDOS := ["zip"]
+
+
+## ¿Está la extensión cargada en esta plataforma?
+static func extension_lista() -> bool:
+	return ClassDB.class_exists("NucleoLibretro")
+
+
+static func activado() -> bool:
+	return str(Config.obtener(["interfaz", "integrado"], "si")) == "si"
+
+
+static func nombre_nucleo(sistema_id: String) -> String:
+	return str(Config.sistemas.get(sistema_id, {}).get("nucleo", ""))
+
+
+## Carpetas donde buscar núcleos: la configurada, «nucleos» junto al ejecutable y user://nucleos.
+static func carpetas_nucleos() -> Array[String]:
+	var res: Array[String] = []
+	var propia := str(Config.obtener(["integrado", "dir_nucleos"], ""))
+	if propia != "":
+		res.append(propia)
+	res.append(OS.get_executable_path().get_base_dir().path_join("nucleos"))
+	res.append(ProjectSettings.globalize_path("user://nucleos"))
+	return res
+
+
+static func ruta_nucleo(sistema_id: String) -> String:
+	var nombre := nombre_nucleo(sistema_id)
+	if nombre == "":
+		return ""
+	var archivo := "%s_libretro.%s" % [nombre, EXT_LIB.get(OS.get_name(), "so")]
+	for carpeta in carpetas_nucleos():
+		if FileAccess.file_exists(carpeta.path_join(archivo)):
+			return carpeta.path_join(archivo)
+	return ""
+
+
+## ¿Se puede jugar este sistema dentro de Plaii?
+static func puede(sistema_id: String) -> bool:
+	return activado() and extension_lista() and ruta_nucleo(sistema_id) != ""
+
+
+static func etiqueta(sistema_id: String) -> String:
+	return "integrado (%s)" % nombre_nucleo(sistema_id)
+
+
+## Carpeta de BIOS del sistema (<biblioteca>/bios/<sistema> o user://bios/<sistema>).
+static func dir_bios(sistema_id: String) -> String:
+	var base := str(Config.obtener(["rutas", "bios"], ""))
+	if base == "":
+		base = ProjectSettings.globalize_path("user://bios")
+	var dir := base.path_join(sistema_id)
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir
+
+
+## Carpeta de partidas guardadas (<biblioteca>/saves/<sistema> o user://saves/<sistema>).
+static func dir_guardado(sistema_id: String) -> String:
+	var base := str(Config.obtener(["rutas", "saves"], ""))
+	if base == "":
+		base = ProjectSettings.globalize_path("user://saves")
+	var dir := base.path_join(sistema_id)
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir
+
+
+## Los .zip se descomprimen a user://temporal (el núcleo integrado los quiere sueltos).
+## Devuelve la ruta lista para el núcleo o "" si no se pudo.
+static func preparar_rom(ruta: String) -> String:
+	if ruta.get_extension().to_lower() not in COMPRIMIDOS:
+		return ruta
+	var mayor := Hashes.zip_mayor(ruta)
+	if mayor.is_empty():
+		return ""
+	var zip := ZIPReader.new()
+	if zip.open(ruta) != OK:
+		return ""
+	var datos := zip.read_file(mayor.nombre)
+	zip.close()
+	var dir := ProjectSettings.globalize_path("user://temporal")
+	DirAccess.make_dir_recursive_absolute(dir)
+	# Mismo nombre base que el .zip, para que la partida guardada se llame igual.
+	var destino := dir.path_join(ruta.get_file().get_basename() + "." + mayor.nombre.get_extension())
+	var f := FileAccess.open(destino, FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_buffer(datos)
+	f.close()
+	return destino

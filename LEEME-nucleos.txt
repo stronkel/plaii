@@ -1,0 +1,10 @@
+Núcleos de emulación integrados en Plaii
+========================================
+
+nucleos/mgba_libretro.(dll|so) — mGBA (Game Boy Advance, Game Boy, Game Boy Color)
+  Autor: Vicki Pfau y colaboradores · https://mgba.io
+  Licencia: Mozilla Public License 2.0 (https://www.mozilla.org/MPL/2.0/)
+  Código fuente: https://github.com/libretro/mgba (commit 7a12d6d4b9acb14c0ae62c9166b6a2f3d08007f6),
+  compilado sin cambios.
+
+Plaii no incluye BIOS ni juegos. Si un sistema necesita BIOS, ponla en <biblioteca>/bios/<sistema>/.

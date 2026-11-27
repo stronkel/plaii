@@ -5,6 +5,7 @@
       "nombre": "Game Boy Advance",
       "carpeta": "gba",
       "extensiones": ["gba", "agb", "zip", "7z"],
+      "nucleo": "mgba",
       "comandos": [
         { "etiqueta": "mGBA", "emulador": "mgba", "args": ["-f", "%ROM%"] },
         { "etiqueta": "RetroArch · mGBA", "emulador": "retroarch", "core": "mgba", "args": ["-L", "%CORE%", "-f", "%ROM%"] }

@@ -1,0 +1,95 @@
+// Plaii · núcleo libretro integrado (prueba de concepto).
+// Carga un núcleo libretro (p. ej. mgba_libretro) y lo expone a GDScript:
+// imagen como ImageTexture, sonido como frames estéreo y botones del mando.
+#pragma once
+
+#include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/string.hpp>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "libretro.h"
+
+namespace godot {
+
+class NucleoLibretro : public RefCounted {
+	GDCLASS(NucleoLibretro, RefCounted)
+
+public:
+	NucleoLibretro();
+	~NucleoLibretro();
+
+	bool cargar_nucleo(const String &ruta);
+	bool cargar_juego(const String &rom, const String &dir_sistema, const String &dir_guardado);
+	void ejecutar_frame();
+	void descargar();
+
+	Ref<ImageTexture> textura() const { return tex; }
+	double fps() const { return av.timing.fps; }
+	double frecuencia_audio() const { return av.timing.sample_rate; }
+	double proporcion() const;
+	PackedVector2Array leer_audio();
+	void poner_botones(int mascara) { botones = mascara; }
+	bool guardar_sram();
+	String nombre_nucleo() const { return String::utf8(info.library_name ? info.library_name : ""); }
+	String error() const { return err; }
+	void reiniciar();
+
+	// Llamadas de libretro (estáticas: libretro no pasa contexto).
+	static bool cb_entorno(unsigned cmd, void *data);
+	static void cb_video(const void *data, unsigned w, unsigned h, size_t pitch);
+	static void cb_audio(int16_t l, int16_t r);
+	static size_t cb_audio_lote(const int16_t *data, size_t frames);
+	static void cb_sondeo() {}
+	static int16_t cb_estado(unsigned port, unsigned device, unsigned index, unsigned id);
+	static void cb_log(enum retro_log_level level, const char *fmt, ...);
+
+protected:
+	static void _bind_methods();
+
+private:
+	static NucleoLibretro *activo;
+
+	void *lib = nullptr;
+	bool juego_cargado = false;
+	String err;
+	std::string dir_sistema, dir_guardado, ruta_sram;
+	std::vector<uint8_t> datos_rom;
+	std::string ruta_rom;
+	retro_pixel_format formato = RETRO_PIXEL_FORMAT_0RGB1555;
+	retro_system_info info{};
+	retro_system_av_info av{};
+	PackedByteArray pixeles;
+	Ref<Image> img;
+	Ref<ImageTexture> tex;
+	std::vector<float> audio;
+	int botones = 0;
+
+	// Funciones del núcleo.
+	void (*r_init)() = nullptr;
+	void (*r_deinit)() = nullptr;
+	void (*r_get_system_info)(retro_system_info *) = nullptr;
+	void (*r_get_system_av_info)(retro_system_av_info *) = nullptr;
+	void (*r_set_environment)(retro_environment_t) = nullptr;
+	void (*r_set_video_refresh)(retro_video_refresh_t) = nullptr;
+	void (*r_set_audio_sample)(retro_audio_sample_t) = nullptr;
+	void (*r_set_audio_sample_batch)(retro_audio_sample_batch_t) = nullptr;
+	void (*r_set_input_poll)(retro_input_poll_t) = nullptr;
+	void (*r_set_input_state)(retro_input_state_t) = nullptr;
+	bool (*r_load_game)(const retro_game_info *) = nullptr;
+	void (*r_unload_game)() = nullptr;
+	void (*r_run)() = nullptr;
+	void (*r_reset)() = nullptr;
+	void *(*r_get_memory_data)(unsigned) = nullptr;
+	size_t (*r_get_memory_size)(unsigned) = nullptr;
+
+	void *simbolo(const char *nombre);
+	void cerrar_lib();
+};
+
+} // namespace godot

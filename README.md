@@ -44,6 +44,25 @@ Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve atrás; en 
 
 Las sesiones de streaming no cuentan en el tiempo de juego ni en «Seguir jugando».
 
+## Emulación integrada (experimental)
+
+Los juegos de **Game Boy Advance** se juegan *dentro* de Plaii con el núcleo libretro de mGBA, sin abrir
+otro programa: imagen escalada sin suavizado, sonido, mando o teclado, y la partida (SRAM) se guarda
+en `<biblioteca>/saves/gba/` (cada 30 s y al salir). **Select + Start**, **Esc** o el botón Guía
+vuelven a Plaii. Los `.zip` se descomprimen al vuelo. Se puede desactivar en Ajustes → «Emulación
+integrada»; sin extensión o sin núcleo, Plaii usa el emulador externo configurado.
+
+| Mando | GBA | Teclado |
+|---|---|---|
+| A / B (X e Y también) | A / B | X / Z |
+| LB / RB | L / R | A / S |
+| Start / View | Start / Select | Enter / Retroceso |
+| Cruceta o stick | Cruceta | Flechas |
+
+Piezas: `addons/plaii_libretro` (GDExtension propia en C++, con su código en `fuente/`) y el núcleo
+`nucleos/mgba_libretro.(dll|so)` junto al ejecutable (MPL-2.0, ver `LEEME-nucleos.txt`). Plaii no
+incluye BIOS ni juegos: las BIOS van en `<biblioteca>/bios/<sistema>/`.
+
 ## Filtros y datos del juego
 
 En Juegos, **Start** (tecla F) recorre los filtros: Todos → Favoritos → Jugados → Sin jugar. El filtro
@@ -170,6 +189,9 @@ scripts/tarjeta.gd              # tarjeta de juego o sistema: redondeada (recort
 scripts/mando.gd                # acciones de mando y teclado
 scripts/config.gd               # autoload: carga, lee, escribe y guarda la configuración
 scripts/actividad.gd            # registro de partidas, «seguir jugando» y estadísticas por juego
+scripts/integrado.gd            # emulación integrada: núcleos, rutas de BIOS y partidas
+scripts/juego_integrado.gd      # pantalla de juego con el núcleo libretro
+addons/plaii_libretro/          # GDExtension (C++) que carga núcleos libretro
 scripts/organizador.gd          # crear la biblioteca y ordenar la bandeja «Soltar aquí»
 scripts/biblioteca.gd           # escaneo en hilo y nombres limpios («Golden_Sun (USA) [!]» → «Golden Sun»)
 scripts/indice.gd               # caché del índice por sistema (JSON; pasará a SQLite con filtros y favoritos)
