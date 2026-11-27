@@ -1,29 +1,27 @@
 class_name SeccionInicio
 extends Seccion
-## Inicio: «Seguir jugando», «Favoritos» y «Sistemas y streaming».
-## A: jugar / abrir · X: favorito · Y: ficha · arriba/abajo: cambiar de fila
+## Inicio, al estilo de una consola:
+##   - Carrusel en bucle con los últimos juegos y los favoritos; al final, «Biblioteca».
+##   - Debajo, nombre y datos del elegido.
+##   - Abajo, fila de iconos redondos: cada sistema y las entradas de streaming.
+## A: jugar / abrir · X: favorito · Y: ficha · arriba/abajo: carrusel ↔ iconos
 
-const MAX_RECIENTES := 10
-const TAM_SISTEMA := Vector2(220, 110)
-const COLOR_STREAMING := Color("#1f2b3a")
+const MAX_RECIENTES := 12
+const COLOR_STREAMING := Color("#3a4256")
 
-var fila_recientes: Fila
-var fila_favoritos: Fila
-var fila_sistemas: Fila
-var filas: Array = []          # solo las que tienen tarjetas
-var fila_actual := 0
+var carrusel: Carrusel
+var iconos: FilaIconos
+var en_iconos := false
 
-# Contenido de cada fila, en el mismo orden que sus tarjetas.
-var recientes: Array = []      # [{sistema, juego, total}]
-var favoritos: Array = []      # [{sistema, juego}]
-var accesos: Array = []        # [{tipo: "sistema" | "streaming", id}]
-var claves_tarjetas: Dictionary = {}   # clave de carátula -> [Tarjeta]
+# Contenido, en el mismo orden que las tarjetas / iconos.
+var juegos_carrusel: Array = []   # [{tipo: "juego", sistema, juego, total, reciente} | {tipo: "biblioteca"}]
+var accesos: Array = []           # [{tipo: "sistema" | "streaming", id}]
+var claves_tarjetas: Dictionary = {}
 
-var _scroll: ScrollContainer
-var _tween: Tween
-var vacio: Label
+var bienvenida: PanelContainer
 var nombre_sel: Label
 var detalle_sel: Label
+var nombre_icono: Label
 
 
 func _init(p_app: Node) -> void:
@@ -33,33 +31,45 @@ func _init(p_app: Node) -> void:
 	columna.add_theme_constant_override("separation", 6)
 	add_child(columna)
 
-	vacio = App.etiqueta(24, Color("#c8ccd6"))
-	vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vacio.visible = false
-	columna.add_child(vacio)
+	carrusel = Carrusel.new()
+	carrusel.size_flags_horizontal = SIZE_EXPAND_FILL
+	columna.add_child(carrusel)
 
-	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_scroll.focus_mode = FOCUS_NONE
-	columna.add_child(_scroll)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 6)
+	var sangria := MarginContainer.new()
+	sangria.add_theme_constant_override("margin_left", int(Carrusel.X_SELECCION) - 4)
+	sangria.add_child(info)
+	columna.add_child(sangria)
+	nombre_sel = Tema.etiqueta(30, Tema.TEXTO, true)
+	info.add_child(nombre_sel)
+	var pildora := PanelContainer.new()
+	pildora.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 16, 6))
+	pildora.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	detalle_sel = Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
+	pildora.add_child(detalle_sel)
+	info.add_child(pildora)
 
-	var lista := VBoxContainer.new()
-	lista.size_flags_horizontal = SIZE_EXPAND_FILL
-	lista.add_theme_constant_override("separation", 6)
-	_scroll.add_child(lista)
+	bienvenida = PanelContainer.new()
+	bienvenida.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, Tema.RADIO, 10, 0, Tema.ACENTO, 22))
+	bienvenida.size_flags_horizontal = SIZE_SHRINK_CENTER
+	var texto := Tema.etiqueta(20, Tema.TEXTO, true)
+	texto.text = "¡Hola! Para empezar, ve a Ajustes (RT) y pon la carpeta de ROMs del NAS y tu clave de iiDB."
+	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto.custom_minimum_size.x = 640
+	bienvenida.add_child(texto)
+	bienvenida.visible = false
+	columna.add_child(bienvenida)
 
-	fila_recientes = Fila.new("Seguir jugando")
-	fila_favoritos = Fila.new("Favoritos")
-	fila_sistemas = Fila.new("Sistemas y streaming", TAM_SISTEMA)
-	for f in [fila_recientes, fila_favoritos, fila_sistemas]:
-		lista.add_child(f)
+	var hueco := Control.new()
+	hueco.size_flags_vertical = SIZE_EXPAND_FILL
+	columna.add_child(hueco)
 
-	nombre_sel = App.etiqueta(30, Color("#f2f2f2"))
-	detalle_sel = App.etiqueta(18, Color("#8a90a0"))
-	columna.add_child(nombre_sel)
-	columna.add_child(detalle_sel)
+	iconos = FilaIconos.new()
+	columna.add_child(iconos)
+	nombre_icono = Tema.etiqueta(15, Tema.ACENTO, true)
+	nombre_icono.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(nombre_icono)
 
 
 func _ready() -> void:
@@ -71,78 +81,85 @@ func al_mostrar() -> void:
 	refrescar()
 
 
-func ayuda() -> String:
-	var fila := _fila()
-	if fila == null or fila == fila_sistemas:
-		return "A  Abrir      LT / RT  Sección      B (x2)  Salir"
-	return "A  Jugar      X  Favorito      Y  Ficha      LT / RT  Sección      B (x2)  Salir"
+func titulo() -> String:
+	if en_iconos:
+		var a: Dictionary = accesos[iconos.seleccion] if iconos.seleccion < accesos.size() else {}
+		if a.is_empty():
+			return "Inicio"
+		return Config.sistemas[a.id].nombre if a.tipo == "sistema" else Streaming.nombre(a.id)
+	var c := _sel_carrusel()
+	if c.is_empty():
+		return "Inicio"
+	return c.juego.nombre if c.tipo == "juego" else "Biblioteca"
+
+
+func ayuda() -> Array:
+	var c := _sel_carrusel()
+	if not en_iconos and c.get("tipo", "") == "juego":
+		return [["Y", "Ficha"], ["X", "Favorito"], ["B", "Salir"], ["A", "Jugar"]]
+	return [["B", "Salir"], ["A", "Abrir"]]
 
 
 # ---------- Construcción ----------
 
-## Reconstruye las filas con la actividad, los favoritos y los índices actuales.
+## Reconstruye el carrusel y los iconos con la actividad, los favoritos y los índices actuales.
 func refrescar() -> void:
-	var fila_previa: Fila = _fila()
-	var sel_previa: int = fila_previa.seleccion if fila_previa != null else 0
-	for f in [fila_recientes, fila_favoritos, fila_sistemas]:
-		f.limpiar()
+	var previo := _sel_carrusel()
+	carrusel.limpiar()
 	claves_tarjetas.clear()
+	juegos_carrusel.clear()
 
-	recientes.clear()
+	var vistos := {}
 	for r in Actividad.recientes(MAX_RECIENTES):
 		if Config.sistemas.has(r.sistema):
-			var juego := _buscar_juego(r.sistema, r.ruta)
-			recientes.append({"sistema": r.sistema, "juego": juego, "total": r.total})
-			fila_recientes.agregar(_tarjeta_juego(r.sistema, juego))
-
-	favoritos.clear()
+			_agregar_juego(r.sistema, _buscar_juego(r.sistema, r.ruta), r.total, true)
+			vistos[r.sistema + "|" + r.ruta] = true
 	for f in Favoritos.lista():
-		if Config.sistemas.has(f.sistema):
-			var juego := _buscar_juego(f.sistema, f.ruta)
-			favoritos.append({"sistema": f.sistema, "juego": juego})
-			fila_favoritos.agregar(_tarjeta_juego(f.sistema, juego))
+		if Config.sistemas.has(f.sistema) and not vistos.has(f.sistema + "|" + f.ruta):
+			var stats := Actividad.de_juego(f.sistema, f.ruta)
+			_agregar_juego(f.sistema, _buscar_juego(f.sistema, f.ruta), stats.total, false)
+	var biblio := Tarjeta.new("", Carrusel.TAM)
+	biblio.poner_icono("carpeta", Tema.ACENTO)
+	carrusel.agregar(biblio)
+	juegos_carrusel.append({"tipo": "biblioteca"})
 
+	# Recupera la selección anterior si sigue existiendo.
+	for i in juegos_carrusel.size():
+		var c: Dictionary = juegos_carrusel[i]
+		if c.get("tipo") == previo.get("tipo") and c.get("juego", {}).get("ruta") == previo.get("juego", {}).get("ruta"):
+			carrusel.seleccion = i
+			break
+
+	var sel_icono := iconos.seleccion
+	iconos.limpiar()
 	accesos.clear()
 	for id in Config.ids_sistemas():
-		var n := Indice.cargar(id).size()
-		var cuenta := "%d juegos" % n if n > 0 else "sin escanear"
 		accesos.append({"tipo": "sistema", "id": id})
-		fila_sistemas.agregar(Tarjeta.new("%s\n%s" % [Config.sistemas[id].nombre, cuenta], TAM_SISTEMA))
+		iconos.agregar(Tema.color_sistema(id), Tema.sigla_sistema(id))
 	for id in Streaming.configuradas():
 		accesos.append({"tipo": "streaming", "id": id})
-		var def: Dictionary = Config.streaming[id]
-		var t := Tarjeta.new("%s\n%s" % [def.nombre, def.programa], TAM_SISTEMA)
-		t.poner_color(COLOR_STREAMING)
-		fila_sistemas.agregar(t)
+		iconos.agregar(COLOR_STREAMING, "", str(Config.streaming[id].get("icono", "streaming")))
+	iconos.seleccion = clampi(sel_icono, 0, maxi(accesos.size() - 1, 0))
 
-	filas = []
-	for f in [fila_recientes, fila_favoritos, fila_sistemas]:
-		f.visible = not f.vacia()
-		if not f.vacia():
-			filas.append(f)
-
-	vacio.visible = not Config.configurado()
-	vacio.text = "Bienvenido a Plaii. Para empezar, ve a Ajustes (RT) y pon la carpeta de ROMs del NAS y tu clave de iiDB."
-
-	fila_actual = maxi(filas.find(fila_previa), 0)
-	if not filas.is_empty():
-		var f: Fila = filas[fila_actual]
-		f.seleccion = clampi(sel_previa if f == fila_previa else 0, 0, f.tarjetas.size() - 1)
-		f.activar(true)
-		_asegurar_visible.call_deferred()
+	bienvenida.visible = not Config.configurado()
+	if iconos.vacia():
+		en_iconos = false
+	carrusel.activo = not en_iconos
+	carrusel.terminar()
+	iconos.activar(en_iconos)
 	_actualizar_detalle()
-	app.actualizar_ayuda()
 
 
-func _tarjeta_juego(sistema_id: String, juego: Dictionary) -> Tarjeta:
-	var t := Tarjeta.new(juego.nombre)
+func _agregar_juego(sistema_id: String, juego: Dictionary, total: int, reciente: bool) -> void:
+	var t := Tarjeta.new(juego.nombre, Carrusel.TAM)
 	t.poner_favorito(Favoritos.es_favorito(sistema_id, juego.ruta))
 	var clave := Medios.clave_de(sistema_id, juego)
 	if not claves_tarjetas.has(clave):
 		claves_tarjetas[clave] = []
 	claves_tarjetas[clave].append(t)
 	app.medios.pedir(sistema_id, juego)
-	return t
+	carrusel.agregar(t)
+	juegos_carrusel.append({"tipo": "juego", "sistema": sistema_id, "juego": juego, "total": total, "reciente": reciente})
 
 
 ## Busca el juego en la caché del índice; si ya no está, lo reconstruye a partir de la ruta.
@@ -155,51 +172,47 @@ func _buscar_juego(sistema_id: String, ruta: String) -> Dictionary:
 
 # ---------- Navegación ----------
 
-func _fila() -> Fila:
-	return filas[fila_actual] if fila_actual < filas.size() else null
-
-
-## Juego seleccionado ({sistema, juego}) si la fila es de juegos; {} si no.
-func _juego_sel() -> Dictionary:
-	var fila := _fila()
-	if fila == fila_recientes:
-		return recientes[fila.seleccion]
-	if fila == fila_favoritos:
-		return favoritos[fila.seleccion]
-	return {}
+func _sel_carrusel() -> Dictionary:
+	if carrusel.vacio() or carrusel.seleccion >= juegos_carrusel.size():
+		return {}
+	return juegos_carrusel[carrusel.seleccion]
 
 
 func mover(d: Vector2i) -> void:
-	if filas.is_empty():
-		return
-	if d.y != 0:
-		var nueva := clampi(fila_actual + d.y, 0, filas.size() - 1)
-		if nueva != fila_actual:
-			filas[fila_actual].activar(false)
-			fila_actual = nueva
-			filas[fila_actual].activar(true)
-			_asegurar_visible()
-			app.actualizar_ayuda()
+	if d.y > 0 and not en_iconos and not iconos.vacia():
+		en_iconos = true
+		carrusel.activar(false)
+		iconos.activar(true)
+	elif d.y < 0 and en_iconos:
+		en_iconos = false
+		iconos.activar(false)
+		carrusel.activar(true)
 	elif d.x != 0:
-		filas[fila_actual].mover(d.x)
+		if en_iconos:
+			iconos.mover(d.x)
+		else:
+			carrusel.mover(d.x)
 	_actualizar_detalle()
 
 
 func entrada(event: InputEvent) -> bool:
-	if filas.is_empty():
-		return false
-	var sel := _juego_sel()
 	if event.is_action_pressed("ui_accept"):
-		if not sel.is_empty():
-			app.jugar(sel.sistema, sel.juego)
+		if en_iconos:
+			if iconos.seleccion < accesos.size():
+				var a: Dictionary = accesos[iconos.seleccion]
+				if a.tipo == "sistema":
+					app.abrir_sistema(a.id)
+				else:
+					app.jugar_streaming(a.id)
 		else:
-			var acceso: Dictionary = accesos[_fila().seleccion]
-			if acceso.tipo == "sistema":
-				app.abrir_sistema(acceso.id)
-			else:
-				app.jugar_streaming(acceso.id)
+			var c := _sel_carrusel()
+			if c.get("tipo") == "juego":
+				app.jugar(c.sistema, c.juego)
+			elif c.get("tipo") == "biblioteca":
+				app.abrir_biblioteca()
 		return true
-	if sel.is_empty():
+	var sel := _sel_carrusel()
+	if en_iconos or sel.get("tipo", "") != "juego":
 		return false
 	if event.is_action_pressed("accion_x"):
 		var ahora := Favoritos.alternar(sel.sistema, sel.juego.ruta)
@@ -212,47 +225,31 @@ func entrada(event: InputEvent) -> bool:
 	return false
 
 
-func _asegurar_visible() -> void:
-	var fila := _fila()
-	if fila == null:
-		return
-	var arriba := fila.position.y
-	var abajo := arriba + fila.size.y
-	var actual := _scroll.scroll_vertical
-	var objetivo := actual
-	if arriba < actual:
-		objetivo = int(arriba)
-	elif abajo > actual + _scroll.size.y:
-		objetivo = int(abajo - _scroll.size.y)
-	if objetivo == actual:
-		return
-	if _tween:
-		_tween.kill()
-	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(_scroll, "scroll_vertical", objetivo, 0.18)
-
-
 func _actualizar_detalle() -> void:
-	nombre_sel.text = ""
-	detalle_sel.text = ""
-	var fila := _fila()
-	if fila == null:
-		return
-	var sel := _juego_sel()
-	if fila == fila_recientes:
-		nombre_sel.text = sel.juego.nombre
-		detalle_sel.text = "%s · %s jugado" % [Config.sistemas[sel.sistema].nombre, Actividad.duracion(sel.total)]
-	elif fila == fila_favoritos:
-		nombre_sel.text = sel.juego.nombre
-		detalle_sel.text = Config.sistemas[sel.sistema].nombre
+	var c := _sel_carrusel()
+	nombre_icono.text = ""
+	if en_iconos and iconos.seleccion < accesos.size():
+		var a: Dictionary = accesos[iconos.seleccion]
+		nombre_icono.text = Config.sistemas[a.id].nombre if a.tipo == "sistema" else Streaming.nombre(a.id)
+	if c.get("tipo") == "juego":
+		nombre_sel.text = c.juego.nombre
+		var partes: Array[String] = [Config.sistemas[c.sistema].nombre]
+		if c.total > 0:
+			partes.append("%s jugado" % Actividad.duracion(c.total))
+		if Favoritos.es_favorito(c.sistema, c.juego.ruta):
+			partes.append("favorito")
+		detalle_sel.text = "  ·  ".join(partes)
+	elif c.get("tipo") == "biblioteca":
+		nombre_sel.text = "Biblioteca"
+		var total := 0
+		for id in Config.ids_sistemas():
+			total += Indice.cargar(id).size()
+		detalle_sel.text = "%d juegos en %d sistemas" % [total, Config.ids_sistemas().size()]
 	else:
-		var acceso: Dictionary = accesos[fila.seleccion]
-		if acceso.tipo == "sistema":
-			nombre_sel.text = Config.sistemas[acceso.id].nombre
-			detalle_sel.text = Lanzador.elegir_comando(acceso.id).get("etiqueta", "sin emulador configurado en este dispositivo")
-		else:
-			nombre_sel.text = Streaming.nombre(acceso.id)
-			detalle_sel.text = "Streaming · %s" % str(Config.obtener(["streaming", acceso.id, "host"], ""))
+		nombre_sel.text = ""
+		detalle_sel.text = ""
+	detalle_sel.get_parent().visible = detalle_sel.text != ""
+	app.actualizar_ayuda()
 
 
 func _on_caratula(clave: String, tex: Texture2D) -> void:

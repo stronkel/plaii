@@ -1,21 +1,31 @@
-# Plaii — prototipo 4
+# Plaii — interfaz clara
 
 Frontend de emulación con estética de consola. Godot 4.7 (renderer Compatibility).
 Probado con Godot 4.7.2 (headless y con render real a 1280×800).
 
-## Secciones (barra inferior)
+## Aspecto
 
-Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve a Inicio; en Inicio, B dos veces sale.
+Tema claro de consola: fondo con trama de puntos, tarjetas blancas redondeadas con sombra, halo de color
+al seleccionar e iconos propios (`iconos/*.svg`, dibujados para Plaii; nada de Nintendo, Sony ni iiSU).
+Arriba: avatar, píldora con el título del elemento seleccionado y reloj. Abajo: pistas de botones a los
+lados y el dock de secciones en el centro. Los avisos aparecen como una píldora bajo el título.
+El estilo sale de `scripts/tema.gd`, para poder ofrecer temas en la fase 2.
 
-- **Inicio**: «Seguir jugando» (últimos juegos de este dispositivo, con tiempo jugado), «Favoritos» y
-  «Sistemas y streaming». A en un juego lo lanza; A en un sistema abre su biblioteca en Juegos; A en
-  PC · Moonlight o PS5 · Chiaki-ng abre el streaming. Sin configurar, muestra cómo empezar.
-- **Juegos**: cuadrícula de carátulas del sistema. A juega, X marca favorito (pestaña dorada en la
-  esquina), Y abre la ficha, LB / RB cambia de sistema, View / Select reescanea.
-- **Ficha del juego** (Y en Juegos o Inicio): carátula grande, emulador, tiempo jugado, número de
-  partidas y última partida, con botones Jugar y Favorito. B la cierra.
-- **Ajustes**: carpeta de ROMs y de medios, claves de iiDB y SteamGridDB, región de carátulas y rutas
-  de los emuladores. Todo se guarda al momento en `dispositivo.json` de este equipo (nunca en el repo).
+## Secciones (dock inferior)
+
+Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve atrás; en Inicio, dos veces sale.
+
+- **Inicio**: carrusel horizontal **en bucle** con los últimos juegos y los favoritos, y al final la
+  tarjeta «Biblioteca»; debajo, el nombre y los datos del elegido; abajo, una fila de iconos redondos
+  con cada sistema y los accesos de streaming. Arriba/abajo pasa del carrusel a los iconos.
+- **Juegos** (biblioteca), en dos niveles:
+  1. Sistemas: lista vertical de insignias de color (A entra).
+  2. Juegos del sistema, en **lista vertical estilo XMB** (el elegido grande, datos y caja al lado) o en
+     **cuadrícula** de iconos. **View / Select** alterna la vista y se recuerda. A juega, X favorito,
+     Y ficha, LB / RB cambia de sistema, B vuelve a sistemas.
+- **Ficha del juego** (Y): caja, emulador, tiempo jugado, partidas y última partida; Jugar y Favorito.
+- **Ajustes**: carpeta de ROMs y de medios, claves de iiDB y SteamGridDB, región, emuladores y streaming.
+  Todo se guarda al momento en `dispositivo.json` de este equipo (nunca en el repo).
   - **A** escribe (en la Steam Deck, Steam + X abre el teclado), **X pega del portapapeles**, **Y borra**.
   - Pegar es la forma cómoda de poner la clave de iiDB: cópiala de accounts.iisu.network y pulsa X.
   - Las rutas copiadas en Windows con «Copiar como ruta de acceso» se limpian solas (comillas y barras).
@@ -34,13 +44,16 @@ Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve a Inicio; e
 
 Las sesiones de streaming no cuentan en el tiempo de juego ni en «Seguir jugando».
 
-## Carátulas
+## Imágenes
 
-1. `cover.png/jpg/webp` en `/retro/media/<sistema>/<archivo sin extensión>/` (NAS).
-2. **iiDB** (base de datos de iiSU): identifica el juego por **hash** — MD5 del archivo o, en los ZIP,
-   el CRC32 del juego de dentro, leído sin descomprimir — y por título como apoyo. Los 7z, CHD, RVZ e ISO
-   se buscan solo por título.
-3. **SteamGridDB** por nombre, si iiDB no lo tiene.
+Dos tipos por juego: **icono** cuadrado (Inicio, listas y cuadrícula; el que iiDB prepara para pantallas
+de inicio) y **caja** (ficha y panel de la lista). Si falta uno, se usa el otro recortado.
+
+1. `icon.*` / `cover.*` (png, jpg o webp) en `/retro/media/<sistema>/<archivo sin extensión>/` (NAS).
+2. **iiDB** (base de datos de iiSU): una sola consulta trae icono y caja. Identifica el juego por **hash**
+   — MD5 del archivo o, en los ZIP, el CRC32 del juego de dentro, leído sin descomprimir — y por título
+   como apoyo. Los 7z, CHD, RVZ e ISO se buscan solo por título.
+3. **SteamGridDB** por nombre (solo caja), si iiDB no lo tiene.
 
 Lo descargado se guarda en la carpeta de medios del NAS (si no se puede escribir, en `user://medios`).
 Solo se piden las carátulas visibles. Si ninguna fuente tiene un juego, se apunta para no volver a preguntar
@@ -69,13 +82,13 @@ Si una carátula descargada no es la correcta, sustituye el archivo `cover.*` en
 | Mando | Teclado | Acción |
 | --- | --- | --- |
 | A | Intro | Jugar / abrir / editar / pulsar botón |
-| B | Esc | Cerrar ficha · volver a Inicio · en Inicio, dos veces: salir · al escribir: cancelar |
+| B | Esc | Cerrar ficha · volver (juegos → sistemas → Inicio) · en Inicio, dos veces: salir · al escribir: cancelar |
 | Cruceta / stick (mantener para repetir) | Flechas | Moverse |
 | LT / RT | Z / C | Cambiar de sección |
 | LB / RB | Q / E | Cambiar de sistema (Juegos) |
 | X | V | Favorito (Juegos, Inicio, ficha) · pegar del portapapeles (Ajustes) |
 | Y | I | Ficha del juego (Juegos, Inicio) · borrar (Ajustes) |
-| View / Select | F5 | Reescanear (Juegos) |
+| View / Select | F5 | Cambiar de vista lista / cuadrícula (Juegos) |
 
 ## Estructura
 
@@ -83,24 +96,30 @@ Si una carátula descargada no es la correcta, sustituye el archivo `cover.*` en
 config/sistemas.json            # compartida: sistemas, extensiones y comandos (inspirado en ES-DE, MIT)
 config/dispositivo.example.json # por dispositivo: rutas, claves de API y ejecutables (incluye ejemplo de Steam Deck)
 escenas/main.tscn               # escena principal (script app.gd)
-scripts/app.gd                  # barra de secciones, reparto de la entrada, lanzar juegos y medir partidas
+scripts/app.gd                  # barras superior e inferior, avisos, reparto de la entrada, lanzar y medir partidas
+scripts/tema.gd                 # colores, cajas con sombra, textos e iconos del tema claro
+scripts/fondo.gd                # fondo con trama de puntos
+scripts/pista_boton.gd          # pista de mando («Ⓐ Jugar»)
+scripts/carrusel.gd             # carrusel horizontal en bucle (Inicio)
+scripts/fila_iconos.gd          # fila de iconos redondos (sistemas y streaming en Inicio)
+scripts/lista_vertical.gd       # lista vertical estilo XMB (sistemas y juegos)
+iconos/*.svg                    # iconos propios
 scripts/seccion.gd              # base de las secciones
-scripts/seccion_inicio.gd       # Inicio: seguir jugando + sistemas
-scripts/seccion_juegos.gd       # Juegos: cuadrícula, navegación, escaneo en segundo plano
+scripts/seccion_inicio.gd       # Inicio: carrusel + iconos de sistemas y streaming
+scripts/seccion_juegos.gd       # Juegos: sistemas → juegos, vistas lista y cuadrícula, escaneo en segundo plano
 scripts/seccion_ajustes.gd      # Ajustes: edición con mando, pegar, guardar en dispositivo.json
 scripts/ficha.gd                # ficha del juego (ventana superpuesta)
 scripts/favoritos.gd            # favoritos de este dispositivo (user://favoritos.json)
 scripts/streaming.gd            # entradas de streaming: Moonlight y Chiaki-ng
 config/streaming.json           # compartida: cómo se lanza cada cliente de streaming
-scripts/barra_secciones.gd      # barra inferior
-scripts/fila.gd                 # fila horizontal de tarjetas (Inicio)
-scripts/tarjeta.gd              # tarjeta de carátula o de sistema, con animación de selección
+scripts/barra_secciones.gd      # dock de secciones
+scripts/tarjeta.gd              # tarjeta de juego o sistema: redondeada (recorta la imagen), halo al seleccionar
 scripts/mando.gd                # acciones de mando y teclado
 scripts/config.gd               # autoload: carga, lee, escribe y guarda la configuración
 scripts/actividad.gd            # registro de partidas, «seguir jugando» y estadísticas por juego
 scripts/biblioteca.gd           # escaneo en hilo y nombres limpios («Golden_Sun (USA) [!]» → «Golden Sun»)
 scripts/indice.gd               # caché del índice por sistema (JSON; pasará a SQLite con filtros y favoritos)
-scripts/medios.gd               # carátulas: NAS → iiDB (hash) → SteamGridDB (nombre), decodificadas en hilos
+scripts/medios.gd               # iconos y cajas: NAS → iiDB (hash) → SteamGridDB (nombre), decodificados en hilos
 scripts/hashes.gd               # MD5 de la ROM o CRC32 de dentro del ZIP (reutilizable para RetroAchievements)
 scripts/lanzador.gd             # elige comando, sustituye %ROM% / %CORE% y lanza el proceso
 ```
@@ -124,7 +143,7 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
   (Steam + X). Para claves y rutas largas, lo práctico es copiar y pegar con X.
 - Al cambiar un ajuste se vuelve a escanear el sistema abierto en Juegos.
 - Favoritos y actividad son de cada dispositivo; compartirlos entre equipos llega con los perfiles (fase 2).
-- La ficha muestra la carátula a la resolución de la cuadrícula (200×300, ampliada): se ve algo blanda.
+- Reescanear ya no tiene botón propio en Juegos (View cambia la vista): se hace en Ajustes o al abrir un sistema.
 - La línea de comandos de Moonlight y Chiaki-ng se ha probado con un ejecutable simulado, no con los reales.
 
 ## Créditos y condiciones
@@ -136,5 +155,7 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 
 ## Siguiente
 
-Lo que queda del MVP: filtros en Juegos (favoritos, no jugados, género), probarlo todo en el PC con el NAS
-real y después en la Steam Deck (puerta de la fase 1: uso diario en ambos).
+- Filtros en Juegos (favoritos, no jugados, género).
+- Plug and play: ejecutar los núcleos libretro dentro de Plaii (sin abrir RetroArch) para los sistemas
+  retro, y lanzar fuera los emuladores pesados (Switch, PS3…). Cada usuario pone sus BIOS. Pendiente de decidir.
+- Probarlo todo en el PC con el NAS real y después en la Steam Deck (puerta de la fase 1: uso diario en ambos).

@@ -1,8 +1,11 @@
 class_name Medios
 extends Node
-## Carátulas, por orden: carpeta de medios (NAS o local) → iiDB (identifica el juego por hash)
-## → SteamGridDB (por nombre). Lo descargado se guarda en /media/<sistema>/<juego>/cover.<ext>.
-## Las imágenes se decodifican en hilos de trabajo para no congelar la interfaz.
+## Imágenes de los juegos, de dos tipos:
+##   «icon»  → icono cuadrado (Inicio, cuadrícula, listas): el que iiDB prepara para pantallas de inicio.
+##   «cover» → caja (ficha del juego).
+## Orden: carpeta de medios (NAS o local) → iiDB (por hash; trae ambos tipos en una consulta)
+## → SteamGridDB (por nombre; solo caja). Se guardan en /media/<sistema>/<juego>/icon.<ext> y cover.<ext>.
+## Si falta un tipo, se usa el otro (la tarjeta lo recorta). Se decodifican en hilos de trabajo.
 
 signal caratula_lista(clave: String, textura: Texture2D)
 signal aviso(texto: String)
@@ -10,7 +13,8 @@ signal aviso(texto: String)
 const API_IIDB := "https://iidb-api.iisu.network/api/v1"
 const API_STEAMGRIDDB := "https://www.steamgriddb.com/api/v2"
 const EXTENSIONES := ["png", "jpg", "webp"]
-const TAM_TEXTURA := Vector2i(200, 300)
+const TAMANOS := {"icon": Vector2i(256, 256), "cover": Vector2i(240, 360)}
+const SLOT_IIDB := {"icon": "icon", "cover": "boxart"}
 const MAX_DESCARGAS := 2
 const ARCHIVO_SIN_CARATULA := "user://sin_caratula.json"
 const DIR_LOCAL := "user://medios"
@@ -20,9 +24,10 @@ const PAUSA_LIMITE_S := 3.0       # espera tras un 429 antes de reintentar
 var _texturas: Dictionary = {}      # clave -> Texture2D
 var _pedidas: Dictionary = {}       # clave -> true (en curso o hecha)
 var _tareas: Dictionary = {}        # clave -> id de WorkerThreadPool
-var _cola: Array = []               # [{clave, sistema_id, juego}]
+var _cola: Array = []               # [{base, sistema_id, juego, claves}]
+var _en_cola: Dictionary = {}       # base -> tarea (una descarga por juego, aunque se pidan dos tipos)
 var _descargando := 0
-var _sin_caratula: Dictionary = {}  # clave -> true (SteamGridDB no la tiene)
+var _sin_caratula: Dictionary = {}  # base o base#tipo -> true (ninguna fuente lo tiene)
 var _avisos_dados: Dictionary = {}
 var _proximo_iidb_ms := 0
 
@@ -39,34 +44,47 @@ func textura(clave: String) -> Texture2D:
 	return _texturas.get(clave)
 
 
-static func clave_de(sistema_id: String, juego: Dictionary) -> String:
+static func clave_de(sistema_id: String, juego: Dictionary, tipo: String = "icon") -> String:
+	return "%s/%s#%s" % [sistema_id, juego.archivo, tipo]
+
+
+static func _base_de(sistema_id: String, juego: Dictionary) -> String:
 	return sistema_id + "/" + juego.archivo
 
 
-func pedir(sistema_id: String, juego: Dictionary) -> void:
-	var clave := clave_de(sistema_id, juego)
+func pedir(sistema_id: String, juego: Dictionary, tipo: String = "icon") -> void:
+	var clave := clave_de(sistema_id, juego, tipo)
 	if _texturas.has(clave):
 		caratula_lista.emit.call_deferred(clave, _texturas[clave])
 		return
 	if _pedidas.has(clave):
 		return
-	var local := _buscar_local(sistema_id, juego)
+	var local := _buscar_local(sistema_id, juego, tipo)
 	if local != "":
 		_pedidas[clave] = true
-		_cargar(clave, local)
-	elif _api_disponible() and not _sin_caratula.has(clave):
-		# Sin clave de API no se marca como pedida: así se reintenta cuando se configure.
-		_pedidas[clave] = true
-		_cola.append({"clave": clave, "sistema_id": sistema_id, "juego": juego})
-		_siguiente_descarga()
+		_cargar(clave, local, tipo)
+		return
+	var base := _base_de(sistema_id, juego)
+	# Sin clave de API no se marca como pedida: así se reintenta cuando se configure.
+	if not _api_disponible() or _sin_caratula.has(base):
+		return
+	_pedidas[clave] = true
+	if _en_cola.has(base):
+		_en_cola[base].claves.append(clave)
+		return
+	var t := {"base": base, "sistema_id": sistema_id, "juego": juego, "claves": [clave]}
+	_en_cola[base] = t
+	_cola.append(t)
+	_siguiente_descarga()
 
 
-## Vuelve a buscar las carátulas que antes no se encontraron (p. ej. tras poner una clave nueva).
+## Vuelve a buscar las imágenes que antes no se encontraron (p. ej. tras poner una clave nueva).
 func olvidar_sin_caratula() -> void:
-	for clave in _sin_caratula.keys():
-		_pedidas.erase(clave)
 	_sin_caratula.clear()
 	_guardar_sin_caratula()
+	for clave in _pedidas.keys():
+		if not _texturas.has(clave) and not _tareas.has(clave):
+			_pedidas.erase(clave)
 
 
 func _api_disponible() -> bool:
@@ -85,20 +103,33 @@ func _carpetas_juego(sistema_id: String, juego: Dictionary) -> Array[String]:
 	return carpetas
 
 
-func _buscar_local(sistema_id: String, juego: Dictionary) -> String:
+func _archivo_local(sistema_id: String, juego: Dictionary, tipo: String) -> String:
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		for ext in EXTENSIONES:
-			var ruta := carpeta.path_join("cover." + ext)
+			var ruta := carpeta.path_join("%s.%s" % [tipo, ext])
 			if FileAccess.file_exists(ruta):
 				return ruta
 	return ""
 
 
-func _guardar(sistema_id: String, juego: Dictionary, ext: String, datos: PackedByteArray) -> String:
+## Ruta de la imagen del tipo pedido o, si se sabe que no existe (o no hay API), la del otro tipo.
+func _buscar_local(sistema_id: String, juego: Dictionary, tipo: String) -> String:
+	var propia := _archivo_local(sistema_id, juego, tipo)
+	if propia != "":
+		return propia
+	var otro := "cover" if tipo == "icon" else "icon"
+	var alterna := _archivo_local(sistema_id, juego, otro)
+	var base := _base_de(sistema_id, juego)
+	if alterna != "" and (_sin_caratula.has(base + "#" + tipo) or not _api_disponible()):
+		return alterna
+	return ""
+
+
+func _guardar(sistema_id: String, juego: Dictionary, tipo: String, ext: String, datos: PackedByteArray) -> String:
 	# Intenta guardar en el NAS (compartido entre dispositivos); si no se puede, en local.
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		DirAccess.make_dir_recursive_absolute(carpeta)
-		var ruta := carpeta.path_join("cover." + ext)
+		var ruta := carpeta.path_join("%s.%s" % [tipo, ext])
 		var f := FileAccess.open(ruta, FileAccess.WRITE)
 		if f:
 			f.store_buffer(datos)
@@ -107,14 +138,17 @@ func _guardar(sistema_id: String, juego: Dictionary, ext: String, datos: PackedB
 	return ""
 
 
-func _cargar(clave: String, ruta: String) -> void:
-	_tareas[clave] = WorkerThreadPool.add_task(_cargar_en_hilo.bind(clave, ruta))
+func _cargar(clave: String, ruta: String, tipo: String) -> void:
+	_tareas[clave] = WorkerThreadPool.add_task(_cargar_en_hilo.bind(clave, ruta, TAMANOS.get(tipo, TAMANOS.icon)))
 
 
-func _cargar_en_hilo(clave: String, ruta: String) -> void:
+func _cargar_en_hilo(clave: String, ruta: String, objetivo: Vector2i) -> void:
 	var img := Image.load_from_file(ruta)
 	if img != null and not img.is_empty():
-		img.resize(TAM_TEXTURA.x, TAM_TEXTURA.y, Image.INTERPOLATE_BILINEAR)
+		# Reduce conservando la proporción, lo justo para cubrir el tamaño objetivo.
+		var escala := maxf(float(objetivo.x) / img.get_width(), float(objetivo.y) / img.get_height())
+		if escala < 1.0:
+			img.resize(maxi(1, int(img.get_width() * escala)), maxi(1, int(img.get_height() * escala)), Image.INTERPOLATE_BILINEAR)
 	_imagen_cargada.call_deferred(clave, img)
 
 
@@ -139,8 +173,7 @@ func _siguiente_descarga() -> void:
 
 func _descargar(t: Dictionary) -> void:
 	var hubo_error := false
-	var url := ""
-	var ext_preferida := ""
+	var urls: Dictionary = {}   # tipo -> {url, ext}
 	if Config.clave("iidb") != "":
 		var r := await _buscar_en_iidb(t.juego)
 		if r.estado == "limite":
@@ -151,27 +184,34 @@ func _descargar(t: Dictionary) -> void:
 			_siguiente_descarga()
 			return
 		hubo_error = r.estado == "error"
-		url = r.url
-		ext_preferida = r.ext
-	if url == "" and Config.clave("steamgriddb") != "":
+		urls = r.urls
+	if not urls.has("cover") and Config.clave("steamgriddb") != "":
 		var r := await _buscar_en_steamgriddb(t.juego.nombre)
 		hubo_error = hubo_error or r.estado == "error"
-		url = r.url
-	var guardada := false
-	if url != "":
-		var d := await _http(url, HTTPClient.METHOD_GET, PackedStringArray(), "")
+		if r.url != "":
+			urls["cover"] = {"url": r.url, "ext": ""}
+	for tipo in urls:
+		var d := await _http(urls[tipo].url, HTTPClient.METHOD_GET, PackedStringArray(), "")
 		if d.ok:
-			var ruta := _guardar(t.sistema_id, t.juego, _extension(url, ext_preferida), d.body)
-			if ruta != "":
-				guardada = true
-				_cargar(t.clave, ruta)
-	if guardada:
-		pass
-	elif url == "" and not hubo_error:
-		_sin_caratula[t.clave] = true  # ninguna fuente la tiene: no volver a buscar
+			_guardar(t.sistema_id, t.juego, tipo, _extension(urls[tipo].url, urls[tipo].ext), d.body)
+		else:
+			hubo_error = true
+	if not hubo_error:
+		# Lo que ninguna fuente tiene se apunta, para no volver a preguntar.
+		for tipo in TAMANOS:
+			if not urls.has(tipo):
+				_sin_caratula[t.base + "#" + tipo] = true
+		if urls.is_empty():
+			_sin_caratula[t.base] = true
 		_guardar_sin_caratula()
-	else:
-		_pedidas.erase(t.clave)  # error de red: se reintentará la próxima vez
+	_en_cola.erase(t.base)
+	for clave in t.claves:
+		var tipo: String = clave.get_slice("#", 1)
+		var ruta := _buscar_local(t.sistema_id, t.juego, tipo)
+		if ruta != "":
+			_cargar(clave, ruta, tipo)
+		else:
+			_pedidas.erase(clave)  # se reintentará (si fue un error de red) la próxima vez
 	_descargando -= 1
 	_siguiente_descarga()
 
@@ -184,12 +224,12 @@ func _extension(url: String, preferida: String) -> String:
 	return ext if ext in EXTENSIONES else "png"
 
 
-## Devuelve { estado: "ok" | "no_encontrado" | "limite" | "error", url, ext }
+## Devuelve { estado: "ok" | "no_encontrado" | "limite" | "error", urls: {tipo: {url, ext}} }
 func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 	var cuerpo := {
 		"title": juego.nombre,
 		"artwork": "recommended",
-		"slots": ["boxart"],
+		"slots": SLOT_IIDB.values(),
 	}
 	var identidad := await _calcular_identidad(juego.ruta)
 	if not identidad.is_empty():
@@ -206,16 +246,19 @@ func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 	var r := await _http(Config.url_servicio("iidb", API_IIDB) + "/resolve", HTTPClient.METHOD_POST, cab, JSON.stringify(cuerpo))
 	_avisar_si_clave_invalida(r.code, "iiDB")
 	if r.code == 429:
-		return {"estado": "limite", "url": "", "ext": ""}
+		return {"estado": "limite", "urls": {}}
 	if not r.ok:
-		return {"estado": "no_encontrado" if r.code == 404 else "error", "url": "", "ext": ""}
+		return {"estado": "no_encontrado" if r.code == 404 else "error", "urls": {}}
 	var datos = JSON.parse_string(r.body.get_string_from_utf8())
 	if typeof(datos) != TYPE_DICTIONARY or datos.get("match", {}).get("status", "") != "matched":
-		return {"estado": "no_encontrado", "url": "", "ext": ""}
-	var cajas: Array = datos.get("artwork", {}).get("boxart", [])
-	if cajas.is_empty():
-		return {"estado": "no_encontrado", "url": "", "ext": ""}
-	return {"estado": "ok", "url": str(cajas[0].url), "ext": str(cajas[0].get("mime_type", ""))}
+		return {"estado": "no_encontrado", "urls": {}}
+	var urls := {}
+	var arte: Dictionary = datos.get("artwork", {})
+	for tipo in SLOT_IIDB:
+		var lista: Array = arte.get(SLOT_IIDB[tipo], [])
+		if not lista.is_empty():
+			urls[tipo] = {"url": str(lista[0].url), "ext": str(lista[0].get("mime_type", ""))}
+	return {"estado": "ok" if not urls.is_empty() else "no_encontrado", "urls": urls}
 
 
 ## Reparte las peticiones a iiDB a un máximo de una por segundo, aunque haya varias descargas en curso.

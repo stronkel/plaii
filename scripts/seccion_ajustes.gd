@@ -6,10 +6,8 @@ extends Seccion
 
 const ANCHO_ETIQUETA := 380
 const REGIONES := ["", "Europe", "USA", "Japan"]
-const COLOR_FILA := Color("#1b1f28")
-const COLOR_SELECCION := Color("#2a3242")
-const COLOR_OK := Color("#7fd18b")
-const COLOR_MAL := Color("#ff7a6b")
+const COLOR_OK := Tema.OK
+const COLOR_MAL := Tema.ERROR
 
 var filas: Array = []   # [{def, panel, valor: LineEdit, estado: Label}]
 var seleccion := 0
@@ -29,9 +27,6 @@ func _init(p_app: Node) -> void:
 	columna.add_theme_constant_override("separation", 8)
 	add_child(columna)
 
-	columna.add_child(App.etiqueta(34, Color("#f2f2f2")))
-	columna.get_child(0).text = "Ajustes"
-
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -39,12 +34,17 @@ func _init(p_app: Node) -> void:
 	_scroll.focus_mode = FOCUS_NONE
 	columna.add_child(_scroll)
 
+	var relleno := MarginContainer.new()
+	relleno.size_flags_horizontal = SIZE_EXPAND_FILL
+	for lado in ["left", "right", "top", "bottom"]:
+		relleno.add_theme_constant_override("margin_" + lado, 12)
+	_scroll.add_child(relleno)
 	_lista = VBoxContainer.new()
 	_lista.size_flags_horizontal = SIZE_EXPAND_FILL
-	_lista.add_theme_constant_override("separation", 6)
-	_scroll.add_child(_lista)
+	_lista.add_theme_constant_override("separation", 10)
+	relleno.add_child(_lista)
 
-	_ruta_guardado = App.etiqueta(16, Color("#5c6270"))
+	_ruta_guardado = Tema.etiqueta(14, Tema.TEXTO_SUAVE)
 	columna.add_child(_ruta_guardado)
 
 
@@ -52,17 +52,21 @@ func al_mostrar() -> void:
 	_construir()
 
 
-func ayuda() -> String:
+func titulo() -> String:
+	return "Ajustes"
+
+
+func ayuda() -> Array:
 	if editando:
-		return "Escribe y pulsa Intro para guardar · Esc / B para cancelar   (Steam Deck: Steam + X abre el teclado)"
+		return [["B", "Cancelar"], ["Steam+X", "Teclado (Deck)"], ["Intro", "Guardar"]]
 	var def: Dictionary = filas[seleccion].def if seleccion < filas.size() else {}
 	match def.get("tipo", ""):
 		"texto":
-			return "A  Escribir      X  Pegar      Y  Borrar      B  Inicio"
+			return [["B", "Inicio"], ["Y", "Borrar"], ["X", "Pegar"], ["A", "Escribir"]]
 		"opciones":
-			return "Izq / Der  Cambiar      B  Inicio"
+			return [["B", "Inicio"], ["◀ ▶", "Cambiar"]]
 		_:
-			return "A  Ejecutar      B  Inicio"
+			return [["B", "Inicio"], ["A", "Ejecutar"]]
 
 
 func ocupado() -> bool:
@@ -130,7 +134,7 @@ func _construir() -> void:
 		caja.add_theme_constant_override("separation", 16)
 		panel.add_child(caja)
 
-		var etiqueta := App.etiqueta(20, Color("#c8ccd6"))
+		var etiqueta := Tema.etiqueta(19, Tema.TEXTO, true)
 		etiqueta.text = def.etiqueta
 		etiqueta.custom_minimum_size.x = ANCHO_ETIQUETA if def.tipo != "accion" else 0
 		caja.add_child(etiqueta)
@@ -140,12 +144,23 @@ func _construir() -> void:
 		valor.editable = false
 		valor.focus_mode = FOCUS_NONE
 		valor.mouse_filter = MOUSE_FILTER_IGNORE
-		valor.add_theme_font_size_override("font_size", 20)
+		valor.add_theme_font_size_override("font_size", 19)
+		for estilo in ["normal", "read_only", "focus"]:
+			var se := Tema.caja(Tema.SUPERFICIE_2, 12, 0, 2 if estilo == "focus" else 0, Tema.ACENTO, 0)
+			se.content_margin_left = 14
+			se.content_margin_right = 14
+			se.content_margin_top = 6
+			se.content_margin_bottom = 6
+			valor.add_theme_stylebox_override(estilo, se)
+		valor.add_theme_color_override("font_color", Tema.TEXTO)
+		valor.add_theme_color_override("font_uneditable_color", Tema.TEXTO)
+		valor.add_theme_color_override("font_placeholder_color", Tema.TEXTO_TENUE)
+		valor.add_theme_color_override("caret_color", Tema.ACENTO)
 		valor.visible = def.tipo != "accion"
 		valor.text_submitted.connect(func(_t): _terminar_edicion(true))
 		caja.add_child(valor)
 
-		var estado := App.etiqueta(18, Color("#8a90a0"))
+		var estado := Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
 		caja.add_child(estado)
 
 		_lista.add_child(panel)
@@ -192,15 +207,14 @@ func _estado_ruta(f: Dictionary, def: Dictionary, v: String) -> void:
 
 func _marcar() -> void:
 	for i in filas.size():
-		var s := StyleBoxFlat.new()
-		s.set_corner_radius_all(10)
-		s.content_margin_left = 16
-		s.content_margin_right = 16
-		s.content_margin_top = 10
-		s.content_margin_bottom = 10
-		s.bg_color = COLOR_SELECCION if i == seleccion else COLOR_FILA
-		s.border_color = Tarjeta.COLOR_MARCO
-		s.set_border_width_all(2 if i == seleccion else 0)
+		var sel := i == seleccion
+		var s := Tema.caja(Tema.SUPERFICIE, 16, 10 if sel else 4, 3 if sel else 0, Tema.ACENTO)
+		if sel:
+			s.shadow_color = Color(Tema.ACENTO, 0.25)
+		s.content_margin_left = 20
+		s.content_margin_right = 20
+		s.content_margin_top = 12
+		s.content_margin_bottom = 12
 		filas[i].panel.add_theme_stylebox_override("panel", s)
 	_asegurar_visible.call_deferred()
 	app.actualizar_ayuda()

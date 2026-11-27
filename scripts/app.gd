@@ -1,18 +1,21 @@
 class_name App
 extends Control
-## Plaii · prototipo 3: barra de secciones inferior (Inicio / Juegos / Ajustes).
-## LT / RT (o Z / C): cambiar de sección · B: volver a Inicio (en Inicio, dos veces: salir).
+## Plaii: barra superior (avatar, título, reloj), sección activa y barra inferior
+## (pistas de botones a los lados y dock de secciones en el centro).
+## LT / RT (o Z / C): cambiar de sección · B: volver (en Inicio, dos veces: salir).
 ## La App reparte la entrada a la sección activa (o a la ficha, si está abierta),
 ## lanza juegos y streaming, y mide las partidas.
 
 signal favoritos_cambiados
 
 const NOMBRES := ["Inicio", "Juegos", "Ajustes"]
+const ICONOS := ["inicio", "juegos", "ajustes"]
 const INICIO := 0
 const JUEGOS := 1
 const AJUSTES := 2
 const RETARDO_REPETICION := 0.35
 const INTERVALO_REPETICION := 0.08
+const DURACION_AVISO := 3.5
 
 var medios: Medios
 var secciones: Array = []
@@ -20,8 +23,13 @@ var actual := -1
 
 var ficha: Ficha
 var barra: BarraSecciones
-var estado: Label
-var ayuda: Label
+var titulo: Label
+var reloj: Label
+var pistas_izq: HBoxContainer
+var pistas_der: HBoxContainer
+var aviso: PanelContainer
+var aviso_texto: Label
+var _tween_aviso: Tween
 
 var pid_activo := -1
 var juego_activo: Dictionary = {}
@@ -41,31 +49,64 @@ func _ready() -> void:
 	ir_a(INICIO)
 
 
+## Compatibilidad: las secciones crean sus textos con App.etiqueta(); ahora usa el tema.
 static func etiqueta(tamano: int, color: Color) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", tamano)
-	l.add_theme_color_override("font_color", color)
-	return l
+	return Tema.etiqueta(tamano, color)
 
 
 func _construir_ui() -> void:
-	var fondo := ColorRect.new()
-	fondo.color = Color("#14161c")
-	fondo.set_anchors_preset(PRESET_FULL_RECT)
-	add_child(fondo)
+	add_child(Fondo.new())
 
 	var margen := MarginContainer.new()
 	margen.set_anchors_preset(PRESET_FULL_RECT)
 	for lado in ["left", "right"]:
-		margen.add_theme_constant_override("margin_" + lado, 32)
-	margen.add_theme_constant_override("margin_top", 24)
-	margen.add_theme_constant_override("margin_bottom", 16)
+		margen.add_theme_constant_override("margin_" + lado, 28)
+	margen.add_theme_constant_override("margin_top", 16)
+	margen.add_theme_constant_override("margin_bottom", 10)
 	add_child(margen)
 
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 8)
+	columna.add_theme_constant_override("separation", 10)
 	margen.add_child(columna)
 
+	# --- Barra superior: avatar · título · reloj ---
+	var arriba := HBoxContainer.new()
+	arriba.add_theme_constant_override("separation", 16)
+	columna.add_child(arriba)
+
+	var avatar := PanelContainer.new()
+	var sa := Tema.caja(Tema.ACENTO, 28, 6)
+	sa.set_content_margin_all(10)
+	avatar.add_theme_stylebox_override("panel", sa)
+	avatar.add_child(Tema.icono("usuario", 32, Color.WHITE))
+	arriba.add_child(avatar)
+
+	var caja_titulo := PanelContainer.new()
+	caja_titulo.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 28, 10))
+	caja_titulo.size_flags_horizontal = SIZE_EXPAND_FILL
+	titulo = Tema.etiqueta(26, Tema.TEXTO, true)
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caja_titulo.add_child(titulo)
+	arriba.add_child(caja_titulo)
+
+	var caja_reloj := PanelContainer.new()
+	caja_reloj.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 20, 10))
+	var fila_reloj := HBoxContainer.new()
+	fila_reloj.add_theme_constant_override("separation", 10)
+	fila_reloj.add_child(Tema.icono("reloj", 24, Tema.TEXTO))
+	reloj = Tema.etiqueta(22, Tema.TEXTO, true)
+	fila_reloj.add_child(reloj)
+	caja_reloj.add_child(fila_reloj)
+	arriba.add_child(caja_reloj)
+	_actualizar_reloj()
+	var t := Timer.new()
+	t.wait_time = 5.0
+	t.autostart = true
+	t.timeout.connect(_actualizar_reloj)
+	add_child(t)
+
+	# --- Secciones ---
 	var contenedor := Control.new()
 	contenedor.size_flags_vertical = SIZE_EXPAND_FILL
 	columna.add_child(contenedor)
@@ -74,19 +115,50 @@ func _construir_ui() -> void:
 		contenedor.add_child(s)
 		secciones.append(s)
 
-	estado = etiqueta(18, Color("#8a90a0"))
-	estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	columna.add_child(estado)
+	# --- Barra inferior: pistas · dock · pistas ---
+	var abajo := HBoxContainer.new()
+	columna.add_child(abajo)
+	var izq := HBoxContainer.new()
+	izq.size_flags_horizontal = SIZE_EXPAND_FILL
+	izq.alignment = BoxContainer.ALIGNMENT_BEGIN
+	abajo.add_child(izq)
+	pistas_izq = _caja_pistas(izq)
+	barra = BarraSecciones.new(NOMBRES, ICONOS)
+	abajo.add_child(barra)
+	var der := HBoxContainer.new()
+	der.size_flags_horizontal = SIZE_EXPAND_FILL
+	der.alignment = BoxContainer.ALIGNMENT_END
+	abajo.add_child(der)
+	pistas_der = _caja_pistas(der)
 
-	ayuda = etiqueta(16, Color("#5c6270"))
-	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	columna.add_child(ayuda)
-
-	barra = BarraSecciones.new(NOMBRES)
-	columna.add_child(barra)
+	# --- Aviso flotante ---
+	aviso = PanelContainer.new()
+	aviso.add_theme_stylebox_override("panel", Tema.pildora(Tema.TEXTO, 22, 10))
+	aviso_texto = Tema.etiqueta(18, Color.WHITE, true)
+	aviso.add_child(aviso_texto)
+	aviso.modulate.a = 0.0
+	aviso.mouse_filter = MOUSE_FILTER_IGNORE
+	aviso.z_index = 20
+	add_child(aviso)
 
 	ficha = Ficha.new(self)
 	add_child(ficha)
+
+
+func _caja_pistas(padre: HBoxContainer) -> HBoxContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 18, 10))
+	p.size_flags_vertical = SIZE_SHRINK_CENTER
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 14)
+	p.add_child(fila)
+	padre.add_child(p)
+	return fila
+
+
+func _actualizar_reloj() -> void:
+	var f := Time.get_datetime_dict_from_system()
+	reloj.text = "%02d:%02d  |  %02d/%02d" % [f.hour, f.minute, f.day, f.month]
 
 
 # ---------- Secciones ----------
@@ -100,21 +172,40 @@ func ir_a(indice: int) -> void:
 	actual = indice
 	secciones[actual].visible = true
 	barra.marcar(actual)
-	estado.text = ""
+	mostrar_estado("")
 	secciones[actual].al_mostrar()
 	actualizar_ayuda()
 
 
+## Refresca título y pistas de botones según la sección (o la ficha) activa.
 func actualizar_ayuda() -> void:
-	if ficha != null and ficha.visible:
-		ayuda.text = ficha.ayuda()
-	elif actual >= 0:
-		ayuda.text = secciones[actual].ayuda()
+	if actual < 0 or pistas_izq == null:
+		return
+	var fuente = ficha if ficha != null and ficha.visible else secciones[actual]
+	titulo.text = fuente.titulo()
+	for c in pistas_izq.get_children():
+		c.queue_free()
+	for c in pistas_der.get_children():
+		c.queue_free()
+	var n_izq := 0
+	var n_der := 0
+	for par in fuente.ayuda():
+		var es_a: bool = par[0] == "A"
+		(pistas_der if es_a else pistas_izq).add_child(PistaBoton.new(par[0], par[1]))
+		n_der += int(es_a)
+		n_izq += int(not es_a)
+	pistas_izq.get_parent().visible = n_izq > 0
+	pistas_der.get_parent().visible = n_der > 0
 
 
 func abrir_ficha(sistema_id: String, juego: Dictionary) -> void:
 	ficha.abrir(sistema_id, juego)
 	actualizar_ayuda()
+
+
+func abrir_biblioteca() -> void:
+	ir_a(JUEGOS)
+	secciones[JUEGOS].mostrar_sistemas()
 
 
 func abrir_sistema(id: String) -> void:
@@ -124,7 +215,7 @@ func abrir_sistema(id: String) -> void:
 
 func reescanear() -> void:
 	secciones[JUEGOS].recargar()
-	mostrar_estado("La biblioteca se está actualizando; los cambios se verán en Juegos.")
+	mostrar_estado("Actualizando la biblioteca…")
 
 
 ## Ajustes avisa de cualquier cambio: rutas y claves nuevas se aplican sin reiniciar.
@@ -132,9 +223,27 @@ func configuracion_cambiada() -> void:
 	secciones[JUEGOS].recargar()
 
 
+## Aviso flotante sobre el dock; se desvanece solo. Texto vacío = ocultar.
 func mostrar_estado(texto: String, es_error := false) -> void:
-	estado.text = texto
-	estado.add_theme_color_override("font_color", Color("#ff7a6b") if es_error else Color("#8a90a0"))
+	if _tween_aviso:
+		_tween_aviso.kill()
+	if texto == "":
+		aviso.modulate.a = 0.0
+		return
+	aviso_texto.text = texto
+	aviso.add_theme_stylebox_override("panel", Tema.pildora(Tema.ERROR if es_error else Tema.TEXTO, 22, 10))
+	aviso.reset_size()
+	aviso.position = Vector2((size.x - aviso.size.x) / 2, 92)
+	aviso.modulate.a = 1.0
+	_tween_aviso = create_tween()
+	_tween_aviso.tween_interval(DURACION_AVISO * (2.0 if es_error else 1.0))
+	_tween_aviso.tween_property(aviso, "modulate:a", 0.0, 0.4)
+
+
+## Último aviso mostrado (para pruebas).
+var estado_texto: String:
+	get:
+		return aviso_texto.text
 
 
 # ---------- Entrada ----------

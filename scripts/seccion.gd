@@ -31,6 +31,11 @@ func ocupado() -> bool:
 	return false
 
 
-## Texto de ayuda de botones para esta sección.
-func ayuda() -> String:
+## Pistas de botones: [[botón, texto], ...]. «A» va a la derecha; el resto, a la izquierda.
+func ayuda() -> Array:
+	return []
+
+
+## Texto de la píldora superior (normalmente, el elemento seleccionado).
+func titulo() -> String:
 	return ""

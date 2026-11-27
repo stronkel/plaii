@@ -8,7 +8,7 @@ extends RefCounted
 ## | Cruceta / stick    | Flechas          | ui_up / ui_down / ui_left / ui_right     |
 ## | X                  | V                | accion_x (Juegos/Inicio: favorito; Ajustes: pegar) |
 ## | Y                  | I                | accion_y (Juegos/Inicio: ficha; Ajustes: borrar) |
-## | View / Select      | F5               | reescanear (Juegos)                      |
+## | View / Select      | F5               | reescanear → en Juegos, cambia de vista (lista/cuadrícula) |
 ## | LB / RB            | Q / E            | sistema_anterior / sistema_siguiente     |
 ## | LT / RT            | Z / C            | seccion_anterior / seccion_siguiente     |
 

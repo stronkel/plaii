@@ -27,7 +27,7 @@ func _init(p_app: Node) -> void:
 	z_index = 10  # por encima de la tarjeta seleccionada (que sube a z 1 para destacar)
 
 	var velo := ColorRect.new()
-	velo.color = Color(0, 0, 0, 0.72)
+	velo.color = Color(0.85, 0.87, 0.93, 0.78)
 	velo.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(velo)
 
@@ -36,10 +36,7 @@ func _init(p_app: Node) -> void:
 	add_child(centro)
 
 	var panel := PanelContainer.new()
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#1b1f28")
-	estilo.set_corner_radius_all(16)
-	estilo.set_content_margin_all(32)
+	var estilo := Tema.caja(Tema.SUPERFICIE, 28, 24, 0, Tema.ACENTO, 32)
 	panel.add_theme_stylebox_override("panel", estilo)
 	centro.add_child(panel)
 
@@ -49,14 +46,11 @@ func _init(p_app: Node) -> void:
 
 	var marco := Panel.new()
 	marco.custom_minimum_size = TAM_CARATULA
-	marco.clip_contents = true
-	var sm := StyleBoxFlat.new()
-	sm.bg_color = Tarjeta.COLOR_FONDO
-	sm.set_corner_radius_all(12)
-	marco.add_theme_stylebox_override("panel", sm)
+	marco.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE_2, Tema.RADIO, 8))
+	marco.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	fila.add_child(marco)
 
-	_sin_caratula = App.etiqueta(22, Color("#c8ccd6"))
+	_sin_caratula = Tema.etiqueta(22, Tema.TEXTO_SUAVE, true)
 	_sin_caratula.set_anchors_preset(PRESET_FULL_RECT)
 	_sin_caratula.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sin_caratula.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -74,12 +68,13 @@ func _init(p_app: Node) -> void:
 	columna.add_theme_constant_override("separation", 10)
 	fila.add_child(columna)
 
-	_titulo = App.etiqueta(34, Color("#f2f2f2"))
+	_titulo = Tema.etiqueta(34, Tema.TEXTO, true)
 	_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(_titulo)
-	_sistema = App.etiqueta(20, Tarjeta.COLOR_MARCO)
+	_sistema = Tema.etiqueta(20, Tema.ACENTO, true)
 	columna.add_child(_sistema)
-	_datos = App.etiqueta(19, Color("#c8ccd6"))
+	_datos = Tema.etiqueta(19, Tema.TEXTO_SUAVE, true)
+	_datos.add_theme_constant_override("line_spacing", 6)
 	_datos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(_datos)
 
@@ -92,7 +87,7 @@ func _init(p_app: Node) -> void:
 	columna.add_child(botonera)
 	for i in 2:
 		var b := PanelContainer.new()
-		var t := App.etiqueta(22, Color.WHITE)
+		var t := Tema.etiqueta(21, Tema.TEXTO, true)
 		b.add_child(t)
 		botonera.add_child(b)
 		_botones.append(b)
@@ -108,10 +103,10 @@ func abrir(p_sistema: String, p_juego: Dictionary) -> void:
 	_titulo.text = juego.nombre
 	_sistema.text = Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)
 	_sin_caratula.text = juego.nombre
-	var clave := Medios.clave_de(sistema_id, juego)
+	var clave := Medios.clave_de(sistema_id, juego, "cover")
 	_caratula.texture = app.medios.textura(clave)
 	if _caratula.texture == null:
-		app.medios.pedir(sistema_id, juego)
+		app.medios.pedir(sistema_id, juego, "cover")
 	_pintar()
 	visible = true
 
@@ -121,8 +116,12 @@ func cerrar() -> void:
 	app.actualizar_ayuda()
 
 
-func ayuda() -> String:
-	return "A  Elegir      X  Favorito      B  Cerrar"
+func ayuda() -> Array:
+	return [["B", "Cerrar"], ["X", "Favorito"], ["A", "Elegir"]]
+
+
+func titulo() -> String:
+	return juego.get("nombre", "")
 
 
 func mover(d: Vector2i) -> void:
@@ -169,16 +168,12 @@ func _pintar() -> void:
 	_textos[0].text = "Jugar"
 	_textos[1].text = "Quitar de favoritos" if fav else "Añadir a favoritos"
 	for i in _botones.size():
-		var s := StyleBoxFlat.new()
-		s.set_corner_radius_all(12)
-		s.content_margin_left = 24
-		s.content_margin_right = 24
-		s.content_margin_top = 10
-		s.content_margin_bottom = 10
-		s.bg_color = Color("#2a3242") if i == boton else Color("#232834")
-		s.border_color = Tarjeta.COLOR_MARCO
-		s.set_border_width_all(2 if i == boton else 0)
+		var sel := i == boton
+		var s := Tema.pildora(Tema.ACENTO if sel else Tema.SUPERFICIE_2, 26, 12)
+		if sel:
+			s.shadow_color = Color(Tema.ACENTO, 0.35)
 		_botones[i].add_theme_stylebox_override("panel", s)
+		_textos[i].add_theme_color_override("font_color", Color.WHITE if sel else Tema.TEXTO)
 	app.actualizar_ayuda()
 
 
@@ -190,5 +185,5 @@ static func _fecha(iso: String) -> String:
 
 
 func _on_caratula(clave: String, tex: Texture2D) -> void:
-	if visible and clave == Medios.clave_de(sistema_id, juego):
+	if visible and clave == Medios.clave_de(sistema_id, juego, "cover"):
 		_caratula.texture = tex

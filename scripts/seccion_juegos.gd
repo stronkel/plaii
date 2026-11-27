@@ -1,68 +1,98 @@
 class_name SeccionJuegos
 extends Seccion
-## Juegos: cuadrícula de carátulas de un sistema, con índice en caché y reescaneo en segundo plano.
-## A: jugar · X: favorito · Y: ficha · LB/RB: cambiar de sistema · View/Select: reescanear
+## Juegos, en dos niveles:
+##   1. Sistemas: lista vertical de insignias; A entra en el sistema.
+##   2. Juegos del sistema, en vista «lista» (vertical, estilo XMB) o «cuadrícula» (iconos
+##      cuadrados). View/Select alterna la vista (se recuerda en este dispositivo).
+## A: jugar · X: favorito · Y: ficha · LB/RB: sistema · B: volver a sistemas
 
-const SEP := 24
+const SEP := 26
+const VISTAS := ["lista", "cuadricula"]
 
 var ids_sistemas: Array = []
 var indice_sistema := 0
+var nivel := "sistemas"          # "sistemas" | "juegos"
 var juegos: Array = []
-var tarjetas: Array = []
+var tarjetas: Array = []         # tarjetas de juego de la vista activa
 var clave_a_indice: Dictionary = {}
-var seleccion := -1
+var seleccion := 0
 var columnas := 1
-var abierto := false
 
 var hilo: Thread
 var reescaneo_pendiente := false
 var tween_scroll: Tween
 
-var titulo: Label
-var subtitulo: Label
-var scroll: ScrollContainer
+# Nodos
+var lista: ListaVertical          # sistemas o juegos (vista lista)
+var panel_info: VBoxContainer
+var info_nombre: Label
+var info_pildoras: HFlowContainer
+var info_caja: Panel              # caja (cover) del juego seleccionado, vista lista
+var info_caja_img: TextureRect
+var scroll: ScrollContainer       # vista cuadrícula
 var grid: GridContainer
-var nombre_sel: Label
+var vacio: Label
 
 
 func _init(p_app: Node) -> void:
 	super(p_app)
-	var columna := VBoxContainer.new()
-	columna.set_anchors_preset(PRESET_FULL_RECT)
-	columna.add_theme_constant_override("separation", 10)
-	add_child(columna)
+	lista = ListaVertical.new()
+	lista.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(lista)
 
-	var cabecera := HBoxContainer.new()
-	titulo = App.etiqueta(34, Color("#f2f2f2"))
-	titulo.size_flags_horizontal = SIZE_EXPAND_FILL
-	subtitulo = App.etiqueta(18, Color("#8a90a0"))
-	cabecera.add_child(titulo)
-	cabecera.add_child(subtitulo)
-	columna.add_child(cabecera)
+	# Panel de información a la derecha de la lista.
+	panel_info = VBoxContainer.new()
+	panel_info.position = Vector2(lista.x_centro + ListaVertical.GRANDE / 2 + 40, 0)
+	panel_info.add_theme_constant_override("separation", 12)
+	add_child(panel_info)
+	info_nombre = Tema.etiqueta(40, Tema.TEXTO, true)
+	info_nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_nombre.custom_minimum_size.x = 560
+	panel_info.add_child(info_nombre)
+	info_pildoras = HFlowContainer.new()
+	info_pildoras.add_theme_constant_override("h_separation", 10)
+	info_pildoras.add_theme_constant_override("v_separation", 8)
+	info_pildoras.custom_minimum_size.x = 560
+	panel_info.add_child(info_pildoras)
 
+	info_caja = Panel.new()
+	info_caja.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, Tema.RADIO, 12))
+	info_caja.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	info_caja.size = Vector2(170, 255)
+	info_caja_img = TextureRect.new()
+	info_caja_img.set_anchors_preset(PRESET_FULL_RECT)
+	info_caja_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	info_caja_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	info_caja.add_child(info_caja_img)
+	add_child(info_caja)
+
+	# Vista cuadrícula.
 	scroll = ScrollContainer.new()
-	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.set_anchors_preset(PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.focus_mode = FOCUS_NONE
 	scroll.resized.connect(_recalcular_columnas)
 	scroll.get_v_scroll_bar().value_changed.connect(func(_v): _pedir_visibles())
-	columna.add_child(scroll)
-
+	add_child(scroll)
 	var relleno := MarginContainer.new()
 	relleno.size_flags_horizontal = SIZE_EXPAND_FILL
 	for lado in ["left", "right", "top", "bottom"]:
 		relleno.add_theme_constant_override("margin_" + lado, SEP)
 	scroll.add_child(relleno)
-
 	grid = GridContainer.new()
 	grid.size_flags_horizontal = SIZE_SHRINK_CENTER
 	grid.add_theme_constant_override("h_separation", SEP)
 	grid.add_theme_constant_override("v_separation", SEP)
 	relleno.add_child(grid)
 
-	nombre_sel = App.etiqueta(30, Color("#f2f2f2"))
-	columna.add_child(nombre_sel)
+	vacio = Tema.etiqueta(22, Tema.TEXTO_SUAVE, true)
+	vacio.set_anchors_preset(PRESET_CENTER)
+	vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vacio.visible = false
+	add_child(vacio)
+
+	resized.connect(_recolocar_info)
 
 
 func _ready() -> void:
@@ -73,34 +103,64 @@ func _ready() -> void:
 
 
 func al_mostrar() -> void:
-	if not abierto:
-		abrir_sistema(_sistema_actual())
+	if nivel == "sistemas":
+		mostrar_sistemas()
 	else:
 		_pedir_visibles.call_deferred()
 
 
-func ayuda() -> String:
-	return "A  Jugar      X  Favorito      Y  Ficha      LB / RB  Sistema      View  Reescanear      B  Inicio"
+func vista() -> String:
+	var v: String = str(Config.obtener(["interfaz", "vista_juegos"], "lista"))
+	return v if v in VISTAS else "lista"
 
+
+func titulo() -> String:
+	if nivel == "sistemas":
+		return "Biblioteca"
+	if seleccion < juegos.size():
+		return juegos[seleccion].nombre
+	return Config.sistemas.get(_sistema_actual(), {}).get("nombre", "Juegos")
+
+
+func ayuda() -> Array:
+	if nivel == "sistemas":
+		return [["B", "Inicio"], ["A", "Abrir"]]
+	var otra := "Cuadrícula" if vista() == "lista" else "Lista"
+	return [["B", "Sistemas"], ["Y", "Ficha"], ["X", "Favorito"], ["View", otra], ["A", "Jugar"]]
+
+
+# ---------- Entrada ----------
 
 func entrada(event: InputEvent) -> bool:
+	if nivel == "sistemas":
+		if event.is_action_pressed("ui_accept") and not lista.vacia():
+			abrir_sistema(ids_sistemas[lista.seleccion])
+			return true
+		return false
+	if event.is_action_pressed("ui_cancel"):
+		mostrar_sistemas()
+		return true
 	if event.is_action_pressed("ui_accept"):
-		if seleccion >= 0 and seleccion < juegos.size():
+		if seleccion < juegos.size():
 			app.jugar(_sistema_actual(), juegos[seleccion])
 		return true
 	if event.is_action_pressed("accion_x"):
-		if seleccion >= 0 and seleccion < juegos.size():
+		if seleccion < juegos.size():
 			var j: Dictionary = juegos[seleccion]
 			var ahora := Favoritos.alternar(_sistema_actual(), j.ruta)
 			app.mostrar_estado("%s %s favoritos." % [j.nombre, "añadido a" if ahora else "quitado de"])
 			app.favoritos_cambiados.emit()
 		return true
 	if event.is_action_pressed("accion_y"):
-		if seleccion >= 0 and seleccion < juegos.size():
+		if seleccion < juegos.size():
 			app.abrir_ficha(_sistema_actual(), juegos[seleccion])
 		return true
 	if event.is_action_pressed("reescanear"):
-		_reescanear()
+		var nueva: String = VISTAS[(VISTAS.find(vista()) + 1) % VISTAS.size()]
+		Config.poner(["interfaz", "vista_juegos"], nueva)
+		Config.guardar()
+		_construir_juegos()
+		app.mostrar_estado("Vista: %s" % ("lista" if nueva == "lista" else "cuadrícula"))
 		return true
 	if event.is_action_pressed("sistema_anterior"):
 		_cambiar_sistema(-1)
@@ -111,30 +171,163 @@ func entrada(event: InputEvent) -> bool:
 	return false
 
 
-# ---------- API para la App y otras secciones ----------
+func mover(d: Vector2i) -> void:
+	if nivel == "sistemas":
+		if d.y != 0 and lista.mover(d.y):
+			_info_sistema()
+		return
+	if vista() == "lista":
+		if d.y != 0 and lista.mover(d.y):
+			seleccion = lista.seleccion
+			_info_juego()
+			_pedir_visibles()
+		return
+	_mover_cuadricula(d)
+
+
+# ---------- Nivel 1: sistemas ----------
+
+func mostrar_sistemas() -> void:
+	nivel = "sistemas"
+	scroll.visible = false
+	lista.visible = true
+	info_caja.visible = false
+	vacio.visible = false
+	lista.limpiar()
+	tarjetas.clear()
+	clave_a_indice.clear()
+	ids_sistemas = Config.ids_sistemas()
+	for id in ids_sistemas:
+		var t := Tarjeta.new("", Vector2(ListaVertical.GRANDE, ListaVertical.GRANDE))
+		t.poner_insignia(Tema.sigla_sistema(id), Tema.color_sistema(id))
+		lista.agregar(t)
+	lista.terminar(indice_sistema)
+	_info_sistema()
+
+
+func _info_sistema() -> void:
+	indice_sistema = lista.seleccion
+	var id: String = ids_sistemas[indice_sistema] if indice_sistema < ids_sistemas.size() else ""
+	_limpiar_pildoras()
+	if id == "":
+		info_nombre.text = ""
+		return
+	info_nombre.text = Config.sistemas[id].nombre
+	var n := Indice.cargar(id).size()
+	_pildora("Juegos", str(n) if n > 0 else "sin escanear")
+	_pildora("Emulador", Lanzador.elegir_comando(id).get("etiqueta", "sin configurar"))
+	_recolocar_info()
+	app.actualizar_ayuda()
+
+
+# ---------- Nivel 2: juegos ----------
 
 func abrir_sistema(id: String) -> void:
 	if id == "" or not Config.sistemas.has(id):
 		return
-	abierto = true
+	ids_sistemas = Config.ids_sistemas()
 	indice_sistema = maxi(ids_sistemas.find(id), 0)
-	titulo.text = Config.sistemas[id].nombre
-	_mostrar_juegos(Indice.cargar(id))  # al instante, desde la caché
-	_reescanear()                        # y se actualiza en segundo plano
+	nivel = "juegos"
+	juegos = Indice.cargar(id)   # al instante, desde la caché
+	seleccion = 0
+	_construir_juegos()
+	_reescanear()                # y se actualiza en segundo plano
 
 
 ## Tras cambiar la configuración (rutas, claves): vuelve a leer y a pedir carátulas.
 func recargar() -> void:
-	for t in tarjetas:
-		if not t.tiene_textura():
-			t.pedida = false
-	if abierto:
+	if nivel == "juegos":
 		abrir_sistema(_sistema_actual())
+	elif is_visible_in_tree():
+		mostrar_sistemas()
 
 
-# ---------- Navegación ----------
+func _construir_juegos() -> void:
+	var id := _sistema_actual()
+	lista.limpiar()
+	for t in tarjetas:
+		if is_instance_valid(t) and t.get_parent() == grid:
+			t.queue_free()
+	tarjetas.clear()
+	clave_a_indice.clear()
+	var es_lista := vista() == "lista"
+	lista.visible = es_lista
+	scroll.visible = not es_lista
+	panel_info.visible = es_lista
+	info_caja.visible = es_lista and not juegos.is_empty()
+	vacio.visible = juegos.is_empty()
+	vacio.text = "No hay juegos de %s todavía." % Config.sistemas[id].nombre if Config.configurado() else "Configura la carpeta de ROMs en Ajustes."
+	seleccion = clampi(seleccion, 0, maxi(juegos.size() - 1, 0))
+	for i in juegos.size():
+		var t := Tarjeta.new(juegos[i].nombre, Vector2(ListaVertical.GRANDE, ListaVertical.GRANDE) if es_lista else Tarjeta.TAM)
+		t.poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
+		tarjetas.append(t)
+		clave_a_indice[Medios.clave_de(id, juegos[i])] = i
+		if es_lista:
+			lista.agregar(t)
+		else:
+			grid.add_child(t)
+	if es_lista:
+		lista.terminar(seleccion)
+		_info_juego()
+	elif not tarjetas.is_empty():
+		tarjetas[seleccion].seleccionar(true)
+		_recalcular_columnas()
+		_asegurar_visible.call_deferred(seleccion)
+	_pedir_visibles.call_deferred()
+	app.actualizar_ayuda()
 
-func mover(d: Vector2i) -> void:
+
+func _info_juego() -> void:
+	_limpiar_pildoras()
+	if seleccion >= juegos.size():
+		info_nombre.text = ""
+		return
+	var id := _sistema_actual()
+	var j: Dictionary = juegos[seleccion]
+	info_nombre.text = j.nombre
+	_pildora("", Config.sistemas[id].nombre)
+	var stats := Actividad.de_juego(id, j.ruta)
+	_pildora("Tiempo jugado", Actividad.duracion(stats.total) if stats.partidas > 0 else "sin jugar")
+	if Favoritos.es_favorito(id, j.ruta):
+		_pildora("", "★ Favorito")
+	var clave_caja := Medios.clave_de(id, j, "cover")
+	info_caja_img.texture = app.medios.textura(clave_caja)
+	if info_caja_img.texture == null:
+		app.medios.pedir(id, j, "cover")
+	_recolocar_info()
+	app.actualizar_ayuda()
+
+
+func _limpiar_pildoras() -> void:
+	for c in info_pildoras.get_children():
+		c.queue_free()
+
+
+func _pildora(clave: String, valor: String) -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 16, 6))
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8)
+	if clave != "":
+		var k := Tema.etiqueta(16, Tema.TEXTO_SUAVE, true)
+		k.text = clave
+		fila.add_child(k)
+	var v := Tema.etiqueta(16, Tema.TEXTO, true)
+	v.text = valor
+	fila.add_child(v)
+	p.add_child(fila)
+	info_pildoras.add_child(p)
+
+
+func _recolocar_info() -> void:
+	panel_info.position = Vector2(lista.x_centro + ListaVertical.GRANDE / 2 + 44, size.y / 2 - ListaVertical.GRANDE / 2 + 6)
+	info_caja.position = Vector2(size.x - info_caja.size.x - 24, size.y - info_caja.size.y - 8)
+
+
+# ---------- Vista cuadrícula ----------
+
+func _mover_cuadricula(d: Vector2i) -> void:
 	var n := tarjetas.size()
 	if n == 0:
 		return
@@ -144,66 +337,26 @@ func mover(d: Vector2i) -> void:
 	else:
 		nuevo = seleccion + d.y * columnas
 		if nuevo >= n:
-			# Bajar a la última fila incompleta: ir al último juego si existe esa fila.
 			nuevo = n - 1 if seleccion / columnas < (n - 1) / columnas else seleccion
 		elif nuevo < 0:
 			nuevo = seleccion
 	if nuevo != seleccion:
-		_seleccionar(nuevo)
+		tarjetas[seleccion].seleccionar(false)
+		seleccion = nuevo
+		tarjetas[seleccion].seleccionar(true)
+		_asegurar_visible(seleccion)
+		app.actualizar_ayuda()
 
 
 func _recalcular_columnas() -> void:
 	var ancho := scroll.size.x - 2 * SEP
 	columnas = maxi(1, int((ancho + SEP) / (Tarjeta.TAM.x + SEP)))
 	grid.columns = columnas
-	if seleccion >= 0:
+	if nivel == "juegos" and vista() == "cuadricula" and not tarjetas.is_empty():
 		_asegurar_visible.call_deferred(seleccion)
 	_pedir_visibles.call_deferred()
 
 
-func _sistema_actual() -> String:
-	return ids_sistemas[indice_sistema] if not ids_sistemas.is_empty() else ""
-
-
-# ---------- Cuadrícula ----------
-
-func _mostrar_juegos(lista: Array) -> void:
-	var ruta_previa: String = juegos[seleccion].ruta if seleccion >= 0 and seleccion < juegos.size() else ""
-	for t in tarjetas:
-		t.queue_free()
-	tarjetas.clear()
-	clave_a_indice.clear()
-	juegos = lista
-	seleccion = -1
-	var id := _sistema_actual()
-	for i in juegos.size():
-		var t := Tarjeta.new(juegos[i].nombre)
-		t.poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
-		grid.add_child(t)
-		tarjetas.append(t)
-		clave_a_indice[Medios.clave_de(id, juegos[i])] = i
-	_actualizar_subtitulo()
-	if juegos.is_empty():
-		nombre_sel.text = ""
-		return
-	var idx := 0
-	for i in juegos.size():
-		if juegos[i].ruta == ruta_previa:
-			idx = i
-			break
-	_seleccionar(idx)
-
-
-func _seleccionar(i: int) -> void:
-	if seleccion >= 0 and seleccion < tarjetas.size():
-		tarjetas[seleccion].seleccionar(false)
-	seleccion = i
-	tarjetas[i].seleccionar(true)
-	nombre_sel.text = juegos[i].nombre
-	_asegurar_visible(i)
-
-
-## Desplaza la cuadrícula (animado) para que la fila seleccionada se vea entera.
 func _asegurar_visible(i: int) -> void:
 	var alto_fila := Tarjeta.TAM.y + SEP
 	var fila := i / columnas
@@ -224,38 +377,48 @@ func _asegurar_visible(i: int) -> void:
 	tween_scroll.tween_property(scroll, "scroll_vertical", objetivo, 0.18)
 
 
-## Pide carátulas solo de las filas visibles (y una de margen arriba y abajo).
+# ---------- Imágenes ----------
+
+## Pide solo las imágenes a la vista (filas visibles o vecinas en la lista).
 func _pedir_visibles() -> void:
-	if tarjetas.is_empty() or not is_visible_in_tree():
+	if nivel != "juegos" or tarjetas.is_empty() or not is_visible_in_tree():
 		return
-	var alto_fila := Tarjeta.TAM.y + SEP
-	var primera := int(scroll.scroll_vertical / alto_fila) - 1
-	var filas := int(ceil(scroll.size.y / alto_fila)) + 2
-	var desde := maxi(primera * columnas, 0)
-	var hasta := mini((primera + filas + 1) * columnas, tarjetas.size())
+	var indices: Array = []
+	if vista() == "lista":
+		indices = lista.indices_visibles()
+	else:
+		var alto_fila := Tarjeta.TAM.y + SEP
+		var primera := int(scroll.scroll_vertical / alto_fila) - 1
+		var filas := int(ceil(scroll.size.y / alto_fila)) + 2
+		for i in range(maxi(primera * columnas, 0), mini((primera + filas + 1) * columnas, tarjetas.size())):
+			indices.append(i)
 	var id := _sistema_actual()
-	for i in range(desde, hasta):
-		if not tarjetas[i].pedida:
+	for i in indices:
+		if i < tarjetas.size() and not tarjetas[i].pedida:
 			tarjetas[i].pedida = true
 			app.medios.pedir(id, juegos[i])
 
 
-func _actualizar_favoritos() -> void:
-	var id := _sistema_actual()
-	for i in tarjetas.size():
-		tarjetas[i].poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
-
-
 func _on_caratula(clave: String, tex: Texture2D) -> void:
 	var i: int = clave_a_indice.get(clave, -1)
-	if i >= 0 and i < tarjetas.size():
+	if i >= 0 and i < tarjetas.size() and is_instance_valid(tarjetas[i]):
 		tarjetas[i].poner_textura(tex)
+	if nivel == "juegos" and seleccion < juegos.size() and clave == Medios.clave_de(_sistema_actual(), juegos[seleccion], "cover"):
+		info_caja_img.texture = tex
 
 
-func _actualizar_subtitulo() -> void:
-	var cmd := Lanzador.elegir_comando(_sistema_actual())
-	var emu_txt: String = cmd.get("etiqueta", "sin emulador configurado")
-	subtitulo.text = "%d juegos · %s" % [juegos.size(), emu_txt]
+func _actualizar_favoritos() -> void:
+	if nivel != "juegos":
+		return
+	var id := _sistema_actual()
+	for i in mini(tarjetas.size(), juegos.size()):
+		tarjetas[i].poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
+	if vista() == "lista":
+		_info_juego()
+
+
+func _sistema_actual() -> String:
+	return ids_sistemas[indice_sistema] if indice_sistema < ids_sistemas.size() else ""
 
 
 # ---------- Biblioteca ----------
@@ -265,6 +428,7 @@ func _cambiar_sistema(paso: int) -> void:
 		return
 	indice_sistema = wrapi(indice_sistema + paso, 0, ids_sistemas.size())
 	abrir_sistema(_sistema_actual())
+	app.mostrar_estado(Config.sistemas[_sistema_actual()].nombre)
 
 
 func _reescanear() -> void:
@@ -276,7 +440,6 @@ func _reescanear() -> void:
 		reescaneo_pendiente = true
 		return
 	var id := _sistema_actual()
-	_estado("Actualizando biblioteca…")
 	hilo = Thread.new()
 	hilo.start(_escanear_en_hilo.bind(hilo, id, Config.ruta_roms(id), PackedStringArray(Config.sistemas[id].extensiones)))
 
@@ -296,20 +459,20 @@ func _escaneo_terminado(t: Thread, id: String, resultado: Dictionary) -> void:
 		reescaneo_pendiente = false
 		_reescanear()
 		return
-	if id != _sistema_actual():
+	if id != _sistema_actual() or nivel != "juegos":
 		return
 	if not resultado.ok:
-		if juegos.is_empty():
-			_estado(resultado.error, true)
-		else:
-			_estado("No se pudo leer el NAS; se muestra la última copia guardada.", true)
+		_estado(resultado.error if juegos.is_empty() else "No se pudo leer el NAS; se muestra la última copia guardada.", true)
 		return
 	if not Indice.iguales(juegos, resultado.juegos):
-		_mostrar_juegos(resultado.juegos)
-	if juegos.is_empty():
-		_estado("No hay juegos con extensiones %s en esta carpeta." % ", ".join(Config.sistemas[id].extensiones))
-	else:
-		_estado("")
+		var ruta_sel: String = juegos[seleccion].ruta if seleccion < juegos.size() else ""
+		juegos = resultado.juegos
+		seleccion = 0
+		for i in juegos.size():
+			if juegos[i].ruta == ruta_sel:
+				seleccion = i
+				break
+		_construir_juegos()
 
 
 ## Los mensajes de la biblioteca solo se muestran si Juegos está a la vista.

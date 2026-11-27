@@ -21,7 +21,8 @@
       },
       "por_defecto": {
         "app": "Desktop"
-      }
+      },
+      "icono": "streaming"
     },
     "chiaki": {
       "nombre": "PS5",
@@ -42,7 +43,8 @@
           "pista": "IP de la consola"
         }
       },
-      "por_defecto": {}
+      "por_defecto": {},
+      "icono": "mando"
     }
   }
 }
