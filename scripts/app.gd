@@ -2,7 +2,10 @@ class_name App
 extends Control
 ## Plaii · prototipo 3: barra de secciones inferior (Inicio / Juegos / Ajustes).
 ## LT / RT (o Z / C): cambiar de sección · B: volver a Inicio (en Inicio, dos veces: salir).
-## La App reparte la entrada a la sección activa, lanza los juegos y mide las partidas.
+## La App reparte la entrada a la sección activa (o a la ficha, si está abierta),
+## lanza juegos y streaming, y mide las partidas.
+
+signal favoritos_cambiados
 
 const NOMBRES := ["Inicio", "Juegos", "Ajustes"]
 const INICIO := 0
@@ -15,6 +18,7 @@ var medios: Medios
 var secciones: Array = []
 var actual := -1
 
+var ficha: Ficha
 var barra: BarraSecciones
 var estado: Label
 var ayuda: Label
@@ -81,6 +85,9 @@ func _construir_ui() -> void:
 	barra = BarraSecciones.new(NOMBRES)
 	columna.add_child(barra)
 
+	ficha = Ficha.new(self)
+	add_child(ficha)
+
 
 # ---------- Secciones ----------
 
@@ -99,8 +106,15 @@ func ir_a(indice: int) -> void:
 
 
 func actualizar_ayuda() -> void:
-	if actual >= 0:
+	if ficha != null and ficha.visible:
+		ayuda.text = ficha.ayuda()
+	elif actual >= 0:
 		ayuda.text = secciones[actual].ayuda()
+
+
+func abrir_ficha(sistema_id: String, juego: Dictionary) -> void:
+	ficha.abrir(sistema_id, juego)
+	actualizar_ayuda()
 
 
 func abrir_sistema(id: String) -> void:
@@ -127,6 +141,9 @@ func mostrar_estado(texto: String, es_error := false) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _jugando() or actual < 0:
+		return
+	if ficha.visible:
+		ficha.entrada(event)
 		return
 	var s: Seccion = secciones[actual]
 	if s.ocupado():
@@ -155,15 +172,16 @@ func _navegar(delta: float) -> void:
 		d.y = -1
 	elif Input.is_action_pressed("ui_down"):
 		d.y = 1
+	var destino = ficha if ficha.visible else secciones[actual]
 	if d != dir_repeticion:
 		dir_repeticion = d
 		if d != Vector2i.ZERO:
-			secciones[actual].mover(d)
+			destino.mover(d)
 			tiempo_repeticion = RETARDO_REPETICION
 	elif d != Vector2i.ZERO:
 		tiempo_repeticion -= delta
 		if tiempo_repeticion <= 0.0:
-			secciones[actual].mover(d)
+			destino.mover(d)
 			tiempo_repeticion = INTERVALO_REPETICION
 
 
@@ -198,10 +216,26 @@ func jugar(sistema_id: String, juego: Dictionary) -> void:
 	mostrar_estado("Jugando a %s con %s…" % [juego.nombre, r.etiqueta])
 
 
+## Streaming (Moonlight / Chiaki-ng): se lanza como un juego, pero no cuenta en la actividad.
+func jugar_streaming(id: String) -> void:
+	if _jugando():
+		return
+	var r := Streaming.lanzar(id)
+	if not r.ok:
+		mostrar_estado(r.error, true)
+		return
+	pid_activo = r.pid
+	juego_activo = {"nombre": Streaming.nombre(id)}
+	sistema_activo = ""
+	inicio_partida = Time.get_ticks_msec()
+	mostrar_estado("Conectando con %s…" % Streaming.nombre(id))
+
+
 func _partida_terminada() -> void:
 	var segundos := int((Time.get_ticks_msec() - inicio_partida) / 1000.0)
-	Actividad.registrar(sistema_activo, juego_activo, segundos)
-	mostrar_estado("Partida de %s: %d min %d s." % [juego_activo.nombre, segundos / 60, segundos % 60])
+	if sistema_activo != "":
+		Actividad.registrar(sistema_activo, juego_activo, segundos)
+	mostrar_estado("%s: %s." % [juego_activo.nombre, Actividad.duracion(segundos)])
 	pid_activo = -1
 	juego_activo = {}
 	dir_repeticion = Vector2i.ZERO

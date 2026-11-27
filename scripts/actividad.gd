@@ -26,6 +26,27 @@ static func registrar(sistema_id: String, juego: Dictionary, segundos: int) -> v
 		f.store_string(JSON.stringify(registros, "  "))
 
 
+## Tiempo total, número de partidas y última fecha de un juego: { total, partidas, ultima }.
+static func de_juego(sistema_id: String, ruta: String) -> Dictionary:
+	var res := {"total": 0, "partidas": 0, "ultima": ""}
+	for r in cargar():
+		if r.sistema == sistema_id and r.juego == ruta:
+			res.total += int(r.get("segundos", 0))
+			res.partidas += 1
+			if str(r.fecha) > res.ultima:
+				res.ultima = str(r.fecha)
+	return res
+
+
+## «1 h 30 min», «12 min», «40 s»
+static func duracion(segundos: int) -> String:
+	if segundos < 60:
+		return "%d s" % segundos
+	if segundos < 3600:
+		return "%d min" % (segundos / 60)
+	return "%d h %d min" % [segundos / 3600, (segundos % 3600) / 60]
+
+
 ## Juegos jugados, del más reciente al más antiguo, sin repetir.
 ## Devuelve [{ sistema, ruta, ultima, total }] (total en segundos).
 static func recientes(maximo: int) -> Array:

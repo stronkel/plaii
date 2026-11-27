@@ -1,0 +1,48 @@
+{
+  "_nota": "Configuración compartida de streaming: cómo se lanza cada cliente. Lo de cada equipo (ejecutable, IP, apodo) va en dispositivo.json → streaming.<id>. En los args, %CAMPO% se sustituye por el valor del campo con ese nombre (en mayúsculas).",
+  "streaming": {
+    "moonlight": {
+      "nombre": "PC",
+      "programa": "Moonlight",
+      "args": [
+        "stream",
+        "%HOST%",
+        "%APP%"
+      ],
+      "campos": {
+        "host": {
+          "etiqueta": "equipo (IP)",
+          "pista": "Equipo (IP o nombre del PC con Sunshine)"
+        },
+        "app": {
+          "etiqueta": "aplicación de Sunshine",
+          "pista": "Aplicación de Sunshine (p. ej. Desktop o Steam Big Picture)"
+        }
+      },
+      "por_defecto": {
+        "app": "Desktop"
+      }
+    },
+    "chiaki": {
+      "nombre": "PS5",
+      "programa": "Chiaki-ng",
+      "args": [
+        "--fullscreen",
+        "stream",
+        "%APODO%",
+        "%HOST%"
+      ],
+      "campos": {
+        "apodo": {
+          "etiqueta": "apodo de la consola",
+          "pista": "Nombre de la consola registrada en Chiaki-ng"
+        },
+        "host": {
+          "etiqueta": "IP de la consola",
+          "pista": "IP de la consola"
+        }
+      },
+      "por_defecto": {}
+    }
+  }
+}

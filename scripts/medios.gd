@@ -34,6 +34,11 @@ func _ready() -> void:
 			_sin_caratula = d
 
 
+## Textura ya cargada en memoria, o null.
+func textura(clave: String) -> Texture2D:
+	return _texturas.get(clave)
+
+
 static func clave_de(sistema_id: String, juego: Dictionary) -> String:
 	return sistema_id + "/" + juego.archivo
 

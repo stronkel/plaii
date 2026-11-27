@@ -1,7 +1,7 @@
 class_name SeccionJuegos
 extends Seccion
 ## Juegos: cuadrícula de carátulas de un sistema, con índice en caché y reescaneo en segundo plano.
-## A: jugar · LB/RB: cambiar de sistema · Y: reescanear
+## A: jugar · X: favorito · Y: ficha · LB/RB: cambiar de sistema · View/Select: reescanear
 
 const SEP := 24
 
@@ -67,6 +67,7 @@ func _init(p_app: Node) -> void:
 
 func _ready() -> void:
 	app.medios.caratula_lista.connect(_on_caratula)
+	app.favoritos_cambiados.connect(_actualizar_favoritos)
 	ids_sistemas = Config.ids_sistemas()
 	indice_sistema = maxi(ids_sistemas.find("gba"), 0)
 
@@ -79,7 +80,7 @@ func al_mostrar() -> void:
 
 
 func ayuda() -> String:
-	return "A  Jugar      Y  Reescanear      LB / RB  Sistema      B  Inicio"
+	return "A  Jugar      X  Favorito      Y  Ficha      LB / RB  Sistema      View  Reescanear      B  Inicio"
 
 
 func entrada(event: InputEvent) -> bool:
@@ -87,7 +88,18 @@ func entrada(event: InputEvent) -> bool:
 		if seleccion >= 0 and seleccion < juegos.size():
 			app.jugar(_sistema_actual(), juegos[seleccion])
 		return true
+	if event.is_action_pressed("accion_x"):
+		if seleccion >= 0 and seleccion < juegos.size():
+			var j: Dictionary = juegos[seleccion]
+			var ahora := Favoritos.alternar(_sistema_actual(), j.ruta)
+			app.mostrar_estado("%s %s favoritos." % [j.nombre, "añadido a" if ahora else "quitado de"])
+			app.favoritos_cambiados.emit()
+		return true
 	if event.is_action_pressed("accion_y"):
+		if seleccion >= 0 and seleccion < juegos.size():
+			app.abrir_ficha(_sistema_actual(), juegos[seleccion])
+		return true
+	if event.is_action_pressed("reescanear"):
 		_reescanear()
 		return true
 	if event.is_action_pressed("sistema_anterior"):
@@ -166,6 +178,7 @@ func _mostrar_juegos(lista: Array) -> void:
 	var id := _sistema_actual()
 	for i in juegos.size():
 		var t := Tarjeta.new(juegos[i].nombre)
+		t.poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
 		grid.add_child(t)
 		tarjetas.append(t)
 		clave_a_indice[Medios.clave_de(id, juegos[i])] = i
@@ -225,6 +238,12 @@ func _pedir_visibles() -> void:
 		if not tarjetas[i].pedida:
 			tarjetas[i].pedida = true
 			app.medios.pedir(id, juegos[i])
+
+
+func _actualizar_favoritos() -> void:
+	var id := _sistema_actual()
+	for i in tarjetas.size():
+		tarjetas[i].poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
 
 
 func _on_caratula(clave: String, tex: Texture2D) -> void:

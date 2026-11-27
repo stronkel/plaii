@@ -6,12 +6,15 @@ const TAM := Vector2(160, 240)
 const ESCALA_SELECCION := 1.12
 const COLOR_FONDO := Color("#232834")
 const COLOR_MARCO := Color("#7cc4ff")
+const COLOR_FAVORITO := Color("#ffc94d")
 
 var pedida := false  # ya se pidió su carátula a Medios
 
 var _imagen: TextureRect
 var _etiqueta: Label
+var _fondo: Panel
 var _marco: Panel
+var _favorito: Panel
 var _tween: Tween
 
 
@@ -26,10 +29,10 @@ func _init(nombre: String, p_tam: Vector2 = TAM) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
 
-	var fondo := Panel.new()
-	fondo.add_theme_stylebox_override("panel", _estilo(COLOR_FONDO, true, 0))
-	fondo.set_anchors_preset(PRESET_FULL_RECT)
-	add_child(fondo)
+	_fondo = Panel.new()
+	_fondo.add_theme_stylebox_override("panel", _estilo(COLOR_FONDO, true, 0))
+	_fondo.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_fondo)
 
 	_etiqueta = Label.new()
 	_etiqueta.text = nombre
@@ -49,6 +52,18 @@ func _init(nombre: String, p_tam: Vector2 = TAM) -> void:
 	_imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(_imagen)
 
+	# Marca de favorito: una pestaña dorada en la esquina superior derecha.
+	_favorito = Panel.new()
+	var sf := _estilo(COLOR_FAVORITO, true, 0)
+	sf.set_corner_radius_all(0)
+	sf.corner_radius_bottom_left = 10
+	sf.corner_radius_top_right = 10
+	_favorito.add_theme_stylebox_override("panel", sf)
+	_favorito.size = Vector2(26, 26)
+	_favorito.position = Vector2(tam.x - 26, 0)
+	_favorito.visible = false
+	add_child(_favorito)
+
 	_marco = Panel.new()
 	_marco.add_theme_stylebox_override("panel", _estilo(COLOR_MARCO, false, 4))
 	_marco.set_anchors_preset(PRESET_FULL_RECT)
@@ -63,6 +78,14 @@ func poner_texto(texto: String) -> void:
 func poner_textura(tex: Texture2D) -> void:
 	_imagen.texture = tex
 	_etiqueta.visible = false
+
+
+func poner_color(color: Color) -> void:
+	_fondo.add_theme_stylebox_override("panel", _estilo(color, true, 0))
+
+
+func poner_favorito(si: bool) -> void:
+	_favorito.visible = si
 
 
 func tiene_textura() -> bool:

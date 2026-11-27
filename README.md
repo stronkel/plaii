@@ -1,4 +1,4 @@
-# Plaii — prototipo 3
+# Plaii — prototipo 4
 
 Frontend de emulación con estética de consola. Godot 4.7 (renderer Compatibility).
 Probado con Godot 4.7.2 (headless y con render real a 1280×800).
@@ -7,16 +7,32 @@ Probado con Godot 4.7.2 (headless y con render real a 1280×800).
 
 Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve a Inicio; en Inicio, B dos veces sale.
 
-- **Inicio**: «Seguir jugando» (últimos juegos de este dispositivo, con tiempo jugado) y accesos a cada
-  sistema. A en un juego lo lanza; A en un sistema abre su biblioteca en Juegos. Sin configurar, muestra
-  cómo empezar.
-- **Juegos**: cuadrícula de carátulas del sistema (LB / RB cambia de sistema, Y reescanea, A juega).
+- **Inicio**: «Seguir jugando» (últimos juegos de este dispositivo, con tiempo jugado), «Favoritos» y
+  «Sistemas y streaming». A en un juego lo lanza; A en un sistema abre su biblioteca en Juegos; A en
+  PC · Moonlight o PS5 · Chiaki-ng abre el streaming. Sin configurar, muestra cómo empezar.
+- **Juegos**: cuadrícula de carátulas del sistema. A juega, X marca favorito (pestaña dorada en la
+  esquina), Y abre la ficha, LB / RB cambia de sistema, View / Select reescanea.
+- **Ficha del juego** (Y en Juegos o Inicio): carátula grande, emulador, tiempo jugado, número de
+  partidas y última partida, con botones Jugar y Favorito. B la cierra.
 - **Ajustes**: carpeta de ROMs y de medios, claves de iiDB y SteamGridDB, región de carátulas y rutas
   de los emuladores. Todo se guarda al momento en `dispositivo.json` de este equipo (nunca en el repo).
   - **A** escribe (en la Steam Deck, Steam + X abre el teclado), **X pega del portapapeles**, **Y borra**.
   - Pegar es la forma cómoda de poner la clave de iiDB: cópiala de accounts.iisu.network y pulsa X.
   - Las rutas copiadas en Windows con «Copiar como ruta de acceso» se limpian solas (comillas y barras).
   - Cada ruta indica si existe (✓) o no se encuentra.
+  - Streaming: ejecutable de Moonlight (equipo e app de Sunshine; vacía = Desktop) y de Chiaki-ng
+    (apodo de la consola registrada e IP). Solo aparecen en Inicio los que tienen ejecutable.
+
+## Streaming
+
+`config/streaming.json` define cómo se lanza cada cliente; los datos de cada equipo van en
+`dispositivo.json → streaming`:
+
+- Moonlight: `Moonlight stream <equipo> <app>`. Sunshine trae siempre la app «Desktop».
+- Chiaki-ng: `chiaki --fullscreen stream <apodo> <ip>`. La consola tiene que estar registrada antes en Chiaki-ng.
+- En la Steam Deck (flatpak), ejecutable `/usr/bin/flatpak` con `args_previos` (ver `dispositivo.example.json`).
+
+Las sesiones de streaming no cuentan en el tiempo de juego ni en «Seguir jugando».
 
 ## Carátulas
 
@@ -52,13 +68,14 @@ Si una carátula descargada no es la correcta, sustituye el archivo `cover.*` en
 
 | Mando | Teclado | Acción |
 | --- | --- | --- |
-| A | Intro | Jugar / abrir / editar |
-| B | Esc | Volver a Inicio · en Inicio, dos veces: salir · al escribir: cancelar |
+| A | Intro | Jugar / abrir / editar / pulsar botón |
+| B | Esc | Cerrar ficha · volver a Inicio · en Inicio, dos veces: salir · al escribir: cancelar |
 | Cruceta / stick (mantener para repetir) | Flechas | Moverse |
 | LT / RT | Z / C | Cambiar de sección |
 | LB / RB | Q / E | Cambiar de sistema (Juegos) |
-| X | V | Pegar del portapapeles (Ajustes) |
-| Y | F5 | Reescanear (Juegos) · borrar (Ajustes) |
+| X | V | Favorito (Juegos, Inicio, ficha) · pegar del portapapeles (Ajustes) |
+| Y | I | Ficha del juego (Juegos, Inicio) · borrar (Ajustes) |
+| View / Select | F5 | Reescanear (Juegos) |
 
 ## Estructura
 
@@ -71,12 +88,16 @@ scripts/seccion.gd              # base de las secciones
 scripts/seccion_inicio.gd       # Inicio: seguir jugando + sistemas
 scripts/seccion_juegos.gd       # Juegos: cuadrícula, navegación, escaneo en segundo plano
 scripts/seccion_ajustes.gd      # Ajustes: edición con mando, pegar, guardar en dispositivo.json
+scripts/ficha.gd                # ficha del juego (ventana superpuesta)
+scripts/favoritos.gd            # favoritos de este dispositivo (user://favoritos.json)
+scripts/streaming.gd            # entradas de streaming: Moonlight y Chiaki-ng
+config/streaming.json           # compartida: cómo se lanza cada cliente de streaming
 scripts/barra_secciones.gd      # barra inferior
 scripts/fila.gd                 # fila horizontal de tarjetas (Inicio)
 scripts/tarjeta.gd              # tarjeta de carátula o de sistema, con animación de selección
 scripts/mando.gd                # acciones de mando y teclado
 scripts/config.gd               # autoload: carga, lee, escribe y guarda la configuración
-scripts/actividad.gd            # registro de partidas y «seguir jugando»
+scripts/actividad.gd            # registro de partidas, «seguir jugando» y estadísticas por juego
 scripts/biblioteca.gd           # escaneo en hilo y nombres limpios («Golden_Sun (USA) [!]» → «Golden Sun»)
 scripts/indice.gd               # caché del índice por sistema (JSON; pasará a SQLite con filtros y favoritos)
 scripts/medios.gd               # carátulas: NAS → iiDB (hash) → SteamGridDB (nombre), decodificadas en hilos
@@ -102,6 +123,9 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 - Escribir con el mando no tiene teclado propio: en el PC se usa el teclado y en la Steam Deck el de Steam
   (Steam + X). Para claves y rutas largas, lo práctico es copiar y pegar con X.
 - Al cambiar un ajuste se vuelve a escanear el sistema abierto en Juegos.
+- Favoritos y actividad son de cada dispositivo; compartirlos entre equipos llega con los perfiles (fase 2).
+- La ficha muestra la carátula a la resolución de la cuadrícula (200×300, ampliada): se ve algo blanda.
+- La línea de comandos de Moonlight y Chiaki-ng se ha probado con un ejecutable simulado, no con los reales.
 
 ## Créditos y condiciones
 
@@ -112,4 +136,5 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 
 ## Siguiente
 
-Ficha del juego, favoritos y entradas de streaming (Moonlight / Chiaki-ng) en Inicio.
+Lo que queda del MVP: filtros en Juegos (favoritos, no jugados, género), probarlo todo en el PC con el NAS
+real y después en la Steam Deck (puerta de la fase 1: uso diario en ambos).

@@ -2,9 +2,11 @@ extends Node
 ## Autoload «Config»: carga la configuración compartida (sistemas) y la del dispositivo.
 
 const RUTA_SISTEMAS := "res://config/sistemas.json"
+const RUTA_STREAMING := "res://config/streaming.json"
 const NOMBRE_DISPOSITIVO := "dispositivo.json"
 
 var sistemas: Dictionary = {}     # id -> definición
+var streaming: Dictionary = {}    # id -> definición (Moonlight, Chiaki-ng)
 var dispositivo: Dictionary = {}  # rutas y emuladores de este equipo
 var ruta_dispositivo := ""        # de dónde se leyó (y dónde se guarda desde Ajustes)
 var es_windows := false
@@ -13,6 +15,7 @@ var es_windows := false
 func _ready() -> void:
 	es_windows = OS.get_name() == "Windows"
 	sistemas = _leer_json(RUTA_SISTEMAS).get("sistemas", {})
+	streaming = _leer_json(RUTA_STREAMING).get("streaming", {})
 	for ruta in _candidatas_dispositivo():
 		if FileAccess.file_exists(ruta):
 			ruta_dispositivo = ruta

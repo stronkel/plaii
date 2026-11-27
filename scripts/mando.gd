@@ -6,8 +6,9 @@ extends RefCounted
 ## | A                  | Intro            | ui_accept                                |
 ## | B                  | Esc              | ui_cancel                                |
 ## | Cruceta / stick    | Flechas          | ui_up / ui_down / ui_left / ui_right     |
-## | X                  | V                | accion_x (en Ajustes: pegar)             |
-## | Y                  | F5               | accion_y (Juegos: reescanear; Ajustes: borrar) |
+## | X                  | V                | accion_x (Juegos/Inicio: favorito; Ajustes: pegar) |
+## | Y                  | I                | accion_y (Juegos/Inicio: ficha; Ajustes: borrar) |
+## | View / Select      | F5               | reescanear (Juegos)                      |
 ## | LB / RB            | Q / E            | sistema_anterior / sistema_siguiente     |
 ## | LT / RT            | Z / C            | seccion_anterior / seccion_siguiente     |
 
@@ -24,7 +25,8 @@ static func configurar() -> void:
 	_eje("ui_left", JOY_AXIS_LEFT_X, -1.0)
 	_eje("ui_right", JOY_AXIS_LEFT_X, 1.0)
 	_boton("accion_x", JOY_BUTTON_X, KEY_V)
-	_boton("accion_y", JOY_BUTTON_Y, KEY_F5)
+	_boton("accion_y", JOY_BUTTON_Y, KEY_I)
+	_boton("reescanear", JOY_BUTTON_BACK, KEY_F5)
 	_boton("sistema_anterior", JOY_BUTTON_LEFT_SHOULDER, KEY_Q)
 	_boton("sistema_siguiente", JOY_BUTTON_RIGHT_SHOULDER, KEY_E)
 	_eje("seccion_anterior", JOY_AXIS_TRIGGER_LEFT, 1.0, KEY_Z)

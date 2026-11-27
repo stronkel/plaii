@@ -89,6 +89,15 @@ func _definiciones() -> Array:
 		if emu.usa_cores:
 			defs.append({"tipo": "texto", "etiqueta": "%s · carpeta de núcleos" % emu.nombre, "ruta": ["emuladores", emu.id, "dir_cores"],
 				"es_ruta": "dir", "pista": "Carpeta «cores» de RetroArch"})
+	for id in Config.streaming.keys():
+		var def_s: Dictionary = Config.streaming[id]
+		var prog: String = def_s.get("programa", id)
+		defs.append({"tipo": "texto", "etiqueta": "%s · ejecutable" % prog, "ruta": ["streaming", id, "ejecutable"],
+			"es_ruta": "archivo", "pista": "Opcional: ruta a %s para el acceso «%s» de Inicio" % [prog, def_s.get("nombre", id)]})
+		for campo in def_s.get("campos", {}).keys():
+			var por_defecto: String = str(def_s.get("por_defecto", {}).get(campo, ""))
+			defs.append({"tipo": "texto", "etiqueta": "%s · %s" % [prog, def_s.campos[campo].etiqueta], "ruta": ["streaming", id, campo],
+				"pista": def_s.campos[campo].pista + (" (vacío: %s)" % por_defecto if por_defecto != "" else "")})
 	defs.append({"tipo": "accion", "etiqueta": "Reescanear la biblioteca", "accion": "reescanear"})
 	defs.append({"tipo": "accion", "etiqueta": "Volver a buscar las carátulas que faltan", "accion": "carátulas"})
 	return defs
