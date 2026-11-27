@@ -169,6 +169,16 @@ func _pintar() -> void:
 	var cmd := Lanzador.elegir_comando(sistema_id)
 	var stats := Actividad.de_juego(sistema_id, juego.ruta)
 	var lineas: Array[String] = []
+	var datos: Dictionary = app.medios.info(sistema_id, juego)
+	var origen: Array[String] = []
+	if datos.get("year") != null:
+		origen.append(str(int(datos.year)))
+	if datos.get("developer", "") != "":
+		origen.append(str(datos.developer))
+	if datos.get("publisher", "") != "" and datos.get("publisher") != datos.get("developer"):
+		origen.append(str(datos.publisher))
+	if not origen.is_empty():
+		lineas.append(" · ".join(origen))
 	lineas.append("Emulador: %s" % cmd.get("etiqueta", "ninguno configurado en este dispositivo"))
 	if stats.partidas > 0:
 		lineas.append("Tiempo jugado: %s en %d %s" % [Actividad.duracion(stats.total), stats.partidas, "partida" if stats.partidas == 1 else "partidas"])

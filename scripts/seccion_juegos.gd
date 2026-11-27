@@ -4,15 +4,18 @@ extends Seccion
 ##   1. Sistemas: lista vertical de insignias; A entra en el sistema.
 ##   2. Juegos del sistema, en vista «lista» (vertical, estilo XMB) o «cuadrícula» (iconos
 ##      cuadrados). View/Select alterna la vista (se recuerda en este dispositivo).
-## A: jugar · X: favorito · Y: ficha · LB/RB: sistema · B: volver a sistemas
+## A: jugar · X: favorito · Y: ficha · LB/RB: sistema · Start: filtro · B: volver a sistemas
 
 const SEP := 26
 const VISTAS := ["lista", "cuadricula"]
+const FILTROS := ["todos", "favoritos", "jugados", "sin_jugar"]
+const NOMBRES_FILTRO := {"todos": "Todos", "favoritos": "Favoritos", "jugados": "Jugados", "sin_jugar": "Sin jugar"}
 
 var ids_sistemas: Array = []
 var indice_sistema := 0
 var nivel := "sistemas"          # "sistemas" | "juegos"
-var juegos: Array = []
+var juegos: Array = []           # los que se ven (con el filtro aplicado)
+var juegos_todos: Array = []     # todos los del sistema
 var tarjetas: Array = []         # tarjetas de juego de la vista activa
 var clave_a_indice: Dictionary = {}
 var seleccion := 0
@@ -32,6 +35,8 @@ var info_caja_img: TextureRect
 var scroll: ScrollContainer       # vista cuadrícula
 var grid: GridContainer
 var vacio: Label
+var chip_filtro: PanelContainer
+var chip_texto: Label
 
 
 func _init(p_app: Node) -> void:
@@ -93,6 +98,13 @@ func _init(p_app: Node) -> void:
 	vacio.visible = false
 	add_child(vacio)
 
+	chip_filtro = PanelContainer.new()
+	chip_filtro.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 16, 6))
+	chip_texto = Tema.etiqueta(16, Tema.TEXTO, true)
+	chip_filtro.add_child(chip_texto)
+	chip_filtro.visible = false
+	add_child(chip_filtro)
+
 	resized.connect(_recolocar_info)
 
 
@@ -111,6 +123,47 @@ func al_mostrar() -> void:
 		_pedir_visibles.call_deferred()
 
 
+func filtro() -> String:
+	var f: String = str(Config.obtener(["interfaz", "filtro_juegos"], "todos"))
+	return f if f in FILTROS else "todos"
+
+
+func _filtrar(lista: Array) -> Array:
+	var f := filtro()
+	if f == "todos":
+		return lista
+	var id := _sistema_actual()
+	var jugados := {}
+	if f != "favoritos":
+		for r in Actividad.cargar():
+			if r.sistema == id:
+				jugados[r.juego] = true
+	var res: Array = []
+	for j in lista:
+		var vale: bool
+		if f == "favoritos":
+			vale = Favoritos.es_favorito(id, j.ruta)
+		elif f == "jugados":
+			vale = jugados.has(j.ruta)
+		else:
+			vale = not jugados.has(j.ruta)
+		if vale:
+			res.append(j)
+	return res
+
+
+## Vuelve a aplicar el filtro manteniendo el juego seleccionado si sigue visible.
+func _refiltrar() -> void:
+	var ruta_sel: String = juegos[seleccion].ruta if seleccion < juegos.size() else ""
+	juegos = _filtrar(juegos_todos)
+	seleccion = 0
+	for i in juegos.size():
+		if juegos[i].ruta == ruta_sel:
+			seleccion = i
+			break
+	_construir_juegos()
+
+
 func vista() -> String:
 	var v: String = str(Config.obtener(["interfaz", "vista_juegos"], "lista"))
 	return v if v in VISTAS else "lista"
@@ -127,8 +180,7 @@ func titulo() -> String:
 func ayuda() -> Array:
 	if nivel == "sistemas":
 		return [["B", "Inicio"], ["A", "Abrir"]]
-	var otra := "Cuadrícula" if vista() == "lista" else "Lista"
-	return [["B", "Sistemas"], ["Y", "Ficha"], ["X", "Favorito"], ["View", otra], ["A", "Jugar"]]
+	return [["B", "Volver"], ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], ["A", "Jugar"]]
 
 
 # ---------- Entrada ----------
@@ -152,6 +204,15 @@ func entrada(event: InputEvent) -> bool:
 			var ahora := Favoritos.alternar(_sistema_actual(), j.ruta)
 			app.mostrar_estado("%s %s favoritos." % [j.nombre, "añadido a" if ahora else "quitado de"])
 			app.favoritos_cambiados.emit()
+			if filtro() == "favoritos":
+				_refiltrar()
+		return true
+	if event.is_action_pressed("filtro"):
+		var nuevo: String = FILTROS[(FILTROS.find(filtro()) + 1) % FILTROS.size()]
+		Config.poner(["interfaz", "filtro_juegos"], nuevo)
+		Config.guardar()
+		_refiltrar()
+		app.mostrar_estado("Filtro: %s (%d de %d)" % [NOMBRES_FILTRO[nuevo], juegos.size(), juegos_todos.size()])
 		return true
 	if event.is_action_pressed("accion_y"):
 		if seleccion < juegos.size():
@@ -213,6 +274,7 @@ func _on_cuadricula_pulsada(i: int) -> void:
 
 func mostrar_sistemas() -> void:
 	nivel = "sistemas"
+	chip_filtro.visible = false
 	scroll.visible = false
 	lista.visible = true
 	info_caja.visible = false
@@ -252,7 +314,8 @@ func abrir_sistema(id: String) -> void:
 	ids_sistemas = Config.ids_sistemas()
 	indice_sistema = maxi(ids_sistemas.find(id), 0)
 	nivel = "juegos"
-	juegos = Indice.cargar(id)   # al instante, desde la caché
+	juegos_todos = Indice.cargar(id)   # al instante, desde la caché
+	juegos = _filtrar(juegos_todos)
 	seleccion = 0
 	_construir_juegos()
 	_reescanear()                # y se actualiza en segundo plano
@@ -280,8 +343,12 @@ func _construir_juegos() -> void:
 	panel_info.visible = es_lista
 	info_caja.visible = false   # se muestra cuando haya caja del juego elegido
 	vacio.visible = juegos.is_empty()
+	chip_filtro.visible = filtro() != "todos"
+	chip_texto.text = "Filtro: %s · %d de %d" % [NOMBRES_FILTRO[filtro()], juegos.size(), juegos_todos.size()]
 	if not Config.configurado():
 		vacio.text = "Configura la carpeta de ROMs en Ajustes."
+	elif juegos.is_empty() and not juegos_todos.is_empty():
+		vacio.text = "Ningún juego de %s con el filtro «%s».\nPulsa Start para cambiarlo." % [Config.sistemas[id].nombre, NOMBRES_FILTRO[filtro()]]
 	else:
 		vacio.text = "No hay juegos de %s.\nPonlos en %s\no sueltos en %s." % [
 			Config.sistemas[id].nombre, Config.ruta_roms(id), Config.raiz_roms()]
@@ -316,6 +383,11 @@ func _info_juego() -> void:
 	var j: Dictionary = juegos[seleccion]
 	info_nombre.text = j.nombre
 	_pildora("", Config.sistemas[id].nombre)
+	var datos: Dictionary = app.medios.info(id, j)
+	if datos.get("year") != null:
+		_pildora("", str(int(datos.year)))
+	if datos.get("developer", "") != "":
+		_pildora("", str(datos.developer))
 	var stats := Actividad.de_juego(id, j.ruta)
 	_pildora("Tiempo jugado", Actividad.duracion(stats.total) if stats.partidas > 0 else "sin jugar")
 	if Favoritos.es_favorito(id, j.ruta):
@@ -353,6 +425,8 @@ func _pildora(clave: String, valor: String) -> void:
 func _recolocar_info() -> void:
 	panel_info.position = Vector2(lista.x_centro + ListaVertical.GRANDE / 2 + 44, size.y / 2 - ListaVertical.GRANDE / 2 + 6)
 	info_caja.position = Vector2(size.x - info_caja.size.x - 24, size.y - info_caja.size.y - 8)
+	chip_filtro.reset_size()
+	chip_filtro.position = Vector2(size.x - chip_filtro.size.x - 24, 8)
 
 
 # ---------- Vista cuadrícula ----------
@@ -495,15 +569,9 @@ func _escaneo_terminado(t: Thread, id: String, resultado: Dictionary) -> void:
 	if not resultado.ok:
 		_estado(resultado.error if juegos.is_empty() else "No se pudo leer el NAS; se muestra la última copia guardada.", true)
 		return
-	if not Indice.iguales(juegos, resultado.juegos):
-		var ruta_sel: String = juegos[seleccion].ruta if seleccion < juegos.size() else ""
-		juegos = resultado.juegos
-		seleccion = 0
-		for i in juegos.size():
-			if juegos[i].ruta == ruta_sel:
-				seleccion = i
-				break
-		_construir_juegos()
+	if not Indice.iguales(juegos_todos, resultado.juegos):
+		juegos_todos = resultado.juegos
+		_refiltrar()
 
 
 ## Los mensajes de la biblioteca solo se muestran si Juegos está a la vista.

@@ -11,6 +11,7 @@ extends RefCounted
 ## | View / Select      | F5               | reescanear → en Juegos, cambia de vista (lista/cuadrícula) |
 ## | LB / RB            | Q / E            | sistema_anterior / sistema_siguiente     |
 ## | LT / RT            | Z / C            | seccion_anterior / seccion_siguiente     |
+## | Start / Menú       | F                | filtro (Juegos: todos / favoritos / jugados / sin jugar) |
 
 
 static func configurar() -> void:
@@ -29,6 +30,7 @@ static func configurar() -> void:
 	_boton("reescanear", JOY_BUTTON_BACK, KEY_F5)
 	_boton("sistema_anterior", JOY_BUTTON_LEFT_SHOULDER, KEY_Q)
 	_boton("sistema_siguiente", JOY_BUTTON_RIGHT_SHOULDER, KEY_E)
+	_boton("filtro", JOY_BUTTON_START, KEY_F)
 	_eje("seccion_anterior", JOY_AXIS_TRIGGER_LEFT, 1.0, KEY_Z)
 	_eje("seccion_siguiente", JOY_AXIS_TRIGGER_RIGHT, 1.0, KEY_C)
 

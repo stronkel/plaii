@@ -44,6 +44,13 @@ Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve atrás; en 
 
 Las sesiones de streaming no cuentan en el tiempo de juego ni en «Seguir jugando».
 
+## Filtros y datos del juego
+
+En Juegos, **Start** (tecla F) recorre los filtros: Todos → Favoritos → Jugados → Sin jugar. El filtro
+se recuerda y una etiqueta arriba a la derecha dice cuántos juegos muestra. Con las imágenes, iiDB da
+también año, desarrolladora y distribuidora: se guardan en `media/<sistema>/<juego>/info.json` y salen
+en el panel y en la ficha. (iiDB no da género; el filtro por género queda para más adelante.)
+
 ## Biblioteca y bandeja «Soltar aquí»
 
 En Ajustes: «Biblioteca (carpeta principal)» → «Crear o completar la biblioteca». Plaii monta:

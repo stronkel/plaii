@@ -30,6 +30,7 @@ var _descargando := 0
 var _sin_caratula: Dictionary = {}  # base o base#tipo -> true (ninguna fuente lo tiene)
 var _avisos_dados: Dictionary = {}
 var _proximo_iidb_ms := 0
+var _info: Dictionary = {}          # base -> datos del juego (info.json), en memoria
 
 
 func _ready() -> void:
@@ -76,6 +77,22 @@ func pedir(sistema_id: String, juego: Dictionary, tipo: String = "icon") -> void
 	_en_cola[base] = t
 	_cola.append(t)
 	_siguiente_descarga()
+
+
+## Datos del juego guardados de iiDB (año, desarrolladora, distribuidora, plataforma), o {}.
+func info(sistema_id: String, juego: Dictionary) -> Dictionary:
+	var base := _base_de(sistema_id, juego)
+	if not _info.has(base):
+		var datos := {}
+		for carpeta in _carpetas_juego(sistema_id, juego):
+			var ruta := carpeta.path_join("info.json")
+			if FileAccess.file_exists(ruta):
+				var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+				if typeof(d) == TYPE_DICTIONARY:
+					datos = d
+					break
+		_info[base] = datos
+	return _info[base]
 
 
 ## Vuelve a buscar las imágenes que antes no se encontraron (p. ej. tras poner una clave nueva).
@@ -185,6 +202,8 @@ func _descargar(t: Dictionary) -> void:
 			return
 		hubo_error = r.estado == "error"
 		urls = r.urls
+		if not r.get("info", {}).is_empty():
+			_guardar_info(t.sistema_id, t.juego, r.info)
 	if not urls.has("cover") and Config.clave("steamgriddb") != "":
 		var r := await _buscar_en_steamgriddb(t.juego.nombre)
 		hubo_error = hubo_error or r.estado == "error"
@@ -214,6 +233,16 @@ func _descargar(t: Dictionary) -> void:
 			_pedidas.erase(clave)  # se reintentará (si fue un error de red) la próxima vez
 	_descargando -= 1
 	_siguiente_descarga()
+
+
+func _guardar_info(sistema_id: String, juego: Dictionary, datos: Dictionary) -> void:
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		DirAccess.make_dir_recursive_absolute(carpeta)
+		var f := FileAccess.open(carpeta.path_join("info.json"), FileAccess.WRITE)
+		if f:
+			f.store_string(JSON.stringify(datos, "  "))
+			_info[_base_de(sistema_id, juego)] = datos
+			return
 
 
 func _extension(url: String, preferida: String) -> String:
@@ -252,13 +281,18 @@ func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 	var datos = JSON.parse_string(r.body.get_string_from_utf8())
 	if typeof(datos) != TYPE_DICTIONARY or datos.get("match", {}).get("status", "") != "matched":
 		return {"estado": "no_encontrado", "urls": {}}
+	var padre: Dictionary = datos.get("match", {}).get("parent", {})
+	var info := {}
+	for campo in ["id", "name", "year", "developer", "publisher", "primary_platform"]:
+		if padre.get(campo) != null:
+			info[campo] = padre[campo]
 	var urls := {}
 	var arte: Dictionary = datos.get("artwork", {})
 	for tipo in SLOT_IIDB:
 		var lista: Array = arte.get(SLOT_IIDB[tipo], [])
 		if not lista.is_empty():
 			urls[tipo] = {"url": str(lista[0].url), "ext": str(lista[0].get("mime_type", ""))}
-	return {"estado": "ok" if not urls.is_empty() else "no_encontrado", "urls": urls}
+	return {"estado": "ok" if not urls.is_empty() else "no_encontrado", "urls": urls, "info": info}
 
 
 ## Reparte las peticiones a iiDB a un máximo de una por segundo, aunque haya varias descargas en curso.

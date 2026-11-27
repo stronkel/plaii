@@ -4,7 +4,7 @@ extends HBoxContainer
 
 const COLORES := {"A": Color("#2fa36b"), "B": Color("#e5484d"), "X": Color("#2f7fe0"), "Y": Color("#e0a42f")}
 ## Acción que dispara cada pista al pulsarla con el ratón.
-const ACCIONES := {"A": "ui_accept", "B": "ui_cancel", "X": "accion_x", "Y": "accion_y", "View": "reescanear"}
+const ACCIONES := {"A": "ui_accept", "B": "ui_cancel", "X": "accion_x", "Y": "accion_y", "View": "reescanear", "Start": "filtro"}
 
 
 func _init(boton: String, texto: String) -> void:
