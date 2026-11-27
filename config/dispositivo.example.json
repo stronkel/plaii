@@ -1,0 +1,45 @@
+{
+  "_nota": "Copia este archivo como config/dispositivo.json (o junto al ejecutable, o en user://) y ajusta las rutas de ESTE dispositivo. dispositivo.json no se sube al repo.",
+  "nombre": "pc-windows",
+  "rutas": {
+    "roms": "R:/retro/roms",
+    "media": "R:/retro/media"
+  },
+  "claves": {
+    "iidb": "TU_CLAVE_DE_IIDB",
+    "steamgriddb": "TU_CLAVE_DE_STEAMGRIDDB"
+  },
+  "region_preferida": "Europe",
+  "emuladores": {
+    "mgba": {
+      "ejecutable": "C:/Emuladores/mGBA/mGBA.exe"
+    },
+    "retroarch": {
+      "ejecutable": "C:/RetroArch-Win64/retroarch.exe",
+      "dir_cores": "C:/RetroArch-Win64/cores"
+    }
+  },
+  "preferido": {
+    "gba": "mgba"
+  },
+  "_ejemplo_steam_deck": {
+    "nombre": "steam-deck",
+    "rutas": {
+      "roms": "/home/deck/nas/retro/roms",
+      "media": "/home/deck/nas/retro/media"
+    },
+    "emuladores": {
+      "mgba": {
+        "ejecutable": "/home/deck/Applications/mGBA.AppImage"
+      },
+      "retroarch": {
+        "ejecutable": "/usr/bin/flatpak",
+        "args_previos": [
+          "run",
+          "org.libretro.RetroArch"
+        ],
+        "dir_cores": "/home/deck/.var/app/org.libretro.RetroArch/config/retroarch/cores"
+      }
+    }
+  }
+}

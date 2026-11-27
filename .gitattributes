@@ -1,0 +1,5 @@
+# Godot: finales de línea LF en todos los textos
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary

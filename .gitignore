@@ -1,0 +1,5 @@
+.godot/
+config/dispositivo.json
+export_presets.cfg
+*.tmp
+test/

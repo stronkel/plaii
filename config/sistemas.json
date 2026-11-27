@@ -1,0 +1,22 @@
+{
+  "_nota": "Configuración compartida de sistemas. Formato propio inspirado en es_systems.xml de ES-DE (licencia MIT). Los comandos van como lista de argumentos para evitar problemas de comillas. Variables: %ROM% (ruta del juego), %CORE% (núcleo de RetroArch según el campo 'core').",
+  "sistemas": {
+    "gba": {
+      "nombre": "Game Boy Advance",
+      "carpeta": "gba",
+      "extensiones": ["gba", "agb", "zip", "7z"],
+      "comandos": [
+        { "etiqueta": "mGBA", "emulador": "mgba", "args": ["-f", "%ROM%"] },
+        { "etiqueta": "RetroArch · mGBA", "emulador": "retroarch", "core": "mgba", "args": ["-L", "%CORE%", "-f", "%ROM%"] }
+      ]
+    },
+    "snes": {
+      "nombre": "Super Nintendo",
+      "carpeta": "snes",
+      "extensiones": ["sfc", "smc", "zip", "7z"],
+      "comandos": [
+        { "etiqueta": "RetroArch · Snes9x", "emulador": "retroarch", "core": "snes9x", "args": ["-L", "%CORE%", "-f", "%ROM%"] }
+      ]
+    }
+  }
+}

@@ -1,0 +1,80 @@
+class_name Tarjeta
+extends Control
+## Una carátula de la cuadrícula. Sin imagen muestra el nombre; al seleccionarse crece y se enmarca.
+
+const TAM := Vector2(160, 240)
+const ESCALA_SELECCION := 1.12
+const COLOR_FONDO := Color("#232834")
+const COLOR_MARCO := Color("#7cc4ff")
+
+var pedida := false  # ya se pidió su carátula a Medios
+
+var _imagen: TextureRect
+var _etiqueta: Label
+var _marco: Panel
+var _tween: Tween
+
+
+func _init(nombre: String) -> void:
+	custom_minimum_size = TAM
+	pivot_offset = TAM / 2
+	mouse_filter = MOUSE_FILTER_IGNORE
+	clip_contents = true
+
+	var fondo := Panel.new()
+	fondo.add_theme_stylebox_override("panel", _estilo(COLOR_FONDO, true, 0))
+	fondo.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(fondo)
+
+	_etiqueta = Label.new()
+	_etiqueta.text = nombre
+	_etiqueta.set_anchors_preset(PRESET_FULL_RECT)
+	_etiqueta.offset_left = 12
+	_etiqueta.offset_right = -12
+	_etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_etiqueta.add_theme_font_size_override("font_size", 18)
+	_etiqueta.add_theme_color_override("font_color", Color("#c8ccd6"))
+	add_child(_etiqueta)
+
+	_imagen = TextureRect.new()
+	_imagen.set_anchors_preset(PRESET_FULL_RECT)
+	_imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	add_child(_imagen)
+
+	_marco = Panel.new()
+	_marco.add_theme_stylebox_override("panel", _estilo(COLOR_MARCO, false, 4))
+	_marco.set_anchors_preset(PRESET_FULL_RECT)
+	_marco.visible = false
+	add_child(_marco)
+
+
+func poner_textura(tex: Texture2D) -> void:
+	_imagen.texture = tex
+	_etiqueta.visible = false
+
+
+func tiene_textura() -> bool:
+	return _imagen.texture != null
+
+
+func seleccionar(activa: bool) -> void:
+	_marco.visible = activa
+	z_index = 1 if activa else 0
+	if _tween:
+		_tween.kill()
+	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var objetivo := Vector2.ONE * (ESCALA_SELECCION if activa else 1.0)
+	_tween.tween_property(self, "scale", objetivo, 0.15)
+
+
+func _estilo(color: Color, relleno: bool, borde: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.draw_center = relleno
+	s.bg_color = color
+	s.border_color = color
+	s.set_border_width_all(borde)
+	s.set_corner_radius_all(10)
+	return s
