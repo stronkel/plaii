@@ -1,14 +1,12 @@
 class_name Actividad
 extends RefCounted
-## Registro de partidas (juego, sistema, fecha, duración, dispositivo) en user://actividad.json.
-
-const ARCHIVO := "user://actividad.json"
+## Registro de partidas (juego, sistema, fecha, duración, dispositivo) del perfil actual (actividad.json).
 
 
 static func cargar() -> Array:
-	if not FileAccess.file_exists(ARCHIVO):
+	if not FileAccess.file_exists(Perfiles.archivo("actividad.json")):
 		return []
-	var datos = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO))
+	var datos = JSON.parse_string(FileAccess.get_file_as_string(Perfiles.archivo("actividad.json")))
 	return datos if typeof(datos) == TYPE_ARRAY else []
 
 
@@ -21,7 +19,7 @@ static func registrar(sistema_id: String, juego: Dictionary, segundos: int) -> v
 		"segundos": segundos,
 		"dispositivo": Config.nombre_dispositivo(),
 	})
-	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
+	var f := FileAccess.open(Perfiles.archivo("actividad.json"), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(registros, "  "))
 

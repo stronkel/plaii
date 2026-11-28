@@ -1,7 +1,7 @@
 class_name Mandos
 ## Tipos de mando (Xbox, PlayStation, Nintendo, Steam Deck, genérico), sus etiquetas en pantalla y los
 ## perfiles de botones del juego integrado: uno por consola (esquema) y por tipo de mando.
-## Perfil guardado en dispositivo.json → mandos.<esquema>.<tipo> = {"<botón Godot>": <botón libretro>}.
+## Se guardan en el perfil de usuario (perfil.json) → mandos.<esquema>.<tipo> = {"<botón Godot>": <botón libretro>}.
 
 # Botones libretro (RETRO_DEVICE_ID_JOYPAD_*)
 const B := 0
@@ -155,7 +155,7 @@ static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
 
 ## Perfil en uso (guardado o por defecto): botón de Godot → botón libretro (sin la cruceta).
 static func perfil(esquema: String, tipo: String) -> Dictionary:
-	var guardado = Config.obtener(["mandos", esquema, tipo], null)
+	var guardado = Perfiles.obtener(["mandos", esquema, tipo], null)
 	if typeof(guardado) != TYPE_DICTIONARY or guardado.is_empty():
 		return perfil_por_defecto(esquema, tipo)
 	var m := {}
@@ -186,16 +186,12 @@ static func asignar(esquema: String, tipo: String, retro: int, boton: int) -> vo
 	var guardar := {}
 	for k in m:
 		guardar[str(k)] = m[k]
-	Config.poner(["mandos", esquema, tipo], guardar)
-	Config.guardar()
+	Perfiles.poner(["mandos", esquema, tipo], guardar)
 
 
 static func restaurar(esquema: String, tipo: String) -> void:
-	var todo = Config.obtener(["mandos", esquema], {})
-	if typeof(todo) == TYPE_DICTIONARY and todo.has(tipo):
-		todo.erase(tipo)
-		Config.poner(["mandos", esquema], todo)
-		Config.guardar()
+	if Perfiles.obtener(["mandos", esquema, tipo], null) != null:
+		Perfiles.poner(["mandos", esquema, tipo], null)
 
 
 ## Botones físicos asignados a un botón de la consola (para dibujarlos en el esquema).

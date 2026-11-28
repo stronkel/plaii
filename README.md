@@ -106,6 +106,20 @@ se recuerda y una etiqueta arriba a la derecha dice cuántos juegos muestra. Con
 también año, desarrolladora y distribuidora: se guardan en `media/<sistema>/<juego>/info.json` y salen
 en el panel y en la ficha. (iiDB no da género; el filtro por género queda para más adelante.)
 
+## Perfiles de usuario
+
+Varias personas en la misma consola. Cada perfil tiene nombre y color (el círculo de arriba a la
+izquierda; pulsarlo, o Ajustes → «Perfiles», abre «¿Quién juega?»), y sus propios **favoritos,
+actividad, cuenta de RetroAchievements, botones del mando, partidas, estados y capturas**. Al arrancar,
+si hay más de un perfil, Plaii pregunta quién juega.
+
+- Se guardan en `<biblioteca>/perfiles/` (así el PC y la Deck comparten perfiles si la biblioteca está
+  en el NAS) o, sin biblioteca, en el equipo. Al crear la biblioteca, los perfiles pasan a ella.
+- El primer perfil se queda con lo que ya había (favoritos, actividad, logros, cuenta, botones) y con
+  las carpetas de partidas y capturas de siempre; los demás usan `saves/<perfil>/` y `capturas/<perfil>/`.
+- En «¿Quién juega?»: A elige, «+» crea uno (nombre con el teclado; ◀▶ color), X edita, Y dos veces
+  quita un perfil (sus partidas no se borran). El primer perfil no se puede quitar.
+
 ## Experiencia de consola
 
 Al arrancar, una intro con el logo de Plaii (cualquier botón la salta). Sonidos al moverse, aceptar,
@@ -243,6 +257,7 @@ scripts/integrado.gd            # emulación integrada: núcleos, rutas de BIOS 
 scripts/juego_integrado.gd      # pantalla de juego con el núcleo libretro
 addons/plaii_libretro/          # GDExtension (C++) que carga núcleos libretro
 scripts/seccion_galeria.gd      # Galería de capturas (y scripts/visor_captura.gd)
+scripts/perfiles.gd             # perfiles de usuario (y scripts/selector_perfil.gd, «¿Quién juega?»)
 scripts/logros.gd               # RetroAchievements: sesión, HTTP, registro e insignias
 scripts/seccion_trofeos.gd      # sección Trofeos (y scripts/sesion_ra.gd, conectar cuenta)
 scripts/mandos.gd               # tipos de mando, rótulos y perfiles de botones por consola

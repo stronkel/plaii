@@ -61,6 +61,8 @@ func recargar() -> void:
 	var base := Integrado.dir_capturas()
 	if DirAccess.dir_exists_absolute(base):
 		for sis in DirAccess.get_directories_at(base):
+			if not Config.sistemas.has(sis):
+				continue   # carpetas de otros perfiles
 			for jg in DirAccess.get_directories_at(base.path_join(sis)):
 				var dir := base.path_join(sis).path_join(jg)
 				for f in DirAccess.get_files_at(dir):

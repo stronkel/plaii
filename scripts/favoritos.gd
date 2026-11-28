@@ -1,9 +1,6 @@
 class_name Favoritos
 extends RefCounted
-## Juegos favoritos de este dispositivo (user://favoritos.json), en el orden en que se marcaron.
-## En la fase 2 pasarán al perfil de usuario, compartido entre dispositivos.
-
-const ARCHIVO := "user://favoritos.json"
+## Juegos favoritos del perfil actual (favoritos.json en su carpeta), en el orden en que se marcaron.
 
 static var _lista: Array = []   # [{sistema, ruta}]
 static var _cargado := false
@@ -27,7 +24,7 @@ static func alternar(sistema_id: String, ruta: String) -> bool:
 		_lista.remove_at(i)
 	else:
 		_lista.append({"sistema": sistema_id, "ruta": ruta})
-	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
+	var f := FileAccess.open(Perfiles.archivo("favoritos.json"), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(_lista, "  "))
 	return i < 0
@@ -44,7 +41,14 @@ static func _cargar() -> void:
 	if _cargado:
 		return
 	_cargado = true
-	if FileAccess.file_exists(ARCHIVO):
-		var datos = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO))
+	var archivo := Perfiles.archivo("favoritos.json")
+	if FileAccess.file_exists(archivo):
+		var datos = JSON.parse_string(FileAccess.get_file_as_string(archivo))
 		if typeof(datos) == TYPE_ARRAY:
 			_lista = datos
+
+
+## Al cambiar de perfil.
+static func recargar() -> void:
+	_cargado = false
+	_lista = []

@@ -38,6 +38,8 @@ var pid_activo := -1
 var integrado: JuegoIntegrado = null
 var modales: Array = []
 var sonidos: Sonidos
+var avatar: PanelContainer
+var avatar_letra: Label
 var logros: Logros          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
@@ -56,6 +58,7 @@ func _ready() -> void:
 	medios = Medios.new()
 	add_child(medios)
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
+	Perfiles.cargar()
 	sonidos = Sonidos.new()
 	add_child(sonidos)
 	logros = Logros.new()
@@ -73,7 +76,10 @@ func _ready() -> void:
 	if Sonidos.activado("intro") and get_tree().current_scene == self:
 		var intro := Intro.new()
 		add_child(intro)
-		intro.terminada.connect(func(): sonidos.actualizar_musica(_jugando()))
+		intro.terminada.connect(func():
+			sonidos.actualizar_musica(_jugando())
+			if Perfiles.lista.size() > 1:
+				abrir_modal(SelectorPerfil.new(self, true)))
 		intro.iniciar.call_deferred(sonidos)
 	else:
 		sonidos.actualizar_musica()
@@ -111,12 +117,15 @@ func _construir_ui() -> void:
 	arriba.add_theme_constant_override("separation", 16)
 	columna.add_child(arriba)
 
-	var avatar := PanelContainer.new()
-	var sa := Tema.caja(Tema.ACENTO, 28, 6)
-	sa.set_content_margin_all(10)
-	avatar.add_theme_stylebox_override("panel", sa)
-	avatar.add_child(Tema.icono("usuario", 32, Color.WHITE))
+	avatar = PanelContainer.new()
+	avatar.custom_minimum_size = Vector2(52, 52)
+	avatar_letra = Tema.etiqueta(24, Color.WHITE, true)
+	avatar_letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	avatar_letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	avatar.add_child(avatar_letra)
+	Tema.clicable(avatar, abrir_perfiles)
 	arriba.add_child(avatar)
+	_pintar_avatar()
 
 	var caja_titulo := PanelContainer.new()
 	caja_titulo.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 28, 10))
@@ -279,6 +288,11 @@ func crear_biblioteca() -> void:
 	for clave in r.rutas:
 		Config.poner(["rutas", clave], r.rutas[clave])
 	Config.guardar()
+	var id := str(Perfiles.actual.get("id", ""))
+	Perfiles.cargar()
+	if id != "":
+		Perfiles.cambiar(id)
+	perfil_cambiado()
 	configuracion_cambiada()
 	mostrar_estado("Biblioteca lista. Suelta tus ROMs en «Soltar aquí» o arrástralas a esta ventana.")
 
@@ -487,6 +501,31 @@ func _process(delta: float) -> void:
 		_navegar(delta)
 	else:
 		dir_repeticion = Vector2i.ZERO
+
+
+# ---------- Perfiles ----------
+
+func _pintar_avatar() -> void:
+	var s := Tema.caja(Color(str(Perfiles.actual.get("color", "#6d6af5"))), 26, 6)
+	avatar.add_theme_stylebox_override("panel", s)
+	avatar_letra.text = Perfiles.inicial(Perfiles.actual)
+
+
+func abrir_perfiles() -> void:
+	if modales.any(func(m): return m is SelectorPerfil) or _jugando():
+		return
+	abrir_modal(SelectorPerfil.new(self))
+
+
+## Tras cambiar de perfil (o editar el actual): todo lo que depende de él se vuelve a leer.
+func perfil_cambiado() -> void:
+	_pintar_avatar()
+	logros.cambiar_perfil()
+	secciones[JUEGOS].recargar()
+	secciones[GALERIA].recargar()
+	if actual == INICIO:
+		secciones[INICIO].refrescar()
+	favoritos_cambiados.emit()
 
 
 ## Lo que recibe la entrada ahora: la ventana de encima, la ficha o la sección.

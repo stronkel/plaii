@@ -65,7 +65,7 @@ static func dir_guardado(sistema_id: String) -> String:
 	var base := str(Config.obtener(["rutas", "saves"], ""))
 	if base == "":
 		base = ProjectSettings.globalize_path("user://saves")
-	var dir := base.path_join(sistema_id)
+	var dir := base.path_join(Perfiles.subcarpeta()).path_join(sistema_id)
 	DirAccess.make_dir_recursive_absolute(dir)
 	return dir
 
@@ -124,7 +124,7 @@ static func dir_capturas() -> String:
 		base = str(Config.obtener(["rutas", "biblioteca"], "")).path_join("capturas")
 	if base == "":
 		base = ProjectSettings.globalize_path("user://capturas")
-	return base
+	return base.path_join(Perfiles.subcarpeta())
 
 
 ## Guarda una captura de `img` para el juego y devuelve su ruta ("" si falla).

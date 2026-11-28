@@ -41,7 +41,7 @@ func _init(p_app: Node) -> void:
 	col.add_child(d)
 	_usuario = _campo(col, "Usuario", false)
 	_clave = _campo(col, "Contraseña", true)
-	_usuario.text = str(Config.obtener(["claves", "ra_usuario"], ""))
+	_usuario.text = str(Perfiles.obtener(["ra_usuario"], ""))
 	_usuario.text_submitted.connect(func(_t): _clave.grab_focus())
 	_clave.text_submitted.connect(func(_t): _enviar())
 	_estado = Tema.etiqueta(15, Tema.TEXTO_SUAVE, true)

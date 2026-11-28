@@ -1,0 +1,186 @@
+class_name Perfiles
+extends RefCounted
+## Perfiles de usuario. Viven en <biblioteca>/perfiles (compartidos entre PC y Deck si la biblioteca
+## está en el NAS) o, sin biblioteca, en user://perfiles. Cada perfil tiene carpeta propia con
+## perfil.json (nombre, color, cuenta de RetroAchievements, botones), favoritos.json, actividad.json
+## y logros.json. El perfil principal (el primero) usa las carpetas de partidas y capturas de siempre;
+## los demás, una subcarpeta con su id dentro de saves/ y capturas/.
+
+const COLORES := ["#6d6af5", "#e5484d", "#2fa36b", "#e0a42f", "#2f7fe0", "#c2448f", "#1f9e8f", "#e0662f"]
+
+static var lista: Array = []         # [{id, nombre, color, principal}]
+static var actual: Dictionary = {}
+static var _datos: Dictionary = {}   # perfil.json del actual
+static var _base := ""
+
+
+static func base() -> String:
+	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
+	if bib != "" and DirAccess.dir_exists_absolute(bib):
+		return bib.path_join("perfiles")
+	return ProjectSettings.globalize_path("user://perfiles")
+
+
+## Lee la lista (o crea el perfil principal con los datos que ya hubiera) y elige el último usado.
+static func cargar() -> void:
+	_base = base()
+	DirAccess.make_dir_recursive_absolute(_base)
+	var indice := _base.path_join("perfiles.json")
+	# Si la biblioteca se creó después, se traen los perfiles que había en este equipo.
+	var local := ProjectSettings.globalize_path("user://perfiles")
+	if not FileAccess.file_exists(indice) and _base != local and FileAccess.file_exists(local.path_join("perfiles.json")):
+		_copiar_carpeta(local, _base)
+	lista = []
+	if FileAccess.file_exists(indice):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(indice))
+		if typeof(d) == TYPE_ARRAY:
+			lista = d
+	if lista.is_empty():
+		_crear_principal()
+	var ultimo := str(Config.obtener(["interfaz", "perfil"], ""))
+	var elegido: Dictionary = lista[0]
+	for p in lista:
+		if p.id == ultimo:
+			elegido = p
+	_activar(elegido)
+
+
+static func _crear_principal() -> void:
+	var nombre := OS.get_environment("USERNAME") if OS.get_name() == "Windows" else OS.get_environment("USER")
+	if nombre == "" or nombre in ["root", "deck"]:
+		nombre = "Jugador 1"
+	var p := {"id": "principal", "nombre": nombre.capitalize(), "color": COLORES[0], "principal": true}
+	lista = [p]
+	_guardar_lista()
+	var dir := _base.path_join(p.id)
+	DirAccess.make_dir_recursive_absolute(dir)
+	# Lo que ya había en este equipo pasa a este perfil.
+	for archivo in ["favoritos.json", "actividad.json", "logros.json"]:
+		var viejo := ProjectSettings.globalize_path("user://" + archivo)
+		if FileAccess.file_exists(viejo) and not FileAccess.file_exists(dir.path_join(archivo)):
+			DirAccess.copy_absolute(viejo, dir.path_join(archivo))
+	var datos := {}
+	if str(Config.obtener(["claves", "ra_token"], "")) != "":
+		datos["ra_usuario"] = Config.obtener(["claves", "ra_usuario"], "")
+		datos["ra_token"] = Config.obtener(["claves", "ra_token"], "")
+	if typeof(Config.obtener(["mandos"], null)) == TYPE_DICTIONARY:
+		datos["mandos"] = Config.obtener(["mandos"], {})
+	_escribir(dir.path_join("perfil.json"), datos)
+
+
+static func _activar(p: Dictionary) -> void:
+	actual = p
+	_datos = {}
+	var ruta := archivo("perfil.json")
+	if FileAccess.file_exists(ruta):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+		if typeof(d) == TYPE_DICTIONARY:
+			_datos = d
+	Favoritos.recargar()
+	if str(Config.obtener(["interfaz", "perfil"], "")) != p.id:
+		Config.poner(["interfaz", "perfil"], p.id)
+		Config.guardar()
+
+
+static func cambiar(id: String) -> void:
+	for p in lista:
+		if p.id == id:
+			_activar(p)
+			return
+
+
+## Archivo del perfil actual (favoritos.json, actividad.json, logros.json, perfil.json).
+static func archivo(nombre: String) -> String:
+	if actual.is_empty():
+		cargar()
+	var dir := _base.path_join(str(actual.id))
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir.path_join(nombre)
+
+
+## Subcarpeta de partidas y capturas: "" para el principal, el id para los demás.
+static func subcarpeta() -> String:
+	if actual.is_empty():
+		cargar()
+	return "" if actual.get("principal", false) else str(actual.id)
+
+
+static func obtener(ruta: Array, por_defecto: Variant = null) -> Variant:
+	if actual.is_empty():
+		cargar()
+	var nodo: Variant = _datos
+	for clave in ruta:
+		if typeof(nodo) != TYPE_DICTIONARY or not nodo.has(clave):
+			return por_defecto
+		nodo = nodo[clave]
+	return nodo
+
+
+static func poner(ruta: Array, valor: Variant) -> void:
+	var nodo: Dictionary = _datos
+	for i in ruta.size() - 1:
+		if typeof(nodo.get(ruta[i])) != TYPE_DICTIONARY:
+			nodo[ruta[i]] = {}
+		nodo = nodo[ruta[i]]
+	if valor == null or (typeof(valor) == TYPE_STRING and valor == ""):
+		nodo.erase(ruta[-1])
+	else:
+		nodo[ruta[-1]] = valor
+	_escribir(archivo("perfil.json"), _datos)
+
+
+static func crear(nombre: String, color: String) -> Dictionary:
+	var id := nombre.to_lower().validate_filename().replace(" ", "-").left(20)
+	if id == "" or id == "principal":
+		id = "perfil"
+	var base_id := id
+	var n := 2
+	while lista.any(func(p): return p.id == id):
+		id = "%s-%d" % [base_id, n]
+		n += 1
+	var p := {"id": id, "nombre": nombre, "color": color, "principal": false}
+	lista.append(p)
+	_guardar_lista()
+	return p
+
+
+static func editar(id: String, nombre: String, color: String) -> void:
+	for p in lista:
+		if p.id == id:
+			p.nombre = nombre
+			p.color = color
+	_guardar_lista()
+
+
+## Quita el perfil de la lista (su carpeta se conserva, por si acaso). El principal no se borra.
+static func borrar(id: String) -> bool:
+	for i in lista.size():
+		if lista[i].id == id and not lista[i].get("principal", false):
+			lista.remove_at(i)
+			_guardar_lista()
+			if actual.get("id") == id:
+				_activar(lista[0])
+			return true
+	return false
+
+
+static func inicial(p: Dictionary) -> String:
+	return str(p.get("nombre", "?")).left(1).to_upper()
+
+
+static func _guardar_lista() -> void:
+	_escribir(_base.path_join("perfiles.json"), lista)
+
+
+static func _escribir(ruta: String, datos: Variant) -> void:
+	var f := FileAccess.open(ruta, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(datos, "  "))
+
+
+static func _copiar_carpeta(desde: String, hasta: String) -> void:
+	DirAccess.make_dir_recursive_absolute(hasta)
+	for f in DirAccess.get_files_at(desde):
+		DirAccess.copy_absolute(desde.path_join(f), hasta.path_join(f))
+	for d in DirAccess.get_directories_at(desde):
+		_copiar_carpeta(desde.path_join(d), hasta.path_join(d))

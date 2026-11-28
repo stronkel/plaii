@@ -2,7 +2,7 @@ class_name Logros
 extends Node
 ## RetroAchievements: sesión, peticiones HTTP del cliente de rcheevos (extensión), registro local de
 ## logros por juego (user://logros.json) e insignias en caché (user://logros/insignias).
-## La contraseña solo se usa para pedir el token; se guarda el token (claves.ra_usuario / claves.ra_token).
+## La contraseña solo se usa para pedir el token; se guarda el token en el perfil (ra_usuario / ra_token).
 
 signal sesion_cambiada
 signal logro_conseguido(datos: Dictionary)
@@ -11,7 +11,6 @@ signal registro_cambiado
 
 const CONSOLAS := {"gb": 4, "gbc": 6, "gba": 5, "nes": 7, "snes": 3, "md": 1, "ms": 11, "gg": 15,
 	"pce": 8, "ps1": 12}
-const RUTA_REGISTRO := "user://logros.json"
 const DIR_INSIGNIAS := "user://logros/insignias"
 const VERSION := "0.6"
 
@@ -38,8 +37,26 @@ func _ready() -> void:
 	if host != "":
 		cliente.poner_servidor(host)
 	cliente.poner_hardcore(hardcore())
-	var u := str(Config.obtener(["claves", "ra_usuario"], ""))
-	var t := str(Config.obtener(["claves", "ra_token"], ""))
+	_conectar_perfil()
+
+
+## Al arrancar y al cambiar de perfil: cierra la sesión anterior y abre la del perfil (si tiene).
+func cambiar_perfil() -> void:
+	_registro = _leer_registro()
+	if cliente:
+		cliente.cerrar_sesion()
+	conectado = false
+	usuario = {}
+	sesion_cambiada.emit()
+	registro_cambiado.emit()
+	_conectar_perfil()
+
+
+func _conectar_perfil() -> void:
+	if not cliente:
+		return
+	var u := str(Perfiles.obtener(["ra_usuario"], ""))
+	var t := str(Perfiles.obtener(["ra_token"], ""))
 	if u != "" and t != "":
 		cliente.iniciar_sesion_token(u, t)
 
@@ -62,9 +79,7 @@ func cerrar_sesion() -> void:
 		cliente.cerrar_sesion()
 	conectado = false
 	usuario = {}
-	Config.poner(["claves", "ra_usuario"], "")
-	Config.poner(["claves", "ra_token"], "")
-	Config.guardar()
+	Perfiles.poner(["ra_token"], "")
 	sesion_cambiada.emit()
 
 
@@ -80,9 +95,8 @@ func _on_sesion(ok: bool, mensaje: String) -> void:
 	ultimo_error = "" if ok else mensaje
 	if ok:
 		usuario = cliente.usuario()
-		Config.poner(["claves", "ra_usuario"], usuario.usuario)
-		Config.poner(["claves", "ra_token"], usuario.token)
-		Config.guardar()
+		Perfiles.poner(["ra_usuario"], usuario.usuario)
+		Perfiles.poner(["ra_token"], usuario.token)
 	sesion_cambiada.emit()
 
 
@@ -137,9 +151,9 @@ func _on_evento(tipo: String, datos: Dictionary) -> void:
 # ---------- Registro local (para la sección Trofeos) ----------
 
 func _leer_registro() -> Dictionary:
-	if not FileAccess.file_exists(RUTA_REGISTRO):
+	if not FileAccess.file_exists(Perfiles.archivo("logros.json")):
 		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_REGISTRO))
+	var d = JSON.parse_string(FileAccess.get_file_as_string(Perfiles.archivo("logros.json")))
 	return d if typeof(d) == TYPE_DICTIONARY else {}
 
 
@@ -149,7 +163,7 @@ func _guardar_juego() -> void:
 	e["ultima"] = int(Time.get_unix_time_from_system())
 	e["clave"] = _clave_juego
 	_registro[_clave_juego] = e
-	var f := FileAccess.open(RUTA_REGISTRO, FileAccess.WRITE)
+	var f := FileAccess.open(Perfiles.archivo("logros.json"), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(_registro))
 	registro_cambiado.emit()
