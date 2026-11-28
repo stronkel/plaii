@@ -336,6 +336,10 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 - **Tema de cada perfil** (Ajustes): Claro, Oscuro, Arena o Noche, y color de acento (violeta, azul, verde, coral, rosa). Viaja con la nube del perfil.
 - **Vista de Juegos** (Ajustes o View en Juegos): *Columna* (estilo XMB, ◀▶ cambia de sistema), *Carrusel* (tira horizontal estilo portátil, ▲ a la barra de sistemas) y *Cuadrícula* (estilo sobremesa).
 
+## Elegir carátula
+
+En la ficha del juego (Y), «Carátula…» enseña las cajas de iiDB y SteamGridDB (View cambia a iconos). La elegida sustituye a la guardada, en el NAS si se usa, así vale para todos los dispositivos.
+
 ## Teclado en pantalla
 
 Si estás usando el mando, al escribir (rutas, claves, nombres, cuenta de Steam o de RetroAchievements, carpeta nueva) se abre el teclado de Plaii: A escribe, B borra, Y espacio, X mayúsculas, LB/RB mueven el cursor, Start acepta y View cancela. Con teclado o ratón se escribe como siempre.

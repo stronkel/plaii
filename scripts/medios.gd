@@ -326,6 +326,77 @@ func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 	return {"estado": "ok" if not urls.is_empty() else "no_encontrado", "urls": urls, "info": info}
 
 
+## Candidatas para elegir otra imagen (ficha → «Carátula»): [{url, fuente}].
+## iiDB primero (todas las que tenga para ese hueco) y SteamGridDB después.
+func candidatas(sistema_id: String, juego: Dictionary, tipo: String) -> Array:
+	var res: Array = []
+	if Config.clave("iidb") != "":
+		var cuerpo := {"title": juego.nombre, "artwork": "all", "slots": [SLOT_IIDB[tipo]]}
+		var identidad := await _calcular_identidad(juego.ruta)
+		if not identidad.is_empty():
+			cuerpo["identity"] = identidad
+		var cab := PackedStringArray(["X-API-Key: %s" % Config.clave("iidb"), "Accept: application/json", "Content-Type: application/json"])
+		for modo in ["all", "recommended"]:
+			cuerpo.artwork = modo
+			await _esperar_turno_iidb()
+			var r := await _http(Config.url_servicio("iidb", API_IIDB) + "/resolve", HTTPClient.METHOD_POST, cab, JSON.stringify(cuerpo))
+			if r.code == 400 or r.code == 422:
+				continue   # este iiDB no acepta «all»: se pide lo recomendado
+			if r.ok:
+				var d = JSON.parse_string(r.body.get_string_from_utf8())
+				if typeof(d) == TYPE_DICTIONARY:
+					for a in d.get("artwork", {}).get(SLOT_IIDB[tipo], []):
+						res.append({"url": str(a.url), "fuente": "iiDB"})
+			break
+	if Config.clave("steamgriddb") != "":
+		var base := Config.url_servicio("steamgriddb", API_STEAMGRIDDB)
+		var cab := PackedStringArray(["Authorization: Bearer %s" % Config.clave("steamgriddb")])
+		var r := await _http(base + "/search/autocomplete/" + juego.nombre.uri_encode(), HTTPClient.METHOD_GET, cab, "")
+		var d = JSON.parse_string(r.body.get_string_from_utf8()) if r.ok else null
+		if typeof(d) == TYPE_DICTIONARY and not d.get("data", []).is_empty():
+			var id := int(d.data[0].id)
+			var ruta: String = {"cover": "/grids/game/%d?dimensions=600x900&types=static", "icon": "/icons/game/%d", "hero": "/heroes/game/%d?types=static"}[tipo] % id
+			r = await _http(base + ruta, HTTPClient.METHOD_GET, cab, "")
+			d = JSON.parse_string(r.body.get_string_from_utf8()) if r.ok else null
+			if typeof(d) == TYPE_DICTIONARY:
+				for a in d.get("data", []).slice(0, 16):
+					res.append({"url": str(a.url), "fuente": "SteamGridDB"})
+	return res
+
+
+## Descarga una imagen (para las miniaturas del selector). null si falla.
+func bajar_imagen(url: String) -> Image:
+	var d := await _http(url, HTTPClient.METHOD_GET, PackedStringArray(), "")
+	if not d.ok:
+		return null
+	var img := Image.new()
+	for f in [img.load_png_from_buffer, img.load_jpg_from_buffer, img.load_webp_from_buffer]:
+		if f.call(d.body) == OK:
+			return img
+	return null
+
+
+## Guarda la imagen elegida (sustituye a la que hubiera, en el NAS si se usa) y la muestra ya.
+func elegir(sistema_id: String, juego: Dictionary, tipo: String, url: String) -> bool:
+	var d := await _http(url, HTTPClient.METHOD_GET, PackedStringArray(), "")
+	if not d.ok:
+		return false
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		for ext in EXTENSIONES:
+			var vieja := carpeta.path_join("%s.%s" % [tipo, ext])
+			if FileAccess.file_exists(vieja):
+				DirAccess.remove_absolute(vieja)
+	var ruta := _guardar(sistema_id, juego, tipo, _extension(url, ""), d.body)
+	if ruta == "":
+		return false
+	var clave := clave_de(sistema_id, juego, tipo)
+	_texturas.erase(clave)
+	_sin_caratula.erase(_base_de(sistema_id, juego) + "#" + tipo)
+	_pedidas[clave] = true
+	_cargar(clave, ruta, tipo)
+	return true
+
+
 ## Reparte las peticiones a iiDB a un máximo de una por segundo, aunque haya varias descargas en curso.
 func _esperar_turno_iidb() -> void:
 	var ahora := Time.get_ticks_msec()

@@ -89,7 +89,7 @@ func _init(p_app: Node) -> void:
 	var botonera := HBoxContainer.new()
 	botonera.add_theme_constant_override("separation", 14)
 	columna.add_child(botonera)
-	for i in 4:
+	for i in 5:
 		if i == 3:
 			# La saga, en su propia fila: A cambia entre automática, ninguna y las sagas del sistema.
 			botonera = HBoxContainer.new()
@@ -156,6 +156,8 @@ func entrada(event: InputEvent) -> bool:
 				_alternar_favorito()
 			"saga":
 				_cambiar_saga()
+			"caratula":
+				app.abrir_modal(SelectorCaratula.new(app, sistema_id, juego))
 	return true  # la ficha se queda con toda la entrada mientras está abierta
 
 
@@ -164,7 +166,7 @@ func rueda(paso: int) -> void:
 
 
 func _on_boton_pulsado(i: int) -> void:
-	boton = _acciones.size() - 1 if i == 3 else i
+	boton = _acciones.size() - 2 if i == 3 else (_acciones.size() - 1 if i == 4 else i)
 	_pintar()
 	PistaBoton._pulsar("ui_accept")
 
@@ -208,18 +210,19 @@ func _pintar() -> void:
 		_acciones.append("seguir")
 	_acciones.append("favorito")
 	_acciones.append("saga")
+	_acciones.append("caratula")
 	boton = clampi(boton, 0, _acciones.size() - 1)
 	var textos := {"jugar": "Jugar", "seguir": "Seguir donde lo dejé",
-		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga()}
-	# La saga va siempre en el último botón (su propia fila).
-	var visibles := _acciones.slice(0, _acciones.size() - 1)
+		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga(), "caratula": "Carátula…"}
+	# Saga y carátula, en la segunda fila (botones 3 y 4).
+	var visibles := _acciones.slice(0, _acciones.size() - 2)
 	for i in _botones.size():
-		var accion: String = "saga" if i == 3 else (visibles[i] if i < visibles.size() else "")
+		var accion: String = "saga" if i == 3 else ("caratula" if i == 4 else (visibles[i] if i < visibles.size() else ""))
 		_botones[i].visible = accion != ""
 		if accion != "":
 			_textos[i].text = textos[accion]
 	for k in _acciones.size():
-		var i: int = 3 if _acciones[k] == "saga" else k
+		var i: int = 3 if _acciones[k] == "saga" else (4 if _acciones[k] == "caratula" else k)
 		var sel := k == boton
 		var s := Tema.pildora(Tema.ACENTO if sel else Tema.SUPERFICIE_2, 26, 12)
 		if sel:
