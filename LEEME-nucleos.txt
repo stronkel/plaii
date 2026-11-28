@@ -24,6 +24,18 @@ genesis_plus_gx_libretro — Genesis Plus GX (Mega Drive)
   Licencia: propia, solo uso NO comercial (se puede redistribuir gratis con su licencia)
   Código: https://github.com/libretro/Genesis-Plus-GX (commit 51348f65738b0c75f4b8b4488fbc67645e3769af)
 
+mednafen_pce_fast_libretro — Beetle PCE Fast (PC Engine)
+  Autoría: equipo de Mednafen y colaboradores de libretro
+  Licencia: GNU GPL v2
+  Código: https://github.com/libretro/beetle-pce-fast-libretro (commit 2e08e70fdb558ad865b738d48ffab5b03c4716e7)
+
+pcsx_rearmed_libretro — PCSX ReARMed (PlayStation)
+  Autoría: equipo de PCSX, notaz y colaboradores
+  Licencia: GNU GPL v2
+  Código: https://github.com/libretro/pcsx_rearmed (commit 69dbebafa1bd71e873a054c1751636907044f0fe)
+
+Genesis Plus GX también se usa para Master System y Game Gear.
+
 Logros: rcheevos (RetroAchievements) · Licencia MIT · https://github.com/RetroAchievements/rcheevos
   (commit 094616b0eb2c29140ffc9732d32c2b49ac9d7f8b), integrado en la extensión de Plaii.
 

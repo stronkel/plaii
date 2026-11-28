@@ -167,6 +167,14 @@ func mover(d: Vector2i) -> void:
 
 func entrada(event: InputEvent) -> void:
 	if escuchando:
+		# Los gatillos son ejes: cuentan como botón al pasar de la mitad.
+		if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and event.axis_value > 0.6:
+			var retro_g: int = Mandos.BOTONES[_esquema()][seleccion][0]
+			Mandos.asignar(_esquema(), Mandos.tipo_activo, retro_g,
+				Mandos.GATILLO_IZQ if event.axis == JOY_AXIS_TRIGGER_LEFT else Mandos.GATILLO_DER)
+			escuchando = false
+			_pintar()
+			return
 		if event is InputEventJoypadButton and event.pressed:
 			if event.button_index in Mandos.CRUCETA or event.button_index == JOY_BUTTON_GUIDE:
 				return

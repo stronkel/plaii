@@ -9,7 +9,8 @@ signal logro_conseguido(datos: Dictionary)
 signal juego_listo(datos: Dictionary)      # {} si el juego no tiene logros o no hay sesión
 signal registro_cambiado
 
-const CONSOLAS := {"gb": 4, "gbc": 6, "gba": 5, "nes": 7, "snes": 3, "md": 1}
+const CONSOLAS := {"gb": 4, "gbc": 6, "gba": 5, "nes": 7, "snes": 3, "md": 1, "ms": 11, "gg": 15,
+	"pce": 8, "ps1": 12}
 const RUTA_REGISTRO := "user://logros.json"
 const DIR_INSIGNIAS := "user://logros/insignias"
 const VERSION := "0.6"

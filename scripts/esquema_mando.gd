@@ -40,6 +40,35 @@ const DISENOS := {
 			Mandos.SELECT: ["p", Vector2(196, 142), 28, 10], Mandos.START: ["p", Vector2(244, 142), 28, 10],
 			Mandos.L: ["h", Rect2(48, 34, 116, 28)], Mandos.R: ["h", Rect2(276, 34, 116, 28)]},
 	},
+	"ms": {
+		"cuerpo": [["rect", Rect2(28, 64, 384, 126), 10]],
+		"cruceta": Vector2(100, 127),
+		"botones": {Mandos.B: ["c", Vector2(300, 138), 19], Mandos.A: ["c", Vector2(352, 138), 19],
+			Mandos.START: ["p", Vector2(212, 104), 30, 10]},
+	},
+	"gg": {
+		"cuerpo": [["rect", Rect2(20, 42, 400, 170), 70]],
+		"pantalla": Rect2(138, 58, 164, 124), "cruceta": Vector2(80, 124),
+		"botones": {Mandos.B: ["c", Vector2(330, 140), 16], Mandos.A: ["c", Vector2(380, 112), 16],
+			Mandos.START: ["p", Vector2(360, 178), 30, 10]},
+	},
+	"pce": {
+		"cuerpo": [["rect", Rect2(40, 64, 360, 130), 30]],
+		"cruceta": Vector2(110, 130),
+		"botones": {Mandos.SELECT: ["p", Vector2(198, 150), 30, 10], Mandos.START: ["p", Vector2(244, 150), 30, 10],
+			Mandos.B: ["c", Vector2(300, 142), 19], Mandos.A: ["c", Vector2(350, 142), 19]},
+	},
+	"ps1": {
+		"hombros": {Mandos.L2: Rect2(60, 14, 96, 22), Mandos.L: Rect2(56, 38, 104, 24),
+			Mandos.R2: Rect2(284, 14, 96, 22), Mandos.R: Rect2(280, 38, 104, 24)},
+		"cuerpo": [["circulo", Vector2(112, 146), 80], ["circulo", Vector2(328, 146), 80], ["rect", Rect2(112, 62, 216, 150), 0]],
+		"cruceta": Vector2(112, 140),
+		"botones": {Mandos.X: ["c", Vector2(328, 106), 16], Mandos.A: ["c", Vector2(362, 140), 16],
+			Mandos.B: ["c", Vector2(328, 174), 16], Mandos.Y: ["c", Vector2(294, 140), 16],
+			Mandos.SELECT: ["p", Vector2(196, 144), 26, 10], Mandos.START: ["p", Vector2(244, 144), 26, 10],
+			Mandos.L: ["h", Rect2(56, 38, 104, 24)], Mandos.R: ["h", Rect2(280, 38, 104, 24)],
+			Mandos.L2: ["h", Rect2(60, 14, 96, 22)], Mandos.R2: ["h", Rect2(284, 14, 96, 22)]},
+	},
 	"md": {
 		"cuerpo": [["rect", Rect2(26, 52, 388, 150), 72]],
 		"cruceta": Vector2(110, 128),
@@ -167,6 +196,10 @@ func _chip(centro: Vector2, forma: Array, retro: int, activo: bool) -> void:
 	var pos := centro - Vector2(0, arriba)
 	if forma[0] == "p":
 		pos = centro + Vector2(0, forma[3] / 2 + 26)
+	elif forma[0] == "h":
+		var r: Rect2 = forma[1]
+		pos = Vector2(r.position.x - 26, r.get_center().y) if r.get_center().x < LIENZO.x / 2 \
+			else Vector2(r.end.x + 26, r.get_center().y)
 	var f := get_theme_default_font()
 	var t := int(12 * _escala())
 	var ancho := f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x / _escala() + 14

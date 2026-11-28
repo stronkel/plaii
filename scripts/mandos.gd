@@ -16,6 +16,11 @@ const A := 8
 const X := 9
 const L := 10
 const R := 11
+const L2 := 12
+const R2 := 13
+# Gatillos del mando (son ejes en Godot): se guardan en los perfiles con estos números.
+const GATILLO_IZQ := 100
+const GATILLO_DER := 101
 
 const TIPOS := ["xbox", "playstation", "nintendo", "deck", "generico"]
 const NOMBRES_TIPO := {"xbox": "Xbox", "playstation": "PlayStation", "nintendo": "Nintendo",
@@ -29,6 +34,7 @@ const LOGICO := {
 	JOY_BUTTON_LEFT_STICK: "LS", JOY_BUTTON_RIGHT_STICK: "RS",
 	JOY_BUTTON_MISC1: "M1", JOY_BUTTON_PADDLE1: "P1", JOY_BUTTON_PADDLE2: "P2",
 	JOY_BUTTON_PADDLE3: "P3", JOY_BUTTON_PADDLE4: "P4",
+	GATILLO_IZQ: "LT", GATILLO_DER: "RT",
 }
 ## Lo que pone en cada mando el botón lógico (A = el de abajo).
 const ETIQUETAS := {
@@ -41,10 +47,11 @@ const ETIQUETAS := {
 const COLORES_XBOX := {"A": Color("#2fa36b"), "B": Color("#e5484d"), "X": Color("#2f7fe0"), "Y": Color("#e0a42f")}
 
 ## Consola → esquema de mando.
-const ESQUEMA_DE := {"gb": "gb", "gbc": "gb", "gba": "gba", "nes": "nes", "snes": "snes", "md": "md"}
-const ESQUEMAS := ["gb", "gba", "nes", "snes", "md"]
-const NOMBRES_ESQUEMA := {"gb": "Game Boy / Color", "gba": "Game Boy Advance", "nes": "NES",
-	"snes": "Super Nintendo", "md": "Mega Drive"}
+const ESQUEMA_DE := {"gb": "gb", "gbc": "gb", "gba": "gba", "nes": "nes", "snes": "snes", "md": "md",
+	"ms": "ms", "gg": "gg", "pce": "pce", "ps1": "ps1"}
+const ESQUEMAS := ["gb", "gba", "nes", "snes", "ms", "gg", "md", "pce", "ps1"]
+const NOMBRES_ESQUEMA := {"gb": "GB / GBC", "gba": "GBA", "nes": "NES", "snes": "SNES",
+	"ms": "Master System", "gg": "Game Gear", "md": "Mega Drive", "pce": "PC Engine", "ps1": "PlayStation"}
 ## Botones que se pueden reasignar en cada esquema: [botón libretro, nombre en la consola].
 const BOTONES := {
 	"gb": [[A, "A"], [B, "B"], [SELECT, "Select"], [START, "Start"]],
@@ -52,6 +59,11 @@ const BOTONES := {
 	"nes": [[A, "A"], [B, "B"], [SELECT, "Select"], [START, "Start"]],
 	"snes": [[A, "A"], [B, "B"], [X, "X"], [Y, "Y"], [L, "L"], [R, "R"], [SELECT, "Select"], [START, "Start"]],
 	"md": [[Y, "A"], [B, "B"], [A, "C"], [X, "Mode"], [START, "Start"]],
+	"ms": [[B, "1"], [A, "2"], [START, "Pause"]],
+	"gg": [[B, "1"], [A, "2"], [START, "Start"]],
+	"pce": [[B, "II"], [A, "I"], [SELECT, "Select"], [START, "Run"]],
+	"ps1": [[B, "✕"], [A, "○"], [Y, "□"], [X, "△"], [L, "L1"], [R, "R1"], [L2, "L2"], [R2, "R2"],
+		[SELECT, "Select"], [START, "Start"]],
 }
 const CRUCETA := {
 	JOY_BUTTON_DPAD_UP: ARRIBA, JOY_BUTTON_DPAD_DOWN: ABAJO,
@@ -118,7 +130,13 @@ static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
 	if tipo == "nintendo":
 		estilo = "posicion" if estilo == "letra" else "letra"
 	var m := {}
-	if esquema == "md":
+	if esquema in ["ms", "gg", "pce"]:
+		# Dos botones numerados (1/2, II/I): por posición, el de abajo es el primero.
+		m = {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: B, JOY_BUTTON_Y: A}
+	elif esquema == "ps1":
+		m = {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: Y, JOY_BUTTON_Y: X,
+			GATILLO_IZQ: L2, GATILLO_DER: R2}
+	elif esquema == "md":
 		m = {JOY_BUTTON_X: Y, JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_Y: X}
 	elif esquema == "snes":
 		m = {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: X, JOY_BUTTON_Y: Y} if estilo == "letra" \
@@ -126,10 +144,10 @@ static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
 	else:
 		m = {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: B, JOY_BUTTON_Y: A} if estilo == "letra" \
 			else {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: B, JOY_BUTTON_Y: A}
-	if esquema in ["gba", "snes"]:
+	if esquema in ["gba", "snes", "ps1"]:
 		m[JOY_BUTTON_LEFT_SHOULDER] = L
 		m[JOY_BUTTON_RIGHT_SHOULDER] = R
-	if esquema != "md":
+	if esquema not in ["md", "ms", "gg"]:
 		m[JOY_BUTTON_BACK] = SELECT
 	m[JOY_BUTTON_START] = START
 	return m

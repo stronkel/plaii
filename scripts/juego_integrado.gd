@@ -96,6 +96,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	nucleo = ClassDB.instantiate("NucleoLibretro")
 	if nucleo == null:
 		return "Esta versión de Plaii no trae la emulación integrada."
+	nucleo.poner_directorios(Integrado.dir_bios(sistema_id), Integrado.dir_guardado(sistema_id))
 	if not nucleo.cargar_nucleo(Integrado.ruta_nucleo(sistema_id)):
 		return nucleo.error()
 	var rom := Integrado.preparar_rom(juego.ruta)
@@ -193,7 +194,14 @@ func _botones() -> int:
 			_mapas[dispositivo] = Mandos.mapa(sistema_id, Mandos.tipo_de(dispositivo))
 		var mapa: Dictionary = _mapas[dispositivo]
 		for boton in mapa:
-			if Input.is_joy_button_pressed(dispositivo, boton):
+			var pulsado := false
+			if boton == Mandos.GATILLO_IZQ:
+				pulsado = Input.get_joy_axis(dispositivo, JOY_AXIS_TRIGGER_LEFT) > 0.5
+			elif boton == Mandos.GATILLO_DER:
+				pulsado = Input.get_joy_axis(dispositivo, JOY_AXIS_TRIGGER_RIGHT) > 0.5
+			else:
+				pulsado = Input.is_joy_button_pressed(dispositivo, boton)
+			if pulsado:
 				m |= 1 << mapa[boton]
 		var x := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_X)
 		var y := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_Y)

@@ -150,6 +150,54 @@
       "nucleo": "snes9x",
       "botones": 4
     },
+    "ms": {
+      "nombre": "Master System",
+      "carpeta": "mastersystem",
+      "extensiones": [
+        "sms",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "genesis_plus_gx",
+      "botones": 2,
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · Genesis Plus GX",
+          "emulador": "retroarch",
+          "core": "genesis_plus_gx",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "gg": {
+      "nombre": "Game Gear",
+      "carpeta": "gamegear",
+      "extensiones": [
+        "gg",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "genesis_plus_gx",
+      "botones": 2,
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · Genesis Plus GX",
+          "emulador": "retroarch",
+          "core": "genesis_plus_gx",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
     "md": {
       "nombre": "Mega Drive",
       "carpeta": "megadrive",
@@ -168,6 +216,57 @@
           "etiqueta": "RetroArch · Genesis Plus GX",
           "emulador": "retroarch",
           "core": "genesis_plus_gx",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "pce": {
+      "nombre": "PC Engine",
+      "carpeta": "pcengine",
+      "extensiones": [
+        "pce",
+        "sgx",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "mednafen_pce_fast",
+      "botones": 2,
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · Beetle PCE Fast",
+          "emulador": "retroarch",
+          "core": "mednafen_pce_fast",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "ps1": {
+      "nombre": "PlayStation",
+      "carpeta": "psx",
+      "extensiones": [
+        "cue",
+        "chd",
+        "pbp",
+        "m3u",
+        "iso"
+      ],
+      "nucleo": "pcsx_rearmed",
+      "botones": 4,
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · PCSX ReARMed",
+          "emulador": "retroarch",
+          "core": "pcsx_rearmed",
           "args": [
             "-L",
             "%CORE%",

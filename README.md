@@ -47,8 +47,9 @@ Las sesiones de streaming no cuentan en el tiempo de juego ni en «Seguir jugand
 
 ## Emulación integrada (experimental)
 
-**Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo y Mega Drive** se juegan *dentro* de
-Plaii con núcleos libretro (mGBA, FCEUmm, Snes9x y Genesis Plus GX), sin abrir otro programa: imagen
+**Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo, Master System, Game Gear, Mega
+Drive, PC Engine y PlayStation** se juegan *dentro* de Plaii con núcleos libretro (mGBA, FCEUmm,
+Snes9x, Genesis Plus GX, Beetle PCE Fast y PCSX ReARMed), sin abrir otro programa: imagen
 escalada sin suavizado y con la proporción de cada consola (4:3 en SNES y Mega Drive), sonido, mando o
 teclado, y la partida (SRAM) se guarda en `<biblioteca>/saves/<sistema>/` (cada 30 s y al salir).
 **Guía**, **Select + Start** o **Esc** abren el **menú de pausa**: continuar, guardar estado y cargar
@@ -70,6 +71,11 @@ Z = B, X = A, A = Y, S = X, Q / W = L / R, Intro = Start, Retroceso = Select.
 Piezas: `addons/plaii_libretro` (GDExtension propia en C++, con su código en `fuente/`) y el núcleo
 `nucleos/mgba_libretro.(dll|so)` junto al ejecutable (MPL-2.0, ver `LEEME-nucleos.txt`). Plaii no
 incluye BIOS ni juegos: las BIOS van en `<biblioteca>/bios/<sistema>/`.
+
+**PlayStation:** carpeta `roms/psx`, en `.cue` (con sus `.bin`), `.chd`, `.pbp`, `.iso` o `.m3u` para
+varios discos. Funciona sin BIOS (PCSX ReARMed trae una sustituta), pero con la BIOS original
+(`scph1001.bin`, `scph5501.bin`…) en `<biblioteca>/bios/ps1/` va mejor. Los gatillos son L2/R2.
+Logros en PS1: con `.cue`/`.bin` e `.iso`; con `.chd`, de momento no (rcheevos necesita leer el disco).
 
 ## Trofeos (RetroAchievements)
 

@@ -7,7 +7,7 @@ extends RefCounted
 ## Pensado para ejecutarse en un hilo.
 
 const TAM_MAX_MD5 := 64 * 1024 * 1024  # evita leer ISOs enteras por la red
-const SIN_HASH := ["7z", "chd", "rvz", "iso", "cso", "wbfs", "gcz", "pbp"]
+const SIN_HASH := ["7z", "chd", "rvz", "iso", "cso", "wbfs", "gcz", "pbp", "cue", "m3u", "bin"]
 
 
 ## Devuelve { kind, value } o {} si no se puede identificar por hash.

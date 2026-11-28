@@ -24,6 +24,7 @@ NucleoLibretro::~NucleoLibretro() { descargar(); }
 
 void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("cargar_nucleo", "ruta"), &NucleoLibretro::cargar_nucleo);
+	ClassDB::bind_method(D_METHOD("poner_directorios", "sistema", "guardado"), &NucleoLibretro::poner_directorios);
 	ClassDB::bind_method(D_METHOD("cargar_juego", "rom", "dir_sistema", "dir_guardado"), &NucleoLibretro::cargar_juego);
 	ClassDB::bind_method(D_METHOD("ejecutar_frame"), &NucleoLibretro::ejecutar_frame);
 	ClassDB::bind_method(D_METHOD("descargar"), &NucleoLibretro::descargar);
@@ -61,6 +62,12 @@ void NucleoLibretro::cerrar_lib() {
 	dlclose(lib);
 #endif
 	lib = nullptr;
+}
+
+// Llamar antes de cargar_nucleo: algunos núcleos piden la carpeta de BIOS en retro_init.
+void NucleoLibretro::poner_directorios(const String &sistema, const String &guardado) {
+	dir_sistema = sistema.utf8().get_data();
+	dir_guardado = guardado.utf8().get_data();
 }
 
 bool NucleoLibretro::cargar_nucleo(const String &ruta) {

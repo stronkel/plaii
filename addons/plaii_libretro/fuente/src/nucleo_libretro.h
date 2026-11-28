@@ -25,6 +25,7 @@ public:
 	~NucleoLibretro();
 
 	bool cargar_nucleo(const String &ruta);
+	void poner_directorios(const String &sistema, const String &guardado);
 	bool cargar_juego(const String &rom, const String &dir_sistema, const String &dir_guardado);
 	void ejecutar_frame();
 	void descargar();
