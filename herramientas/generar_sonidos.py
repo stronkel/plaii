@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Genera los sonidos y la música de menú de Plaii (síntesis propia, sin muestras de terceros).
-Uso: python3 herramientas/generar_sonidos.py  →  sonidos/*.wav"""
+Uso: python3 herramientas/generar_sonidos.py  →  sonidos/*.wav y sonidos/musica_calma.ogg"""
 import numpy as np, wave, os
 
 SR = 44100
@@ -50,8 +50,7 @@ guardar("atras", mezcla((0, tono(nota(12), 0.1, d=0.04)), (0.05, tono(nota(5), 0
 guardar("seccion", mezcla(*[(i * 0.03, tono(nota(n), 0.25, d=0.09, forma="tri", vol=0.3)) for i, n in enumerate([3, 7, 10])]))
 guardar("error", mezcla((0, tono(nota(-2), 0.12, d=0.06, forma="tri")), (0.09, tono(nota(-3), 0.2, d=0.08, forma="tri"))))
 guardar("logro", mezcla(*[(i * 0.07, tono(nota(n), 0.6, d=0.25, forma="campana")) for i, n in enumerate([3, 7, 10, 15, 19])]))
-guardar("intro", mezcla(*[(i * 0.11, tono(nota(n), 1.6, a=0.01, d=0.6, forma="campana", vol=0.45)) for i, n in enumerate([-9, -2, 3, 7, 10, 15])],
-                       (0.0, tono(nota(-21), 2.0, a=0.2, d=0.9, vol=0.3))))
+# (La intro y los temas de cada sección están en generar_musica.py.)
 
 # Música de menú: bucle tranquilo de 16 compases a 84 ppm (pad + arpegio + bajo), 22 050 Hz.
 SRM = 22050
@@ -81,4 +80,9 @@ for c in range(16):
 x = int(0.05 * SRM)
 musica[:x] *= np.linspace(0, 1, x); musica[-x:] *= np.linspace(1, 0, x)
 guardar("menu", musica, SRM)
+# Tema «Calma» (el primero de Plaii), en Ogg Vorbis para la carpeta de música.
+import subprocess
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(DEST, "menu.wav"), "-c:a", "libvorbis", "-q:a", "4",
+                os.path.join(DEST, "musica_calma.ogg")], check=True)
+os.remove(os.path.join(DEST, "menu.wav"))
 print("ok")

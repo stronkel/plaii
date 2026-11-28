@@ -241,6 +241,8 @@ func ir_a(indice: int) -> void:
 	actual = indice
 	secciones[actual].visible = true
 	barra.marcar(actual)
+	if sonidos:
+		sonidos.seccion(actual)
 	mostrar_estado("")
 	secciones[actual].al_mostrar()
 	actualizar_ayuda()
@@ -540,6 +542,11 @@ func _tema_del_perfil() -> bool:
 	var antes := [Tema.paleta, Tema.ACENTO]
 	Tema.aplicar(str(Perfiles.obtener(["tema", "paleta"], "claro")), str(Perfiles.obtener(["tema", "acento"], "violeta")))
 	return antes != [Tema.paleta, Tema.ACENTO]
+
+
+## Ajustes → tema musical: se funde al elegido al momento.
+func musica_cambiada() -> void:
+	sonidos.actualizar_musica(_jugando())
 
 
 ## Ajustes → cuenta o clave de Steam: se olvida lo descargado y se vuelve a pedir al abrir Trofeos.

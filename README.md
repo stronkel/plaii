@@ -336,6 +336,18 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 - **Tema de cada perfil** (Ajustes): Claro, Oscuro, Arena o Noche, y color de acento (violeta, azul, verde, coral, rosa). Viaja con la nube del perfil.
 - **Vista de Juegos** (Ajustes o View en Juegos): *Columna* (estilo XMB, ◀▶ cambia de sistema), *Carrusel* (tira horizontal estilo portátil, ▲ a la barra de sistemas) y *Cuadrícula* (estilo sobremesa).
 
+## Música
+
+Temas propios, sintetizados con `herramientas/generar_musica.py` (sin muestras de terceros):
+
+- **Plaza** (bossa ligera con marimba): Inicio y Juegos.
+- **Galerías** (jazz de centro comercial con vibráfono): Ajustes.
+- **Vitrina** (campanitas): Trofeos.
+- **Estudio** (ambiental con kalimba): Galería.
+- **Calma**: el tema de antes.
+
+Por defecto cada sección suena con el suyo y al cambiar se funden (y cada tema sigue donde se quedó). En Ajustes → «Tema musical» se puede fijar uno. La intro: los puntos de las íes caen y botan sobre su letra, cada bote con su nota.
+
 ## PS2, GameCube, Wii y PSP dentro de Plaii
 
 Plaii puede jugarlos dentro de su propia ventana con los núcleos libretro LRPS2 (PS2), Dolphin (GameCube y Wii) y PPSSPP (PSP), que dibujan con OpenGL en un contexto aparte (EGL en Linux, WGL en Windows); cada imagen pasa a la pantalla de Plaii.

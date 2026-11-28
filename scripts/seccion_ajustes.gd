@@ -114,6 +114,8 @@ func _definiciones() -> Array:
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Música de los menús", "ruta": ["interfaz", "musica"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
+		{"tipo": "opciones", "etiqueta": "Tema musical", "ruta": ["interfaz", "tema_musica"],
+			"opciones": ["seccion"] + Sonidos.TEMAS, "nombres": Sonidos.NOMBRES_TEMA, "por_defecto": "seccion", "al_cambiar": "musica_cambiada"},
 		{"tipo": "opciones", "etiqueta": "Volumen de Plaii", "ruta": ["interfaz", "volumen"],
 			"opciones": ["25", "50", "75", "100"], "nombres": {"25": "25 %", "50": "50 %", "75": "75 %", "100": "100 %"}, "por_defecto": "75"},
 	]
