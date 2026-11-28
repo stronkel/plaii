@@ -34,6 +34,7 @@ var _tween_aviso: Tween
 
 var pid_activo := -1
 var integrado: JuegoIntegrado = null
+var modales: Array = []          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -197,7 +198,7 @@ func ir_a(indice: int) -> void:
 func actualizar_ayuda() -> void:
 	if actual < 0 or pistas_izq == null:
 		return
-	var fuente = ficha if ficha != null and ficha.visible else secciones[actual]
+	var fuente = _destino()
 	titulo.text = fuente.titulo()
 	for c in pistas_izq.get_children():
 		c.queue_free()
@@ -366,8 +367,8 @@ func aplicar_pantalla() -> void:
 ## rueda = arriba/abajo (izquierda/derecha en carruseles) y clic derecho = B.
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and not _jugando() and actual >= 0:
-		var destino = ficha if ficha.visible else secciones[actual]
-		var ocupada: bool = destino is Seccion and destino.ocupado()
+		var destino = _destino()
+		var ocupada: bool = destino.has_method("ocupado") and destino.ocupado()
 		if not ocupada and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			destino.rueda(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 			get_viewport().set_input_as_handled()
@@ -387,6 +388,10 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _jugando() or actual < 0:
+		return
+	if not modales.is_empty():
+		modales[-1].entrada(event)
+		get_viewport().set_input_as_handled()
 		return
 	if ficha.visible:
 		ficha.entrada(event)
@@ -418,7 +423,7 @@ func _navegar(delta: float) -> void:
 		d.y = -1
 	elif Input.is_action_pressed("ui_down"):
 		d.y = 1
-	var destino = ficha if ficha.visible else secciones[actual]
+	var destino = _destino()
 	if d != dir_repeticion:
 		dir_repeticion = d
 		if d != Vector2i.ZERO:
@@ -436,10 +441,39 @@ func _process(delta: float) -> void:
 		if pid_activo > 0 and not OS.is_process_running(pid_activo):
 			_partida_terminada()
 		return
-	if actual >= 0 and not secciones[actual].ocupado():
+	if actual >= 0 and not _destino().ocupado():
 		_navegar(delta)
 	else:
 		dir_repeticion = Vector2i.ZERO
+
+
+## Lo que recibe la entrada ahora: la ventana de encima, la ficha o la sección.
+func _destino() -> Node:
+	if not modales.is_empty():
+		return modales[-1]
+	if ficha != null and ficha.visible:
+		return ficha
+	return secciones[actual]
+
+
+func abrir_modal(m: Control) -> void:
+	add_child(m)
+	modales.append(m)
+	actualizar_ayuda()
+
+
+func cerrar_modal(m: Control) -> void:
+	modales.erase(m)
+	actualizar_ayuda()
+
+
+## Abre el selector de carpetas (o de archivos) y llama a `al_elegir(ruta)` si se elige algo.
+func elegir_carpeta(titulo_sel: String, inicial: String, al_elegir: Callable, modo := "carpeta",
+		extensiones: PackedStringArray = []) -> SelectorCarpetas:
+	var s := SelectorCarpetas.new(self, titulo_sel, inicial, modo, extensiones)
+	s.elegido.connect(al_elegir)
+	abrir_modal(s)
+	return s
 
 
 # ---------- Lanzar y medir partida ----------

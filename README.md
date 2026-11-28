@@ -13,16 +13,16 @@ El estilo sale de `scripts/tema.gd`, para poder ofrecer temas en la fase 2.
 
 ## Secciones (dock inferior)
 
-Se cambia de sección con **LT / RT** (teclado: Z / C). **B** vuelve atrás; en Inicio, dos veces sale.
+Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en Inicio, dos veces sale.
 
 - **Inicio**: carrusel horizontal **en bucle** con los últimos juegos y los favoritos, y al final la
   tarjeta «Biblioteca»; debajo, el nombre y los datos del elegido; abajo, una fila de iconos redondos
   con cada sistema y los accesos de streaming. Arriba/abajo pasa del carrusel a los iconos.
-- **Juegos** (biblioteca), en dos niveles:
-  1. Sistemas: lista vertical de insignias de color (A entra).
-  2. Juegos del sistema, en **lista vertical estilo XMB** (el elegido grande, datos y caja al lado) o en
-     **cuadrícula** de iconos. **View / Select** alterna la vista y se recuerda. A juega, X favorito,
-     Y ficha, LB / RB cambia de sistema, B vuelve a sistemas.
+- **Juegos** (biblioteca), en un solo nivel: arriba la barra de sistemas y debajo sus juegos, en
+  **lista vertical estilo XMB** (el elegido grande, datos y caja al lado) o en **cuadrícula** de iconos.
+  **View / Select** alterna la vista y se recuerda. En la lista, ◀▶ cambia de sistema; en la cuadrícula,
+  ▲ desde la primera fila sube a la barra (también LT / RT o clic). A juega, X favorito, Y ficha,
+  Start filtra, B vuelve a Inicio.
 - **Ficha del juego** (Y): caja, emulador, tiempo jugado, partidas y última partida; Jugar y Favorito.
 - **Ajustes**: carpeta de ROMs y de medios, claves de iiDB y SteamGridDB, región, emuladores y streaming.
   Todo se guarda al momento en `dispositivo.json` de este equipo (nunca en el repo).
@@ -70,9 +70,17 @@ se recuerda y una etiqueta arriba a la derecha dice cuántos juegos muestra. Con
 también año, desarrolladora y distribuidora: se guardan en `media/<sistema>/<juego>/info.json` y salen
 en el panel y en la ficha. (iiDB no da género; el filtro por género queda para más adelante.)
 
+## Elegir carpetas
+
+En Ajustes, A sobre cualquier ruta abre el **selector de carpetas** (mando, ratón o teclado): empieza
+en «Este equipo» (carpetas ya configuradas, carpeta personal, Escritorio/Documentos/Descargas, unidades
+en Windows, microSD y USB en la Steam Deck) y se navega con ▲▼, A/▶ entra, B/◀ sube, **Y elige la
+carpeta**, **X crea una carpeta nueva** y **Start permite escribir la ruta** (útil para el NAS en
+Windows: `\\NAS\retro`). Para los ejecutables también muestra archivos. X sigue pegando del portapapeles.
+
 ## Biblioteca y bandeja «Soltar aquí»
 
-En Ajustes: «Biblioteca (carpeta principal)» → «Crear o completar la biblioteca». Plaii monta:
+En Ajustes: «Biblioteca (carpeta principal)» → elige o crea la carpeta, y Plaii la monta al momento:
 
 ```
 <biblioteca>/
@@ -156,8 +164,8 @@ inferior y los iconos del dock se pueden pulsar.
 | A | Intro | Jugar / abrir / editar / pulsar botón |
 | B | Esc | Cerrar ficha · volver (juegos → sistemas → Inicio) · en Inicio, dos veces: salir · al escribir: cancelar |
 | Cruceta / stick (mantener para repetir) | Flechas | Moverse |
-| LT / RT | Z / C | Cambiar de sección |
-| LB / RB | Q / E | Cambiar de sistema (Juegos) |
+| LB / RB | Q / E | Cambiar de sección |
+| LT / RT | Z / C | Cambiar de sistema (atajo en Juegos) |
 | X | V | Favorito (Juegos, Inicio, ficha) · pegar del portapapeles (Ajustes) |
 | Y | I | Ficha del juego (Juegos, Inicio) · borrar (Ajustes) |
 | View / Select | F5 | Cambiar de vista lista / cuadrícula (Juegos) |
@@ -192,6 +200,7 @@ scripts/actividad.gd            # registro de partidas, «seguir jugando» y est
 scripts/integrado.gd            # emulación integrada: núcleos, rutas de BIOS y partidas
 scripts/juego_integrado.gd      # pantalla de juego con el núcleo libretro
 addons/plaii_libretro/          # GDExtension (C++) que carga núcleos libretro
+scripts/selector_carpetas.gd    # elegir carpetas y archivos con mando (y crear carpetas)
 scripts/organizador.gd          # crear la biblioteca y ordenar la bandeja «Soltar aquí»
 scripts/biblioteca.gd           # escaneo en hilo y nombres limpios («Golden_Sun (USA) [!]» → «Golden Sun»)
 scripts/indice.gd               # caché del índice por sistema (JSON; pasará a SQLite con filtros y favoritos)

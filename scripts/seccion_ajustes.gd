@@ -62,6 +62,8 @@ func ayuda() -> Array:
 	var def: Dictionary = filas[seleccion].def if seleccion < filas.size() else {}
 	match def.get("tipo", ""):
 		"texto":
+			if def.has("es_ruta"):
+				return [["B", "Inicio"], ["Y", "Borrar"], ["X", "Pegar"], ["A", "Elegir…"]]
 			return [["B", "Inicio"], ["Y", "Borrar"], ["X", "Pegar"], ["A", "Escribir"]]
 		"opciones":
 			return [["B", "Inicio"], ["◀ ▶", "Cambiar"]]
@@ -279,7 +281,10 @@ func entrada(event: InputEvent) -> bool:
 	if event.is_action_pressed("ui_accept"):
 		match def.tipo:
 			"texto":
-				_empezar_edicion()
+				if def.has("es_ruta"):
+					_elegir_ruta(def)
+				else:
+					_empezar_edicion()
 			"opciones":
 				mover(Vector2i(1, 0))
 			"accion":
@@ -318,6 +323,20 @@ func _on_fila_pulsada(i: int) -> void:
 		_marcar()
 	else:
 		PistaBoton._pulsar("ui_accept")
+
+
+## Las rutas se eligen con el selector de carpetas (en él, Start permite escribirla).
+func _elegir_ruta(def: Dictionary) -> void:
+	var tipo: String = def.es_ruta
+	var actual := str(Config.obtener(def.ruta, ""))
+	var exts: PackedStringArray = ["exe", "bat", "cmd", "lnk"] if OS.get_name() == "Windows" else []
+	app.elegir_carpeta(def.etiqueta, actual, func(r: String):
+		_guardar_valor(def, r)
+		if def.ruta == ["rutas", "biblioteca"]:
+			# Elegir la biblioteca ya la monta: roms, bios, media, saves y «Soltar aquí».
+			app.crear_biblioteca()
+			_construir(),
+		"archivo" if tipo == "archivo" else "carpeta", exts)
 
 
 func _empezar_edicion() -> void:
@@ -370,6 +389,11 @@ func _guardar_valor(def: Dictionary, valor: String) -> void:
 func _ejecutar(accion: String) -> void:
 	match accion:
 		"crear_biblioteca":
+			if str(Config.obtener(["rutas", "biblioteca"], "")) == "":
+				for f in filas:
+					if f.def.get("ruta") == ["rutas", "biblioteca"]:
+						_elegir_ruta(f.def)
+						return
 			app.crear_biblioteca()
 			_construir()
 		"abrir_bandeja":

@@ -214,3 +214,7 @@ static func _fecha(iso: String) -> String:
 func _on_caratula(clave: String, tex: Texture2D) -> void:
 	if visible and clave == Medios.clave_de(sistema_id, juego, "cover"):
 		_caratula.texture = tex
+
+
+func ocupado() -> bool:
+	return false
