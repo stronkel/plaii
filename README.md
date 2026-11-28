@@ -456,3 +456,7 @@ En **Ajustes → Nube de <perfil>** cada perfil conecta su propio almacenamiento
 
 - Google: en console.cloud.google.com crea un proyecto, activa la *Google Drive API*, configura la pantalla de consentimiento (externa, en pruebas, añádete como usuario de prueba, ámbito `drive.file`) y crea un ID de cliente OAuth de tipo **TV y dispositivos de entrada limitada**. Copia el ID y el secreto en `google_client_id` y `google_client_secret`.
 - Dropbox: en dropbox.com/developers/apps crea una app *Scoped access* con acceso **App folder** (nombre «Plaii»), marca los permisos `files.content.read` y `files.content.write`, añade la URI de redirección `http://127.0.0.1:53682/` y copia la *App key* en `dropbox_app_key` (con PKCE no hace falta el secreto).
+
+## Versiones automáticas (GitHub Actions)
+
+Cada subida a `main` lanza `.github/workflows/version.yml`: compila la extensión para Linux y Windows (godot-cpp fijado a la misma versión), exporta Plaii con Godot 4.7.2, añade los núcleos integrados del buildbot de libretro con sus licencias (`herramientas/licencias`) y publica `Plaii-windows-<versión>.zip` y `Plaii-linux-steamdeck-<versión>.zip` en «Releases». La versión es `config/version` de `project.godot` más el número de ejecución. También se puede lanzar a mano desde la pestaña Actions.

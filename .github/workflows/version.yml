@@ -1,0 +1,93 @@
+# Plaii: cada subida a main compila la extensión (Linux y Windows), exporta el juego, añade los núcleos
+# del buildbot de libretro y publica los zips en «Releases».
+name: Versión
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT: "4.7.2"
+  GODOT_CPP: "c83a65144f01ad65b4fbbca76f1a4108d2fca1f2"
+  NUCLEOS: "mgba fceumm snes9x genesis_plus_gx mednafen_pce_fast pcsx_rearmed"
+
+jobs:
+  extension:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: godot-cpp
+        run: |
+          git init addons/plaii_libretro/godot-cpp
+          cd addons/plaii_libretro/godot-cpp
+          git remote add origin https://github.com/godotengine/godot-cpp
+          git fetch --depth 1 origin "$GODOT_CPP"
+          git checkout FETCH_HEAD
+          git submodule update --init --depth 1
+      - name: Herramientas
+        run: sudo apt-get update && sudo apt-get install -y scons mingw-w64
+      - name: Compilar
+        working-directory: addons/plaii_libretro/fuente
+        run: |
+          for p in linux "windows use_mingw=yes"; do
+            scons -j4 platform=$p target=template_debug api_version=4.7 build_profile=perfil.json
+          done
+          ls -la bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: addons/plaii_libretro/fuente/bin/*
+
+  exportar:
+    needs: extension
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension
+          path: addons/plaii_libretro/bin
+      - name: Godot y plantillas
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o godot.zip $base/Godot_v${GODOT}-stable_linux.x86_64.zip && unzip -q godot.zip
+          curl -sSL -o plantillas.tpz $base/Godot_v${GODOT}-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT}.stable
+          unzip -q plantillas.tpz -d tmp && mv tmp/templates/* ~/.local/share/godot/export_templates/${GODOT}.stable/
+          echo "GODOT_BIN=$PWD/Godot_v${GODOT}-stable_linux.x86_64" >> $GITHUB_ENV
+      - name: Exportar
+        run: |
+          mkdir -p salida/windows salida/linux
+          $GODOT_BIN --headless --path . --import || true
+          $GODOT_BIN --headless --path . --export-debug "Windows" salida/windows/Plaii.exe
+          $GODOT_BIN --headless --path . --export-release "Linux" salida/linux/Plaii.x86_64
+          chmod +x salida/linux/Plaii.x86_64
+      - name: Núcleos (buildbot de libretro) y textos
+        run: |
+          VERSION="$(grep -oP 'config/version="\K[^"]+' project.godot).${GITHUB_RUN_NUMBER}"
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          NOVEDADES="$(git log -1 --pretty=%s)"
+          for so in windows linux; do
+            mkdir -p salida/$so/nucleos
+            ext=$([ $so = windows ] && echo dll || echo so)
+            for n in $NUCLEOS; do
+              curl -sSL -o n.zip https://buildbot.libretro.com/nightly/$so/x86_64/latest/${n}_libretro.$ext.zip && unzip -qo n.zip -d salida/$so/nucleos && rm n.zip
+            done
+            cp herramientas/licencias/LICENCIA-*.txt salida/$so/nucleos/
+            cp LEEME-nucleos.txt config/nube.example.json salida/$so/
+            if [ $so = windows ]; then PLAT="Windows"; ABRIR="Abrir: Plaii.exe (Windows puede avisar: «Más información» → «Ejecutar de todas formas»)."
+            else PLAT="Linux · Steam Deck"; ABRIR="Abrir: Plaii.x86_64 (si no arranca: chmod +x Plaii.x86_64)."; fi
+            sed -e "s|{VERSION}|$VERSION|" -e "s|{PLATAFORMA}|$PLAT|" -e "s|{ABRIR}|$ABRIR|" -e "s|{NOVEDADES}|$NOVEDADES|" \
+              herramientas/LEEME-plantilla.txt > salida/$so/LEEME.txt
+          done
+          (cd salida/windows && zip -qr ../../Plaii-windows-$VERSION.zip .)
+          (cd salida/linux && zip -qr ../../Plaii-linux-steamdeck-$VERSION.zip .)
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" Plaii-*.zip --title "Plaii $VERSION" --notes "$(git log -1 --pretty=%B)" --target "$GITHUB_SHA"

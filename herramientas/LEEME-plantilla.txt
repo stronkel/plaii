@@ -1,0 +1,14 @@
+Plaii · versión {VERSION} ({PLATAFORMA})
+=====================================
+
+{ABRIR}
+Tus perfiles, ajustes, favoritos y partidas se conservan.
+
+Novedades de esta versión: {NOVEDADES}
+
+Teclado en el juego: flechas, Z = B, X = A, A = Y, S = X, Q / W = L / R, Intro = Start, Retroceso = Select.
+F11 o Alt+Intro: pantalla completa / ventana.
+Si algo falla: Ajustes → Diagnóstico → A guarda un informe.
+
+No muevas la carpeta «nucleos» ni la biblioteca de al lado del ejecutable.
+Créditos y licencias: LEEME-nucleos.txt y nucleos/LICENCIA-*.txt.

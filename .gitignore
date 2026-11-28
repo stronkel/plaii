@@ -5,3 +5,6 @@ build/
 test/
 config/nube.json
 nube.json
+*.os
+*.o
+.sconsign*.dblite
