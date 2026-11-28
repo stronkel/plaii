@@ -8,13 +8,14 @@ extends Control
 
 signal favoritos_cambiados
 
-const NOMBRES := ["Inicio", "Juegos", "Galería", "Trofeos", "Ajustes"]
-const ICONOS := ["inicio", "juegos", "galeria", "trofeo", "ajustes"]
+const NOMBRES := ["Inicio", "Juegos", "Galería", "Trofeos", "Mandos", "Ajustes"]
+const ICONOS := ["inicio", "juegos", "galeria", "trofeo", "mando", "ajustes"]
 const INICIO := 0
 const JUEGOS := 1
 const GALERIA := 2
 const TROFEOS := 3
-const AJUSTES := 4
+const MANDOS := 4
+const AJUSTES := 5
 const RETARDO_REPETICION := 0.35
 const INTERVALO_REPETICION := 0.08
 const DURACION_AVISO := 3.5
@@ -132,6 +133,7 @@ func _construir_ui() -> void:
 	add_child(fondo_juego)
 	segunda = SegundaPantalla.new(self)
 	add_child(segunda)
+	Input.joy_connection_changed.connect(_mando_conectado)
 
 	var margen := MarginContainer.new()
 	margen.set_anchors_preset(PRESET_FULL_RECT)
@@ -189,7 +191,7 @@ func _construir_ui() -> void:
 	var contenedor := Control.new()
 	contenedor.size_flags_vertical = SIZE_EXPAND_FILL
 	columna.add_child(contenedor)
-	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionAjustes.new(self)]:
+	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionMandos.new(self), SeccionAjustes.new(self)]:
 		s.visible = false
 		contenedor.add_child(s)
 		secciones.append(s)
@@ -257,7 +259,7 @@ func ir_a(indice: int) -> void:
 	secciones[actual].visible = true
 	barra.marcar(actual)
 	if sonidos:
-		sonidos.seccion(actual)
+		sonidos.seccion(mini(actual, 4))   # Mandos y Ajustes comparten música
 	mostrar_estado("")
 	secciones[actual].al_mostrar()
 	actualizar_ayuda()
@@ -748,6 +750,16 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) ->
 	j.terminado.connect(func(_e):
 		integrado = null
 		_partida_terminada())
+
+
+## Aviso al conectar o desconectar un mando (con su número de jugador si hay multijugador).
+func _mando_conectado(d: int, conectado: bool) -> void:
+	if conectado:
+		var j := Jugadores.jugador_de(d)
+		mostrar_estado("Mando conectado: %s%s" % [Jugadores.nombre_mando(d), (" · jugador %d" % (j + 1)) if Jugadores.multijugador() else ""])
+		Input.start_joy_vibration(d, 0.4, 0.4, 0.2)
+	else:
+		mostrar_estado("Mando desconectado.")
 
 
 ## Ajustes → Pantalla: doble pantalla o su posición.

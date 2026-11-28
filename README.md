@@ -507,3 +507,19 @@ Pocket DS, la de abajo). Plaii reconoce los modelos conocidos y se puede cambiar
   copiado. «Quitar copia» la borra. La carpeta se puede cambiar (`rutas.sin_conexion`, p. ej. la microSD).
 - **Android**: APK de GitHub Actions (sin probar en un dispositivo real todavía). Los núcleos se descargan
   dentro de Plaii (Ajustes → Juego y núcleos → «Núcleos descargables»), también los de los sistemas clásicos.
+
+## Mandos y multijugador local
+
+Sección **Mandos** en el dock (entre Trofeos y Ajustes), al estilo de una consola:
+
+- Una tarjeta por jugador (1–4) con sus mandos; se iluminan al pulsar cualquier botón, para saber cuál es cuál.
+- **Cambiar orden / jugadores**: cada mando pulsa L + R y se queda con el siguiente número; B lo quita; A o
+  Start termina. También desde el menú de pausa del juego («Mandos y jugadores»).
+- **Todos los mandos al jugador 1** (lo de siempre; cómodo con la Deck y un mando externo).
+- **Botones de cada consola** (el editor de siempre), **Encontrar un mando** (vibran por turnos) y
+  **Conectar un mando nuevo** (pasos y ajustes de Bluetooth del sistema). Plaii avisa al conectar o
+  desconectar un mando.
+
+Con el orden puesto, cada mando manda a su puerto del núcleo (jugador 1, 2, 3, 4) en cualquier consola
+integrada; el teclado y el mando táctil son del jugador 1. El orden es de cada dispositivo. Para 3–4
+jugadores en SNES o Mega Drive hace falta además el multitap en las opciones del emulador (menú de pausa).

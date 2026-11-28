@@ -40,9 +40,13 @@ public:
 	double frecuencia_audio() const { return av.timing.sample_rate; }
 	double proporcion() const;
 	PackedVector2Array leer_audio();
-	void poner_botones(int mascara) { botones = mascara; }
+	void poner_botones(int mascara) { botones[0] = mascara; }
 	// Sticks (-1..1) y gatillos analógicos (0..1) para PS2, GameCube, Wii y PSP.
-	void poner_ejes(double lx, double ly, double rx, double ry, double l2, double r2);
+	void poner_ejes(double lx, double ly, double rx, double ry, double l2, double r2) { poner_ejes_jugador(0, lx, ly, rx, ry, l2, r2); }
+	// Multijugador local: un puerto por jugador (0 = jugador 1).
+	void poner_botones_jugador(int jugador, int mascara) { if (jugador >= 0 && jugador < MAX_JUGADORES) botones[jugador] = mascara; }
+	void poner_ejes_jugador(int jugador, double lx, double ly, double rx, double ry, double l2, double r2);
+	static constexpr int MAX_JUGADORES = 8;
 	bool render_hw() const { return hw_activo; }
 	// Pantalla táctil (DS, 3DS): x, y de -1 a 1 sobre la imagen del juego.
 	void poner_puntero(double x, double y, bool pulsado);
@@ -122,8 +126,8 @@ private:
 	Ref<Image> img;
 	Ref<ImageTexture> tex;
 	std::vector<float> audio;
-	int botones = 0;
-	int16_t ejes[6] = {0, 0, 0, 0, 0, 0};
+	int botones[MAX_JUGADORES] = {};
+	int16_t ejes[MAX_JUGADORES][6] = {};
 	int16_t puntero[2] = {0, 0};
 	bool puntero_pulsado = false;
 	// Render por hardware (OpenGL): contexto y framebuffer propios.

@@ -197,6 +197,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 
 	if SegundaPantalla.instancia:
 		SegundaPantalla.instancia.cambiada.connect(_preparar_segunda)
+	Input.joy_connection_changed.connect(func(d, _c): _mapas.erase(d))
 	_avisar("Guía, Select + Start o Esc: menú" + ("  ·  L3 o F9: cambiar pantallas" if ds and ds.valida() else ""))
 	return ""
 
@@ -210,14 +211,17 @@ func _process(delta: float) -> void:
 		if _con_logros():
 			logros.cliente.inactivo()
 		return
-	var mascara := _botones() | botones_extra | (tactiles.botones if tactiles else 0)
-	var combo := bool(mascara & (1 << SELECT)) and bool(mascara & (1 << START))
+	var por := _botones_jugadores()
+	por[0] |= botones_extra | (tactiles.botones if tactiles else 0)
+	var combo := false
+	for m in por:
+		combo = combo or (bool(m & (1 << SELECT)) and bool(m & (1 << START)))
 	if combo and not _combo_previo:
 		_combo_previo = true
 		pausar()
 		return
 	_combo_previo = combo
-	nucleo.poner_botones(mascara)
+	_poner_jugadores(por)
 	if _analogico:
 		_ejes()
 	if ds:
@@ -405,33 +409,42 @@ func _soltar_segunda() -> void:
 
 ## PS2, GameCube, Wii, PSP: sticks y gatillos analógicos del mando que más se mueva.
 func _ejes() -> void:
-	var mejor := Vector2.ZERO
-	var e := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	for d in Input.get_connected_joypads():
+	var fuerza_max := [0.0, 0.0, 0.0, 0.0]
+	var ejes := []
+	for k in Jugadores.MAX:
+		ejes.append([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	for d in Jugadores.conectados():
+		var jug := Jugadores.jugador_de(d)
 		var izq := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
 		var der := Vector2(Input.get_joy_axis(d, JOY_AXIS_RIGHT_X), Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y))
 		var fuerza := izq.length() + der.length() + Input.get_joy_axis(d, JOY_AXIS_TRIGGER_LEFT) + Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT)
-		if fuerza > mejor.x:
-			mejor.x = fuerza
-			e = [izq.x, izq.y, der.x, der.y, Input.get_joy_axis(d, JOY_AXIS_TRIGGER_LEFT), Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT)]
-	# Zona muerta pequeña para que el personaje no se mueva solo.
-	for i in 4:
-		if absf(e[i]) < 0.12:
-			e[i] = 0.0
-	if tactiles and tactiles.stick != Vector2.ZERO:
-		e[0] = tactiles.stick.x
-		e[1] = tactiles.stick.y
-	if _tactil:   # 3DS: el stick derecho es el cursor de la pantalla táctil
-		e[2] = 0.0
-		e[3] = 0.0
-	nucleo.poner_ejes(e[0], e[1], e[2], e[3], e[4], e[5])
+		# Con varios mandos en el mismo jugador, manda el que más se mueve.
+		if fuerza > fuerza_max[jug]:
+			fuerza_max[jug] = fuerza
+			ejes[jug] = [izq.x, izq.y, der.x, der.y, Input.get_joy_axis(d, JOY_AXIS_TRIGGER_LEFT), Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT)]
+	for jug in Jugadores.MAX:
+		var e: Array = ejes[jug]
+		# Zona muerta pequeña para que el personaje no se mueva solo.
+		for k in 4:
+			if absf(e[k]) < 0.12:
+				e[k] = 0.0
+		if jug == 0 and tactiles and tactiles.stick != Vector2.ZERO:
+			e[0] = tactiles.stick.x
+			e[1] = tactiles.stick.y
+		if _tactil:   # 3DS: el stick derecho es el cursor de la pantalla táctil
+			e[2] = 0.0
+			e[3] = 0.0
+		if jug == 0:
+			nucleo.poner_ejes(e[0], e[1], e[2], e[3], e[4], e[5])
+		elif nucleo.has_method("poner_ejes_jugador"):
+			nucleo.poner_ejes_jugador(jug, e[0], e[1], e[2], e[3], e[4], e[5])
 
 
 ## Stick derecho: → avance rápido, ← rebobinar. Teclado: Tab / R.
 ## En los sistemas con sticks (PS2, GC, Wii, PSP) el stick derecho es del juego: solo teclado.
 func _modo_pedido() -> String:
 	var x := 0.0
-	for d in ([] if _analogico or _tactil else Input.get_connected_joypads()):
+	for d in ([] if _analogico or _tactil else Jugadores.conectados()):
 		var v := Input.get_joy_axis(d, JOY_AXIS_RIGHT_X)
 		if absf(v) > absf(x):
 			x = v
@@ -521,12 +534,16 @@ func _ajustar_pantalla() -> void:
 	pantalla.position = (size - pantalla.size) / 2
 
 
-func _botones() -> int:
-	var m := 0
-	for dispositivo in Input.get_connected_joypads():
+## Botones de cada jugador (máscaras libretro). Cada mando suma a su jugador; el teclado, al 1.
+func _botones_jugadores() -> Array:
+	var por := []
+	por.resize(Jugadores.MAX)
+	por.fill(0)
+	for dispositivo in Jugadores.conectados():
 		if not _mapas.has(dispositivo):
 			_mapas[dispositivo] = Mandos.mapa(sistema_id, Mandos.tipo_de(dispositivo))
 		var mapa: Dictionary = _mapas[dispositivo]
+		var m := 0
 		for boton in mapa:
 			var pulsado := false
 			if boton == Mandos.GATILLO_IZQ:
@@ -537,18 +554,38 @@ func _botones() -> int:
 				pulsado = Input.is_joy_button_pressed(dispositivo, boton)
 			if pulsado:
 				m |= 1 << mapa[boton]
-		if _analogico:
-			continue   # los sticks van al juego como sticks (_ejes)
-		var x := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_X)
-		var y := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_Y)
-		if x < -0.5: m |= 1 << IZQUIERDA
-		if x > 0.5: m |= 1 << DERECHA
-		if y < -0.5: m |= 1 << ARRIBA
-		if y > 0.5: m |= 1 << ABAJO
+		if not _analogico:   # en los sistemas con sticks, los sticks van como sticks (_ejes)
+			var x := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_X)
+			var y := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_Y)
+			if x < -0.5: m |= 1 << IZQUIERDA
+			if x > 0.5: m |= 1 << DERECHA
+			if y < -0.5: m |= 1 << ARRIBA
+			if y > 0.5: m |= 1 << ABAJO
+		por[Jugadores.jugador_de(dispositivo)] |= m
 	for tecla in TECLADO:
 		if Input.is_physical_key_pressed(tecla):
-			m |= 1 << TECLADO[tecla]
+			por[0] |= 1 << TECLADO[tecla]
+	return por
+
+
+## Todos los botones juntos (para lo que no distingue jugadores).
+func _botones() -> int:
+	var m := 0
+	for x in _botones_jugadores():
+		m |= x
 	return m
+
+
+## Manda a cada puerto del núcleo lo suyo. Lista vacía = soltar todo.
+func _poner_jugadores(por: Array) -> void:
+	if not nucleo.has_method("poner_botones_jugador"):
+		var todo := 0
+		for x in por:
+			todo |= x
+		nucleo.poner_botones(todo)
+		return
+	for jug in Jugadores.MAX:
+		nucleo.poner_botones_jugador(jug, por[jug] if jug < por.size() else 0)
 
 
 func _input(event: InputEvent) -> void:
@@ -579,7 +616,7 @@ func pausar() -> void:
 	if pausado or saliendo:
 		return
 	pausado = true
-	nucleo.poner_botones(0)
+	_poner_jugadores([])
 	if reproductor:
 		reproductor.stream_paused = true
 	menu_nivel = "principal"
@@ -792,6 +829,7 @@ func _pintar_menu() -> void:
 			_menu_acciones.append({"texto": "Cambiar disco (%s)" % nucleo.nombre_disco(nucleo.disco_actual()), "accion": "discos", "activo": true, "icono": "disco"})
 		_menu_acciones += [
 			{"texto": "Imagen y formato", "accion": "imagen", "activo": true, "icono": "lista"},
+			{"texto": "Mandos y jugadores" + ((" (%d)" % Jugadores.cuantos()) if Jugadores.multijugador() else ""), "accion": "jugadores", "activo": true, "icono": "mando"},
 			{"texto": "Opciones del emulador", "accion": "opciones", "activo": not nucleo.opciones().is_empty(), "icono": "ajustes"},
 			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
 			{"texto": "Salir a Plaii", "accion": "salir", "activo": true, "icono": "inicio"},
@@ -996,6 +1034,10 @@ func _elegir_item() -> void:
 			"captura":
 				continuar()
 				capturar()
+			"jugadores":
+				var v := VentanaJugadores.new(null)
+				add_child(v)
+				v.cerrada.connect(_pintar_menu)
 			"reiniciar":
 				reiniciar()
 				continuar()

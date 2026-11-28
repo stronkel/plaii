@@ -36,6 +36,8 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("leer_audio"), &NucleoLibretro::leer_audio);
 	ClassDB::bind_method(D_METHOD("poner_botones", "mascara"), &NucleoLibretro::poner_botones);
 	ClassDB::bind_method(D_METHOD("poner_ejes", "lx", "ly", "rx", "ry", "l2", "r2"), &NucleoLibretro::poner_ejes);
+	ClassDB::bind_method(D_METHOD("poner_botones_jugador", "jugador", "mascara"), &NucleoLibretro::poner_botones_jugador);
+	ClassDB::bind_method(D_METHOD("poner_ejes_jugador", "jugador", "lx", "ly", "rx", "ry", "l2", "r2"), &NucleoLibretro::poner_ejes_jugador);
 	ClassDB::bind_method(D_METHOD("render_hw"), &NucleoLibretro::render_hw);
 	ClassDB::bind_method(D_METHOD("poner_puntero", "x", "y", "pulsado"), &NucleoLibretro::poner_puntero);
 	ClassDB::bind_method(D_METHOD("info_render"), &NucleoLibretro::info_render);
@@ -230,11 +232,12 @@ void NucleoLibretro::subir_imagen() {
 	}
 }
 
-void NucleoLibretro::poner_ejes(double lx, double ly, double rx, double ry, double l2, double r2) {
+void NucleoLibretro::poner_ejes_jugador(int jugador, double lx, double ly, double rx, double ry, double l2, double r2) {
+	if (jugador < 0 || jugador >= MAX_JUGADORES) return;
 	double v[6] = {lx, ly, rx, ry, l2, r2};
 	for (int i = 0; i < 6; i++) {
 		double x = v[i] < -1 ? -1 : (v[i] > 1 ? 1 : v[i]);
-		ejes[i] = (int16_t)(x * 32767);
+		ejes[jugador][i] = (int16_t)(x * 32767);
 	}
 }
 
@@ -665,19 +668,22 @@ size_t NucleoLibretro::cb_audio_lote(const int16_t *data, size_t frames) {
 }
 
 int16_t NucleoLibretro::cb_estado(unsigned port, unsigned device, unsigned index, unsigned id) {
-	if (!activo || port != 0) return 0;
+	if (!activo || port >= (unsigned)MAX_JUGADORES) return 0;
+	const int b = activo->botones[port];
+	const int16_t *e = activo->ejes[port];
 	if (device == RETRO_DEVICE_ANALOG) {
 		if (index == RETRO_DEVICE_INDEX_ANALOG_LEFT || index == RETRO_DEVICE_INDEX_ANALOG_RIGHT)
-			return activo->ejes[index * 2 + (id == RETRO_DEVICE_ID_ANALOG_Y ? 1 : 0)];
+			return e[index * 2 + (id == RETRO_DEVICE_ID_ANALOG_Y ? 1 : 0)];
 		if (index == RETRO_DEVICE_INDEX_ANALOG_BUTTON) {
 			// Gatillos analógicos; los demás botones, todo o nada.
-			if (id == RETRO_DEVICE_ID_JOYPAD_L2) return activo->ejes[4];
-			if (id == RETRO_DEVICE_ID_JOYPAD_R2) return activo->ejes[5];
-			return ((activo->botones >> id) & 1) ? 0x7fff : 0;
+			if (id == RETRO_DEVICE_ID_JOYPAD_L2) return e[4];
+			if (id == RETRO_DEVICE_ID_JOYPAD_R2) return e[5];
+			return ((b >> id) & 1) ? 0x7fff : 0;
 		}
 		return 0;
 	}
 	if (device == RETRO_DEVICE_POINTER) {
+		if (port != 0) return 0;
 		switch (id) {
 			case RETRO_DEVICE_ID_POINTER_X: return activo->puntero[0];
 			case RETRO_DEVICE_ID_POINTER_Y: return activo->puntero[1];
@@ -687,6 +693,6 @@ int16_t NucleoLibretro::cb_estado(unsigned port, unsigned device, unsigned index
 		return 0;
 	}
 	if (device != RETRO_DEVICE_JOYPAD) return 0;
-	if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)activo->botones;
-	return (activo->botones >> id) & 1;
+	if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)b;
+	return (b >> id) & 1;
 }
