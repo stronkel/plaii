@@ -115,3 +115,23 @@ static func info_ranura(sistema_id: String, juego: Dictionary, ranura: String) -
 		if img:
 			tex = ImageTexture.create_from_image(img)
 	return {"existe": true, "fecha": "%02d/%02d %02d:%02d" % [f.day, f.month, f.hour, f.minute], "miniatura": tex}
+
+
+## Carpeta raíz de capturas: rutas.capturas, <biblioteca>/capturas o user://capturas.
+static func dir_capturas() -> String:
+	var base := str(Config.obtener(["rutas", "capturas"], ""))
+	if base == "" and str(Config.obtener(["rutas", "biblioteca"], "")) != "":
+		base = str(Config.obtener(["rutas", "biblioteca"], "")).path_join("capturas")
+	if base == "":
+		base = ProjectSettings.globalize_path("user://capturas")
+	return base
+
+
+## Guarda una captura de `img` para el juego y devuelve su ruta ("" si falla).
+static func guardar_captura(sistema_id: String, juego: Dictionary, img: Image) -> String:
+	if img == null:
+		return ""
+	var dir := dir_capturas().path_join(sistema_id).path_join(str(juego.ruta).get_file().get_basename())
+	DirAccess.make_dir_recursive_absolute(dir)
+	var ruta := dir.path_join(Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_") + ".png")
+	return ruta if img.save_png(ruta) == OK else ""

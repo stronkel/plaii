@@ -26,9 +26,10 @@ static func crear_biblioteca(raiz: String, sistemas: Dictionary) -> Dictionary:
 		"media": raiz.path_join("media"),
 		"bios": raiz.path_join("bios"),
 		"saves": raiz.path_join("saves"),
+		"capturas": raiz.path_join("capturas"),
 		"bandeja": raiz.path_join(BANDEJA),
 	}
-	var carpetas: Array[String] = [rutas.bandeja.path_join(SIN_CLASIFICAR), rutas.media, rutas.saves]
+	var carpetas: Array[String] = [rutas.bandeja.path_join(SIN_CLASIFICAR), rutas.media, rutas.saves, rutas.capturas]
 	for id in sistemas:
 		carpetas.append(rutas.roms.path_join(sistemas[id].get("carpeta", id)))
 		carpetas.append(rutas.bios.path_join(id))

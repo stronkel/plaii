@@ -24,6 +24,9 @@ Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en 
   ▲ desde la primera fila sube a la barra (también LT / RT o clic). A juega, X favorito, Y ficha,
   Start filtra, B vuelve a Inicio.
 - **Ficha del juego** (Y): caja, emulador, tiempo jugado, partidas y última partida; Jugar y Favorito.
+- **Galería**: capturas de los juegos integrados (clic en el stick derecho o F12 mientras juegas, o
+  «Hacer captura» en el menú de pausa), de la más reciente a la más antigua. A las ve a pantalla
+  completa (◀▶ pasa, Y dos veces borra). Se guardan en `<biblioteca>/capturas/<sistema>/<juego>/`.
 - **Trofeos**: logros de RetroAchievements (ver «Trofeos»).
 - **Ajustes**: carpeta de ROMs y de medios, claves de iiDB y SteamGridDB, región, emuladores y streaming.
   Todo se guarda al momento en `dispositivo.json` de este equipo (nunca en el repo).
@@ -239,6 +242,7 @@ scripts/actividad.gd            # registro de partidas, «seguir jugando» y est
 scripts/integrado.gd            # emulación integrada: núcleos, rutas de BIOS y partidas
 scripts/juego_integrado.gd      # pantalla de juego con el núcleo libretro
 addons/plaii_libretro/          # GDExtension (C++) que carga núcleos libretro
+scripts/seccion_galeria.gd      # Galería de capturas (y scripts/visor_captura.gd)
 scripts/logros.gd               # RetroAchievements: sesión, HTTP, registro e insignias
 scripts/seccion_trofeos.gd      # sección Trofeos (y scripts/sesion_ra.gd, conectar cuenta)
 scripts/mandos.gd               # tipos de mando, rótulos y perfiles de botones por consola

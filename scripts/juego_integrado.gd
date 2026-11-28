@@ -339,6 +339,9 @@ func _input(event: InputEvent) -> void:
 	if not pausado:
 		if abrir_menu:
 			pausar()
+		elif (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F12) \
+				or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK):
+			capturar()
 		return
 	if abrir_menu:
 		continuar()
@@ -406,6 +409,12 @@ func cargar_estado(ranura: String) -> bool:
 		var rap := ruta.get_basename() + ".rap"
 		logros.cliente.cargar_progreso(FileAccess.get_file_as_bytes(rap) if FileAccess.file_exists(rap) else PackedByteArray())
 	return ok
+
+
+## Captura de la imagen del juego (a su resolución original) para la Galería.
+func capturar() -> void:
+	var ruta := Integrado.guardar_captura(sistema_id, juego, nucleo.imagen())
+	_avisar("Captura guardada en la Galería" if ruta != "" else "No se pudo guardar la captura")
 
 
 func reiniciar() -> void:
@@ -548,6 +557,7 @@ func _pintar_menu() -> void:
 			{"texto": "Guardar estado", "accion": "guardar", "activo": true, "icono": "estrella"},
 			{"texto": "Cargar estado" + (" (no en hardcore)" if _con_logros() and Logros.hardcore() else ""),
 				"accion": "cargar", "activo": hay_estados and not (_con_logros() and Logros.hardcore()), "icono": "reloj"},
+			{"texto": "Hacer captura", "accion": "captura", "activo": true, "icono": "camara"},
 			{"texto": "Imagen: %s" % NOMBRES_FILTRO[filtro()], "accion": "imagen", "activo": true, "icono": "lista"},
 			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
 			{"texto": "Salir a Plaii", "accion": "salir", "activo": true, "icono": "inicio"},
@@ -667,6 +677,9 @@ func _elegir_item() -> void:
 				menu_nivel = a.accion
 				menu_sel = 0
 				_pintar_menu()
+			"captura":
+				continuar()
+				capturar()
 			"imagen":
 				var nuevo: String = FILTROS[(FILTROS.find(filtro()) + 1) % FILTROS.size()]
 				Config.poner(["interfaz", "filtro_imagen"], nuevo)

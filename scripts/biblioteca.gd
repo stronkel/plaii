@@ -79,6 +79,11 @@ static func _recorrer(ruta: String, exts: PackedStringArray, juegos: Array, limp
 
 
 ## «Golden_Sun (USA) [!]» → «Golden Sun»
+## «Metroid Fusion (Europe) [!]» → «Metroid Fusion».
+static func limpiar_nombre(base: String) -> String:
+	return _nombre_bonito(base, RegEx.create_from_string("\\s*[\\(\\[][^\\)\\]]*[\\)\\]]"))
+
+
 static func _nombre_bonito(base: String, limpiador: RegEx) -> String:
 	var limpio := limpiador.sub(base, "", true).replace("_", " ").strip_edges()
 	return limpio if not limpio.is_empty() else base

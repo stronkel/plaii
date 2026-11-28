@@ -8,12 +8,13 @@ extends Control
 
 signal favoritos_cambiados
 
-const NOMBRES := ["Inicio", "Juegos", "Trofeos", "Ajustes"]
-const ICONOS := ["inicio", "juegos", "trofeo", "ajustes"]
+const NOMBRES := ["Inicio", "Juegos", "Galería", "Trofeos", "Ajustes"]
+const ICONOS := ["inicio", "juegos", "galeria", "trofeo", "ajustes"]
 const INICIO := 0
 const JUEGOS := 1
-const TROFEOS := 2
-const AJUSTES := 3
+const GALERIA := 2
+const TROFEOS := 3
+const AJUSTES := 4
 const RETARDO_REPETICION := 0.35
 const INTERVALO_REPETICION := 0.08
 const DURACION_AVISO := 3.5
@@ -146,7 +147,7 @@ func _construir_ui() -> void:
 	var contenedor := Control.new()
 	contenedor.size_flags_vertical = SIZE_EXPAND_FILL
 	columna.add_child(contenedor)
-	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionTrofeos.new(self), SeccionAjustes.new(self)]:
+	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionAjustes.new(self)]:
 		s.visible = false
 		contenedor.add_child(s)
 		secciones.append(s)
