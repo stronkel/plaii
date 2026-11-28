@@ -482,11 +482,12 @@ func _jugando() -> bool:
 	return pid_activo > 0 or integrado != null
 
 
-func jugar(sistema_id: String, juego: Dictionary) -> void:
+## `seguir`: en el integrado, carga el estado automático (donde se dejó la última vez).
+func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 	if _jugando():
 		return
 	if Integrado.puede(sistema_id):
-		_jugar_integrado(sistema_id, juego)
+		_jugar_integrado(sistema_id, juego, seguir)
 		return
 	var r := Lanzador.lanzar(sistema_id, juego)
 	if not r.ok:
@@ -499,7 +500,7 @@ func jugar(sistema_id: String, juego: Dictionary) -> void:
 	mostrar_estado("Jugando a %s con %s…" % [juego.nombre, r.etiqueta])
 
 
-func _jugar_integrado(sistema_id: String, juego: Dictionary) -> void:
+func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 	var j := JuegoIntegrado.new()
 	add_child(j)
 	var error := j.iniciar(sistema_id, juego)
@@ -507,6 +508,8 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary) -> void:
 		j.queue_free()
 		mostrar_estado(error, true)
 		return
+	if seguir and j.cargar_estado("auto"):
+		j._avisar("Sigues donde lo dejaste")
 	integrado = j
 	juego_activo = juego
 	sistema_activo = sistema_id

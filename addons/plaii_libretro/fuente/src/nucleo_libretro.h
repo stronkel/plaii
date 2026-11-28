@@ -39,6 +39,9 @@ public:
 	String nombre_nucleo() const { return String::utf8(info.library_name ? info.library_name : ""); }
 	String error() const { return err; }
 	void reiniciar();
+	PackedByteArray guardar_estado();
+	bool cargar_estado(const PackedByteArray &datos);
+	Ref<Image> imagen() const { return img.is_valid() ? (Ref<Image>)img->duplicate() : Ref<Image>(); }
 
 	// Llamadas de libretro (estáticas: libretro no pasa contexto).
 	static bool cb_entorno(unsigned cmd, void *data);
@@ -87,6 +90,9 @@ private:
 	void (*r_reset)() = nullptr;
 	void *(*r_get_memory_data)(unsigned) = nullptr;
 	size_t (*r_get_memory_size)(unsigned) = nullptr;
+	size_t (*r_serialize_size)() = nullptr;
+	bool (*r_serialize)(void *, size_t) = nullptr;
+	bool (*r_unserialize)(const void *, size_t) = nullptr;
 
 	void *simbolo(const char *nombre);
 	void cerrar_lib();

@@ -37,6 +37,9 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("guardar_sram"), &NucleoLibretro::guardar_sram);
 	ClassDB::bind_method(D_METHOD("nombre_nucleo"), &NucleoLibretro::nombre_nucleo);
 	ClassDB::bind_method(D_METHOD("error"), &NucleoLibretro::error);
+	ClassDB::bind_method(D_METHOD("guardar_estado"), &NucleoLibretro::guardar_estado);
+	ClassDB::bind_method(D_METHOD("cargar_estado", "datos"), &NucleoLibretro::cargar_estado);
+	ClassDB::bind_method(D_METHOD("imagen"), &NucleoLibretro::imagen);
 }
 
 // ---------- Biblioteca dinámica ----------
@@ -98,6 +101,9 @@ bool NucleoLibretro::cargar_nucleo(const String &ruta) {
 	CARGAR(r_reset, "retro_reset");
 	CARGAR(r_get_memory_data, "retro_get_memory_data");
 	CARGAR(r_get_memory_size, "retro_get_memory_size");
+	CARGAR(r_serialize_size, "retro_serialize_size");
+	CARGAR(r_serialize, "retro_serialize");
+	CARGAR(r_unserialize, "retro_unserialize");
 #undef CARGAR
 	activo = this;
 	r_set_environment(cb_entorno);
@@ -171,6 +177,21 @@ bool NucleoLibretro::guardar_sram() {
 
 void NucleoLibretro::ejecutar_frame() {
 	if (juego_cargado) r_run();
+}
+
+PackedByteArray NucleoLibretro::guardar_estado() {
+	PackedByteArray res;
+	if (!juego_cargado) return res;
+	size_t tam = r_serialize_size();
+	if (!tam) return res;
+	res.resize(tam);
+	if (!r_serialize(res.ptrw(), tam)) res.clear();
+	return res;
+}
+
+bool NucleoLibretro::cargar_estado(const PackedByteArray &datos) {
+	if (!juego_cargado || datos.is_empty()) return false;
+	return r_unserialize(datos.ptr(), datos.size());
 }
 
 void NucleoLibretro::reiniciar() {

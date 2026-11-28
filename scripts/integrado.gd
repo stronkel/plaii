@@ -93,3 +93,25 @@ static func preparar_rom(ruta: String) -> String:
 	f.store_buffer(datos)
 	f.close()
 	return destino
+
+
+## Carpeta de estados guardados de un juego: <saves>/<sistema>/estados/<juego>/
+static func dir_estados(sistema_id: String, juego: Dictionary) -> String:
+	var dir := dir_guardado(sistema_id).path_join("estados").path_join(str(juego.ruta).get_file().get_basename())
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir
+
+
+## Datos de una ranura («1»…«4» o «auto»): {existe, fecha, miniatura (Texture2D o null)}.
+static func info_ranura(sistema_id: String, juego: Dictionary, ranura: String) -> Dictionary:
+	var base := dir_estados(sistema_id, juego).path_join("ranura_" + ranura)
+	if not FileAccess.file_exists(base + ".state"):
+		return {"existe": false, "fecha": "", "miniatura": null}
+	var t := FileAccess.get_modified_time(base + ".state")
+	var f := Time.get_datetime_dict_from_unix_time(t + int(Time.get_time_zone_from_system().bias) * 60)
+	var tex: Texture2D = null
+	if FileAccess.file_exists(base + ".png"):
+		var img := Image.load_from_file(base + ".png")
+		if img:
+			tex = ImageTexture.create_from_image(img)
+	return {"existe": true, "fecha": "%02d/%02d %02d:%02d" % [f.day, f.month, f.hour, f.minute], "miniatura": tex}

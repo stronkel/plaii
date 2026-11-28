@@ -16,6 +16,7 @@ var _titulo: Label
 var _sistema: Label
 var _datos: Label
 var _botones: Array = []   # [PanelContainer]
+var _acciones: Array = []  # acción de cada botón visible: "jugar" | "seguir" | "favorito"
 var _textos: Array = []    # [Label]
 
 
@@ -88,7 +89,7 @@ func _init(p_app: Node) -> void:
 	var botonera := HBoxContainer.new()
 	botonera.add_theme_constant_override("separation", 14)
 	columna.add_child(botonera)
-	for i in 2:
+	for i in 3:
 		var b := PanelContainer.new()
 		var t := Tema.etiqueta(21, Tema.TEXTO, true)
 		b.add_child(t)
@@ -130,7 +131,7 @@ func titulo() -> String:
 
 func mover(d: Vector2i) -> void:
 	if d.x != 0:
-		boton = clampi(boton + d.x, 0, _botones.size() - 1)
+		boton = clampi(boton + d.x, 0, _acciones.size() - 1)
 		_pintar()
 
 
@@ -140,11 +141,15 @@ func entrada(event: InputEvent) -> bool:
 	elif event.is_action_pressed("accion_x"):
 		_alternar_favorito()
 	elif event.is_action_pressed("ui_accept"):
-		if boton == 0:
-			cerrar()
-			app.jugar(sistema_id, juego)
-		else:
-			_alternar_favorito()
+		match _acciones[boton] if boton < _acciones.size() else "":
+			"jugar":
+				cerrar()
+				app.jugar(sistema_id, juego)
+			"seguir":
+				cerrar()
+				app.jugar(sistema_id, juego, true)
+			"favorito":
+				_alternar_favorito()
 	return true  # la ficha se queda con toda la entrada mientras está abierta
 
 
@@ -192,9 +197,18 @@ func _pintar() -> void:
 	_datos.text = "\n".join(lineas)
 
 	var fav := Favoritos.es_favorito(sistema_id, juego.ruta)
-	_textos[0].text = "Jugar"
-	_textos[1].text = "Quitar de favoritos" if fav else "Añadir a favoritos"
+	_acciones = ["jugar"]
+	if Integrado.puede(sistema_id) and Integrado.info_ranura(sistema_id, juego, "auto").existe:
+		_acciones.append("seguir")
+	_acciones.append("favorito")
+	boton = clampi(boton, 0, _acciones.size() - 1)
+	var textos := {"jugar": "Jugar", "seguir": "Seguir donde lo dejé",
+		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos"}
 	for i in _botones.size():
+		_botones[i].visible = i < _acciones.size()
+		if i < _acciones.size():
+			_textos[i].text = textos[_acciones[i]]
+	for i in _acciones.size():
 		var sel := i == boton
 		var s := Tema.pildora(Tema.ACENTO if sel else Tema.SUPERFICIE_2, 26, 12)
 		if sel:
