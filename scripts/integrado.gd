@@ -60,6 +60,15 @@ static func dir_bios(sistema_id: String) -> String:
 	return dir
 
 
+## Primera BIOS obligatoria que no está en su carpeta («bios» en sistemas.json), o "".
+static func bios_que_falta(sistema_id: String) -> String:
+	var dir := dir_bios(sistema_id)
+	for b in Config.sistemas.get(sistema_id, {}).get("bios", []):
+		if not FileAccess.file_exists(dir.path_join(b)):
+			return b
+	return ""
+
+
 ## Carpeta de partidas guardadas (<biblioteca>/saves/<sistema> o user://saves/<sistema>).
 static func dir_guardado(sistema_id: String) -> String:
 	var base := str(Config.obtener(["rutas", "saves"], ""))

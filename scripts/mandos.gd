@@ -48,7 +48,7 @@ const COLORES_XBOX := {"A": Color("#2fa36b"), "B": Color("#e5484d"), "X": Color(
 
 ## Consola → esquema de mando.
 const ESQUEMA_DE := {"gb": "gb", "gbc": "gb", "gba": "gba", "nes": "nes", "snes": "snes", "md": "md",
-	"ms": "ms", "gg": "gg", "pce": "pce", "ps1": "ps1"}
+	"ms": "ms", "gg": "gg", "pce": "pce", "pcecd": "pce", "ps1": "ps1"}
 const ESQUEMAS := ["gb", "gba", "nes", "snes", "ms", "gg", "md", "pce", "ps1"]
 const NOMBRES_ESQUEMA := {"gb": "GB / GBC", "gba": "GBA", "nes": "NES", "snes": "SNES",
 	"ms": "Master System", "gg": "Game Gear", "md": "Mega Drive", "pce": "PC Engine", "ps1": "PlayStation"}

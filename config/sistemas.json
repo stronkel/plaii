@@ -250,6 +250,34 @@
         }
       ]
     },
+    "pcecd": {
+      "nombre": "PC Engine CD",
+      "carpeta": "pcenginecd",
+      "extensiones": [
+        "cue",
+        "chd",
+        "ccd",
+        "m3u"
+      ],
+      "nucleo": "mednafen_pce_fast",
+      "botones": 2,
+      "bios": [
+        "syscard3.pce"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · Beetle PCE Fast",
+          "emulador": "retroarch",
+          "core": "mednafen_pce_fast",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
     "ps1": {
       "nombre": "PlayStation",
       "carpeta": "psx",

@@ -331,6 +331,10 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
   retro, y lanzar fuera los emuladores pesados (Switch, PS3…). Cada usuario pone sus BIOS. Pendiente de decidir.
 - Probarlo todo en el PC con el NAS real y después en la Steam Deck (puerta de la fase 1: uso diario en ambos).
 
+## PC Engine CD
+
+Carpeta `roms/pcenginecd` (.cue+.bin, .chd, .ccd, .m3u), con Beetle PCE Fast integrado. Necesita la BIOS `syscard3.pce` en `bios/pcecd`.
+
 ## Nube (cada perfil, su nube)
 
 En **Ajustes → Nube de <perfil>** cada perfil conecta su propio almacenamiento. Se guardan sus datos (favoritos, actividad, logros, botones, sesión de RetroAchievements) y sus partidas y estados. En otro dispositivo, creas un perfil, conectas la misma cuenta, eliges «¿Qué perfil de la nube es este?» y te traes todo.

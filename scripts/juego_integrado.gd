@@ -121,6 +121,9 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	nucleo = ClassDB.instantiate("NucleoLibretro")
 	if nucleo == null:
 		return "Esta versión de Plaii no trae la emulación integrada."
+	var falta := Integrado.bios_que_falta(sistema_id)
+	if falta != "":
+		return "Falta la BIOS %s. Ponla en %s." % [falta, Integrado.dir_bios(sistema_id)]
 	nucleo.poner_directorios(Integrado.dir_bios(sistema_id), Integrado.dir_guardado(sistema_id))
 	var guardadas = Config.obtener(["nucleos", Integrado.nombre_nucleo(sistema_id)], {})
 	nucleo.poner_opciones_iniciales(guardadas if typeof(guardadas) == TYPE_DICTIONARY else {})
