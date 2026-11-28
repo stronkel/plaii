@@ -2,7 +2,7 @@ class_name App
 extends Control
 ## Plaii: barra superior (avatar, título, reloj), sección activa y barra inferior
 ## (pistas de botones a los lados y dock de secciones en el centro).
-## LT / RT (o Z / C): cambiar de sección · B: volver (en Inicio, dos veces: salir).
+## LB / RB (o Q / E): cambiar de sección · B: volver (en Inicio, dos veces: salir).
 ## La App reparte la entrada a la sección activa (o a la ficha, si está abierta),
 ## lanza juegos y streaming, y mide las partidas.
 
@@ -221,7 +221,6 @@ func abrir_ficha(sistema_id: String, juego: Dictionary) -> void:
 
 func abrir_biblioteca() -> void:
 	ir_a(JUEGOS)
-	secciones[JUEGOS].mostrar_sistemas()
 
 
 func abrir_sistema(id: String) -> void:

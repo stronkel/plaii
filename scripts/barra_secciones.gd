@@ -45,7 +45,7 @@ func marcar(indice: int) -> void:
 			s.shadow_color = Color(Tema.ACENTO, 0.4)
 		_botones[i].add_theme_stylebox_override("panel", s)
 		_iconos[i].modulate = Color.WHITE if activa else Tema.TEXTO_SUAVE
-	_nombre.text = "LT  ·  %s  ·  RT" % _nombres[indice]
+	_nombre.text = "LB  ·  %s  ·  RB" % _nombres[indice]
 
 
 func _pista(texto: String) -> PanelContainer:

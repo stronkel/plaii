@@ -1,19 +1,21 @@
 class_name SeccionJuegos
 extends Seccion
-## Juegos, en dos niveles:
-##   1. Sistemas: lista vertical de insignias; A entra en el sistema.
-##   2. Juegos del sistema, en vista «lista» (vertical, estilo XMB) o «cuadrícula» (iconos
-##      cuadrados). View/Select alterna la vista (se recuerda en este dispositivo).
-## A: jugar · X: favorito · Y: ficha · LB/RB: sistema · Start: filtro · B: volver a sistemas
+## Juegos en un solo nivel: arriba la barra de sistemas y debajo sus juegos, en vista «lista»
+## (vertical, estilo XMB) o «cuadrícula». View/Select alterna la vista (se recuerda).
+## Cambiar de sistema: ◀▶ en la lista; en la cuadrícula, ▲ desde la primera fila sube a la barra
+## y ahí ◀▶; también LT/RT o clic en la barra. Se recuerda el último sistema.
+## A: jugar · X: favorito · Y: ficha · Start: filtro · B: Inicio
 
 const SEP := 26
+const ALTO_BARRA := 58
 const VISTAS := ["lista", "cuadricula"]
 const FILTROS := ["todos", "favoritos", "jugados", "sin_jugar"]
 const NOMBRES_FILTRO := {"todos": "Todos", "favoritos": "Favoritos", "jugados": "Jugados", "sin_jugar": "Sin jugar"}
 
 var ids_sistemas: Array = []
 var indice_sistema := 0
-var nivel := "sistemas"          # "sistemas" | "juegos"
+var cargado := false             # ¿se ha abierto ya algún sistema?
+var en_barra := false            # cuadrícula: el foco está en la barra de sistemas
 var juegos: Array = []           # los que se ven (con el filtro aplicado)
 var juegos_todos: Array = []     # todos los del sistema
 var tarjetas: Array = []         # tarjetas de juego de la vista activa
@@ -35,6 +37,7 @@ var info_caja_img: TextureRect
 var scroll: ScrollContainer       # vista cuadrícula
 var grid: GridContainer
 var vacio: Label
+var barra: HBoxContainer          # barra de sistemas
 var chip_filtro: PanelContainer
 var chip_texto: Label
 
@@ -43,7 +46,13 @@ func _init(p_app: Node) -> void:
 	super(p_app)
 	lista = ListaVertical.new()
 	lista.set_anchors_preset(PRESET_FULL_RECT)
+	lista.offset_top = ALTO_BARRA
 	add_child(lista)
+
+	barra = HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 10)
+	barra.position = Vector2(24, 6)
+	add_child(barra)
 
 	# Panel de información a la derecha de la lista.
 	panel_info = VBoxContainer.new()
@@ -74,6 +83,7 @@ func _init(p_app: Node) -> void:
 	# Vista cuadrícula.
 	scroll = ScrollContainer.new()
 	scroll.set_anchors_preset(PRESET_FULL_RECT)
+	scroll.offset_top = ALTO_BARRA
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.focus_mode = FOCUS_NONE
@@ -113,12 +123,23 @@ func _ready() -> void:
 	lista.pulsada.connect(_on_lista_pulsada)
 	app.favoritos_cambiados.connect(_actualizar_favoritos)
 	ids_sistemas = Config.ids_sistemas()
-	indice_sistema = maxi(ids_sistemas.find("gba"), 0)
+	indice_sistema = maxi(ids_sistemas.find(_sistema_inicial()), 0)
+
+
+## El último sistema abierto; si no, el primero con juegos.
+func _sistema_inicial() -> String:
+	var guardado := str(Config.obtener(["interfaz", "sistema_juegos"], ""))
+	if guardado in ids_sistemas:
+		return guardado
+	for id in ids_sistemas:
+		if not Indice.cargar(id).is_empty():
+			return id
+	return "gba"
 
 
 func al_mostrar() -> void:
-	if nivel == "sistemas":
-		mostrar_sistemas()
+	if not cargado:
+		abrir_sistema(_sistema_actual())
 	else:
 		_pedir_visibles.call_deferred()
 
@@ -170,29 +191,21 @@ func vista() -> String:
 
 
 func titulo() -> String:
-	if nivel == "sistemas":
-		return "Biblioteca"
-	if seleccion < juegos.size():
+	if seleccion < juegos.size() and not en_barra:
 		return juegos[seleccion].nombre
 	return Config.sistemas.get(_sistema_actual(), {}).get("nombre", "Juegos")
 
 
 func ayuda() -> Array:
-	if nivel == "sistemas":
-		return [["B", "Inicio"], ["A", "Abrir"]]
-	return [["B", "Volver"], ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], ["A", "Jugar"]]
+	var sistema := ["◀▶", "Sistema"] if vista() == "lista" or en_barra else ["▲", "Sistemas"]
+	return [["B", "Inicio"], sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], ["A", "Jugar"]]
 
 
 # ---------- Entrada ----------
 
 func entrada(event: InputEvent) -> bool:
-	if nivel == "sistemas":
-		if event.is_action_pressed("ui_accept") and not lista.vacia():
-			abrir_sistema(ids_sistemas[lista.seleccion])
-			return true
-		return false
-	if event.is_action_pressed("ui_cancel"):
-		mostrar_sistemas()
+	if en_barra and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")):
+		_salir_barra()
 		return true
 	if event.is_action_pressed("ui_accept"):
 		if seleccion < juegos.size():
@@ -235,12 +248,16 @@ func entrada(event: InputEvent) -> bool:
 
 
 func mover(d: Vector2i) -> void:
-	if nivel == "sistemas":
-		if d.y != 0 and lista.mover(d.y):
-			_info_sistema()
+	if en_barra:
+		if d.x != 0:
+			_cambiar_sistema(d.x)
+		elif d.y > 0:
+			_salir_barra()
 		return
 	if vista() == "lista":
-		if d.y != 0 and lista.mover(d.y):
+		if d.x != 0:
+			_cambiar_sistema(d.x)
+		elif d.y != 0 and lista.mover(d.y):
 			seleccion = lista.seleccion
 			_info_juego()
 			_pedir_visibles()
@@ -250,12 +267,9 @@ func mover(d: Vector2i) -> void:
 
 ## Ratón: un clic selecciona; un clic sobre lo ya seleccionado lo abre o lo juega.
 func _on_lista_pulsada(_i: int, ya: bool) -> void:
-	if nivel == "sistemas":
-		_info_sistema()
-	else:
-		seleccion = lista.seleccion
-		_info_juego()
-		_pedir_visibles()
+	seleccion = lista.seleccion
+	_info_juego()
+	_pedir_visibles()
 	if ya:
 		PistaBoton._pulsar("ui_accept")
 
@@ -270,39 +284,60 @@ func _on_cuadricula_pulsada(i: int) -> void:
 	app.actualizar_ayuda()
 
 
-# ---------- Nivel 1: sistemas ----------
+# ---------- Barra de sistemas ----------
 
-func mostrar_sistemas() -> void:
-	nivel = "sistemas"
-	chip_filtro.visible = false
-	scroll.visible = false
-	lista.visible = true
-	info_caja.visible = false
-	vacio.visible = false
-	lista.limpiar()
-	tarjetas.clear()
-	clave_a_indice.clear()
-	ids_sistemas = Config.ids_sistemas()
-	for id in ids_sistemas:
-		var t := Tarjeta.new("", Vector2(ListaVertical.GRANDE, ListaVertical.GRANDE))
-		t.poner_insignia(Tema.sigla_sistema(id), Tema.color_sistema(id))
-		lista.agregar(t)
-	lista.terminar(indice_sistema)
-	_info_sistema()
+func _construir_barra() -> void:
+	for c in barra.get_children():
+		c.queue_free()
+	for i in ids_sistemas.size():
+		var id: String = ids_sistemas[i]
+		var activo: bool = i == indice_sistema
+		var chip := PanelContainer.new()
+		var estilo := Tema.pildora(Tema.color_sistema(id) if activo else Tema.SUPERFICIE, 20, 8)
+		if activo and en_barra:
+			estilo.border_color = Color.WHITE
+			estilo.set_border_width_all(3)
+			estilo.shadow_color = Color(Tema.ACENTO, 0.7)
+			estilo.shadow_size = 12
+		chip.add_theme_stylebox_override("panel", estilo)
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 8)
+		var punto := Panel.new()
+		punto.custom_minimum_size = Vector2(12, 12)
+		punto.size_flags_vertical = SIZE_SHRINK_CENTER
+		punto.add_theme_stylebox_override("panel", Tema.pildora(Color.WHITE if activo else Tema.color_sistema(id), 6, 0))
+		fila.add_child(punto)
+		var nombre := Tema.etiqueta(17, Color.WHITE if activo else Tema.TEXTO, true)
+		nombre.text = Config.sistemas[id].nombre if activo else Tema.sigla_sistema(id)
+		fila.add_child(nombre)
+		var n := Indice.cargar(id).size()
+		if n > 0:
+			var cuenta := Tema.etiqueta(14, Color(1, 1, 1, 0.8) if activo else Tema.TEXTO_SUAVE, true)
+			cuenta.text = str(n)
+			fila.add_child(cuenta)
+		chip.add_child(fila)
+		Tema.clicable(chip, _ir_a_sistema.bind(i))
+		barra.add_child(chip)
 
 
-func _info_sistema() -> void:
-	indice_sistema = lista.seleccion
-	var id: String = ids_sistemas[indice_sistema] if indice_sistema < ids_sistemas.size() else ""
-	_limpiar_pildoras()
-	if id == "":
-		info_nombre.text = ""
-		return
-	info_nombre.text = Config.sistemas[id].nombre
-	var n := Indice.cargar(id).size()
-	_pildora("Juegos", str(n) if n > 0 else "sin escanear")
-	_pildora("Emulador", Lanzador.elegir_comando(id).get("etiqueta", "sin configurar"))
-	_recolocar_info()
+func _ir_a_sistema(i: int) -> void:
+	if i != indice_sistema:
+		_cambiar_sistema(i - indice_sistema)
+
+
+func _entrar_barra() -> void:
+	en_barra = true
+	if seleccion < tarjetas.size():
+		tarjetas[seleccion].seleccionar(false)
+	_construir_barra()
+	app.actualizar_ayuda()
+
+
+func _salir_barra() -> void:
+	en_barra = false
+	if seleccion < tarjetas.size():
+		tarjetas[seleccion].seleccionar(true)
+	_construir_barra()
 	app.actualizar_ayuda()
 
 
@@ -313,7 +348,10 @@ func abrir_sistema(id: String) -> void:
 		return
 	ids_sistemas = Config.ids_sistemas()
 	indice_sistema = maxi(ids_sistemas.find(id), 0)
-	nivel = "juegos"
+	cargado = true
+	if Config.obtener(["interfaz", "sistema_juegos"], "") != id:
+		Config.poner(["interfaz", "sistema_juegos"], id)
+		Config.guardar()
 	juegos_todos = Indice.cargar(id)   # al instante, desde la caché
 	juegos = _filtrar(juegos_todos)
 	seleccion = 0
@@ -323,14 +361,13 @@ func abrir_sistema(id: String) -> void:
 
 ## Tras cambiar la configuración (rutas, claves): vuelve a leer y a pedir carátulas.
 func recargar() -> void:
-	if nivel == "juegos":
+	if cargado or is_visible_in_tree():
 		abrir_sistema(_sistema_actual())
-	elif is_visible_in_tree():
-		mostrar_sistemas()
 
 
 func _construir_juegos() -> void:
 	var id := _sistema_actual()
+	_construir_barra()
 	lista.limpiar()
 	for t in tarjetas:
 		if is_instance_valid(t) and t.get_parent() == grid:
@@ -367,7 +404,7 @@ func _construir_juegos() -> void:
 		lista.terminar(seleccion)
 		_info_juego()
 	elif not tarjetas.is_empty():
-		tarjetas[seleccion].seleccionar(true)
+		tarjetas[seleccion].seleccionar(not en_barra)
 		_recalcular_columnas()
 		_asegurar_visible.call_deferred(seleccion)
 	_pedir_visibles.call_deferred()
@@ -423,7 +460,7 @@ func _pildora(clave: String, valor: String) -> void:
 
 
 func _recolocar_info() -> void:
-	panel_info.position = Vector2(lista.x_centro + ListaVertical.GRANDE / 2 + 44, size.y / 2 - ListaVertical.GRANDE / 2 + 6)
+	panel_info.position = Vector2(lista.x_centro + ListaVertical.GRANDE / 2 + 44, ALTO_BARRA + (size.y - ALTO_BARRA) / 2 - ListaVertical.GRANDE / 2 + 6)
 	info_caja.position = Vector2(size.x - info_caja.size.x - 24, size.y - info_caja.size.y - 8)
 	chip_filtro.reset_size()
 	chip_filtro.position = Vector2(size.x - chip_filtro.size.x - 24, 8)
@@ -436,6 +473,9 @@ func _mover_cuadricula(d: Vector2i) -> void:
 	if n == 0:
 		return
 	var nuevo := seleccion
+	if d.y < 0 and seleccion < columnas:
+		_entrar_barra()
+		return
 	if d.x != 0:
 		nuevo = clampi(seleccion + d.x, 0, n - 1)
 	else:
@@ -456,7 +496,7 @@ func _recalcular_columnas() -> void:
 	var ancho := scroll.size.x - 2 * SEP
 	columnas = maxi(1, int((ancho + SEP) / (Tarjeta.TAM.x + SEP)))
 	grid.columns = columnas
-	if nivel == "juegos" and vista() == "cuadricula" and not tarjetas.is_empty():
+	if vista() == "cuadricula" and not tarjetas.is_empty():
 		_asegurar_visible.call_deferred(seleccion)
 	_pedir_visibles.call_deferred()
 
@@ -485,7 +525,7 @@ func _asegurar_visible(i: int) -> void:
 
 ## Pide solo las imágenes a la vista (filas visibles o vecinas en la lista).
 func _pedir_visibles() -> void:
-	if nivel != "juegos" or tarjetas.is_empty() or not is_visible_in_tree():
+	if tarjetas.is_empty() or not is_visible_in_tree():
 		return
 	var indices: Array = []
 	if vista() == "lista":
@@ -507,14 +547,12 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 	var i: int = clave_a_indice.get(clave, -1)
 	if i >= 0 and i < tarjetas.size() and is_instance_valid(tarjetas[i]):
 		tarjetas[i].poner_textura(tex)
-	if nivel == "juegos" and seleccion < juegos.size() and clave == Medios.clave_de(_sistema_actual(), juegos[seleccion], "cover"):
+	if seleccion < juegos.size() and clave == Medios.clave_de(_sistema_actual(), juegos[seleccion], "cover"):
 		info_caja_img.texture = tex
 		info_caja.visible = vista() == "lista"
 
 
 func _actualizar_favoritos() -> void:
-	if nivel != "juegos":
-		return
 	var id := _sistema_actual()
 	for i in mini(tarjetas.size(), juegos.size()):
 		tarjetas[i].poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
@@ -533,7 +571,6 @@ func _cambiar_sistema(paso: int) -> void:
 		return
 	indice_sistema = wrapi(indice_sistema + paso, 0, ids_sistemas.size())
 	abrir_sistema(_sistema_actual())
-	app.mostrar_estado(Config.sistemas[_sistema_actual()].nombre)
 
 
 func _reescanear() -> void:
@@ -559,12 +596,15 @@ func _escaneo_terminado(t: Thread, id: String, resultado: Dictionary) -> void:
 	if hilo == t:
 		hilo = null
 	if resultado.ok:
+		var antes := Indice.cargar(id).size()
 		Indice.guardar(id, resultado.juegos)
+		if antes != resultado.juegos.size():
+			_construir_barra()
 	if reescaneo_pendiente:
 		reescaneo_pendiente = false
 		_reescanear()
 		return
-	if id != _sistema_actual() or nivel != "juegos":
+	if id != _sistema_actual():
 		return
 	if not resultado.ok:
 		_estado(resultado.error if juegos.is_empty() else "No se pudo leer el NAS; se muestra la última copia guardada.", true)

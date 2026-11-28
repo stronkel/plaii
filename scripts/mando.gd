@@ -9,8 +9,8 @@ extends RefCounted
 ## | X                  | V                | accion_x (Juegos/Inicio: favorito; Ajustes: pegar) |
 ## | Y                  | I                | accion_y (Juegos/Inicio: ficha; Ajustes: borrar) |
 ## | View / Select      | F5               | reescanear → en Juegos, cambia de vista (lista/cuadrícula) |
-## | LB / RB            | Q / E            | sistema_anterior / sistema_siguiente     |
-## | LT / RT            | Z / C            | seccion_anterior / seccion_siguiente     |
+## | LB / RB            | Q / E            | seccion_anterior / seccion_siguiente     |
+## | LT / RT            | Z / C            | sistema_anterior / sistema_siguiente (atajo en Juegos) |
 ## | Start / Menú       | F                | filtro (Juegos: todos / favoritos / jugados / sin jugar) |
 
 
@@ -28,11 +28,11 @@ static func configurar() -> void:
 	_boton("accion_x", JOY_BUTTON_X, KEY_V)
 	_boton("accion_y", JOY_BUTTON_Y, KEY_I)
 	_boton("reescanear", JOY_BUTTON_BACK, KEY_F5)
-	_boton("sistema_anterior", JOY_BUTTON_LEFT_SHOULDER, KEY_Q)
-	_boton("sistema_siguiente", JOY_BUTTON_RIGHT_SHOULDER, KEY_E)
+	_boton("seccion_anterior", JOY_BUTTON_LEFT_SHOULDER, KEY_Q)
+	_boton("seccion_siguiente", JOY_BUTTON_RIGHT_SHOULDER, KEY_E)
 	_boton("filtro", JOY_BUTTON_START, KEY_F)
-	_eje("seccion_anterior", JOY_AXIS_TRIGGER_LEFT, 1.0, KEY_Z)
-	_eje("seccion_siguiente", JOY_AXIS_TRIGGER_RIGHT, 1.0, KEY_C)
+	_eje("sistema_anterior", JOY_AXIS_TRIGGER_LEFT, 1.0, KEY_Z)
+	_eje("sistema_siguiente", JOY_AXIS_TRIGGER_RIGHT, 1.0, KEY_C)
 
 
 static func _asegurar_accion(accion: String) -> void:
