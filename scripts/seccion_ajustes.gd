@@ -40,7 +40,7 @@ static func _grupo(def: Dictionary) -> String:
 	var ruta: Array = def.get("ruta", [])
 	var r0: String = ruta[0] if ruta.size() > 0 else ""
 	var r1: String = ruta[1] if ruta.size() > 1 else ""
-	if accion in ["crear_biblioteca", "buscar_biblioteca", "abrir_bandeja", "anadir_windows", "importar"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas"]:
+	if accion in ["crear_biblioteca", "buscar_biblioteca", "abrir_bandeja", "anadir_windows", "importar"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas", "no_instalados"]:
 		return "biblioteca"
 	if accion in ["perfiles", "asistente", "nube"]:
 		return "perfil"
@@ -130,6 +130,8 @@ func _definiciones() -> Array:
 		{"tipo": "accion", "etiqueta": "Crear o completar la biblioteca", "accion": "crear_biblioteca"},
 		{"tipo": "accion", "etiqueta": "Buscar una biblioteca de Plaii (discos, USB, NAS)", "accion": "buscar_biblioteca"},
 		{"tipo": "accion", "etiqueta": "Importar juegos de una carpeta o un USB (se ordenan solos)", "accion": "importar"},
+		{"tipo": "opciones", "etiqueta": "Juegos de Steam / Epic sin instalar", "ruta": ["interfaz", "no_instalados"],
+			"opciones": ["si", "no"], "nombres": {"si": "Mostrarlos (A los instala)", "no": "Solo los instalados"}, "por_defecto": "si"},
 		{"tipo": "accion", "etiqueta": "Perfiles: cambiar, crear o editar", "accion": "perfiles"},
 		{"tipo": "accion", "etiqueta": "Asistente de primer arranque", "accion": "asistente"},
 		{"tipo": "accion", "etiqueta": "Nube de %s: %s" % [Perfiles.actual.get("nombre", ""), app.nube.descripcion()], "accion": "nube"},

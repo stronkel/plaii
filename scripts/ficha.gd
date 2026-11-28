@@ -229,7 +229,7 @@ func _pintar() -> void:
 	if not _imagenes().is_empty():
 		_acciones.append("ver")
 	boton = clampi(boton, 0, _acciones.size() - 1)
-	var textos := {"jugar": "Jugar", "seguir": "Seguir donde lo dejé",
+	var textos := {"jugar": "Instalar" if juego.get("instalado", true) == false else "Jugar", "seguir": "Seguir donde lo dejé",
 		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga(), "caratula": "Carátula…", "compat": "Compatibilidad…", "ver": "Ver imágenes"}
 	# Saga, carátula y ver imágenes, en la segunda fila (botones 3, 4 y 5).
 	var fila2 := ["saga", "caratula", "ver"]

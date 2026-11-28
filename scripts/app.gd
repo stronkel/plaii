@@ -114,6 +114,7 @@ func _ready() -> void:
 	get_window().files_dropped.connect(_al_soltar_archivos)
 	revisar_bandeja.call_deferred()
 	sincronizar_nube.call_deferred()
+	steam.actualizar_biblioteca.call_deferred()
 
 
 ## Compatibilidad: las secciones crean sus textos con App.etiqueta(); ahora usa el tema.
@@ -678,7 +679,8 @@ func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void:
 	if sistema_id == "steam":
 		var rs := SteamLocal.lanzar(juego)
-		mostrar_estado("Abriendo %s en Steam…" % juego.nombre if rs.ok else rs.error, not rs.ok)
+		var instalar: bool = juego.get("instalado", true) == false
+		mostrar_estado(("Steam va a instalar %s; cuando acabe, juega desde aquí." if instalar else "Abriendo %s en Steam…") % juego.nombre if rs.ok else rs.error, not rs.ok)
 		if rs.ok:
 			Actividad.registrar(sistema_id, juego, 0)   # aparece en «Seguir jugando»; el tiempo lo cuenta Steam
 		return

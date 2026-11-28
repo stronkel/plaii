@@ -119,6 +119,7 @@ func actualizar() -> bool:
 		cargando = false
 		cambiado.emit()
 		return false
+	_guardar_biblioteca(o.response.games)
 	var jugados: Array = o.response.games.filter(func(g): return int(g.get("playtime_forever", 0)) > 0)
 	jugados.sort_custom(func(a, b): return int(a.get("rtime_last_played", 0)) > int(b.get("rtime_last_played", 0)))
 	for g in jugados.slice(0, MAX_JUEGOS):
@@ -145,6 +146,34 @@ func actualizar() -> bool:
 	cargando = false
 	cambiado.emit()
 	return true
+
+
+## Lista de juegos comprados (para mostrar también los no instalados en «PC · Steam»).
+static func archivo_biblioteca() -> String:
+	return Perfiles.archivo("steam_biblioteca.json")
+
+
+func _guardar_biblioteca(juegos: Array) -> void:
+	var lista := juegos.map(func(g): return {"appid": str(int(g.appid)), "nombre": str(g.get("name", ""))})
+	var f := FileAccess.open(archivo_biblioteca(), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"fecha": Time.get_unix_time_from_system(), "juegos": lista}))
+
+
+## Solo la lista de comprados (una petición): al arrancar, si hace más de un día.
+func actualizar_biblioteca() -> void:
+	if not configurado() or cargando:
+		return
+	if FileAccess.file_exists(archivo_biblioteca()):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(archivo_biblioteca()))
+		if typeof(d) == TYPE_DICTIONARY and Time.get_unix_time_from_system() - float(d.get("fecha", 0)) < 86400:
+			return
+	var id := await _id64()
+	if id == "":
+		return
+	var o = await _pedir("/IPlayerService/GetOwnedGames/v1/", {"steamid": id, "include_appinfo": 1, "include_played_free_games": 1})
+	if typeof(o) == TYPE_DICTIONARY and o.get("response", {}).has("games"):
+		_guardar_biblioteca(o.response.games)
 
 
 ## Logros de un juego con sus iconos (pide el esquema la primera vez).

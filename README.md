@@ -405,7 +405,7 @@ Si el núcleo integrado no arranca y hay emulador instalado, Plaii lo abre solo.
 
 ## PC · Steam
 
-Los juegos de Steam instalados en el equipo salen solos como un sistema más (lee las bibliotecas de Steam). Las cajas e imágenes de fondo salen de la caché de Steam o de SteamGridDB. A abre el juego en Steam (el tiempo de juego lo cuenta Steam). Herramientas como Proton o los «redistributables» no aparecen.
+Los juegos de Steam instalados en el equipo salen solos como un sistema más (lee las bibliotecas de Steam). Las cajas e imágenes de fondo salen de la caché de Steam o de SteamGridDB. A abre el juego en Steam (el tiempo de juego lo cuenta Steam). Herramientas como Proton o los «redistributables» no aparecen. Si tienes la Steam Web API configurada (Cuentas y claves), también salen los juegos **comprados sin instalar**, en gris: A abre la instalación de Steam (en Big Picture, a pantalla completa). En la Deck, lo mismo con Epic a través de Heroic. Se puede desactivar en Ajustes → Biblioteca.
 
 ## PC · Epic y PC · GOG
 

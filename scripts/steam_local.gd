@@ -61,6 +61,16 @@ static func juegos() -> Array:
 				continue
 			vistos[id] = true
 			res.append({"nombre": nombre, "archivo": id + ".steam", "ruta": "steam://" + id, "appid": id})
+	# Comprados pero no instalados (de la Steam Web API, si está configurada): se instalan desde Plaii.
+	if str(Config.obtener(["interfaz", "no_instalados"], "si")) == "si":
+		var ruta := Steam.archivo_biblioteca()
+		if FileAccess.file_exists(ruta):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+			if typeof(d) == TYPE_DICTIONARY:
+				for g in d.get("juegos", []):
+					if not vistos.has(g.appid) and not NO_JUEGOS.any(func(x): return str(g.nombre).contains(x)):
+						vistos[g.appid] = true
+						res.append({"nombre": g.nombre, "archivo": g.appid + ".steam", "ruta": "steam://" + g.appid, "appid": g.appid, "instalado": false})
 	res.sort_custom(func(a, b): return a.nombre.naturalnocasecmp_to(b.nombre) < 0)
 	return res
 
@@ -82,5 +92,6 @@ static func imagen_local(appid: String, tipo: String) -> String:
 
 static func lanzar(juego: Dictionary) -> Dictionary:
 	var id := str(juego.get("appid", juego.archivo.get_basename()))
-	var err := OS.shell_open("steam://rungameid/" + id)
+	# Sin instalar: Steam abre su ventana de instalación (en Big Picture, a pantalla completa).
+	var err := OS.shell_open(("steam://install/" if juego.get("instalado", true) == false else "steam://rungameid/") + id)
 	return {"ok": err == OK, "pid": -1, "etiqueta": "Steam", "error": "" if err == OK else "No se pudo abrir Steam."}

@@ -255,7 +255,8 @@ func ayuda() -> Array:
 	if _es_saga(seleccion) and not en_barra:
 		return [["B", "Inicio"], sistema, ["View", "Vista"], ["Start", "Filtro"], ["A", "Abrir saga"]]
 	var volver := ["B", saga_abierta] if saga_abierta != "" else ["B", "Inicio"]
-	return [volver, sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], ["A", "Jugar"]]
+	var a := ["A", "Instalar"] if seleccion < juegos.size() and juegos[seleccion].get("instalado", true) == false else ["A", "Jugar"]
+	return [volver, sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], a]
 
 
 # ---------- Entrada ----------
@@ -480,6 +481,8 @@ func _construir_juegos() -> void:
 				if tex:
 					t.poner_textura_mosaico(k, tex)
 		t.poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
+		if juegos[i].get("instalado", true) == false:
+			t.modulate = Color(1, 1, 1, 0.55)   # comprado, sin instalar
 		tarjetas.append(t)
 		clave_a_indice[Medios.clave_de(id, juegos[i])] = i
 		if es_lista:
@@ -516,6 +519,8 @@ func _info_juego() -> void:
 		return
 	if saga_abierta != "":
 		_pildora("Saga", saga_abierta)
+	if j.get("instalado", true) == false:
+		_pildora("", "Sin instalar · A instala")
 	var datos: Dictionary = app.medios.info(id, j)
 	if datos.get("year") != null:
 		_pildora("", str(int(datos.year)))

@@ -30,10 +30,25 @@ static func epic() -> Array:
 			var ruta: String = base.path_join("legendaryConfig/legendary/installed.json")
 			if FileAccess.file_exists(ruta):
 				var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+				var instalados := {}
 				if typeof(d) == TYPE_DICTIONARY:
 					for app in d:
+						instalados[app] = true
 						res.append({"nombre": str(d[app].get("title", app)), "archivo": str(app) + ".epic", "ruta": "epic://" + str(app),
 							"uri": "heroic://launch/legendary/" + str(app)})
+				# Comprados sin instalar (metadatos de legendary): Heroic ofrece instalarlos al abrirlos.
+				var meta: String = base.path_join("legendaryConfig/legendary/metadata")
+				if str(Config.obtener(["interfaz", "no_instalados"], "si")) == "si" and DirAccess.dir_exists_absolute(meta):
+					for f in DirAccess.get_files_at(meta):
+						var m = JSON.parse_string(FileAccess.get_file_as_string(meta.path_join(f)))
+						if typeof(m) != TYPE_DICTIONARY:
+							continue
+						var app := str(m.get("app_name", f.get_basename()))
+						var cats: Array = m.get("metadata", {}).get("categories", []).map(func(c): return str(c.get("path", "")))
+						if instalados.has(app) or (not cats.is_empty() and not "games" in cats):
+							continue
+						res.append({"nombre": str(m.get("app_title", app)), "archivo": app + ".epic", "ruta": "epic://" + app,
+							"uri": "heroic://launch/legendary/" + app, "instalado": false})
 				break
 	res.sort_custom(func(a, b): return a.nombre.naturalnocasecmp_to(b.nombre) < 0)
 	return res
