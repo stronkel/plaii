@@ -97,11 +97,15 @@ func _ready() -> void:
 		add_child(intro)
 		intro.terminada.connect(func():
 			sonidos.actualizar_musica(_jugando())
-			if Perfiles.lista.size() > 1:
+			if Asistente.hace_falta():
+				abrir_modal(Asistente.new(self))
+			elif Perfiles.lista.size() > 1:
 				abrir_modal(SelectorPerfil.new(self, true)))
 		intro.iniciar.call_deferred(sonidos)
 	else:
 		sonidos.actualizar_musica()
+		if Asistente.hace_falta() and get_tree().current_scene == self:
+			abrir_modal.call_deferred(Asistente.new(self))
 	var reloj_bandeja := Timer.new()
 	reloj_bandeja.wait_time = INTERVALO_BANDEJA
 	reloj_bandeja.autostart = true
