@@ -10,6 +10,7 @@ const COLOR_FONDO := Tema.SUPERFICIE_2
 const COLOR_MARCO := Tema.ACENTO
 const COLOR_FAVORITO := Tema.FAVORITO
 
+var _mosaico: Array = []   # TextureRects del mosaico «Biblioteca»
 var pedida := false  # ya se pidió su imagen a Medios
 var tam := TAM
 var escala_seleccion := ESCALA_SELECCION
@@ -110,6 +111,71 @@ func poner_icono(nombre: String, color_fondo: Color) -> void:
 	ic.offset_right = -margen
 	ic.offset_bottom = -margen
 	_mascara.add_child(ic)
+
+
+## Mosaico 2×2 (tarjeta «Biblioteca»): cada hueco empieza con el color y las siglas de su sistema y
+## luego recibe la imagen con poner_textura_mosaico(i, tex). Abajo, una banda con el texto `pie`.
+func poner_mosaico(huecos: Array, pie: String) -> void:
+	poner_color(Tema.ACENTO)
+	_etiqueta.visible = false
+	_mosaico.clear()
+	var hueco_px := 4.0
+	var lado := (tam.x - hueco_px) / 2.0
+	for i in mini(huecos.size(), 4):
+		var celda := Panel.new()
+		var estilo := StyleBoxFlat.new()
+		estilo.bg_color = huecos[i].color
+		celda.add_theme_stylebox_override("panel", estilo)
+		celda.position = Vector2((i % 2) * (lado + hueco_px), (i / 2) * (lado + hueco_px))
+		celda.size = Vector2(lado, lado)
+		celda.clip_contents = true
+		celda.mouse_filter = MOUSE_FILTER_IGNORE
+		var sigla := Tema.etiqueta(int(lado * 0.22), Color(1, 1, 1, 0.85), true)
+		sigla.text = huecos[i].sigla
+		sigla.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		sigla.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sigla.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		celda.add_child(sigla)
+		var img := TextureRect.new()
+		img.set_anchors_preset(PRESET_FULL_RECT)
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		img.mouse_filter = MOUSE_FILTER_IGNORE
+		celda.add_child(img)
+		_mascara.add_child(celda)
+		_mosaico.append(img)
+	# Banda inferior con degradado y el texto.
+	var banda := TextureRect.new()
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 0))
+	grad.set_color(1, Color(0.08, 0.08, 0.16, 0.85))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	banda.texture = gt
+	banda.stretch_mode = TextureRect.STRETCH_SCALE
+	banda.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banda.position = Vector2(0, tam.y * 0.52)
+	banda.size = Vector2(tam.x, tam.y * 0.48)
+	banda.mouse_filter = MOUSE_FILTER_IGNORE
+	_mascara.add_child(banda)
+	var ic := Tema.icono("juegos", 26, Color.WHITE)
+	ic.position = Vector2(16, tam.y - 48)
+	_mascara.add_child(ic)
+	var titulo := Tema.etiqueta(22, Color.WHITE, true)
+	titulo.text = "Biblioteca"
+	titulo.position = Vector2(50, tam.y - 54)
+	_mascara.add_child(titulo)
+	var sub := Tema.etiqueta(14, Color(1, 1, 1, 0.8), true)
+	sub.text = pie
+	sub.position = Vector2(50, tam.y - 28)
+	_mascara.add_child(sub)
+
+
+func poner_textura_mosaico(i: int, tex: Texture2D) -> void:
+	if i < _mosaico.size():
+		_mosaico[i].texture = tex
 
 
 func poner_textura(tex: Texture2D) -> void:

@@ -14,6 +14,8 @@ var iconos: FilaIconos
 var en_iconos := false
 
 # Contenido, en el mismo orden que las tarjetas / iconos.
+var mosaico_claves: Dictionary = {}   # clave de imagen -> hueco del mosaico «Biblioteca»
+var tarjeta_biblio: Tarjeta
 var juegos_carrusel: Array = []   # [{tipo: "juego", sistema, juego, total, reciente} | {tipo: "biblioteca"}]
 var accesos: Array = []           # [{tipo: "sistema" | "streaming", id}]
 var claves_tarjetas: Dictionary = {}
@@ -120,9 +122,7 @@ func refrescar() -> void:
 		if Config.sistemas.has(f.sistema) and not vistos.has(f.sistema + "|" + f.ruta):
 			var stats := Actividad.de_juego(f.sistema, f.ruta)
 			_agregar_juego(f.sistema, _buscar_juego(f.sistema, f.ruta), stats.total, false)
-	var biblio := Tarjeta.new("", Carrusel.TAM)
-	biblio.poner_icono("carpeta", Tema.ACENTO)
-	carrusel.agregar(biblio)
+	carrusel.agregar(_tarjeta_biblioteca(vistos))
 	juegos_carrusel.append({"tipo": "biblioteca"})
 
 	# Recupera la selección anterior si sigue existiendo.
@@ -150,6 +150,49 @@ func refrescar() -> void:
 	carrusel.terminar()
 	iconos.activar(en_iconos)
 	_actualizar_detalle()
+
+
+## «Biblioteca»: mosaico con 4 juegos de la biblioteca (de sistemas distintos si se puede, y que no
+## estén ya en el carrusel) y el total de juegos. Cambia cada día.
+func _tarjeta_biblioteca(vistos: Dictionary) -> Tarjeta:
+	var t := Tarjeta.new("", Carrusel.TAM)
+	var por_sistema: Array = []
+	var total := 0
+	for id in Config.ids_sistemas():
+		var lista: Array = Indice.cargar(id)
+		total += lista.size()
+		if not lista.is_empty():
+			por_sistema.append({"id": id, "juegos": lista})
+	var elegidos: Array = []   # [{sistema, juego}]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Time.get_date_string_from_system())
+	var ronda := 0
+	while elegidos.size() < 4 and not por_sistema.is_empty() and ronda < 12:
+		for s in por_sistema:
+			if elegidos.size() >= 4:
+				break
+			var j: Dictionary = s.juegos[rng.randi_range(0, s.juegos.size() - 1)]
+			if vistos.has(s.id + "|" + j.ruta) or elegidos.any(func(e): return e.juego.ruta == j.ruta):
+				continue
+			elegidos.append({"sistema": s.id, "juego": j})
+		ronda += 1
+	var huecos: Array = []
+	var ids := Config.ids_sistemas()
+	for i in 4:
+		var id: String = elegidos[i].sistema if i < elegidos.size() else (ids[i % ids.size()] if not ids.is_empty() else "")
+		huecos.append({"color": Tema.color_sistema(id).darkened(0.1 * (i % 2)), "sigla": Tema.sigla_sistema(id)})
+	t.poner_mosaico(huecos, "%d %s" % [total, "juego" if total == 1 else "juegos"] if total > 0 else "Vacía: añade juegos")
+	mosaico_claves.clear()
+	tarjeta_biblio = t
+	for i in elegidos.size():
+		var clave := Medios.clave_de(elegidos[i].sistema, elegidos[i].juego)
+		mosaico_claves[clave] = i
+		var tex: Texture2D = app.medios.textura(clave)
+		if tex:
+			t.poner_textura_mosaico(i, tex)
+		else:
+			app.medios.pedir(elegidos[i].sistema, elegidos[i].juego)
+	return t
 
 
 func _agregar_juego(sistema_id: String, juego: Dictionary, total: int, reciente: bool) -> void:
@@ -280,6 +323,8 @@ func _actualizar_detalle() -> void:
 
 
 func _on_caratula(clave: String, tex: Texture2D) -> void:
+	if mosaico_claves.has(clave) and is_instance_valid(tarjeta_biblio):
+		tarjeta_biblio.poner_textura_mosaico(mosaico_claves[clave], tex)
 	for t in claves_tarjetas.get(clave, []):
 		if is_instance_valid(t):
 			t.poner_textura(tex)
