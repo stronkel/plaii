@@ -46,7 +46,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "perfil"
 	if r0 == "claves" or r0 == "steam" or accion == "ra" or r1 == "ra_hardcore":
 		return "cuentas"
-	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro"]:
+	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla"]:
 		return "pantalla"
 	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
 		return "sonido"
@@ -152,6 +152,16 @@ func _definiciones() -> Array:
 		{"tipo": "opciones", "etiqueta": "Región preferida de carátulas", "ruta": ["region_preferida"], "opciones": REGIONES},
 		{"tipo": "opciones", "etiqueta": "Pantalla", "ruta": ["interfaz", "pantalla"], "opciones": ["completa", "ventana"],
 			"nombres": {"completa": "Pantalla completa", "ventana": "Ventana"}, "por_defecto": "completa"},
+		{"tipo": "opciones", "etiqueta": "Doble pantalla", "ruta": ["interfaz", "doble_pantalla"], "opciones": ["auto", "si", "no"],
+			"nombres": {"auto": "Automática (portátiles de dos pantallas)", "si": "Usar la segunda pantalla", "no": "Solo una"},
+			"por_defecto": "auto", "al_cambiar": "pantallas_cambiadas"},
+		{"tipo": "opciones", "etiqueta": "La segunda pantalla está", "ruta": ["interfaz", "segunda_pantalla"], "opciones": ["arriba", "abajo"],
+			"nombres": {"arriba": "Arriba (como la de arriba de una DS)", "abajo": "Abajo (la táctil)"},
+			"por_defecto": SegundaPantalla.posicion(), "al_cambiar": "pantallas_cambiadas"},
+		{"tipo": "opciones", "etiqueta": "Pantallas de DS y 3DS en una pantalla", "ruta": ["interfaz", "pantallas_ds"],
+			"opciones": PantallasDS.DISTRIBUCIONES, "nombres": PantallasDS.NOMBRES, "por_defecto": "auto"},
+		{"tipo": "opciones", "etiqueta": "Controles táctiles en pantalla", "ruta": ["interfaz", "tactil_pantalla"], "opciones": ["auto", "si", "no"],
+			"nombres": {"auto": "Si no hay mando (móvil)", "si": "Siempre", "no": "Nunca"}, "por_defecto": "auto"},
 		{"tipo": "opciones", "etiqueta": "Tema de %s" % Perfiles.actual.get("nombre", ""), "ruta": ["tema", "paleta"], "perfil": true,
 			"opciones": Tema.PALETAS.keys(), "nombres": Tema.NOMBRES_PALETA, "por_defecto": "claro", "al_cambiar": "aplicar_tema"},
 		{"tipo": "opciones", "etiqueta": "Color de acento", "ruta": ["tema", "acento"], "perfil": true,

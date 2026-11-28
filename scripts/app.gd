@@ -45,6 +45,7 @@ var nube: Nube
 var steam: Steam
 var nucleos_3d: Nucleos3D
 var fondo_juego: FondoJuego
+var segunda: SegundaPantalla    # portátiles de doble pantalla
 var usando_mando := false        # último uso: mando (teclado en pantalla) o teclado/ratón          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
@@ -126,6 +127,8 @@ func _construir_ui() -> void:
 	add_child(Fondo.new())
 	fondo_juego = FondoJuego.new(self)
 	add_child(fondo_juego)
+	segunda = SegundaPantalla.new(self)
+	add_child(segunda)
 
 	var margen := MarginContainer.new()
 	margen.set_anchors_preset(PRESET_FULL_RECT)
@@ -266,6 +269,8 @@ func actualizar_ayuda() -> void:
 	if fondo_juego:
 		var sel: Dictionary = secciones[actual].juego_actual() if actual in [INICIO, JUEGOS] and secciones[actual].has_method("juego_actual") else {}
 		fondo_juego.mostrar(sel.get("sistema", ""), sel.get("juego", {}))
+		if segunda and segunda.panel:
+			segunda.panel.mostrar(NOMBRES[actual], sel.get("sistema", ""), sel.get("juego", {}))
 	for c in pistas_izq.get_children():
 		c.queue_free()
 	for c in pistas_der.get_children():
@@ -740,6 +745,21 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) ->
 	j.terminado.connect(func(_e):
 		integrado = null
 		_partida_terminada())
+
+
+## Ajustes → Pantalla: doble pantalla o su posición.
+func pantallas_cambiadas() -> void:
+	if segunda:
+		segunda.actualizar()
+
+
+## Al suspender (cerrar la tapa, apagar la pantalla, salir al menú del móvil): estado automático
+## y pausa. Al volver, el menú de pausa ofrece seguir.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and integrado and integrado.nucleo and not integrado.saliendo:
+		integrado.guardar_estado("auto")
+		integrado.nucleo.guardar_sram()
+		integrado.pausar()
 
 
 ## Streaming (Moonlight / Chiaki-ng): se lanza como un juego, pero no cuenta en la actividad.

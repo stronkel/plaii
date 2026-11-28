@@ -79,6 +79,9 @@ var _cursor := Vector2.ZERO     # posición del dedo, de -1 a 1
 var _cursor_visual: Control
 var _raton_previo := Vector2.ZERO
 var _con_raton := true
+var ds: PantallasDS             # DS y 3DS: las dos pantallas por separado
+var _toque_ext := {}            # toque que llega de la segunda pantalla {cursor, pulsado}
+var _menu_rapido: Control       # resto de juegos con segunda pantalla
 # Avance rápido y rebobinado (stick derecho → / ←; teclado Tab / R)
 var _rebobinado: Array[PackedByteArray] = []
 var _cada := 6                  # frames entre estados guardados para rebobinar
@@ -159,6 +162,13 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		nucleo.descargar()
 		return e
 	pantalla.texture = nucleo.textura()
+	if _tactil:
+		ds = PantallasDS.new()
+		add_child(ds)
+		move_child(ds, marco.get_index() + 1)
+		ds.toque_externo.connect(func(c, p): _toque_ext = {"cursor": c, "pulsado": p}; _con_raton = true)
+		ds.actualizar(pantalla.texture)
+	_preparar_segunda()
 	marco.ratio = _proporcion()
 	aplicar_imagen()
 	# Rebobinado: cuántos estados caben en la memoria fijada y cada cuántos frames guardar uno.
@@ -181,7 +191,9 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	# Sin tarjeta de sonido (driver «Dummy») el búfer nunca se vacía: entonces manda el reloj.
 	ritmo_por_audio = AudioServer.get_driver_name() != "Dummy"
 
-	_avisar("Guía, Select + Start o Esc: menú")
+	if SegundaPantalla.instancia:
+		SegundaPantalla.instancia.cambiada.connect(_preparar_segunda)
+	_avisar("Guía, Select + Start o Esc: menú" + ("  ·  L3 o F9: cambiar pantallas" if ds and ds.valida() else ""))
 	return ""
 
 
@@ -204,6 +216,12 @@ func _process(delta: float) -> void:
 	nucleo.poner_botones(mascara)
 	if _analogico:
 		_ejes()
+	if ds:
+		var antes := ds.valida()
+		ds.actualizar(pantalla.texture)
+		if ds.valida() != antes:
+			_preparar_segunda()
+			_ajustar_pantalla()
 	if _tactil:
 		_puntero(delta)
 	if not is_equal_approx(marco.ratio, _proporcion()):
@@ -278,6 +296,9 @@ func _rebobinar_permitido() -> bool:
 ## DS y 3DS: el dedo. Con ratón, donde esté y con el botón izquierdo; con mando, el stick derecho
 ## mueve el cursor y su clic toca.
 func _puntero(delta: float) -> void:
+	if ds and ds.valida():
+		_puntero_ds(delta)
+		return
 	var r := pantalla.get_global_rect()
 	if r.size.x <= 0:
 		return
@@ -303,6 +324,79 @@ func _puntero(delta: float) -> void:
 	_cursor_visual.visible = not _con_raton
 	_cursor_visual.position = r.position + (_cursor + Vector2.ONE) / 2.0 * r.size
 	_cursor_visual.queue_redraw()
+
+
+## Con las pantallas separadas: el ratón (o el dedo) cuenta solo sobre la pantalla de abajo,
+## esté aquí o en la segunda pantalla; el stick mueve el cursor sin salirse de ella.
+func _puntero_ds(delta: float) -> void:
+	var raton := get_viewport().get_mouse_position()
+	var tocar := false
+	var stick := Vector2.ZERO
+	for d in Input.get_connected_joypads():
+		var v := Vector2(Input.get_joy_axis(d, JOY_AXIS_RIGHT_X), Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y))
+		if v.length() > stick.length():
+			stick = v
+		tocar = tocar or Input.is_joy_button_pressed(d, JOY_BUTTON_RIGHT_STICK)
+	var lim := ds.limites()
+	if raton != _raton_previo or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_con_raton = true
+		_toque_ext = {}
+	if stick.length() > 0.2 or tocar:
+		_con_raton = false
+		_toque_ext = {}
+	_raton_previo = raton
+	if not _toque_ext.is_empty():
+		_cursor = _toque_ext.cursor
+		tocar = _toque_ext.pulsado
+	elif _con_raton:
+		var c = ds.a_cursor(raton)
+		if c != null:
+			_cursor = c
+		tocar = c != null and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	else:
+		if not lim.has_point(_cursor):
+			_cursor = lim.get_center()
+		elif stick.length() > 0.2:
+			_cursor += stick * delta * 1.4 * lim.size / 2.0
+		_cursor = _cursor.clamp(lim.position, lim.end)
+	nucleo.poner_puntero(_cursor.x, _cursor.y, tocar)
+	var donde = ds.de_cursor(_cursor)
+	_cursor_visual.visible = not _con_raton and donde != null
+	if donde != null:
+		_cursor_visual.position = donde
+	_cursor_visual.queue_redraw()
+
+
+## Segunda pantalla: en DS/3DS, la pantalla del juego que le toca; en el resto, un menú rápido.
+func _preparar_segunda() -> void:
+	var sp := SegundaPantalla.instancia
+	if sp == null:
+		return
+	if ds and ds.valida():
+		if _menu_rapido:
+			sp.quitar(_menu_rapido)
+		if sp.activa():
+			if ds.vista_externa == null or ds.externa != sp.pantalla_de_ds():
+				sp.poner(ds.vista_para_segunda(sp.pantalla_de_ds()))
+		elif ds.vista_externa:
+			ds.sin_segunda()
+		return
+	if sp.activa() and _menu_rapido == null:
+		_menu_rapido = MenuRapido.new(self)
+		sp.poner(_menu_rapido)
+
+
+func _soltar_segunda() -> void:
+	var sp := SegundaPantalla.instancia
+	if sp == null:
+		return
+	if ds and ds.vista_externa:
+		sp.quitar(ds.vista_externa)
+		ds.vista_externa.queue_free()
+	if _menu_rapido:
+		sp.quitar(_menu_rapido)
+		_menu_rapido.queue_free()
+		_menu_rapido = null
 
 
 ## PS2, GameCube, Wii, PSP: sticks y gatillos analógicos del mando que más se mueva.
@@ -383,6 +477,8 @@ func aplicar_imagen() -> void:
 		pantalla.material = m
 	else:
 		pantalla.material = null
+	if ds:
+		ds.poner_material(pantalla.material, pantalla.texture_filter)
 	_ajustar_pantalla()
 
 
@@ -390,6 +486,15 @@ func aplicar_imagen() -> void:
 func _ajustar_pantalla() -> void:
 	if pantalla == null or marco == null:
 		return
+	if ds and ds.valida():
+		marco.visible = false
+		pantalla.visible = false
+		ds.visible = true
+		ds.colocar()
+		return
+	pantalla.visible = true
+	if ds:
+		ds.visible = false
 	var tex: Texture2D = pantalla.texture
 	if pantalla.material is ShaderMaterial and tex:
 		pantalla.material.set_shader_parameter("tam_fuente", Vector2(tex.get_width(), tex.get_height()))
@@ -445,6 +550,10 @@ func _input(event: InputEvent) -> void:
 	var abrir_menu: bool = (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE) \
 			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_GUIDE)
 	if not pausado:
+		if ds and ds.valida() and ((event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F9) \
+				or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_LEFT_STICK)):
+			ds.intercambiar()
+			return
 		if abrir_menu:
 			pausar()
 		elif (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F12) \
@@ -536,6 +645,7 @@ func salir(error := "") -> void:
 	if saliendo:
 		return
 	saliendo = true
+	_soltar_segunda()
 	if reproductor:
 		reproductor.stop()
 	if nucleo:
@@ -692,6 +802,9 @@ func _pintar_menu() -> void:
 			{"texto": "Escala entera: %s" % ("sí" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "no"),
 				"accion": "escala", "activo": true, "icono": "juegos"},
 		]
+		if ds and ds.valida():
+			_menu_acciones.append({"texto": "Pantallas: %s" % PantallasDS.NOMBRES[PantallasDS.distribucion_elegida()],
+				"accion": "pantallas_ds", "activo": true, "icono": "juegos"})
 	elif menu_nivel == "opciones":
 		_menu_titulo.text = "Opciones de %s  (◀▶ cambia)" % nucleo.nombre_nucleo()
 		for o in nucleo.opciones():
@@ -830,6 +943,9 @@ func _cambiar_valor(paso: int) -> void:
 			Config.poner(["interfaz", "filtro_imagen"], FILTROS[wrapi(FILTROS.find(filtro()) + paso, 0, FILTROS.size())])
 		"formato":
 			Config.poner(["interfaz", "formato"], FORMATOS[wrapi(FORMATOS.find(formato()) + paso, 0, FORMATOS.size())])
+		"pantallas_ds":
+			var lista := PantallasDS.DISTRIBUCIONES
+			Config.poner(["interfaz", "pantallas_ds"], lista[wrapi(lista.find(PantallasDS.distribucion_elegida()) + paso, 0, lista.size())])
 		"escala":
 			Config.poner(["interfaz", "escala_entera"], "no" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "si")
 		"opcion":
