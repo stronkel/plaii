@@ -541,6 +541,14 @@ func _pedir_visibles() -> void:
 		if i < tarjetas.size() and not tarjetas[i].pedida:
 			tarjetas[i].pedida = true
 			app.medios.pedir(id, juegos[i])
+	# Lejos de la vista (más de 3 pantallas), se sueltan las imágenes para no llenar la memoria.
+	if not indices.is_empty():
+		var margen: int = maxi(indices.size() * 3, 30)
+		var desde: int = indices.min() - margen
+		var hasta: int = indices.max() + margen
+		for i in tarjetas.size():
+			if (i < desde or i > hasta) and tarjetas[i].pedida:
+				tarjetas[i].soltar_textura()
 
 
 func _on_caratula(clave: String, tex: Texture2D) -> void:

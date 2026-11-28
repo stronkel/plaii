@@ -114,7 +114,14 @@ func poner_icono(nombre: String, color_fondo: Color) -> void:
 
 func poner_textura(tex: Texture2D) -> void:
 	_imagen.texture = tex
-	_etiqueta.visible = false
+	_etiqueta.visible = tex == null
+
+
+## Suelta la imagen (para ahorrar memoria fuera de pantalla); se vuelve a pedir al acercarse.
+func soltar_textura() -> void:
+	if _imagen.texture != null:
+		poner_textura(null)
+	pedida = false
 
 
 func poner_favorito(si: bool) -> void:

@@ -31,6 +31,8 @@ var _sin_caratula: Dictionary = {}  # base o base#tipo -> true (ninguna fuente l
 var _avisos_dados: Dictionary = {}
 var _proximo_iidb_ms := 0
 var _info: Dictionary = {}          # base -> datos del juego (info.json), en memoria
+var _uso: Dictionary = {}           # clave -> último uso (ms), para soltar las menos usadas
+const MAX_TEXTURAS := 400           # ~100 MB de iconos y cajas en memoria como mucho
 
 
 func _ready() -> void:
@@ -42,6 +44,8 @@ func _ready() -> void:
 
 ## Textura ya cargada en memoria, o null.
 func textura(clave: String) -> Texture2D:
+	if _texturas.has(clave):
+		_uso[clave] = Time.get_ticks_msec()
 	return _texturas.get(clave)
 
 
@@ -56,6 +60,7 @@ static func _base_de(sistema_id: String, juego: Dictionary) -> String:
 func pedir(sistema_id: String, juego: Dictionary, tipo: String = "icon") -> void:
 	var clave := clave_de(sistema_id, juego, tipo)
 	if _texturas.has(clave):
+		_uso[clave] = Time.get_ticks_msec()
 		caratula_lista.emit.call_deferred(clave, _texturas[clave])
 		return
 	if _pedidas.has(clave):
@@ -177,7 +182,22 @@ func _imagen_cargada(clave: String, img: Image) -> void:
 		return
 	var tex := ImageTexture.create_from_image(img)
 	_texturas[clave] = tex
+	_uso[clave] = Time.get_ticks_msec()
+	_recortar_cache()
 	caratula_lista.emit(clave, tex)
+
+
+## Si hay demasiadas imágenes en memoria, suelta las que hace más tiempo que no se usan.
+## Siguen en disco (NAS o user://medios): se vuelven a cargar al pedirlas.
+func _recortar_cache() -> void:
+	if _texturas.size() <= MAX_TEXTURAS:
+		return
+	var claves := _texturas.keys()
+	claves.sort_custom(func(a, b): return _uso.get(a, 0) < _uso.get(b, 0))
+	for i in _texturas.size() - MAX_TEXTURAS * 3 / 4:
+		_texturas.erase(claves[i])
+		_uso.erase(claves[i])
+		_pedidas.erase(claves[i])
 
 
 # ---------- Descargas: iiDB (por hash) → SteamGridDB (por nombre) ----------
