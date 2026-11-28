@@ -521,6 +521,8 @@ func _info_juego() -> void:
 		_pildora("Saga", saga_abierta)
 	if j.get("instalado", true) == false:
 		_pildora("", "Sin instalar · A instala")
+	elif j.get("local", false) or (Config.sistemas.get(_sistema_actual(), {}).get("especial", "") == "" and SinConexion.copiado(_sistema_actual(), j)):
+		_pildora("", "En este dispositivo")
 	var datos: Dictionary = app.medios.info(id, j)
 	if datos.get("year") != null:
 		_pildora("", str(int(datos.year)))

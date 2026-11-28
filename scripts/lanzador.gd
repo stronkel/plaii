@@ -113,7 +113,7 @@ static func lanzar(sistema_id: String, juego: Dictionary) -> Dictionary:
 
 
 static func _sustituir(arg: String, cmd: Dictionary, emu: Dictionary, juego: Dictionary) -> String:
-	var rom: String = juego.ruta
+	var rom: String = juego.get("ruta_local", juego.ruta)
 	if Config.es_windows:
 		rom = rom.replace("/", "\\")
 	var resultado := arg.replace("%ROM%", rom)

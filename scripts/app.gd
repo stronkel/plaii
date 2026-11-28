@@ -702,7 +702,7 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 		"gog":
 			r = TiendasPC.lanzar(sistema_id, juego)
 		_:
-			r = Lanzador.lanzar(sistema_id, juego)
+			r = Lanzador.lanzar(sistema_id, juego.merged({"ruta_local": SinConexion.ruta_para_jugar(sistema_id, juego)}))
 	if not r.ok:
 		if Nucleos3D.NUCLEOS.has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():
 			mostrar_estado("%s: descarga su núcleo en Ajustes → «Núcleos 3D» o instala su emulador." % Config.sistemas[sistema_id].nombre, true)

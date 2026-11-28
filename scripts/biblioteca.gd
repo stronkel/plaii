@@ -25,6 +25,11 @@ static func escanear_sistema(raiz: String, sistema_id: String, sistemas: Diction
 		"gog":
 			return {"ok": true, "error": "", "juegos": TiendasPC.gog(), "modo": "gog"}
 	var exts := PackedStringArray(def.extensiones)
+	# Sin biblioteca (fuera de casa): lo copiado a este dispositivo.
+	if raiz == "" or not DirAccess.dir_exists_absolute(raiz):
+		var locales := SinConexion.juegos(sistema_id)
+		if not locales.is_empty():
+			return {"ok": true, "error": "", "juegos": locales, "modo": "sin_conexion"}
 	if raiz == "":
 		return {"ok": false, "error": "Falta la carpeta de ROMs: configúrala en Ajustes.", "juegos": [], "modo": ""}
 	var propia := raiz.path_join(def.get("carpeta", sistema_id))

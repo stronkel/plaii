@@ -93,7 +93,7 @@ func _init(p_app: Node) -> void:
 	_tira = HBoxContainer.new()
 	_tira.add_theme_constant_override("separation", 8)
 	columna.add_child(_tira)
-	for i in 6:
+	for i in 7:
 		if i == 3:
 			# La saga, en su propia fila: A cambia entre automática, ninguna y las sagas del sistema.
 			botonera = HBoxContainer.new()
@@ -169,6 +169,8 @@ func entrada(event: InputEvent) -> bool:
 					app.abrir_modal(VisorImagenes.new(app, imagenes, juego.nombre))
 			"compat":
 				app.abrir_modal(VentanaCompat.new(app, juego))
+			"llevar":
+				_llevar()
 	return true  # la ficha se queda con toda la entrada mientras está abierta
 
 
@@ -177,7 +179,7 @@ func rueda(paso: int) -> void:
 
 
 func _on_boton_pulsado(i: int) -> void:
-	boton = _acciones.find(["saga", "caratula", "ver"][i - 3]) if i >= 3 else i
+	boton = _acciones.find(["saga", "caratula", "ver", "llevar"][i - 3]) if i >= 3 else i
 	_pintar()
 	PistaBoton._pulsar("ui_accept")
 
@@ -228,11 +230,14 @@ func _pintar() -> void:
 	_acciones.append("caratula")
 	if not _imagenes().is_empty():
 		_acciones.append("ver")
+	if Config.sistemas.get(sistema_id, {}).get("especial", "") == "" and not Nucleos3D.EXPERIMENTALES.has(sistema_id):
+		_acciones.append("llevar")
 	boton = clampi(boton, 0, _acciones.size() - 1)
 	var textos := {"jugar": "Instalar" if juego.get("instalado", true) == false else "Jugar", "seguir": "Seguir donde lo dejé",
-		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga(), "caratula": "Carátula…", "compat": "Compatibilidad…", "ver": "Ver imágenes"}
+		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga(), "caratula": "Carátula…", "compat": "Compatibilidad…", "ver": "Ver imágenes",
+		"llevar": _texto_llevar()}
 	# Saga, carátula y ver imágenes, en la segunda fila (botones 3, 4 y 5).
-	var fila2 := ["saga", "caratula", "ver"]
+	var fila2 := ["saga", "caratula", "ver", "llevar"]
 	var visibles := _acciones.filter(func(a): return not a in fila2)
 	for i in _botones.size():
 		var accion: String = (fila2[i - 3] if fila2[i - 3] in _acciones else "") if i >= 3 else (visibles[i] if i < visibles.size() else "")
@@ -248,6 +253,46 @@ func _pintar() -> void:
 		_botones[i].add_theme_stylebox_override("panel", s)
 		_textos[i].add_theme_color_override("font_color", Color.WHITE if sel else Tema.TEXTO)
 	app.actualizar_ayuda()
+
+
+var _copia: SinConexion
+var _progreso_copia := -1.0
+
+
+func _texto_llevar() -> String:
+	if _copia and _progreso_copia >= 0:
+		return "Copiando… %d %%  (A cancela)" % int(_progreso_copia * 100)
+	if SinConexion.copiado(sistema_id, juego):
+		return "En este dispositivo · quitar copia"
+	return "Llevar a este dispositivo (%s)" % String.humanize_size(SinConexion.tamano(sistema_id, juego))
+
+
+## Copia sin conexión: copiar, cancelar o quitar la copia.
+func _llevar() -> void:
+	if _copia and _progreso_copia >= 0:
+		_copia.cancelar()
+		return
+	if SinConexion.copiado(sistema_id, juego):
+		SinConexion.borrar(sistema_id, juego)
+		app.mostrar_estado("Copia de %s quitada de este dispositivo." % juego.nombre)
+		_pintar()
+		return
+	var j := juego
+	var s := sistema_id
+	_copia = SinConexion.new()
+	_progreso_copia = 0.0
+	_copia.progreso.connect(func(p):
+		_progreso_copia = p
+		if visible and juego == j:
+			_pintar())
+	_copia.terminado.connect(func(ok, error):
+		_progreso_copia = -1.0
+		_copia = null
+		app.mostrar_estado(("%s ya está en este dispositivo: se juega sin el NAS." % j.nombre) if ok else ("No se copió %s: %s" % [j.nombre, error]), not ok)
+		if visible and juego == j and sistema_id == s:
+			_pintar())
+	_copia.copiar(sistema_id, juego)
+	_pintar()
 
 
 func _texto_saga() -> String:

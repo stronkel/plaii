@@ -82,6 +82,7 @@ var _con_raton := true
 var ds: PantallasDS             # DS y 3DS: las dos pantallas por separado
 var _toque_ext := {}            # toque que llega de la segunda pantalla {cursor, pulsado}
 var _menu_rapido: Control       # resto de juegos con segunda pantalla
+var tactiles: ControlesTactiles # mando en pantalla (móvil sin mando)
 # Avance rápido y rebobinado (stick derecho → / ←; teclado Tab / R)
 var _rebobinado: Array[PackedByteArray] = []
 var _cada := 6                  # frames entre estados guardados para rebobinar
@@ -152,7 +153,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	nucleo.poner_opciones_iniciales(guardadas if typeof(guardadas) == TYPE_DICTIONARY else {})
 	if not nucleo.cargar_nucleo(Integrado.ruta_nucleo(sistema_id)):
 		return nucleo.error()
-	var rom := Integrado.preparar_rom(juego.ruta)
+	var rom := Integrado.preparar_rom(SinConexion.ruta_para_jugar(sistema_id, juego))
 	ruta_rom = rom
 	if rom == "":
 		nucleo.descargar()
@@ -169,6 +170,9 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		ds.toque_externo.connect(func(c, p): _toque_ext = {"cursor": c, "pulsado": p}; _con_raton = true)
 		ds.actualizar(pantalla.texture)
 	_preparar_segunda()
+	if ControlesTactiles.activos():
+		tactiles = ControlesTactiles.new(self, sistema_id, _analogico)
+		add_child(tactiles)
 	marco.ratio = _proporcion()
 	aplicar_imagen()
 	# Rebobinado: cuántos estados caben en la memoria fijada y cada cuántos frames guardar uno.
@@ -206,7 +210,7 @@ func _process(delta: float) -> void:
 		if _con_logros():
 			logros.cliente.inactivo()
 		return
-	var mascara := _botones() | botones_extra
+	var mascara := _botones() | botones_extra | (tactiles.botones if tactiles else 0)
 	var combo := bool(mascara & (1 << SELECT)) and bool(mascara & (1 << START))
 	if combo and not _combo_previo:
 		_combo_previo = true
@@ -414,6 +418,9 @@ func _ejes() -> void:
 	for i in 4:
 		if absf(e[i]) < 0.12:
 			e[i] = 0.0
+	if tactiles and tactiles.stick != Vector2.ZERO:
+		e[0] = tactiles.stick.x
+		e[1] = tactiles.stick.y
 	if _tactil:   # 3DS: el stick derecho es el cursor de la pantalla táctil
 		e[2] = 0.0
 		e[3] = 0.0
