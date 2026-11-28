@@ -37,6 +37,7 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("poner_botones", "mascara"), &NucleoLibretro::poner_botones);
 	ClassDB::bind_method(D_METHOD("poner_ejes", "lx", "ly", "rx", "ry", "l2", "r2"), &NucleoLibretro::poner_ejes);
 	ClassDB::bind_method(D_METHOD("render_hw"), &NucleoLibretro::render_hw);
+	ClassDB::bind_method(D_METHOD("poner_puntero", "x", "y", "pulsado"), &NucleoLibretro::poner_puntero);
 	ClassDB::bind_method(D_METHOD("info_render"), &NucleoLibretro::info_render);
 	ClassDB::bind_method(D_METHOD("guardar_sram"), &NucleoLibretro::guardar_sram);
 	ClassDB::bind_method(D_METHOD("nombre_nucleo"), &NucleoLibretro::nombre_nucleo);
@@ -235,6 +236,14 @@ void NucleoLibretro::poner_ejes(double lx, double ly, double rx, double ry, doub
 		double x = v[i] < -1 ? -1 : (v[i] > 1 ? 1 : v[i]);
 		ejes[i] = (int16_t)(x * 32767);
 	}
+}
+
+void NucleoLibretro::poner_puntero(double x, double y, bool pulsado) {
+	x = x < -1 ? -1 : (x > 1 ? 1 : x);
+	y = y < -1 ? -1 : (y > 1 ? 1 : y);
+	puntero[0] = (int16_t)(x * 32767);
+	puntero[1] = (int16_t)(y * 32767);
+	puntero_pulsado = pulsado;
 }
 
 String NucleoLibretro::info_render() const {
@@ -661,6 +670,15 @@ int16_t NucleoLibretro::cb_estado(unsigned port, unsigned device, unsigned index
 			if (id == RETRO_DEVICE_ID_JOYPAD_L2) return activo->ejes[4];
 			if (id == RETRO_DEVICE_ID_JOYPAD_R2) return activo->ejes[5];
 			return ((activo->botones >> id) & 1) ? 0x7fff : 0;
+		}
+		return 0;
+	}
+	if (device == RETRO_DEVICE_POINTER) {
+		switch (id) {
+			case RETRO_DEVICE_ID_POINTER_X: return activo->puntero[0];
+			case RETRO_DEVICE_ID_POINTER_Y: return activo->puntero[1];
+			case RETRO_DEVICE_ID_POINTER_PRESSED: return activo->puntero_pulsado ? 1 : 0;
+			case RETRO_DEVICE_ID_POINTER_COUNT: return 1;
 		}
 		return 0;
 	}

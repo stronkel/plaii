@@ -672,6 +672,10 @@ func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 	if Integrado.puede(sistema_id):
 		_jugar_integrado(sistema_id, juego, seguir)
 		return
+	_jugar_externo(sistema_id, juego)
+
+
+func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void:
 	var r := Lanzador.lanzar(sistema_id, juego)
 	if not r.ok:
 		if Nucleos3D.NUCLEOS.has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():
@@ -684,7 +688,7 @@ func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 	juego_activo = juego
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
-	mostrar_estado("Jugando a %s con %s…" % [juego.nombre, r.etiqueta])
+	mostrar_estado(("%s Se abre %s." % [motivo, r.etiqueta]) if motivo != "" else "Jugando a %s con %s…" % [juego.nombre, r.etiqueta])
 
 
 func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) -> void:
@@ -693,6 +697,10 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) ->
 	var error := j.iniciar(sistema_id, juego)
 	if error != "":
 		j.queue_free()
+		# Si el núcleo no arranca (p. ej. los experimentales) y hay emulador instalado, se usa ese.
+		if not Lanzador.elegir_comando(sistema_id).is_empty() and Nucleos3D.NUCLEOS.has(sistema_id):
+			_jugar_externo(sistema_id, juego, "El núcleo integrado no arrancó (%s)." % error)
+			return
 		mostrar_estado(error, true)
 		return
 	if seguir and j.cargar_estado("auto"):

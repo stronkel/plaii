@@ -25,12 +25,37 @@ static func escanear_sistema(raiz: String, sistema_id: String, sistemas: Diction
 		var r := escanear(propia, exts)
 		r["modo"] = "carpeta"
 		_quitar_partes(r)
+		_ajustar(r, def)
 		return r
 	var filtro := func(ruta: String) -> bool: return sistema_de_archivo(ruta, sistemas) == sistema_id
 	var r := escanear(raiz, exts, filtro, PROFUNDIDAD_SUELTAS)
 	r["modo"] = "sueltas"
 	_quitar_partes(r)
+	_ajustar(r, def)
 	return r
+
+
+## Reglas de algunos sistemas: BIOS que no son juegos (neogeo.zip) y juegos que son carpetas
+## (PS3: PS3_GAME/USRDIR/EBOOT.BIN, con el nombre de la carpeta del juego).
+static func _ajustar(r: Dictionary, def: Dictionary) -> void:
+	if not r.get("ok", false):
+		return
+	var ocultar: Array = def.get("ocultar", [])
+	var solo_bin := str(def.get("solo_bin", ""))
+	var res: Array = []
+	for j in r.juegos:
+		var archivo: String = j.archivo
+		if archivo.to_lower() in ocultar:
+			continue
+		if solo_bin != "" and archivo.get_extension().to_lower() == "bin":
+			if archivo.to_upper() != solo_bin:
+				continue
+			var partes: PackedStringArray = j.ruta.split("/")
+			var i := partes.find("PS3_GAME")
+			if i > 0:
+				j.nombre = _nombre_bonito(partes[i - 1], RegEx.create_from_string("\\s*[\\(\\[][^\\)\\]]*[\\)\\]]"))
+		res.append(j)
+	r.juegos = res
 
 
 ## Juegos de varios discos: los .cue/.chd/.iso que ya están en un .m3u, y los .bin/.iso que ya

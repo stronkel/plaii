@@ -74,6 +74,11 @@ var _scroll_menu: ScrollContainer
 var _combo_previo := false      # Select+Start ya estaba pulsado (no reabrir al volver)
 
 var _analogico := false        # PS2, GC, Wii, PSP: sticks al juego
+var _tactil := false           # DS, 3DS: pantalla táctil (ratón o stick derecho + clic)
+var _cursor := Vector2.ZERO     # posición del dedo, de -1 a 1
+var _cursor_visual: Control
+var _raton_previo := Vector2.ZERO
+var _con_raton := true
 # Avance rápido y rebobinado (stick derecho → / ←; teclado Tab / R)
 var _rebobinado: Array[PackedByteArray] = []
 var _cada := 6                  # frames entre estados guardados para rebobinar
@@ -119,6 +124,16 @@ func _init() -> void:
 func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	sistema_id = p_sistema
 	_analogico = p_sistema in Mandos.ANALOGICOS
+	_tactil = p_sistema in Mandos.TACTILES
+	if _tactil and _cursor_visual == null:
+		_cursor_visual = Control.new()
+		_cursor_visual.mouse_filter = MOUSE_FILTER_IGNORE
+		_cursor_visual.z_index = 5
+		_cursor_visual.draw.connect(func():
+			_cursor_visual.draw_circle(Vector2.ZERO, 11, Color(1, 1, 1, 0.85))
+			_cursor_visual.draw_circle(Vector2.ZERO, 7, Tema.ACENTO))
+		_cursor_visual.visible = false
+		add_child(_cursor_visual)
 	juego = p_juego
 	nucleo = ClassDB.instantiate("NucleoLibretro")
 	if nucleo == null:
@@ -189,6 +204,8 @@ func _process(delta: float) -> void:
 	nucleo.poner_botones(mascara)
 	if _analogico:
 		_ejes()
+	if _tactil:
+		_puntero(delta)
 	if not is_equal_approx(marco.ratio, _proporcion()):
 		marco.ratio = _proporcion()
 		_ajustar_pantalla()
@@ -258,6 +275,36 @@ func _rebobinar_permitido() -> bool:
 	return str(Config.obtener(["interfaz", "rebobinar"], "si")) == "si" and not (_con_logros() and Logros.hardcore())
 
 
+## DS y 3DS: el dedo. Con ratón, donde esté y con el botón izquierdo; con mando, el stick derecho
+## mueve el cursor y su clic toca.
+func _puntero(delta: float) -> void:
+	var r := pantalla.get_global_rect()
+	if r.size.x <= 0:
+		return
+	var raton := get_viewport().get_mouse_position()
+	var tocar := false
+	var stick := Vector2.ZERO
+	for d in Input.get_connected_joypads():
+		var v := Vector2(Input.get_joy_axis(d, JOY_AXIS_RIGHT_X), Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y))
+		if v.length() > stick.length():
+			stick = v
+		tocar = tocar or Input.is_joy_button_pressed(d, JOY_BUTTON_RIGHT_STICK)
+	if raton != _raton_previo or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_con_raton = true
+	if stick.length() > 0.2 or tocar:
+		_con_raton = false
+	_raton_previo = raton
+	if _con_raton:
+		_cursor = ((raton - r.position) / r.size * 2.0 - Vector2.ONE).clamp(Vector2(-1, -1), Vector2(1, 1))
+		tocar = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and r.has_point(raton)
+	elif stick.length() > 0.2:
+		_cursor = (_cursor + stick * delta * 1.4).clamp(Vector2(-1, -1), Vector2(1, 1))
+	nucleo.poner_puntero(_cursor.x, _cursor.y, tocar)
+	_cursor_visual.visible = not _con_raton
+	_cursor_visual.position = r.position + (_cursor + Vector2.ONE) / 2.0 * r.size
+	_cursor_visual.queue_redraw()
+
+
 ## PS2, GameCube, Wii, PSP: sticks y gatillos analógicos del mando que más se mueva.
 func _ejes() -> void:
 	var mejor := Vector2.ZERO
@@ -273,6 +320,9 @@ func _ejes() -> void:
 	for i in 4:
 		if absf(e[i]) < 0.12:
 			e[i] = 0.0
+	if _tactil:   # 3DS: el stick derecho es el cursor de la pantalla táctil
+		e[2] = 0.0
+		e[3] = 0.0
 	nucleo.poner_ejes(e[0], e[1], e[2], e[3], e[4], e[5])
 
 
@@ -280,7 +330,7 @@ func _ejes() -> void:
 ## En los sistemas con sticks (PS2, GC, Wii, PSP) el stick derecho es del juego: solo teclado.
 func _modo_pedido() -> String:
 	var x := 0.0
-	for d in ([] if _analogico else Input.get_connected_joypads()):
+	for d in ([] if _analogico or _tactil else Input.get_connected_joypads()):
 		var v := Input.get_joy_axis(d, JOY_AXIS_RIGHT_X)
 		if absf(v) > absf(x):
 			x = v
@@ -398,7 +448,7 @@ func _input(event: InputEvent) -> void:
 		if abrir_menu:
 			pausar()
 		elif (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F12) \
-				or (not _analogico and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK):
+				or (not _analogico and not _tactil and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK):
 			capturar()
 		return
 	if abrir_menu:

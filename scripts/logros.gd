@@ -10,7 +10,8 @@ signal juego_listo(datos: Dictionary)      # {} si el juego no tiene logros o no
 signal registro_cambiado
 
 const CONSOLAS := {"gb": 4, "gbc": 6, "gba": 5, "nes": 7, "snes": 3, "md": 1, "ms": 11, "gg": 15,
-	"pce": 8, "pcecd": 76, "ps1": 12, "ps2": 21, "gc": 16, "psp": 41}
+	"pce": 8, "pcecd": 76, "ps1": 12, "ps2": 21, "gc": 16, "psp": 41,
+	"n64": 2, "nds": 18, "dc": 40, "saturn": 39, "neogeo": 27, "arcade": 27}
 const DIR_INSIGNIAS := "user://logros/insignias"
 const VERSION := "0.6"
 

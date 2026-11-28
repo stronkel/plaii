@@ -98,6 +98,72 @@
       ],
       "botones": 2
     },
+    "nds": {
+      "nombre": "Nintendo DS",
+      "carpeta": "nds",
+      "extensiones": [
+        "nds",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "melondsds",
+      "botones": 4,
+      "puntero": true,
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · melondsds",
+          "emulador": "retroarch",
+          "core": "melondsds",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        },
+        {
+          "etiqueta": "melonDS",
+          "emulador": "melonds",
+          "args": [
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "3ds": {
+      "nombre": "Nintendo 3DS",
+      "carpeta": "3ds",
+      "extensiones": [
+        "3ds",
+        "cci",
+        "cxi",
+        "app",
+        "3dsx",
+        "zip"
+      ],
+      "nucleo": "citra",
+      "puntero": true,
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · citra",
+          "emulador": "retroarch",
+          "core": "citra",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        },
+        {
+          "etiqueta": "Azahar",
+          "emulador": "azahar",
+          "args": [
+            "%ROM%"
+          ]
+        }
+      ]
+    },
     "nes": {
       "nombre": "NES",
       "carpeta": "nes",
@@ -149,6 +215,133 @@
       ],
       "nucleo": "snes9x",
       "botones": 4
+    },
+    "n64": {
+      "nombre": "Nintendo 64",
+      "carpeta": "n64",
+      "extensiones": [
+        "z64",
+        "n64",
+        "v64",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "mupen64plus_next",
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · mupen64plus_next",
+          "emulador": "retroarch",
+          "core": "mupen64plus_next",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "gc": {
+      "nombre": "GameCube",
+      "carpeta": "gc",
+      "extensiones": [
+        "iso",
+        "gcm",
+        "rvz",
+        "ciso",
+        "gcz"
+      ],
+      "nucleo": "dolphin",
+      "comandos": [
+        {
+          "etiqueta": "Dolphin",
+          "emulador": "dolphin",
+          "args": [
+            "-b",
+            "-C",
+            "Dolphin.Display.Fullscreen=True",
+            "-e",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "wii": {
+      "nombre": "Wii",
+      "carpeta": "wii",
+      "extensiones": [
+        "iso",
+        "rvz",
+        "wbfs",
+        "wia",
+        "wad"
+      ],
+      "nucleo": "dolphin",
+      "comandos": [
+        {
+          "etiqueta": "Dolphin",
+          "emulador": "dolphin",
+          "args": [
+            "-b",
+            "-C",
+            "Dolphin.Display.Fullscreen=True",
+            "-e",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "wiiu": {
+      "nombre": "Wii U",
+      "carpeta": "wiiu",
+      "extensiones": [
+        "wua",
+        "wud",
+        "wux",
+        "rpx",
+        "iso"
+      ],
+      "nucleo": "cemu",
+      "experimental": true,
+      "comandos": [
+        {
+          "etiqueta": "Cemu",
+          "emulador": "cemu",
+          "args": [
+            "-f",
+            "-g",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "switch": {
+      "nombre": "Nintendo Switch",
+      "carpeta": "switch",
+      "extensiones": [
+        "nsp",
+        "xci",
+        "nro"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "Ryujinx",
+          "emulador": "ryujinx",
+          "args": [
+            "--fullscreen",
+            "%ROM%"
+          ]
+        },
+        {
+          "etiqueta": "Eden",
+          "emulador": "eden",
+          "args": [
+            "-f",
+            "-g",
+            "%ROM%"
+          ]
+        }
+      ]
     },
     "ms": {
       "nombre": "Master System",
@@ -225,6 +418,61 @@
         }
       ]
     },
+    "saturn": {
+      "nombre": "Sega Saturn",
+      "carpeta": "saturn",
+      "extensiones": [
+        "chd",
+        "cue",
+        "m3u",
+        "ccd",
+        "iso"
+      ],
+      "nucleo": "mednafen_saturn",
+      "botones": 6,
+      "bios_una": [
+        "sega_101.bin",
+        "mpr-17933.bin"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · mednafen_saturn",
+          "emulador": "retroarch",
+          "core": "mednafen_saturn",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "dc": {
+      "nombre": "Dreamcast",
+      "carpeta": "dreamcast",
+      "extensiones": [
+        "chd",
+        "cdi",
+        "gdi",
+        "cue",
+        "m3u"
+      ],
+      "nucleo": "flycast",
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · flycast",
+          "emulador": "retroarch",
+          "core": "flycast",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
     "pce": {
       "nombre": "PC Engine",
       "carpeta": "pcengine",
@@ -269,6 +517,64 @@
           "etiqueta": "RetroArch · Beetle PCE Fast",
           "emulador": "retroarch",
           "core": "mednafen_pce_fast",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "neogeo": {
+      "nombre": "Neo Geo",
+      "carpeta": "neogeo",
+      "extensiones": [
+        "zip",
+        "7z"
+      ],
+      "nucleo": "fbneo",
+      "ocultar": [
+        "neogeo.zip"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · fbneo",
+          "emulador": "retroarch",
+          "core": "fbneo",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "arcade": {
+      "nombre": "Arcade",
+      "carpeta": "arcade",
+      "extensiones": [
+        "zip",
+        "7z"
+      ],
+      "nucleo": "fbneo",
+      "ocultar": [
+        "neogeo.zip",
+        "pgm.zip",
+        "skns.zip",
+        "cps3.zip",
+        "decocass.zip",
+        "isgsm.zip",
+        "nmk004.zip",
+        "ym2608.zip",
+        "qsound.zip"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · fbneo",
+          "emulador": "retroarch",
+          "core": "fbneo",
           "args": [
             "-L",
             "%CORE%",
@@ -329,51 +635,22 @@
         }
       ]
     },
-    "gc": {
-      "nombre": "GameCube",
-      "carpeta": "gc",
+    "ps3": {
+      "nombre": "PlayStation 3",
+      "carpeta": "ps3",
       "extensiones": [
         "iso",
-        "gcm",
-        "rvz",
-        "ciso",
-        "gcz"
+        "bin"
       ],
-      "nucleo": "dolphin",
+      "solo_bin": "EBOOT.BIN",
+      "nucleo": "rpcs3",
+      "experimental": true,
       "comandos": [
         {
-          "etiqueta": "Dolphin",
-          "emulador": "dolphin",
+          "etiqueta": "RPCS3",
+          "emulador": "rpcs3",
           "args": [
-            "-b",
-            "-C",
-            "Dolphin.Display.Fullscreen=True",
-            "-e",
-            "%ROM%"
-          ]
-        }
-      ]
-    },
-    "wii": {
-      "nombre": "Wii",
-      "carpeta": "wii",
-      "extensiones": [
-        "iso",
-        "rvz",
-        "wbfs",
-        "wia",
-        "wad"
-      ],
-      "nucleo": "dolphin",
-      "comandos": [
-        {
-          "etiqueta": "Dolphin",
-          "emulador": "dolphin",
-          "args": [
-            "-b",
-            "-C",
-            "Dolphin.Display.Fullscreen=True",
-            "-e",
+            "--no-gui",
             "%ROM%"
           ]
         }

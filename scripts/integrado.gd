@@ -68,6 +68,10 @@ static func bios_que_falta(sistema_id: String) -> String:
 	for b in Config.sistemas.get(sistema_id, {}).get("bios", []):
 		if not FileAccess.file_exists(dir.path_join(b)):
 			return b
+	# «bios_una»: vale cualquiera de la lista (p. ej. Saturn europea o japonesa).
+	var una: Array = Config.sistemas.get(sistema_id, {}).get("bios_una", [])
+	if not una.is_empty() and not una.any(func(b): return FileAccess.file_exists(dir.path_join(b))):
+		return " o ".join(una)
 	return ""
 
 

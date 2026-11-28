@@ -44,6 +44,8 @@ public:
 	// Sticks (-1..1) y gatillos analógicos (0..1) para PS2, GameCube, Wii y PSP.
 	void poner_ejes(double lx, double ly, double rx, double ry, double l2, double r2);
 	bool render_hw() const { return hw_activo; }
+	// Pantalla táctil (DS, 3DS): x, y de -1 a 1 sobre la imagen del juego.
+	void poner_puntero(double x, double y, bool pulsado);
 	String info_render() const;
 	bool guardar_sram();
 	String nombre_nucleo() const { return String::utf8(info.library_name ? info.library_name : ""); }
@@ -122,6 +124,8 @@ private:
 	std::vector<float> audio;
 	int botones = 0;
 	int16_t ejes[6] = {0, 0, 0, 0, 0, 0};
+	int16_t puntero[2] = {0, 0};
+	bool puntero_pulsado = false;
 	// Render por hardware (OpenGL): contexto y framebuffer propios.
 	ContextoGL gl;
 	retro_hw_render_callback hw{};

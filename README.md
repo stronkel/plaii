@@ -372,6 +372,27 @@ Al cambiar de sección se funden (y cada tema sigue donde se quedó). «Tema mus
 
 La intro: los puntos de las íes caen y botan sobre su letra, cada bote con su nota.
 
+## Consolas con núcleo descargable
+
+Ajustes → «Núcleos descargables» baja, uno a uno o todos, los núcleos del buildbot oficial de libretro:
+
+| Sistema | Carpeta | Núcleo | Notas |
+| --- | --- | --- | --- |
+| Nintendo 64 | `n64` | Mupen64Plus-Next | stick derecho = botones C |
+| Nintendo DS | `nds` | melonDS DS | táctil: ratón, o stick derecho + clic del stick |
+| Nintendo 3DS | `3ds` | Citra | ROM descifradas; táctil como en DS; alternativa: Azahar |
+| GameCube / Wii | `gc`, `wii` | Dolphin | |
+| Wii U | `wiiu` | Cemu (experimental) | si no arranca, se abre Cemu instalado |
+| Switch | `switch` | — | con su emulador instalado (Ryujinx o Eden) |
+| Saturn | `saturn` | Beetle Saturn | BIOS `sega_101.bin` o `mpr-17933.bin` en `bios/saturn` |
+| Dreamcast | `dreamcast` | Flycast | BIOS opcional en `bios/dc` |
+| Neo Geo / Arcade | `neogeo`, `arcade` | FinalBurn Neo | romsets de FBNeo; `neogeo.zip` junto a los juegos |
+| PS2 | `ps2` | LRPS2 | BIOS en `bios/ps2` |
+| PS3 | `ps3` | RPCS3 (experimental) | ISO o carpeta del juego (`PS3_GAME/USRDIR/EBOOT.BIN`); si no arranca, RPCS3 instalado |
+| PSP | `psp` | PPSSPP | |
+
+Si el núcleo integrado no arranca y hay emulador instalado, Plaii lo abre solo. «Consolas con núcleo descargable» en Ajustes permite usar siempre los emuladores instalados.
+
 ## PS2, GameCube, Wii y PSP dentro de Plaii
 
 Plaii puede jugarlos dentro de su propia ventana con los núcleos libretro LRPS2 (PS2), Dolphin (GameCube y Wii) y PPSSPP (PSP), que dibujan con OpenGL en un contexto aparte (EGL en Linux, WGL en Windows); cada imagen pasa a la pantalla de Plaii.

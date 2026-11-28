@@ -11,11 +11,22 @@ signal terminado(ok: bool, texto: String)
 const BUILDBOT := "https://buildbot.libretro.com"
 ## sistema → núcleo y archivos de sistema (en assets/system del buildbot).
 const NUCLEOS := {
-	"ps2": {"nucleo": "pcsx2", "nombre": "PlayStation 2 (LRPS2)", "sistema": ""},
+	"n64": {"nucleo": "mupen64plus_next", "nombre": "Nintendo 64 (Mupen64Plus-Next)", "sistema": ""},
+	"nds": {"nucleo": "melondsds", "nombre": "Nintendo DS (melonDS DS)", "sistema": ""},
+	"3ds": {"nucleo": "citra", "nombre": "Nintendo 3DS (Citra)", "sistema": ""},
 	"gc": {"nucleo": "dolphin", "nombre": "GameCube y Wii (Dolphin)", "sistema": "Dolphin.zip"},
 	"wii": {"nucleo": "dolphin", "nombre": "GameCube y Wii (Dolphin)", "sistema": "Dolphin.zip"},
+	"wiiu": {"nucleo": "cemu", "nombre": "Wii U (Cemu, experimental)", "sistema": ""},
+	"saturn": {"nucleo": "mednafen_saturn", "nombre": "Saturn (Beetle Saturn)", "sistema": ""},
+	"dc": {"nucleo": "flycast", "nombre": "Dreamcast (Flycast)", "sistema": ""},
+	"neogeo": {"nucleo": "fbneo", "nombre": "Neo Geo y arcade (FinalBurn Neo)", "sistema": ""},
+	"arcade": {"nucleo": "fbneo", "nombre": "Neo Geo y arcade (FinalBurn Neo)", "sistema": ""},
+	"ps2": {"nucleo": "pcsx2", "nombre": "PlayStation 2 (LRPS2)", "sistema": ""},
+	"ps3": {"nucleo": "rpcs3", "nombre": "PlayStation 3 (RPCS3, experimental)", "sistema": ""},
 	"psp": {"nucleo": "ppsspp", "nombre": "PSP (PPSSPP)", "sistema": "PPSSPP.zip"},
 }
+## Los que se bajan con «Descargar todos» (los experimentales, solo uno a uno: pesan mucho).
+const EXPERIMENTALES := ["wiiu", "ps3"]
 
 var ocupado := false
 
@@ -42,9 +53,11 @@ static func instalado(sistema_id: String) -> bool:
 
 
 ## Núcleos que faltan (sin repetir Dolphin).
-static func pendientes() -> Array:
+static func pendientes(con_experimentales := false) -> Array:
 	var res: Array = []
 	for s in NUCLEOS:
+		if s in EXPERIMENTALES and not con_experimentales:
+			continue
 		var n: String = NUCLEOS[s].nucleo
 		if not instalado(s) and not res.any(func(x): return NUCLEOS[x].nucleo == n):
 			res.append(s)
@@ -68,6 +81,17 @@ func descargar_todos() -> bool:
 	ocupado = false
 	var ok := fallos.is_empty()
 	terminado.emit(ok, "Núcleos 3D listos." if ok and hechos > 0 else ("Ya estaban todos." if ok else "No se pudo descargar: %s." % ", ".join(fallos)))
+	return ok
+
+
+## Descarga el núcleo de un sistema (botón de la ventana de núcleos).
+func descargar(sistema_id: String) -> bool:
+	if ocupado:
+		return false
+	ocupado = true
+	var ok := await _descargar(sistema_id)
+	ocupado = false
+	terminado.emit(ok, ("%s listo." if ok else "No se pudo descargar %s.") % NUCLEOS[sistema_id].nombre)
 	return ok
 
 

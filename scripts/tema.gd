@@ -69,6 +69,8 @@ const COLORES_SISTEMA := {
 	"wii": Color("#38a9e0"), "psx": Color("#6b7384"), "ps2": Color("#2f56c9"), "psp": Color("#3a3f4b"),
 	"md": Color("#2e2e2e"), "dc": Color("#f28c28"), "ms": Color("#3d5fa8"), "gg": Color("#1f9e8f"),
 	"pce": Color("#e0662f"), "pcecd": Color("#c2522a"), "ps1": Color("#6b7384"),
+	"3ds": Color("#d0405a"), "wiiu": Color("#2b9fc9"), "switch": Color("#e2483d"), "saturn": Color("#4b5a9b"),
+	"neogeo": Color("#c8a02c"), "arcade": Color("#9b3fc2"), "ps3": Color("#1f2533"), "windows": Color("#2f7fe0"), "steam": Color("#1b2838"),
 }
 
 static var _negrita: FontVariation
@@ -160,4 +162,5 @@ static func color_sistema(id: String) -> Color:
 
 ## Abreviatura para la insignia de un sistema («Game Boy Advance» → «GBA»).
 static func sigla_sistema(id: String) -> String:
-	return {"md": "MD", "gbc": "GBC", "ms": "SMS", "pce": "PCE", "pcecd": "PCE CD", "ps1": "PS1", "wii": "Wii"}.get(id, id.to_upper())
+	return {"md": "MD", "gbc": "GBC", "ms": "SMS", "pce": "PCE", "pcecd": "PCE CD", "nds": "DS", "3ds": "3DS", "n64": "N64", "wiiu": "Wii U", "switch": "Switch",
+		"saturn": "Saturn", "dc": "DC", "neogeo": "Neo Geo", "arcade": "Arcade", "windows": "Win", "steam": "Steam", "ps1": "PS1", "wii": "Wii"}.get(id, id.to_upper())
