@@ -43,7 +43,8 @@ var avatar_letra: Label
 var logros: Logros
 var nube: Nube
 var steam: Steam
-var nucleos_3d: Nucleos3D          # ventanas encima de todo (selector de carpetas…): la última manda
+var nucleos_3d: Nucleos3D
+var fondo_juego: FondoJuego          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -117,6 +118,8 @@ static func etiqueta(tamano: int, color: Color) -> Label:
 
 func _construir_ui() -> void:
 	add_child(Fondo.new())
+	fondo_juego = FondoJuego.new(self)
+	add_child(fondo_juego)
 
 	var margen := MarginContainer.new()
 	margen.set_anchors_preset(PRESET_FULL_RECT)
@@ -254,6 +257,9 @@ func actualizar_ayuda() -> void:
 		return
 	var fuente = _destino()
 	titulo.text = fuente.titulo()
+	if fondo_juego:
+		var sel: Dictionary = secciones[actual].juego_actual() if actual in [INICIO, JUEGOS] and secciones[actual].has_method("juego_actual") else {}
+		fondo_juego.mostrar(sel.get("sistema", ""), sel.get("juego", {}))
 	for c in pistas_izq.get_children():
 		c.queue_free()
 	for c in pistas_der.get_children():

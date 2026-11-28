@@ -5,6 +5,8 @@ extends Control
 const PASO := 26
 const RADIO_PUNTO := 1.6
 
+var solo_puntos := false   # capa de puntos sobre la imagen del juego (FondoJuego)
+
 
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -13,9 +15,10 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Tema.FONDO)
-	# Banda clara arriba, para que la barra superior respire.
 	var alto := 140.0
+	if not solo_puntos:
+		draw_rect(Rect2(Vector2.ZERO, size), Tema.FONDO)
+	# Banda clara arriba, para que la barra superior respire.
 	for i in 14:
 		var t := i / 14.0
 		draw_rect(Rect2(0, t * alto, size.x, alto / 14.0 + 1), Color(Tema.SUPERFICIE, (0.25 if Tema.oscuro() else 0.55) * (1.0 - t)))

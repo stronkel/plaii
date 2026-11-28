@@ -13,8 +13,10 @@ signal aviso(texto: String)
 const API_IIDB := "https://iidb-api.iisu.network/api/v1"
 const API_STEAMGRIDDB := "https://www.steamgriddb.com/api/v2"
 const EXTENSIONES := ["png", "jpg", "webp"]
-const TAMANOS := {"icon": Vector2i(256, 256), "cover": Vector2i(240, 360)}
-const SLOT_IIDB := {"icon": "icon", "cover": "boxart"}
+const TAMANOS := {"icon": Vector2i(256, 256), "cover": Vector2i(240, 360), "hero": Vector2i(480, 270)}
+const SLOT_IIDB := {"icon": "icon", "cover": "boxart", "hero": "hero"}
+## Si iiDB no acepta el hueco «hero», se deja de pedir (y se busca el héroe en SteamGridDB).
+static var _iidb_sin_hero := false
 const MAX_DESCARGAS := 2
 const ARCHIVO_SIN_CARATULA := "user://sin_caratula.json"
 const DIR_LOCAL := "user://medios"
@@ -137,7 +139,7 @@ func _archivo_local(sistema_id: String, juego: Dictionary, tipo: String) -> Stri
 ## Ruta de la imagen del tipo pedido o, si se sabe que no existe (o no hay API), la del otro tipo.
 func _buscar_local(sistema_id: String, juego: Dictionary, tipo: String) -> String:
 	var propia := _archivo_local(sistema_id, juego, tipo)
-	if propia != "":
+	if propia != "" or tipo == "hero":
 		return propia
 	var otro := "cover" if tipo == "icon" else "icon"
 	var alterna := _archivo_local(sistema_id, juego, otro)
@@ -211,6 +213,7 @@ func _siguiente_descarga() -> void:
 func _descargar(t: Dictionary) -> void:
 	var hubo_error := false
 	var urls: Dictionary = {}   # tipo -> {url, ext}
+	var pedidos: Array = t.claves.map(func(c): return c.get_slice("#", 1))
 	if Config.clave("iidb") != "":
 		var r := await _buscar_en_iidb(t.juego)
 		if r.estado == "limite":
@@ -224,12 +227,16 @@ func _descargar(t: Dictionary) -> void:
 		urls = r.urls
 		if not r.get("info", {}).is_empty():
 			_guardar_info(t.sistema_id, t.juego, r.info)
-	if not urls.has("cover") and Config.clave("steamgriddb") != "":
-		var r := await _buscar_en_steamgriddb(t.juego.nombre)
-		hubo_error = hubo_error or r.estado == "error"
-		if r.url != "":
-			urls["cover"] = {"url": r.url, "ext": ""}
+	for tipo in ["cover", "hero"]:
+		if not urls.has(tipo) and Config.clave("steamgriddb") != "" and (tipo == "cover" or "hero" in pedidos):
+			var r := await _buscar_en_steamgriddb(t.juego.nombre, tipo)
+			hubo_error = hubo_error or r.estado == "error"
+			if r.url != "":
+				urls[tipo] = {"url": r.url, "ext": ""}
 	for tipo in urls:
+		# Solo se baja lo pedido o lo que aún no hay (no se repiten las cajas al pedir un héroe).
+		if not tipo in pedidos and _archivo_local(t.sistema_id, t.juego, tipo) != "":
+			continue
 		var d := await _http(urls[tipo].url, HTTPClient.METHOD_GET, PackedStringArray(), "")
 		if d.ok:
 			_guardar(t.sistema_id, t.juego, tipo, _extension(urls[tipo].url, urls[tipo].ext), d.body)
@@ -278,7 +285,7 @@ func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 	var cuerpo := {
 		"title": juego.nombre,
 		"artwork": "recommended",
-		"slots": SLOT_IIDB.values(),
+		"slots": SLOT_IIDB.values().filter(func(s): return s != "hero" or not _iidb_sin_hero),
 	}
 	var identidad := await _calcular_identidad(juego.ruta)
 	if not identidad.is_empty():
@@ -293,6 +300,10 @@ func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 	])
 	await _esperar_turno_iidb()
 	var r := await _http(Config.url_servicio("iidb", API_IIDB) + "/resolve", HTTPClient.METHOD_POST, cab, JSON.stringify(cuerpo))
+	if (r.code == 400 or r.code == 422) and not _iidb_sin_hero:
+		# Este iiDB no conoce el hueco «hero»: se repite sin él.
+		_iidb_sin_hero = true
+		return await _buscar_en_iidb(juego)
 	_avisar_si_clave_invalida(r.code, "iiDB")
 	if r.code == 429:
 		return {"estado": "limite", "urls": {}}
@@ -335,7 +346,7 @@ func _calcular_identidad(ruta: String) -> Dictionary:
 
 
 ## Devuelve { estado: "ok" | "no_encontrado" | "error", url }
-func _buscar_en_steamgriddb(nombre: String) -> Dictionary:
+func _buscar_en_steamgriddb(nombre: String, tipo := "cover") -> Dictionary:
 	var base := Config.url_servicio("steamgriddb", API_STEAMGRIDDB)
 	var cab := PackedStringArray(["Authorization: Bearer %s" % Config.clave("steamgriddb")])
 	var r := await _http(base + "/search/autocomplete/" + nombre.uri_encode(), HTTPClient.METHOD_GET, cab, "")
@@ -346,7 +357,8 @@ func _buscar_en_steamgriddb(nombre: String) -> Dictionary:
 	if typeof(datos) != TYPE_DICTIONARY or datos.get("data", []).is_empty():
 		return {"estado": "no_encontrado", "url": ""}
 	var id := int(datos.data[0].id)
-	r = await _http(base + "/grids/game/%d?dimensions=600x900&types=static" % id, HTTPClient.METHOD_GET, cab, "")
+	var ruta := "/heroes/game/%d?types=static" % id if tipo == "hero" else "/grids/game/%d?dimensions=600x900&types=static" % id
+	r = await _http(base + ruta, HTTPClient.METHOD_GET, cab, "")
 	if not r.ok:
 		return {"estado": "no_encontrado" if r.code == 404 else "error", "url": ""}
 	datos = JSON.parse_string(r.body.get_string_from_utf8())

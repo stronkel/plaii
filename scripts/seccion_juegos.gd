@@ -212,6 +212,14 @@ func vista() -> String:
 	return v if v in VISTAS else "lista"
 
 
+## Para el fondo con la imagen del juego (en una saga, la de su primer juego).
+func juego_actual() -> Dictionary:
+	if en_barra or seleccion >= juegos.size():
+		return {}
+	var j: Dictionary = juegos[seleccion]
+	return {"sistema": _sistema_actual(), "juego": j.miembros[0] if j.has("saga") else j}
+
+
 func _es_saga(i: int) -> bool:
 	return i < juegos.size() and juegos[i].has("saga")
 

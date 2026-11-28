@@ -104,6 +104,8 @@ func _definiciones() -> Array:
 			"opciones": Tema.PALETAS.keys(), "nombres": Tema.NOMBRES_PALETA, "por_defecto": "claro", "al_cambiar": "aplicar_tema"},
 		{"tipo": "opciones", "etiqueta": "Color de acento", "ruta": ["tema", "acento"], "perfil": true,
 			"opciones": Tema.ACENTOS.keys(), "nombres": Tema.NOMBRES_ACENTO, "por_defecto": "violeta", "al_cambiar": "aplicar_tema"},
+		{"tipo": "opciones", "etiqueta": "Fondo de Inicio y Juegos", "ruta": ["interfaz", "fondo"],
+			"opciones": ["suave", "marcado", "liso"], "nombres": {"suave": "Imagen del juego, suave", "marcado": "Imagen del juego, marcada", "liso": "Liso"}, "por_defecto": "suave"},
 		{"tipo": "opciones", "etiqueta": "Carpetas de sagas en Juegos", "ruta": ["interfaz", "sagas"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí, agrupar", "no": "No, todos sueltos"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Vista de Juegos", "ruta": ["interfaz", "vista_juegos"],

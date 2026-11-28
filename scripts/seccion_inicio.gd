@@ -217,6 +217,14 @@ func _buscar_juego(sistema_id: String, ruta: String) -> Dictionary:
 
 # ---------- Navegación ----------
 
+## Para el fondo con la imagen del juego: {sistema, juego} o {}.
+func juego_actual() -> Dictionary:
+	var c := _sel_carrusel()
+	if en_iconos or c.get("tipo") != "juego":
+		return {}
+	return {"sistema": c.sistema, "juego": c.juego}
+
+
 func _sel_carrusel() -> Dictionary:
 	if carrusel.vacio() or carrusel.seleccion >= juegos_carrusel.size():
 		return {}
