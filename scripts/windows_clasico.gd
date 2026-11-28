@@ -103,7 +103,7 @@ static func _capa_compatibilidad(exe: String, op: Dictionary) -> void:
 static func _dgvoodoo(dir: String, activar: bool) -> String:
 	var origen := dir_dgvoodoo()
 	if activar and origen == "":
-		return "Sin dgVoodoo2: descárgalo (dege.freeweb.hu) y pon su carpeta en <biblioteca>/herramientas/dgVoodoo2."
+		return "Falta dgVoodoo2: en la ficha del juego → «Compatibilidad» → «Descargar dgVoodoo2»."
 	for dll in DLL_DGVOODOO:
 		var destino := dir.path_join(dll)
 		var marca := destino + ".plaii"

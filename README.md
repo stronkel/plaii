@@ -406,7 +406,7 @@ Los juegos de Steam instalados en el equipo salen solos como un sistema más (le
 Ajustes → «Añadir un juego de Windows clásico»: eliges su `.exe` y le pones nombre. Queda como `roms/windows/<Nombre>.plaii` y aparece en Juegos con su carátula. En su ficha (Y) → «Compatibilidad»:
 
 - **Modo Windows XP** (activado por defecto), **colores de 16 bits** y **640×480**: la capa de compatibilidad de Windows, solo para ese ejecutable.
-- **dgVoodoo2**: para juegos DirectDraw / Direct3D antiguos (Imperivm, Age of Empires…) que en una pantalla ancha se estiran. Pantalla completa conservando la proporción (4:3 con bandas negras). dgVoodoo2 no viene con Plaii: descárgalo gratis (dege.freeweb.hu) y pon su carpeta en `<biblioteca>/herramientas/dgVoodoo2`. Plaii copia sus DLL a la carpeta del juego (guarda las que hubiera como `.plaii-bak`) y las quita si lo desactivas. Afínalo con su `dgVoodooCpl` si hace falta.
+- **dgVoodoo2**: para juegos DirectDraw / Direct3D antiguos (Imperivm, Age of Empires…) que en una pantalla ancha se estiran. Pantalla completa conservando la proporción (4:3 con bandas negras). dgVoodoo2 no viene con Plaii: en «Compatibilidad» → «Descargar dgVoodoo2» lo baja de los releases de su autor en GitHub (dege-diosg/dgVoodoo2) a `<biblioteca>/herramientas/dgVoodoo2`. También puedes ponerlo ahí a mano. Plaii copia sus DLL a la carpeta del juego (guarda las que hubiera como `.plaii-bak`) y las quita si lo desactivas. Afínalo con su `dgVoodooCpl` si hace falta.
 
 En Linux / Steam Deck se abren con Wine si está instalado (o añádelos a Steam y usa Proton).
 

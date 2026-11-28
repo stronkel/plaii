@@ -49,16 +49,16 @@ func _pintar() -> void:
 		p.queue_free()
 	_paneles.clear()
 	var op: Dictionary = datos.get("opciones", {})
-	for i in WindowsClasico.OPCIONES.size():
-		var clave: String = WindowsClasico.OPCIONES[i]
+	for i in _filas().size():
+		var clave: String = _filas()[i]
 		var panel := PanelContainer.new()
 		panel.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, 12, 4 if i == seleccion else 1, 3 if i == seleccion else 0, Tema.ACENTO, 10))
 		var h := HBoxContainer.new()
 		var l := Tema.etiqueta(17, Tema.TEXTO, true)
-		l.text = WindowsClasico.NOMBRES[clave]
+		l.text = WindowsClasico.NOMBRES.get(clave, "Descargar dgVoodoo2 (de GitHub, su autor)")
 		l.size_flags_horizontal = SIZE_EXPAND_FILL
 		var v := Tema.etiqueta(17, Tema.OK if op.get(clave, false) else Tema.TEXTO_TENUE, true)
-		v.text = "Sí" if op.get(clave, false) else "No"
+		v.text = ("Sí" if op.get(clave, false) else "No") if clave != "descargar" else ("descargando…" if _descargando else "A")
 		h.add_child(l)
 		h.add_child(v)
 		panel.add_child(h)
@@ -68,9 +68,18 @@ func _pintar() -> void:
 		_caja.add_child(panel)
 		_paneles.append(panel)
 	var dg := WindowsClasico.dir_dgvoodoo()
-	_nota.text = "Para juegos de los 90 y 2000 (DirectDraw, Direct3D 7–8): «Modo Windows XP» casi siempre; si se ven estirados en una pantalla ancha, dgVoodoo2. " + \
-		("dgVoodoo2 encontrado." if dg != "" else "dgVoodoo2 no está: descárgalo (gratis, dege.freeweb.hu) y pon su carpeta en <biblioteca>/herramientas/dgVoodoo2.")
+	if not _descargando:
+		_nota.text = "Para juegos de los 90 y 2000 (DirectDraw, Direct3D 7–8): «Modo Windows XP» casi siempre; si se ven estirados en una pantalla ancha, dgVoodoo2. " + \
+			("dgVoodoo2 encontrado." if dg != "" else "dgVoodoo2 aún no está: «Descargar dgVoodoo2» lo baja ahora.")
 	app.actualizar_ayuda()
+
+
+var _descargando := false
+
+
+## Las opciones y, si falta dgVoodoo2, la fila para descargarlo.
+func _filas() -> Array:
+	return WindowsClasico.OPCIONES + ([] if WindowsClasico.dir_dgvoodoo() != "" else ["descargar"])
 
 
 func titulo() -> String:
@@ -90,7 +99,7 @@ func rueda(paso: int) -> void:
 
 
 func mover(d: Vector2i) -> void:
-	seleccion = clampi(seleccion + d.y, 0, WindowsClasico.OPCIONES.size() - 1)
+	seleccion = clampi(seleccion + d.y, 0, _filas().size() - 1)
 	_pintar()
 
 
@@ -102,7 +111,28 @@ func entrada(event: InputEvent) -> void:
 
 
 func _alternar() -> void:
-	var clave: String = WindowsClasico.OPCIONES[seleccion]
+	var clave: String = _filas()[seleccion]
+	if clave == "descargar":
+		if _descargando:
+			return
+		_descargando = true
+		_nota.text = "Descargando dgVoodoo2 de GitHub…"
+		_pintar()
+		var d := DescargaDgVoodoo.new()
+		add_child(d)
+		d.terminado.connect(func(ok: bool, texto: String):
+			_descargando = false
+			_nota.text = texto
+			d.queue_free()
+			if ok:
+				datos.opciones["dgvoodoo"] = true
+				WindowsClasico.guardar(juego.ruta, datos)
+				seleccion = WindowsClasico.OPCIONES.find("dgvoodoo")
+			_pintar()
+			if ok:
+				_nota.text = texto + " Activado para este juego.")
+		d.descargar()
+		return
 	if not datos.has("opciones"):
 		datos["opciones"] = {}
 	datos.opciones[clave] = not datos.opciones.get(clave, false)
