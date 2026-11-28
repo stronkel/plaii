@@ -107,6 +107,12 @@ func _definiciones() -> Array:
 		defs.append({"tipo": "opciones", "etiqueta": "Emulación integrada (experimental)", "ruta": ["interfaz", "integrado"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí, dentro de Plaii", "no": "No, usar emuladores externos"}, "por_defecto": "si"})
 		defs.append({"tipo": "accion", "etiqueta": "Mandos: botones de cada consola", "accion": "mandos"})
+		defs.append({"tipo": "opciones", "etiqueta": "Imagen en el juego", "ruta": ["interfaz", "filtro_imagen"],
+			"opciones": ["nitido", "suave", "tv", "lcd"], "nombres": {"nitido": "Nítida", "suave": "Suave", "tv": "TV (líneas de barrido)", "lcd": "Portátil (rejilla LCD)"}, "por_defecto": "nitido"})
+		defs.append({"tipo": "opciones", "etiqueta": "Escala entera (píxeles iguales)", "ruta": ["interfaz", "escala_entera"],
+			"opciones": ["no", "si"], "nombres": {"no": "No, llenar la pantalla", "si": "Sí (puede dejar bordes)"}, "por_defecto": "no"})
+		defs.append({"tipo": "opciones", "etiqueta": "Rebobinar (stick derecho ◀)", "ruta": ["interfaz", "rebobinar"],
+			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No (ahorra memoria)"}, "por_defecto": "si"})
 		defs.append({"tipo": "accion", "etiqueta": ("RetroAchievements: conectado como %s · A cierra la sesión" % app.logros.usuario.get("nombre", "")) if app.logros.conectado else "RetroAchievements: conectar cuenta", "accion": "ra"})
 		defs.append({"tipo": "opciones", "etiqueta": "Logros en modo hardcore", "ruta": ["interfaz", "ra_hardcore"],
 			"opciones": ["no", "si"], "nombres": {"no": "No (se pueden cargar estados)", "si": "Sí (sin cargar estados; cuenta doble)"}, "por_defecto": "no"})

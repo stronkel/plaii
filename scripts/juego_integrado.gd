@@ -26,6 +26,11 @@ const TECLADO := {
 	KEY_UP: ARRIBA, KEY_DOWN: ABAJO, KEY_LEFT: IZQUIERDA, KEY_RIGHT: DERECHA,
 }
 const GUARDAR_CADA := 30.0
+const FILTROS := ["nitido", "suave", "tv", "lcd"]
+const NOMBRES_FILTRO := {"nitido": "Nítido", "suave": "Suave", "tv": "TV", "lcd": "Portátil"}
+const MEMORIA_REBOBINAR := 64 * 1024 * 1024   # tope del búfer de rebobinado
+const SEGUNDOS_REBOBINAR := 15.0
+const VELOCIDAD_RAPIDA := 4                  # frames por vuelta en avance rápido
 const RANURAS := ["1", "2", "3", "4"]
 const BUFER_AUDIO := 0.1        # segundos de búfer del generador
 const OBJETIVO_AUDIO := 0.05    # se ejecutan frames hasta tener esto en cola
@@ -62,6 +67,13 @@ var _menu_acciones: Array = []  # [{texto, accion, activo}]
 var _ranura_sel := 0
 var _combo_previo := false      # Select+Start ya estaba pulsado (no reabrir al volver)
 
+# Avance rápido y rebobinado (stick derecho → / ←; teclado Tab / R)
+var _rebobinado: Array[PackedByteArray] = []
+var _cada := 6                  # frames entre estados guardados para rebobinar
+var _cuenta_frames := 0
+var _modo_tiempo := ""          # "" | "rapido" | "rebobinar"
+var _indicador: Label
+
 
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -86,6 +98,13 @@ func _init() -> void:
 	aviso.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	aviso.position = Vector2(24, 20)
 	add_child(aviso)
+	_indicador = Tema.etiqueta(30, Color.WHITE, true)
+	_indicador.add_theme_constant_override("outline_size", 8)
+	_indicador.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_indicador.set_anchors_preset(PRESET_TOP_RIGHT)
+	_indicador.position = Vector2(-90, 18)
+	add_child(_indicador)
+	resized.connect(_ajustar_pantalla)
 	_construir_menu()
 
 
@@ -110,6 +129,11 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		return e
 	pantalla.texture = nucleo.textura()
 	marco.ratio = nucleo.proporcion()
+	aplicar_imagen()
+	# Rebobinado: cuántos estados caben en la memoria fijada y cada cuántos frames guardar uno.
+	var tam_estado: int = maxi(nucleo.guardar_estado().size(), 1)
+	var caben: int = maxi(MEMORIA_REBOBINAR / tam_estado, 8)
+	_cada = maxi(4, ceili(SEGUNDOS_REBOBINAR * nucleo.fps() / caben))
 	# Perfil de botones de esta consola para cada mando conectado (según su tipo).
 	for d in Input.get_connected_joypads():
 		_mapas[d] = Mandos.mapa(sistema_id, Mandos.tipo_de(d))
@@ -147,7 +171,21 @@ func _process(delta: float) -> void:
 		return
 	_combo_previo = combo
 	nucleo.poner_botones(mascara)
-	marco.ratio = nucleo.proporcion()
+	if marco.ratio != nucleo.proporcion():
+		marco.ratio = nucleo.proporcion()
+		_ajustar_pantalla()
+	# Avance rápido / rebobinar
+	var modo := _modo_pedido()
+	if modo != _modo_tiempo:
+		_modo_tiempo = modo
+		_indicador.text = {"": "", "rapido": "»»", "rebobinar": "««"}[modo]
+	if modo == "rebobinar":
+		_paso_atras()
+		return
+	if modo == "rapido":
+		for i in VELOCIDAD_RAPIDA:
+			_frame(i == 0)   # solo el primer frame suena (sin acelerar el tono)
+		return
 	var paso: float = 1.0 / nucleo.fps()
 	if ritmo_por_audio and salida:
 		# Ritmo por audio: frames mientras la cola tenga menos de OBJETIVO_AUDIO (máx. 4 por vuelta).
@@ -172,11 +210,19 @@ func _con_logros() -> bool:
 	return logros != null and logros.hay_juego()
 
 
-func _frame() -> void:
+func _frame(con_sonido := true) -> void:
 	nucleo.ejecutar_frame()
 	if _con_logros():
 		logros.cliente.frame()
+	_cuenta_frames += 1
+	if _cuenta_frames % _cada == 0 and _rebobinar_permitido():
+		_rebobinado.append(nucleo.guardar_estado())
+		var maximo: int = maxi(int(SEGUNDOS_REBOBINAR * nucleo.fps() / _cada), 8)
+		while _rebobinado.size() > maximo:
+			_rebobinado.pop_front()
 	var audio: PackedVector2Array = nucleo.leer_audio()
+	if not con_sonido:
+		return
 	if salida and audio.size() > 0:
 		if salida.can_push_buffer(audio.size()):
 			salida.push_buffer(audio)
@@ -185,6 +231,76 @@ func _frame() -> void:
 			var cabe := salida.get_frames_available()
 			if cabe > 0:
 				salida.push_buffer(audio.slice(0, cabe))
+
+
+func _rebobinar_permitido() -> bool:
+	return str(Config.obtener(["interfaz", "rebobinar"], "si")) == "si" and not (_con_logros() and Logros.hardcore())
+
+
+## Stick derecho: → avance rápido, ← rebobinar. Teclado: Tab / R.
+func _modo_pedido() -> String:
+	var x := 0.0
+	for d in Input.get_connected_joypads():
+		var v := Input.get_joy_axis(d, JOY_AXIS_RIGHT_X)
+		if absf(v) > absf(x):
+			x = v
+	if x > 0.6 or Input.is_physical_key_pressed(KEY_TAB):
+		return "rapido"
+	if (x < -0.6 or Input.is_physical_key_pressed(KEY_R)) and _rebobinar_permitido():
+		return "rebobinar"
+	return ""
+
+
+## Rebobinar: vuelve al estado anterior del búfer y muestra un frame (sin sonido).
+func _paso_atras() -> void:
+	if _rebobinado.is_empty():
+		_indicador.text = "|««"
+		return
+	nucleo.cargar_estado(_rebobinado.pop_back())
+	nucleo.ejecutar_frame()
+	nucleo.leer_audio()
+
+
+# ---------- Imagen ----------
+
+func filtro() -> String:
+	var f := str(Config.obtener(["interfaz", "filtro_imagen"], "nitido"))
+	return f if f in FILTROS else "nitido"
+
+
+func aplicar_imagen() -> void:
+	var f := filtro()
+	pantalla.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if f in ["suave", "tv"] else CanvasItem.TEXTURE_FILTER_NEAREST
+	if f in ["tv", "lcd"]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/%s.gdshader" % f)
+		pantalla.material = m
+	else:
+		pantalla.material = null
+	_ajustar_pantalla()
+
+
+## Escala entera (píxeles todos iguales) o ajustada a la pantalla manteniendo la proporción.
+func _ajustar_pantalla() -> void:
+	if pantalla == null or marco == null:
+		return
+	var tex: Texture2D = pantalla.texture
+	if pantalla.material is ShaderMaterial and tex:
+		pantalla.material.set_shader_parameter("tam_fuente", Vector2(tex.get_width(), tex.get_height()))
+	var entera := str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si"
+	if not entera or tex == null or tex.get_height() == 0:
+		if pantalla.get_parent() != marco:
+			pantalla.reparent(marco)
+		marco.visible = true
+		return
+	if pantalla.get_parent() != self:
+		pantalla.reparent(self)
+		move_child(pantalla, 1)
+	var alto := float(tex.get_height())
+	var ancho := alto * marco.ratio
+	var escala := maxf(floorf(minf(size.x / ancho, size.y / alto)), 1.0)
+	pantalla.size = Vector2(ancho, alto) * escala
+	pantalla.position = (size - pantalla.size) / 2
 
 
 func _botones() -> int:
@@ -285,6 +401,7 @@ func cargar_estado(ranura: String) -> bool:
 	if _con_logros() and Logros.hardcore():
 		return false   # en hardcore, RetroAchievements no permite cargar estados
 	var ok: bool = nucleo.cargar_estado(FileAccess.get_file_as_bytes(ruta))
+	_rebobinado.clear()
 	if ok and _con_logros():
 		var rap := ruta.get_basename() + ".rap"
 		logros.cliente.cargar_progreso(FileAccess.get_file_as_bytes(rap) if FileAccess.file_exists(rap) else PackedByteArray())
@@ -293,6 +410,7 @@ func cargar_estado(ranura: String) -> bool:
 
 func reiniciar() -> void:
 	nucleo.reiniciar()
+	_rebobinado.clear()
 	if _con_logros():
 		logros.cliente.reiniciar()
 
@@ -430,6 +548,7 @@ func _pintar_menu() -> void:
 			{"texto": "Guardar estado", "accion": "guardar", "activo": true, "icono": "estrella"},
 			{"texto": "Cargar estado" + (" (no en hardcore)" if _con_logros() and Logros.hardcore() else ""),
 				"accion": "cargar", "activo": hay_estados and not (_con_logros() and Logros.hardcore()), "icono": "reloj"},
+			{"texto": "Imagen: %s" % NOMBRES_FILTRO[filtro()], "accion": "imagen", "activo": true, "icono": "lista"},
 			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
 			{"texto": "Salir a Plaii", "accion": "salir", "activo": true, "icono": "inicio"},
 		]
@@ -547,6 +666,12 @@ func _elegir_item() -> void:
 			"guardar", "cargar":
 				menu_nivel = a.accion
 				menu_sel = 0
+				_pintar_menu()
+			"imagen":
+				var nuevo: String = FILTROS[(FILTROS.find(filtro()) + 1) % FILTROS.size()]
+				Config.poner(["interfaz", "filtro_imagen"], nuevo)
+				Config.guardar()
+				aplicar_imagen()
 				_pintar_menu()
 			"reiniciar":
 				reiniciar()

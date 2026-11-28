@@ -72,6 +72,11 @@ Piezas: `addons/plaii_libretro` (GDExtension propia en C++, con su código en `f
 `nucleos/mgba_libretro.(dll|so)` junto al ejecutable (MPL-2.0, ver `LEEME-nucleos.txt`). Plaii no
 incluye BIOS ni juegos: las BIOS van en `<biblioteca>/bios/<sistema>/`.
 
+**Durante el juego:** stick derecho **→ avance rápido** (×4) y **← rebobinar** (hasta ~15 s; en
+teclado, Tab y R). En el menú de pausa, «Imagen» cambia entre Nítida, Suave, TV (líneas de barrido) y
+Portátil (rejilla LCD). En Ajustes: imagen, **escala entera** (píxeles todos iguales, puede dejar
+bordes) y rebobinar (sí/no; el búfer usa como mucho 64 MB). En hardcore no se puede rebobinar.
+
 **PlayStation:** carpeta `roms/psx`, en `.cue` (con sus `.bin`), `.chd`, `.pbp`, `.iso` o `.m3u` para
 varios discos. Funciona sin BIOS (PCSX ReARMed trae una sustituta), pero con la BIOS original
 (`scph1001.bin`, `scph5501.bin`…) en `<biblioteca>/bios/ps1/` va mejor. Los gatillos son L2/R2.
