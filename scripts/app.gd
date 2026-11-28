@@ -682,7 +682,20 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 		if rs.ok:
 			Actividad.registrar(sistema_id, juego, 0)   # aparece en «Seguir jugando»; el tiempo lo cuenta Steam
 		return
-	var r := WindowsClasico.lanzar(juego) if sistema_id == "windows" else Lanzador.lanzar(sistema_id, juego)
+	if sistema_id == "epic":
+		var re := TiendasPC.lanzar(sistema_id, juego)
+		mostrar_estado("Abriendo %s en Epic…" % juego.nombre if re.ok else re.error, not re.ok)
+		if re.ok:
+			Actividad.registrar(sistema_id, juego, 0)
+		return
+	var r: Dictionary
+	match sistema_id:
+		"windows":
+			r = WindowsClasico.lanzar(juego)
+		"gog":
+			r = TiendasPC.lanzar(sistema_id, juego)
+		_:
+			r = Lanzador.lanzar(sistema_id, juego)
 	if not r.ok:
 		if Nucleos3D.NUCLEOS.has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():
 			mostrar_estado("%s: descarga su núcleo en Ajustes → «Núcleos 3D» o instala su emulador." % Config.sistemas[sistema_id].nombre, true)

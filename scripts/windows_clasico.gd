@@ -62,13 +62,10 @@ static func lanzar(juego: Dictionary) -> Dictionary:
 	if OS.get_name() == "Windows":
 		_capa_compatibilidad(exe, op)
 		var aviso := _dgvoodoo(dir, op.get("dgvoodoo", false))
-		# PowerShell abre el juego en su carpeta y espera a que termine: así se mide el tiempo de juego.
-		var cmd := "Start-Process -FilePath '%s' -WorkingDirectory '%s'%s -Wait" % [exe.replace("'", "''"), dir.replace("'", "''"),
-			(" -ArgumentList '%s'" % " ".join(args).replace("'", "''")) if not args.is_empty() else ""]
-		var pid := OS.create_process("powershell", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", cmd])
-		if pid <= 0:
-			return {"ok": false, "pid": -1, "etiqueta": "", "error": "No se pudo abrir %s." % juego.nombre}
-		return {"ok": true, "pid": pid, "error": aviso, "etiqueta": "Windows"}
+		var r := abrir_exe(exe, dir, args, "Windows")
+		if r.ok:
+			r.error = aviso
+		return r
 	# Linux / Steam Deck: Wine.
 	var wine := ""
 	for c in ["/usr/bin/wine", "/usr/local/bin/wine", "/usr/bin/umu-run"]:
@@ -80,6 +77,20 @@ static func lanzar(juego: Dictionary) -> Dictionary:
 	var linea := "cd \"%s\" && exec \"%s\" \"%s\" %s" % [dir, wine, exe, " ".join(args)]
 	var pid2 := OS.create_process("/bin/sh", ["-c", linea])
 	return {"ok": pid2 > 0, "pid": pid2, "error": "" if pid2 > 0 else "No se pudo abrir Wine.", "etiqueta": "Wine"}
+
+
+## Abre un .exe en su carpeta. En Windows, PowerShell espera a que termine (así se mide el tiempo de juego).
+static func abrir_exe(exe: String, dir: String, args: Array, etiqueta: String) -> Dictionary:
+	if exe == "" or not FileAccess.file_exists(exe):
+		return {"ok": false, "pid": -1, "etiqueta": etiqueta, "error": "No se encuentra el ejecutable: %s" % exe}
+	if dir == "":
+		dir = exe.get_base_dir()
+	var cmd := "Start-Process -FilePath '%s' -WorkingDirectory '%s'%s -Wait" % [exe.replace("'", "''"), dir.replace("'", "''"),
+		(" -ArgumentList '%s'" % " ".join(args).replace("'", "''")) if not args.is_empty() else ""]
+	var pid := OS.create_process("powershell", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", cmd])
+	if pid <= 0:
+		return {"ok": false, "pid": -1, "etiqueta": etiqueta, "error": "No se pudo abrir %s." % exe.get_file()}
+	return {"ok": true, "pid": pid, "error": "", "etiqueta": etiqueta}
 
 
 ## Capa de compatibilidad de Windows para ese .exe (solo el usuario actual). Sin opciones, se quita.

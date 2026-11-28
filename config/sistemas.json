@@ -697,6 +697,24 @@
       ],
       "especial": "steam",
       "comandos": []
+    },
+    "epic": {
+      "nombre": "PC · Epic",
+      "carpeta": "epic",
+      "extensiones": [
+        "epic"
+      ],
+      "especial": "epic",
+      "comandos": []
+    },
+    "gog": {
+      "nombre": "PC · GOG",
+      "carpeta": "gog",
+      "extensiones": [
+        "gog"
+      ],
+      "especial": "gog",
+      "comandos": []
     }
   }
 }

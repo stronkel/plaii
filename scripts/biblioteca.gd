@@ -17,8 +17,13 @@ const PROFUNDIDAD_SUELTAS := 1   # en la carpeta raíz con ROMs sueltas, solo un
 ## Devuelve { ok, error, juegos, modo: "carpeta" | "sueltas" }
 static func escanear_sistema(raiz: String, sistema_id: String, sistemas: Dictionary) -> Dictionary:
 	var def: Dictionary = sistemas[sistema_id]
-	if def.get("especial", "") == "steam":
-		return {"ok": true, "error": "", "juegos": SteamLocal.juegos(), "modo": "steam"}
+	match def.get("especial", ""):
+		"steam":
+			return {"ok": true, "error": "", "juegos": SteamLocal.juegos(), "modo": "steam"}
+		"epic":
+			return {"ok": true, "error": "", "juegos": TiendasPC.epic(), "modo": "epic"}
+		"gog":
+			return {"ok": true, "error": "", "juegos": TiendasPC.gog(), "modo": "gog"}
 	var exts := PackedStringArray(def.extensiones)
 	if raiz == "":
 		return {"ok": false, "error": "Falta la carpeta de ROMs: configúrala en Ajustes.", "juegos": [], "modo": ""}

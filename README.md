@@ -401,6 +401,15 @@ Si el núcleo integrado no arranca y hay emulador instalado, Plaii lo abre solo.
 
 Los juegos de Steam instalados en el equipo salen solos como un sistema más (lee las bibliotecas de Steam). Las cajas e imágenes de fondo salen de la caché de Steam o de SteamGridDB. A abre el juego en Steam (el tiempo de juego lo cuenta Steam). Herramientas como Proton o los «redistributables» no aparecen.
 
+## PC · Epic y PC · GOG
+
+Como Steam, salen solos los juegos instalados:
+
+- **Epic:** del lanzador de Epic en Windows, o de Heroic en Linux / Steam Deck. Se abren con su lanzador.
+- **GOG:** los instalados con GOG Galaxy o los instaladores de GOG (Windows). Plaii abre su .exe y mide el tiempo de juego.
+
+Las carátulas salen de SteamGridDB.
+
 ## Windows clásico (juegos antiguos de PC)
 
 Ajustes → «Añadir un juego de Windows clásico»: eliges su `.exe` y le pones nombre. Queda como `roms/windows/<Nombre>.plaii` y aparece en Juegos con su carátula. En su ficha (Y) → «Compatibilidad»:
