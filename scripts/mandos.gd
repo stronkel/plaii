@@ -113,8 +113,8 @@ static func color(logico: String, tipo := "") -> Color:
 	if tipo == "":
 		tipo = tipo_activo
 	if tipo in ["playstation", "nintendo"]:
-		return Tema.TEXTO
-	return COLORES_XBOX.get(logico, Tema.TEXTO)
+		return Tema.oscuro_neutro()
+	return COLORES_XBOX.get(logico, Tema.oscuro_neutro())
 
 
 static func etiqueta_boton(boton: int, tipo := "") -> String:

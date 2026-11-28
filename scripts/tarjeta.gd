@@ -6,8 +6,10 @@ extends Control
 const TAM := Vector2(170, 170)
 const ESCALA_SELECCION := 1.1
 const RADIO := Tema.RADIO
-const COLOR_FONDO := Tema.SUPERFICIE_2
-const COLOR_MARCO := Tema.ACENTO
+static var COLOR_FONDO: Color:
+	get: return Tema.SUPERFICIE_2
+static var COLOR_MARCO: Color:
+	get: return Tema.ACENTO
 const COLOR_FAVORITO := Tema.FAVORITO
 
 var _mosaico: Array = []   # TextureRects del mosaico «Biblioteca»

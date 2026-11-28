@@ -269,7 +269,7 @@ func _pintar_logros() -> void:
 		ins.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ins.size_flags_vertical = SIZE_SHRINK_CENTER
 		var fondo_ins := PanelContainer.new()
-		fondo_ins.add_theme_stylebox_override("panel", Tema.caja(Tema.FAVORITO if hecho else Color("#c9cedb"), 10, 0))
+		fondo_ins.add_theme_stylebox_override("panel", Tema.caja(Tema.FAVORITO if hecho else Tema.TEXTO_TENUE, 10, 0))
 		fondo_ins.add_child(Tema.icono("trofeo", 48, Color.WHITE))
 		fondo_ins.add_child(ins)
 		h.add_child(fondo_ins)

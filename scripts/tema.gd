@@ -3,21 +3,64 @@ extends RefCounted
 ## Identidad visual de Plaii: tema claro, tarjetas blancas redondeadas con sombra suave,
 ## acento violeta-azul. Todo el estilo sale de aquí para poder ofrecer temas en la fase 2.
 
-const FONDO := Color("#eef1f7")
-const PUNTOS := Color("#d8dde8")
-const SUPERFICIE := Color("#ffffff")
-const SUPERFICIE_2 := Color("#f6f7fb")
-const TEXTO := Color("#2b3140")
-const TEXTO_SUAVE := Color("#7b8396")
-const TEXTO_TENUE := Color("#a3aaba")
-const ACENTO := Color("#6d6af5")
-const ACENTO_2 := Color("#2fb8e6")
+static var FONDO := Color("#eef1f7")
+static var PUNTOS := Color("#d8dde8")
+static var SUPERFICIE := Color("#ffffff")
+static var SUPERFICIE_2 := Color("#f6f7fb")
+static var TEXTO := Color("#2b3140")
+static var TEXTO_SUAVE := Color("#7b8396")
+static var TEXTO_TENUE := Color("#a3aaba")
+static var ACENTO := Color("#6d6af5")
+static var ACENTO_2 := Color("#2fb8e6")
 const FAVORITO := Color("#ffb938")
 const ERROR := Color("#e5484d")
 const OK := Color("#2fa36b")
-const SOMBRA := Color(0.16, 0.2, 0.32, 0.14)
+static var SOMBRA := Color(0.16, 0.2, 0.32, 0.14)
 
 const RADIO := 18
+
+## Temas de color (por perfil): fondo y superficies, y color de acento.
+const PALETAS := {
+	"claro": {"FONDO": "#eef1f7", "PUNTOS": "#d8dde8", "SUPERFICIE": "#ffffff", "SUPERFICIE_2": "#f6f7fb",
+		"TEXTO": "#2b3140", "TEXTO_SUAVE": "#7b8396", "TEXTO_TENUE": "#a3aaba", "SOMBRA": Color(0.16, 0.2, 0.32, 0.14)},
+	"oscuro": {"FONDO": "#14161c", "PUNTOS": "#22252e", "SUPERFICIE": "#23262f", "SUPERFICIE_2": "#2b2f3a",
+		"TEXTO": "#eef0f5", "TEXTO_SUAVE": "#9aa2b5", "TEXTO_TENUE": "#6b7385", "SOMBRA": Color(0, 0, 0, 0.45)},
+	"arena": {"FONDO": "#f4efe6", "PUNTOS": "#e2d9c8", "SUPERFICIE": "#fffdf8", "SUPERFICIE_2": "#f8f3ea",
+		"TEXTO": "#3a3228", "TEXTO_SUAVE": "#8a7f70", "TEXTO_TENUE": "#b3a895", "SOMBRA": Color(0.3, 0.22, 0.1, 0.14)},
+	"noche": {"FONDO": "#0f1830", "PUNTOS": "#1b2645", "SUPERFICIE": "#1a2442", "SUPERFICIE_2": "#22305a",
+		"TEXTO": "#e8eeff", "TEXTO_SUAVE": "#97a4c8", "TEXTO_TENUE": "#64719a", "SOMBRA": Color(0, 0, 0.05, 0.5)},
+}
+const NOMBRES_PALETA := {"claro": "Claro", "oscuro": "Oscuro", "arena": "Arena", "noche": "Noche"}
+const ACENTOS := {"violeta": ["#6d6af5", "#2fb8e6"], "azul": ["#2f7fe0", "#38c2d6"], "verde": ["#2fa36b", "#a3c93a"],
+	"coral": ["#e5673f", "#f2b33d"], "rosa": ["#d4489a", "#8b6cf0"]}
+const NOMBRES_ACENTO := {"violeta": "Violeta", "azul": "Azul", "verde": "Verde", "coral": "Coral", "rosa": "Rosa"}
+
+static var paleta := "claro"
+
+
+## Aplica el tema del perfil actual. Se llama antes de construir la interfaz.
+static func aplicar(nombre: String, acento: String = "violeta") -> void:
+	paleta = nombre if PALETAS.has(nombre) else "claro"
+	var p: Dictionary = PALETAS[paleta]
+	FONDO = Color(p.FONDO); PUNTOS = Color(p.PUNTOS); SUPERFICIE = Color(p.SUPERFICIE)
+	SUPERFICIE_2 = Color(p.SUPERFICIE_2); TEXTO = Color(p.TEXTO); TEXTO_SUAVE = Color(p.TEXTO_SUAVE)
+	TEXTO_TENUE = Color(p.TEXTO_TENUE); SOMBRA = p.SOMBRA
+	var a: Array = ACENTOS.get(acento, ACENTOS.violeta)
+	ACENTO = Color(a[0]); ACENTO_2 = Color(a[1])
+
+
+## Fondo neutro oscuro para chips con texto blanco (botones sin color, avisos): visible en los dos temas.
+static func oscuro_neutro() -> Color:
+	return Color("#4a5164") if oscuro() else TEXTO
+
+
+## Velo bajo las ventanas: oscurece en los dos temas.
+static func velo() -> Color:
+	return Color(0, 0, 0, 0.55) if oscuro() else Color(TEXTO, 0.35)
+
+
+static func oscuro() -> bool:
+	return paleta in ["oscuro", "noche"]
 
 ## Colores de los sistemas (insignias propias, sin logos de marcas).
 const COLORES_SISTEMA := {

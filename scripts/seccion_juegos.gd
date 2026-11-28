@@ -8,7 +8,8 @@ extends Seccion
 
 const SEP := 26
 const ALTO_BARRA := 58
-const VISTAS := ["lista", "cuadricula"]
+const VISTAS := ["lista", "carrusel", "cuadricula"]
+const NOMBRES_VISTA := {"lista": "Columna (XMB)", "carrusel": "Carrusel (portátil)", "cuadricula": "Cuadrícula (sobremesa)"}
 const FILTROS := ["todos", "favoritos", "jugados", "sin_jugar"]
 const NOMBRES_FILTRO := {"todos": "Todos", "favoritos": "Favoritos", "jugados": "Jugados", "sin_jugar": "Sin jugar"}
 
@@ -198,6 +199,8 @@ func titulo() -> String:
 
 func ayuda() -> Array:
 	var sistema := ["◀▶", "Sistema"] if vista() == "lista" or en_barra else ["▲", "Sistemas"]
+	if vista() == "carrusel" and not en_barra:
+		sistema = ["▲", "Sistemas"]
 	return [["B", "Inicio"], sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], ["A", "Jugar"]]
 
 
@@ -236,7 +239,7 @@ func entrada(event: InputEvent) -> bool:
 		Config.poner(["interfaz", "vista_juegos"], nueva)
 		Config.guardar()
 		_construir_juegos()
-		app.mostrar_estado("Vista: %s" % ("lista" if nueva == "lista" else "cuadrícula"))
+		app.mostrar_estado("Vista: %s" % NOMBRES_VISTA[nueva])
 		return true
 	if event.is_action_pressed("sistema_anterior"):
 		_cambiar_sistema(-1)
@@ -253,6 +256,14 @@ func mover(d: Vector2i) -> void:
 			_cambiar_sistema(d.x)
 		elif d.y > 0:
 			_salir_barra()
+		return
+	if vista() == "carrusel":
+		if d.y < 0:
+			_entrar_barra()
+		elif d.x != 0 and lista.mover(d.x):
+			seleccion = lista.seleccion
+			_info_juego()
+			_pedir_visibles()
 		return
 	if vista() == "lista":
 		if d.x != 0:
@@ -374,7 +385,8 @@ func _construir_juegos() -> void:
 			t.queue_free()
 	tarjetas.clear()
 	clave_a_indice.clear()
-	var es_lista := vista() == "lista"
+	var es_lista := vista() != "cuadricula"     # columna o carrusel: la misma tira animada
+	lista.horizontal = vista() == "carrusel"
 	lista.visible = es_lista
 	scroll.visible = not es_lista
 	panel_info.visible = es_lista
@@ -401,6 +413,7 @@ func _construir_juegos() -> void:
 			Tema.clicable(t, _on_cuadricula_pulsada.bind(i))
 			grid.add_child(t)
 	if es_lista:
+		_recolocar_info()
 		lista.terminar(seleccion)
 		_info_juego()
 	elif not tarjetas.is_empty():
@@ -460,7 +473,19 @@ func _pildora(clave: String, valor: String) -> void:
 
 
 func _recolocar_info() -> void:
-	panel_info.position = Vector2(lista.x_centro + ListaVertical.GRANDE / 2 + 44, ALTO_BARRA + (size.y - ALTO_BARRA) / 2 - ListaVertical.GRANDE / 2 + 6)
+	if lista.horizontal:
+		# Carrusel: la tira arriba, el nombre y los datos debajo, centrados.
+		var alto := size.y - ALTO_BARRA
+		lista.y_centro = alto * 0.36
+		lista.visibles = maxi(2, int((size.x / 2.0 - ListaVertical.GRANDE / 2.0) / (ListaVertical.GRANDE * ListaVertical.ESCALA_PEQUENA + ListaVertical.HUECO)) + 1)
+		info_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info_pildoras.alignment = FlowContainer.ALIGNMENT_CENTER
+		panel_info.position = Vector2(size.x / 2 - 280, ALTO_BARRA + lista.y_centro + ListaVertical.GRANDE / 2 + 40)
+	else:
+		lista.visibles = ListaVertical.VISIBLES
+		info_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		info_pildoras.alignment = FlowContainer.ALIGNMENT_BEGIN
+		panel_info.position = Vector2(lista.x_centro + ListaVertical.GRANDE / 2 + 44, ALTO_BARRA + (size.y - ALTO_BARRA) / 2 - ListaVertical.GRANDE / 2 + 6)
 	info_caja.position = Vector2(size.x - info_caja.size.x - 24, size.y - info_caja.size.y - 8)
 	chip_filtro.reset_size()
 	chip_filtro.position = Vector2(size.x - chip_filtro.size.x - 24, 8)
@@ -528,7 +553,7 @@ func _pedir_visibles() -> void:
 	if tarjetas.is_empty() or not is_visible_in_tree():
 		return
 	var indices: Array = []
-	if vista() == "lista":
+	if vista() != "cuadricula":
 		indices = lista.indices_visibles()
 	else:
 		var alto_fila := Tarjeta.TAM.y + SEP
@@ -557,14 +582,14 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 		tarjetas[i].poner_textura(tex)
 	if seleccion < juegos.size() and clave == Medios.clave_de(_sistema_actual(), juegos[seleccion], "cover"):
 		info_caja_img.texture = tex
-		info_caja.visible = vista() == "lista"
+		info_caja.visible = vista() != "cuadricula"
 
 
 func _actualizar_favoritos() -> void:
 	var id := _sistema_actual()
 	for i in mini(tarjetas.size(), juegos.size()):
 		tarjetas[i].poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
-	if vista() == "lista":
+	if vista() != "cuadricula":
 		_info_juego()
 
 

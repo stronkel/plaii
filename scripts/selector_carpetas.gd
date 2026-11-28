@@ -39,7 +39,7 @@ func _init(p_app: Node, p_titulo: String, inicial: String, p_modo := "carpeta", 
 	mouse_filter = MOUSE_FILTER_STOP
 	z_index = 15
 	var velo := ColorRect.new()
-	velo.color = Color(Tema.TEXTO, 0.35)
+	velo.color = Tema.velo()
 	velo.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(velo)
 	Tema.clicable(velo, func(): cerrar(true))   # clic fuera: cancelar

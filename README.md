@@ -331,6 +331,11 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
   retro, y lanzar fuera los emuladores pesados (Switch, PS3…). Cada usuario pone sus BIOS. Pendiente de decidir.
 - Probarlo todo en el PC con el NAS real y después en la Steam Deck (puerta de la fase 1: uso diario en ambos).
 
+## Temas y vistas
+
+- **Tema de cada perfil** (Ajustes): Claro, Oscuro, Arena o Noche, y color de acento (violeta, azul, verde, coral, rosa). Viaja con la nube del perfil.
+- **Vista de Juegos** (Ajustes o View en Juegos): *Columna* (estilo XMB, ◀▶ cambia de sistema), *Carrusel* (tira horizontal estilo portátil, ▲ a la barra de sistemas) y *Cuadrícula* (estilo sobremesa).
+
 ## PC Engine CD
 
 Carpeta `roms/pcenginecd` (.cue+.bin, .chd, .ccd, .m3u), con Beetle PCE Fast integrado. Necesita la BIOS `syscard3.pce` en `bios/pcecd`.

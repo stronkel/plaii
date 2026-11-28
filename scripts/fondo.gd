@@ -18,7 +18,7 @@ func _draw() -> void:
 	var alto := 140.0
 	for i in 14:
 		var t := i / 14.0
-		draw_rect(Rect2(0, t * alto, size.x, alto / 14.0 + 1), Color(1, 1, 1, 0.55 * (1.0 - t)))
+		draw_rect(Rect2(0, t * alto, size.x, alto / 14.0 + 1), Color(Tema.SUPERFICIE, (0.25 if Tema.oscuro() else 0.55) * (1.0 - t)))
 	var y := PASO / 2.0
 	var fila := 0
 	while y < size.y:

@@ -96,6 +96,12 @@ func _definiciones() -> Array:
 		{"tipo": "opciones", "etiqueta": "Región preferida de carátulas", "ruta": ["region_preferida"], "opciones": REGIONES},
 		{"tipo": "opciones", "etiqueta": "Pantalla", "ruta": ["interfaz", "pantalla"], "opciones": ["completa", "ventana"],
 			"nombres": {"completa": "Pantalla completa", "ventana": "Ventana"}, "por_defecto": "completa"},
+		{"tipo": "opciones", "etiqueta": "Tema de %s" % Perfiles.actual.get("nombre", ""), "ruta": ["tema", "paleta"], "perfil": true,
+			"opciones": Tema.PALETAS.keys(), "nombres": Tema.NOMBRES_PALETA, "por_defecto": "claro", "al_cambiar": "aplicar_tema"},
+		{"tipo": "opciones", "etiqueta": "Color de acento", "ruta": ["tema", "acento"], "perfil": true,
+			"opciones": Tema.ACENTOS.keys(), "nombres": Tema.NOMBRES_ACENTO, "por_defecto": "violeta", "al_cambiar": "aplicar_tema"},
+		{"tipo": "opciones", "etiqueta": "Vista de Juegos", "ruta": ["interfaz", "vista_juegos"],
+			"opciones": SeccionJuegos.VISTAS, "nombres": SeccionJuegos.NOMBRES_VISTA, "por_defecto": "lista"},
 		{"tipo": "opciones", "etiqueta": "Intro al arrancar", "ruta": ["interfaz", "intro"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Sonidos de los menús", "ruta": ["interfaz", "sonidos"],
@@ -226,7 +232,7 @@ func _pintar(i: int) -> void:
 				f.estado.text = "✓"
 				f.estado.add_theme_color_override("font_color", COLOR_OK)
 		"opciones":
-			var v: String = str(Config.obtener(def.ruta, def.get("por_defecto", "")))
+			var v: String = _leer(def)
 			var nombre: String = def.get("nombres", {}).get(v, v)
 			f.valor.text = "‹  %s  ›" % (nombre if nombre != "" else "Sin preferencia")
 		"accion":
@@ -299,7 +305,7 @@ func mover(d: Vector2i) -> void:
 		_marcar()
 	elif d.x != 0 and filas[seleccion].def.tipo == "opciones":
 		var def: Dictionary = filas[seleccion].def
-		var actual: String = str(Config.obtener(def.ruta, def.get("por_defecto", "")))
+		var actual: String = _leer(def)
 		var i := wrapi(def.opciones.find(actual) + d.x, 0, def.opciones.size())
 		_guardar_valor(def, def.opciones[i])
 
@@ -399,7 +405,20 @@ func _terminar_edicion(guardar: bool) -> void:
 	app.actualizar_ayuda()
 
 
+## Valor de una fila de opciones: del perfil («perfil») o de la configuración del dispositivo.
+func _leer(def: Dictionary) -> String:
+	if def.has("perfil"):
+		return str(Perfiles.obtener(def.ruta, def.get("por_defecto", "")))
+	return str(Config.obtener(def.ruta, def.get("por_defecto", "")))
+
+
 func _guardar_valor(def: Dictionary, valor: String) -> void:
+	if def.has("perfil"):
+		Perfiles.poner(def.ruta, valor)
+		_pintar(seleccion)
+		if def.has("al_cambiar"):
+			app.call(def.al_cambiar)
+		return
 	if def.has("es_ruta"):
 		# Las rutas copiadas en Windows («Copiar como ruta de acceso») llegan con comillas y barras invertidas.
 		valor = valor.strip_edges().trim_prefix("\"").trim_suffix("\"").replace("\\", "/")

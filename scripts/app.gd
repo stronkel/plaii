@@ -48,6 +48,8 @@ var inicio_partida := 0
 var aviso_salir_hasta := 0
 var _tarea_bandeja := -1
 var _resultado_bandeja: Dictionary = {}
+## Tras cambiar de tema se vuelve a montar la interfaz: sin intro y en la sección donde estaba.
+static var _volver_a := -1
 var dir_repeticion := Vector2i.ZERO
 var tiempo_repeticion := 0.0
 
@@ -60,6 +62,7 @@ func _ready() -> void:
 	add_child(medios)
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
 	Perfiles.cargar()
+	_tema_del_perfil()
 	sonidos = Sonidos.new()
 	add_child(sonidos)
 	nube = Nube.new()
@@ -75,9 +78,11 @@ func _ready() -> void:
 		if integrado:
 			integrado.al_juego_con_logros(info))
 	_construir_ui()
-	ir_a(INICIO)
+	var rearmado := _volver_a >= 0
+	ir_a(_volver_a if rearmado else INICIO)
+	_volver_a = -1
 	# La intro solo al arrancar Plaii de verdad (no en escenas de prueba que instancian la App).
-	if Sonidos.activado("intro") and get_tree().current_scene == self:
+	if Sonidos.activado("intro") and get_tree().current_scene == self and not rearmado:
 		var intro := Intro.new()
 		add_child(intro)
 		intro.terminada.connect(func():
@@ -187,7 +192,7 @@ func _construir_ui() -> void:
 
 	# --- Aviso flotante ---
 	aviso = PanelContainer.new()
-	aviso.add_theme_stylebox_override("panel", Tema.pildora(Tema.TEXTO, 22, 10))
+	aviso.add_theme_stylebox_override("panel", Tema.pildora(Tema.oscuro_neutro(), 22, 10))
 	aviso_texto = Tema.etiqueta(18, Color.WHITE, true)
 	aviso.add_child(aviso_texto)
 	aviso.modulate.a = 0.0
@@ -382,7 +387,7 @@ func mostrar_estado(texto: String, es_error := false) -> void:
 		aviso.modulate.a = 0.0
 		return
 	aviso_texto.text = texto
-	aviso.add_theme_stylebox_override("panel", Tema.pildora(Tema.ERROR if es_error else Tema.TEXTO, 22, 10))
+	aviso.add_theme_stylebox_override("panel", Tema.pildora(Tema.ERROR if es_error else Tema.oscuro_neutro(), 22, 10))
 	aviso.reset_size()
 	aviso.position = Vector2((size.x - aviso.size.x) / 2, 92)
 	aviso.modulate.a = 1.0
@@ -523,8 +528,32 @@ func abrir_perfiles() -> void:
 
 
 ## Tras cambiar de perfil (o editar el actual): todo lo que depende de él se vuelve a leer.
+func _tema_del_perfil() -> bool:
+	var antes := [Tema.paleta, Tema.ACENTO]
+	Tema.aplicar(str(Perfiles.obtener(["tema", "paleta"], "claro")), str(Perfiles.obtener(["tema", "acento"], "violeta")))
+	return antes != [Tema.paleta, Tema.ACENTO]
+
+
+## Ajustes → Tema: aplica los colores del perfil y vuelve a montar la interfaz.
+func aplicar_tema() -> void:
+	if not _tema_del_perfil():
+		return
+	if get_tree().current_scene == self:
+		_volver_a = actual
+		get_tree().reload_current_scene.call_deferred()
+	else:
+		queue_redraw()
+		for c in find_children("*", "Fondo", true, false):
+			c.queue_redraw()
+
+
 func perfil_cambiado() -> void:
 	await sincronizar_nube(false)
+	if _tema_del_perfil():
+		if get_tree().current_scene == self:
+			_volver_a = actual
+			get_tree().reload_current_scene.call_deferred()
+			return
 	_pintar_avatar()
 	logros.cambiar_perfil()
 	secciones[JUEGOS].recargar()

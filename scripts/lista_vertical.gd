@@ -10,6 +10,9 @@ const VISIBLES := 3          # tarjetas pequeñas visibles a cada lado
 const DURACION := 0.2
 
 var x_centro := 200.0
+var horizontal := false      # vista «Carrusel»: la misma tira, de lado (estilo 3DS)
+var y_centro := 200.0
+var visibles := VISIBLES
 signal pulsada(indice: int, ya_seleccionada: bool)
 
 var tarjetas: Array = []
@@ -69,13 +72,13 @@ func _al_pulsar(i: int) -> void:
 ## Índices que están a la vista (para pedir solo esas imágenes).
 func indices_visibles() -> Array:
 	var res: Array = []
-	for i in range(maxi(0, seleccion - VISIBLES - 1), mini(tarjetas.size(), seleccion + VISIBLES + 2)):
+	for i in range(maxi(0, seleccion - visibles - 1), mini(tarjetas.size(), seleccion + visibles + 2)):
 		res.append(i)
 	return res
 
 
 func _colocar(animar: bool) -> void:
-	var centro_y := size.y / 2.0
+	var centro_y := size.x / 2.0 if horizontal else size.y / 2.0
 	var peq := GRANDE * ESCALA_PEQUENA
 	for k in tarjetas.size():
 		var t: Tarjeta = tarjetas[k]
@@ -85,9 +88,10 @@ func _colocar(animar: bool) -> void:
 		if rel != 0:
 			cy += signf(rel) * (GRANDE / 2.0 + HUECO + peq / 2.0 + (distancia - 1) * (peq + HUECO))
 		var escala := 1.0 if rel == 0 else ESCALA_PEQUENA
-		var destino := Vector2(x_centro, cy) - t.tam / 2.0
-		var alfa := 1.0 if rel == 0 else clampf(1.0 - distancia * 0.22, 0.0, 1.0)
-		var mostrar := distancia <= VISIBLES
+		# Las pequeñas se alinean por abajo en horizontal (como una balda) y se centran en vertical.
+		var destino := (Vector2(cy, y_centro + (t.tam.y * (1.0 - escala)) / 2.0) if horizontal else Vector2(x_centro, cy)) - t.tam / 2.0
+		var alfa := 1.0 if rel == 0 else clampf(1.0 - distancia * (0.12 if horizontal else 0.22), 0.0, 1.0)
+		var mostrar := distancia <= visibles
 		if _tweens.has(t):
 			_tweens[t].kill()
 		if not animar or not t.visible or not mostrar:
