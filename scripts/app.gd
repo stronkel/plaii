@@ -34,7 +34,8 @@ var _tween_aviso: Tween
 
 var pid_activo := -1
 var integrado: JuegoIntegrado = null
-var modales: Array = []          # ventanas encima de todo (selector de carpetas…): la última manda
+var modales: Array = []
+var sonidos: Sonidos          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -52,8 +53,18 @@ func _ready() -> void:
 	medios = Medios.new()
 	add_child(medios)
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
+	sonidos = Sonidos.new()
+	add_child(sonidos)
 	_construir_ui()
 	ir_a(INICIO)
+	# La intro solo al arrancar Plaii de verdad (no en escenas de prueba que instancian la App).
+	if Sonidos.activado("intro") and get_tree().current_scene == self:
+		var intro := Intro.new()
+		add_child(intro)
+		intro.terminada.connect(func(): sonidos.actualizar_musica(_jugando()))
+		intro.iniciar.call_deferred(sonidos)
+	else:
+		sonidos.actualizar_musica()
 	var reloj_bandeja := Timer.new()
 	reloj_bandeja.wait_time = INTERVALO_BANDEJA
 	reloj_bandeja.autostart = true
@@ -186,6 +197,8 @@ func ir_a(indice: int) -> void:
 		return
 	if actual >= 0:
 		secciones[actual].visible = false
+		if sonidos:
+			sonidos.tocar("seccion")
 	actual = indice
 	secciones[actual].visible = true
 	barra.marcar(actual)
@@ -236,6 +249,8 @@ func reescanear() -> void:
 
 ## Ajustes avisa de cualquier cambio: rutas y claves nuevas se aplican sin reiniciar.
 func configuracion_cambiada() -> void:
+	if sonidos:
+		sonidos.actualizar_musica(_jugando())
 	aplicar_pantalla()
 	secciones[JUEGOS].recargar()
 
@@ -326,6 +341,8 @@ func _al_soltar_archivos(rutas: PackedStringArray) -> void:
 
 ## Aviso flotante sobre el dock; se desvanece solo. Texto vacío = ocultar.
 func mostrar_estado(texto: String, es_error := false) -> void:
+	if es_error and sonidos:
+		sonidos.tocar("error")
 	if _tween_aviso:
 		_tween_aviso.kill()
 	if texto == "":
@@ -389,6 +406,11 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _jugando() or actual < 0:
 		return
+	if sonidos and not _destino().ocupado():
+		if event.is_action_pressed("ui_accept"):
+			sonidos.tocar("aceptar")
+		elif event.is_action_pressed("ui_cancel"):
+			sonidos.tocar("atras")
 	if not modales.is_empty():
 		modales[-1].entrada(event)
 		get_viewport().set_input_as_handled()
@@ -428,11 +450,13 @@ func _navegar(delta: float) -> void:
 		dir_repeticion = d
 		if d != Vector2i.ZERO:
 			destino.mover(d)
+			sonidos.tocar("mover")
 			tiempo_repeticion = RETARDO_REPETICION
 	elif d != Vector2i.ZERO:
 		tiempo_repeticion -= delta
 		if tiempo_repeticion <= 0.0:
 			destino.mover(d)
+			sonidos.tocar("mover")
 			tiempo_repeticion = INTERVALO_REPETICION
 
 
@@ -494,6 +518,7 @@ func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 		mostrar_estado(r.error, true)
 		return
 	pid_activo = r.pid
+	sonidos.actualizar_musica(true)
 	juego_activo = juego
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
@@ -511,6 +536,7 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) ->
 	if seguir and j.cargar_estado("auto"):
 		j._avisar("Sigues donde lo dejaste")
 	integrado = j
+	sonidos.actualizar_musica(true)
 	juego_activo = juego
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
@@ -528,6 +554,7 @@ func jugar_streaming(id: String) -> void:
 		mostrar_estado(r.error, true)
 		return
 	pid_activo = r.pid
+	sonidos.actualizar_musica(true)
 	juego_activo = {"nombre": Streaming.nombre(id)}
 	sistema_activo = ""
 	inicio_partida = Time.get_ticks_msec()
@@ -543,6 +570,7 @@ func _partida_terminada() -> void:
 	juego_activo = {}
 	dir_repeticion = Vector2i.ZERO
 	DisplayServer.window_move_to_foreground()
+	sonidos.actualizar_musica(_jugando())
 	if actual == INICIO:
 		secciones[INICIO].refrescar()
 

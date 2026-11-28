@@ -94,6 +94,14 @@ func _definiciones() -> Array:
 		{"tipo": "opciones", "etiqueta": "Región preferida de carátulas", "ruta": ["region_preferida"], "opciones": REGIONES},
 		{"tipo": "opciones", "etiqueta": "Pantalla", "ruta": ["interfaz", "pantalla"], "opciones": ["completa", "ventana"],
 			"nombres": {"completa": "Pantalla completa", "ventana": "Ventana"}, "por_defecto": "completa"},
+		{"tipo": "opciones", "etiqueta": "Intro al arrancar", "ruta": ["interfaz", "intro"],
+			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
+		{"tipo": "opciones", "etiqueta": "Sonidos de los menús", "ruta": ["interfaz", "sonidos"],
+			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
+		{"tipo": "opciones", "etiqueta": "Música de los menús", "ruta": ["interfaz", "musica"],
+			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
+		{"tipo": "opciones", "etiqueta": "Volumen de Plaii", "ruta": ["interfaz", "volumen"],
+			"opciones": ["25", "50", "75", "100"], "nombres": {"25": "25 %", "50": "50 %", "75": "75 %", "100": "100 %"}, "por_defecto": "75"},
 	]
 	if Integrado.extension_lista():
 		defs.append({"tipo": "opciones", "etiqueta": "Emulación integrada (experimental)", "ruta": ["interfaz", "integrado"],
