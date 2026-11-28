@@ -21,6 +21,8 @@ var juegos: Array = []           # los que se ven (con el filtro aplicado)
 var juegos_todos: Array = []     # todos los del sistema
 var tarjetas: Array = []         # tarjetas de juego de la vista activa
 var clave_a_indice: Dictionary = {}
+var saga_abierta := ""           # carpeta de saga abierta ("" = todas)
+var _mosaico_de: Dictionary = {} # clave de imagen → [índice de tarjeta, hueco] (carpetas de saga)
 var seleccion := 0
 var columnas := 1
 
@@ -150,7 +152,26 @@ func filtro() -> String:
 	return f if f in FILTROS else "todos"
 
 
+func agrupar_sagas() -> bool:
+	return str(Config.obtener(["interfaz", "sagas"], "si")) == "si"
+
+
+## Filtro + carpetas de sagas (o solo la saga abierta).
 func _filtrar(lista: Array) -> Array:
+	var base := _filtrar_base(lista)
+	if not agrupar_sagas():
+		return base
+	var id := _sistema_actual()
+	if saga_abierta != "":
+		var mapa := Sagas.de(id, juegos_todos)
+		var dentro := base.filter(func(j): return mapa.get(j.ruta, "") == saga_abierta)
+		if not dentro.is_empty():
+			return dentro
+		saga_abierta = ""
+	return Sagas.agrupar(id, base, juegos_todos)
+
+
+func _filtrar_base(lista: Array) -> Array:
 	var f := filtro()
 	if f == "todos":
 		return lista
@@ -191,6 +212,28 @@ func vista() -> String:
 	return v if v in VISTAS else "lista"
 
 
+func _es_saga(i: int) -> bool:
+	return i < juegos.size() and juegos[i].has("saga")
+
+
+func _abrir_saga(nombre: String) -> void:
+	saga_abierta = nombre
+	juegos = _filtrar(juegos_todos)
+	seleccion = 0
+	_construir_juegos()
+
+
+func _cerrar_saga() -> void:
+	var antes := saga_abierta
+	saga_abierta = ""
+	juegos = _filtrar(juegos_todos)
+	seleccion = 0
+	for i in juegos.size():
+		if juegos[i].get("saga", "") == antes:
+			seleccion = i
+	_construir_juegos()
+
+
 func titulo() -> String:
 	if seleccion < juegos.size() and not en_barra:
 		return juegos[seleccion].nombre
@@ -201,7 +244,10 @@ func ayuda() -> Array:
 	var sistema := ["◀▶", "Sistema"] if vista() == "lista" or en_barra else ["▲", "Sistemas"]
 	if vista() == "carrusel" and not en_barra:
 		sistema = ["▲", "Sistemas"]
-	return [["B", "Inicio"], sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], ["A", "Jugar"]]
+	if _es_saga(seleccion) and not en_barra:
+		return [["B", "Inicio"], sistema, ["View", "Vista"], ["Start", "Filtro"], ["A", "Abrir saga"]]
+	var volver := ["B", saga_abierta] if saga_abierta != "" else ["B", "Inicio"]
+	return [volver, sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], ["A", "Jugar"]]
 
 
 # ---------- Entrada ----------
@@ -210,9 +256,16 @@ func entrada(event: InputEvent) -> bool:
 	if en_barra and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")):
 		_salir_barra()
 		return true
+	if event.is_action_pressed("ui_cancel") and saga_abierta != "":
+		_cerrar_saga()
+		return true
 	if event.is_action_pressed("ui_accept"):
-		if seleccion < juegos.size():
+		if _es_saga(seleccion):
+			_abrir_saga(juegos[seleccion].saga)
+		elif seleccion < juegos.size():
 			app.jugar(_sistema_actual(), juegos[seleccion])
+		return true
+	if (event.is_action_pressed("accion_x") or event.is_action_pressed("accion_y")) and _es_saga(seleccion):
 		return true
 	if event.is_action_pressed("accion_x"):
 		if seleccion < juegos.size():
@@ -363,6 +416,7 @@ func abrir_sistema(id: String) -> void:
 	if Config.obtener(["interfaz", "sistema_juegos"], "") != id:
 		Config.poner(["interfaz", "sistema_juegos"], id)
 		Config.guardar()
+	saga_abierta = ""
 	juegos_todos = Indice.cargar(id)   # al instante, desde la caché
 	juegos = _filtrar(juegos_todos)
 	seleccion = 0
@@ -385,6 +439,7 @@ func _construir_juegos() -> void:
 			t.queue_free()
 	tarjetas.clear()
 	clave_a_indice.clear()
+	_mosaico_de.clear()
 	var es_lista := vista() != "cuadricula"     # columna o carrusel: la misma tira animada
 	lista.horizontal = vista() == "carrusel"
 	lista.visible = es_lista
@@ -404,7 +459,19 @@ func _construir_juegos() -> void:
 	seleccion = clampi(seleccion, 0, maxi(juegos.size() - 1, 0))
 	for i in juegos.size():
 		var t := Tarjeta.new(juegos[i].nombre, Vector2(ListaVertical.GRANDE, ListaVertical.GRANDE) if es_lista else Tarjeta.TAM)
-		t.poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
+		if _es_saga(i):
+			var miembros: Array = juegos[i].miembros
+			var huecos: Array = []
+			for k in 4:
+				huecos.append({"color": Tema.color_sistema(id).darkened(0.08 * (k % 3)), "sigla": ""})
+			t.poner_mosaico(huecos, "%d juegos" % miembros.size(), juegos[i].saga, "carpeta")
+			for k in mini(miembros.size(), 4):
+				var clave_m := Medios.clave_de(id, miembros[k])
+				_mosaico_de[clave_m] = [i, k]
+				var tex: Texture2D = app.medios.textura(clave_m)
+				if tex:
+					t.poner_textura_mosaico(k, tex)
+		t.poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
 		tarjetas.append(t)
 		clave_a_indice[Medios.clave_de(id, juegos[i])] = i
 		if es_lista:
@@ -433,6 +500,14 @@ func _info_juego() -> void:
 	var j: Dictionary = juegos[seleccion]
 	info_nombre.text = j.nombre
 	_pildora("", Config.sistemas[id].nombre)
+	if j.has("saga"):
+		_pildora("Saga", "%d juegos" % j.miembros.size())
+		info_caja.visible = false
+		_recolocar_info()
+		app.actualizar_ayuda()
+		return
+	if saga_abierta != "":
+		_pildora("Saga", saga_abierta)
 	var datos: Dictionary = app.medios.info(id, j)
 	if datos.get("year") != null:
 		_pildora("", str(int(datos.year)))
@@ -565,18 +640,26 @@ func _pedir_visibles() -> void:
 	for i in indices:
 		if i < tarjetas.size() and not tarjetas[i].pedida:
 			tarjetas[i].pedida = true
-			app.medios.pedir(id, juegos[i])
+			if _es_saga(i):
+				for m in juegos[i].miembros.slice(0, 4):
+					app.medios.pedir(id, m)
+			else:
+				app.medios.pedir(id, juegos[i])
 	# Lejos de la vista (más de 3 pantallas), se sueltan las imágenes para no llenar la memoria.
 	if not indices.is_empty():
 		var margen: int = maxi(indices.size() * 3, 30)
 		var desde: int = indices.min() - margen
 		var hasta: int = indices.max() + margen
 		for i in tarjetas.size():
-			if (i < desde or i > hasta) and tarjetas[i].pedida:
+			if (i < desde or i > hasta) and tarjetas[i].pedida and not _es_saga(i):
 				tarjetas[i].soltar_textura()
 
 
 func _on_caratula(clave: String, tex: Texture2D) -> void:
+	if _mosaico_de.has(clave):
+		var par: Array = _mosaico_de[clave]
+		if par[0] < tarjetas.size() and is_instance_valid(tarjetas[par[0]]):
+			tarjetas[par[0]].poner_textura_mosaico(par[1], tex)
 	var i: int = clave_a_indice.get(clave, -1)
 	if i >= 0 and i < tarjetas.size() and is_instance_valid(tarjetas[i]):
 		tarjetas[i].poner_textura(tex)
@@ -588,7 +671,7 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 func _actualizar_favoritos() -> void:
 	var id := _sistema_actual()
 	for i in mini(tarjetas.size(), juegos.size()):
-		tarjetas[i].poner_favorito(Favoritos.es_favorito(id, juegos[i].ruta))
+		tarjetas[i].poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
 	if vista() != "cuadricula":
 		_info_juego()
 

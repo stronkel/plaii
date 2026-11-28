@@ -336,6 +336,10 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 - **Tema de cada perfil** (Ajustes): Claro, Oscuro, Arena o Noche, y color de acento (violeta, azul, verde, coral, rosa). Viaja con la nube del perfil.
 - **Vista de Juegos** (Ajustes o View en Juegos): *Columna* (estilo XMB, ◀▶ cambia de sistema), *Carrusel* (tira horizontal estilo portátil, ▲ a la barra de sistemas) y *Cuadrícula* (estilo sobremesa).
 
+## Sagas
+
+En Juegos, los juegos de una misma saga se agrupan en una carpeta (se detecta por el principio del nombre: «Golden Sun», «Golden Sun: La Edad Perdida»). A abre la carpeta y B vuelve. En la ficha del juego (Y), el botón «Saga» la corrige: automática, ninguna, otra saga del sistema o una nueva con su nombre. Las correcciones se guardan en `<biblioteca>/sagas.json`. Se puede desactivar en Ajustes.
+
 ## PC Engine CD
 
 Carpeta `roms/pcenginecd` (.cue+.bin, .chd, .ccd, .m3u), con Beetle PCE Fast integrado. Necesita la BIOS `syscard3.pce` en `bios/pcecd`.

@@ -117,7 +117,7 @@ func poner_icono(nombre: String, color_fondo: Color) -> void:
 
 ## Mosaico 2×2 (tarjeta «Biblioteca»): cada hueco empieza con el color y las siglas de su sistema y
 ## luego recibe la imagen con poner_textura_mosaico(i, tex). Abajo, una banda con el texto `pie`.
-func poner_mosaico(huecos: Array, pie: String) -> void:
+func poner_mosaico(huecos: Array, pie: String, texto_titulo := "Biblioteca", icono := "juegos") -> void:
 	poner_color(Tema.ACENTO)
 	_etiqueta.visible = false
 	_mosaico.clear()
@@ -162,12 +162,15 @@ func poner_mosaico(huecos: Array, pie: String) -> void:
 	banda.size = Vector2(tam.x, tam.y * 0.48)
 	banda.mouse_filter = MOUSE_FILTER_IGNORE
 	_mascara.add_child(banda)
-	var ic := Tema.icono("juegos", 26, Color.WHITE)
+	var ic := Tema.icono(icono, 26, Color.WHITE)
 	ic.position = Vector2(16, tam.y - 48)
 	_mascara.add_child(ic)
-	var titulo := Tema.etiqueta(22, Color.WHITE, true)
-	titulo.text = "Biblioteca"
+	var titulo := Tema.etiqueta(22 if texto_titulo.length() <= 10 else 17, Color.WHITE, true)
+	titulo.text = texto_titulo
 	titulo.position = Vector2(50, tam.y - 54)
+	titulo.size.x = tam.x - 60
+	titulo.clip_text = true
+	titulo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_mascara.add_child(titulo)
 	var sub := Tema.etiqueta(14, Color(1, 1, 1, 0.8), true)
 	sub.text = pie

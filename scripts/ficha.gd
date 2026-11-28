@@ -28,7 +28,7 @@ func _init(p_app: Node) -> void:
 	z_index = 10  # por encima de la tarjeta seleccionada (que sube a z 1 para destacar)
 
 	var velo := ColorRect.new()
-	velo.color = Color(0.85, 0.87, 0.93, 0.78)
+	velo.color = Color(0, 0, 0, 0.55) if Tema.oscuro() else Color(0.85, 0.87, 0.93, 0.78)
 	velo.set_anchors_preset(PRESET_FULL_RECT)
 	Tema.clicable(velo, cerrar)
 	velo.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -89,7 +89,11 @@ func _init(p_app: Node) -> void:
 	var botonera := HBoxContainer.new()
 	botonera.add_theme_constant_override("separation", 14)
 	columna.add_child(botonera)
-	for i in 3:
+	for i in 4:
+		if i == 3:
+			# La saga, en su propia fila: A cambia entre automática, ninguna y las sagas del sistema.
+			botonera = HBoxContainer.new()
+			columna.add_child(botonera)
 		var b := PanelContainer.new()
 		var t := Tema.etiqueta(21, Tema.TEXTO, true)
 		b.add_child(t)
@@ -150,6 +154,8 @@ func entrada(event: InputEvent) -> bool:
 				app.jugar(sistema_id, juego, true)
 			"favorito":
 				_alternar_favorito()
+			"saga":
+				_cambiar_saga()
 	return true  # la ficha se queda con toda la entrada mientras está abierta
 
 
@@ -158,7 +164,7 @@ func rueda(paso: int) -> void:
 
 
 func _on_boton_pulsado(i: int) -> void:
-	boton = i
+	boton = _acciones.size() - 1 if i == 3 else i
 	_pintar()
 	PistaBoton._pulsar("ui_accept")
 
@@ -201,21 +207,46 @@ func _pintar() -> void:
 	if Integrado.puede(sistema_id) and Integrado.info_ranura(sistema_id, juego, "auto").existe:
 		_acciones.append("seguir")
 	_acciones.append("favorito")
+	_acciones.append("saga")
 	boton = clampi(boton, 0, _acciones.size() - 1)
 	var textos := {"jugar": "Jugar", "seguir": "Seguir donde lo dejé",
-		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos"}
+		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga()}
+	# La saga va siempre en el último botón (su propia fila).
+	var visibles := _acciones.slice(0, _acciones.size() - 1)
 	for i in _botones.size():
-		_botones[i].visible = i < _acciones.size()
-		if i < _acciones.size():
-			_textos[i].text = textos[_acciones[i]]
-	for i in _acciones.size():
-		var sel := i == boton
+		var accion: String = "saga" if i == 3 else (visibles[i] if i < visibles.size() else "")
+		_botones[i].visible = accion != ""
+		if accion != "":
+			_textos[i].text = textos[accion]
+	for k in _acciones.size():
+		var i: int = 3 if _acciones[k] == "saga" else k
+		var sel := k == boton
 		var s := Tema.pildora(Tema.ACENTO if sel else Tema.SUPERFICIE_2, 26, 12)
 		if sel:
 			s.shadow_color = Color(Tema.ACENTO, 0.35)
 		_botones[i].add_theme_stylebox_override("panel", s)
 		_textos[i].add_theme_color_override("font_color", Color.WHITE if sel else Tema.TEXTO)
 	app.actualizar_ayuda()
+
+
+func _texto_saga() -> String:
+	var m := Sagas.manual(sistema_id, juego.ruta)
+	var actual: String = Sagas.de(sistema_id, Indice.cargar(sistema_id)).get(juego.ruta, "")
+	if m == "":
+		return "Saga: %s (automática)" % (actual if actual != "" else "ninguna")
+	return "Saga: %s" % ("ninguna" if m == Sagas.SIN_SAGA else m)
+
+
+func _cambiar_saga() -> void:
+	var todos := Indice.cargar(sistema_id)
+	var ops := Sagas.opciones(sistema_id, todos)
+	# Una saga nueva con el nombre de este juego, para empezarla desde aquí.
+	if not juego.nombre in ops:
+		ops.append(juego.nombre)
+	var i := wrapi(ops.find(Sagas.manual(sistema_id, juego.ruta)) + 1, 0, ops.size())
+	Sagas.poner(sistema_id, juego.ruta, ops[i])
+	_pintar()
+	app.secciones[app.JUEGOS].recargar()
 
 
 ## «2026-11-27T09:10:00» → «27/11/2026, 09:10»
