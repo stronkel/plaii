@@ -82,6 +82,33 @@ def kalimba(f, dur, vol=0.5):
     return vol * o * np.minimum(t / 0.003, 1)
 
 
+def cuadrada(f, dur, vol=0.5, ciclo=0.5):
+    """Onda de pulso suavizada (aire 8 bits, sin aliasing feo)."""
+    t = np.arange(int(SR * (dur + 0.05))) / SR
+    o = np.sign(np.sin(2 * np.pi * f * t) - np.cos(np.pi * ciclo))
+    b, a = butter(1, 6000 / (SR / 2))
+    o = lfilter(b, a, o)
+    return vol * 0.5 * o * env(t, 0.002, 0.25, 0.55, dur)
+
+
+def triangular(f, dur, vol=0.5):
+    t = np.arange(int(SR * (dur + 0.05))) / SR
+    o = 2 / np.pi * np.arcsin(np.sin(2 * np.pi * f * t))
+    return vol * o * env(t, 0.002, 0.4, 0.7, dur)
+
+
+def pizzicato(f, dur, vol=0.5):
+    t = np.arange(int(SR * 0.5)) / SR
+    o = np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t / 0.05) + 0.2 * np.sin(2 * np.pi * 3 * f * t) * np.exp(-t / 0.03)
+    return vol * o * np.exp(-t / 0.16) * np.minimum(t / 0.003, 1)
+
+
+def ruido_8bits(dur, vol=0.2):
+    t = np.arange(int(SR * dur)) / SR
+    x = np.repeat(rng.uniform(-1, 1, int(SR * dur / 8) + 1), 8)[:len(t)]
+    return vol * x * np.exp(-t / (dur / 3))
+
+
 def cuerda(f, dur, vol=0.5, brillo=0.5):
     """Guitarra de nailon (Karplus-Strong)."""
     largo = int(SR * (dur + 0.6))
@@ -221,8 +248,24 @@ def acorde(nombres):
 
 # ---------- Plaza (Inicio y Juegos): bossa ligera, 116 ppm, Fa mayor ----------
 
-def plaza():
-    bpm = 116
+VARIANTES_PLAZA = {
+    # nombre: (ppm, swing, melodía, acompañamiento, percusión, transporte, reverb)
+    "original":  (116, 0.5, "marimba", "guitarra", "bossa", 0, 0.22),
+    "salon":     (96, 0.5, "vibes", "rhodes", "escobillas", 0, 0.32),
+    "saltarina": (132, 0.5, "kalimba", "pizzicato", "palmas", 2, 0.18),
+    "8bits":     (120, 0.5, "cuadrada", "arpegio8", "ruido8", 0, 0.1),
+    "swing":     (108, 0.64, "rhodes", "piano_swing", "ride", -2, 0.25),
+}
+
+
+def plaza(variante="original"):
+    bpm, sw, lider, acomp, perc, transp, verb = VARIANTES_PLAZA[variante]
+    def tp(x):
+        return hz(n(x) + transp) if isinstance(x, str) else x * 2 ** (transp / 12)
+    def tiempo(b):
+        """Corchea a contratiempo con swing (b en negras)."""
+        frac = b % 1
+        return (b - frac + (sw if abs(frac - 0.5) < 1e-6 else frac))
     q = 60 / bpm
     compases = [
         # A
@@ -250,36 +293,96 @@ def plaza():
                (24, 0.5, "F5"), (24.5, 0.5, "A5"), (25, 1, "C6"), (28, 0.5, "Bb5"), (28.5, 0.5, "G5"), (29, 2, "E5")]
     total = len(compases) * 4 * q
     p = Pista(total)
+    instrumento = {"marimba": lambda f, d: marimba(f, d, 0.32), "vibes": lambda f, d: vibes(f, d, 0.24),
+                   "kalimba": lambda f, d: kalimba(f, d, 0.3) + 0 * f, "cuadrada": lambda f, d: cuadrada(f, d * 0.9, 0.16, 0.25),
+                   "rhodes": lambda f, d: rhodes(f, d, 0.22)}[lider]
     for c, (raiz, voces) in enumerate(compases):
         t0 = c * 4 * q
-        notas = acorde(voces)
-        quinta = hz(n(raiz) + 7)
-        # Bajo de bossa: 1 y 2½ (raíz), 3 y 4½ (quinta)
-        for (b, f, d) in ((0, hz(raiz), 1.4), (1.5, hz(raiz), 0.4), (2, quinta, 1.4), (3.5, quinta, 0.4)):
-            p.poner(t0 + b * q, bajo(f, d * q, 0.5), -0.05)
-        # Guitarra: acordes sincopados
-        for b in (0, 1, 1.5, 2.5, 3, 3.5) if c % 2 == 0 else (0, 0.5, 1.5, 2.5, 3.5):
-            for k, f in enumerate(notas):
-                p.poner(t0 + b * q + k * 0.006, cuerda(f, 0.35 * q, 0.12, 0.15), -0.35)
-        # Piano eléctrico: acorde largo cada dos compases, suave
-        if c % 2 == 0:
-            for f in notas:
-                p.poner(t0, rhodes(f / 2 if f > 700 else f, 7.5 * q, 0.06), 0.3)
-        # Percusión: aro (clave de bossa), maraca en corcheas, bombo suave
-        for b in ((0, 1.5, 3) if c % 2 == 0 else (1, 2.5)):
-            p.poner(t0 + b * q, aro(0.25), 0.25)
-        for k in range(8):
-            p.poner(t0 + k * q / 2 + (0.02 if k % 2 else 0), maraca(0.06 if k % 2 else 0.035), 0.5)
-        p.poner(t0, bombo(0.45))
-        p.poner(t0 + 2 * q, bombo(0.3))
+        notas = [tp(f) for f in acorde(voces)]
+        r = tp(raiz)
+        quinta = r * 2 ** (7 / 12)
+        # Bajo
+        if acomp == "piano_swing":
+            sig = tp(compases[(c + 1) % len(compases)][0])
+            for k, f in enumerate((r, r * 2 ** (4 / 12), quinta, sig * 2 ** (-1 / 12))):
+                p.poner(t0 + k * q, bajo(f, 0.85 * q, 0.5), -0.1)
+        elif acomp == "arpegio8":
+            for (b, f, d) in ((0, r, 0.9), (1, quinta, 0.9), (2, r * 2, 0.9), (3, quinta, 0.9)):
+                p.poner(t0 + b * q, triangular(f, d * q, 0.4))
+        elif acomp == "pizzicato":
+            for (b, f) in ((0, r), (1, quinta), (2, r), (3, quinta)):
+                p.poner(t0 + b * q, pizzicato(f, q, 0.45), -0.1)
+        else:
+            for (b, f, d) in ((0, r, 1.4), (1.5, r, 0.4), (2, quinta, 1.4), (3.5, quinta, 0.4)):
+                p.poner(t0 + tiempo(b) * q, bajo(f, d * q, 0.5), -0.05)
+        # Acompañamiento
+        if acomp == "guitarra":
+            for b in (0, 1, 1.5, 2.5, 3, 3.5) if c % 2 == 0 else (0, 0.5, 1.5, 2.5, 3.5):
+                for k, f in enumerate(notas):
+                    p.poner(t0 + b * q + k * 0.006, cuerda(f, 0.35 * q, 0.12, 0.15), -0.35)
+            if c % 2 == 0:
+                for f in notas:
+                    p.poner(t0, rhodes(f / 2 if f > 700 else f, 7.5 * q, 0.06), 0.3)
+        elif acomp == "rhodes":
+            for b in (0, 1.5, 2.5) if c % 2 == 0 else (0.5, 2):
+                for f in notas:
+                    p.poner(t0 + b * q, rhodes(f, 1.2 * q, 0.07), 0.25)
+        elif acomp == "pizzicato":
+            for b in (0.5, 1.5, 2.5, 3.5):
+                for k, f in enumerate(notas):
+                    p.poner(t0 + b * q + k * 0.004, pizzicato(f, q, 0.09), -0.3 + 0.2 * k)
+        elif acomp == "arpegio8":
+            for k in range(8):
+                f = notas[[0, 1, 2, 3, 2, 1, 2, 3][k]]
+                p.poner(t0 + k * q / 2, cuadrada(f, 0.4 * q, 0.05, 0.125), -0.3)
+        elif acomp == "piano_swing":
+            for b in (0, 1 + sw):
+                for f in notas:
+                    p.poner(t0 + b * q, rhodes(f, 0.6 * q, 0.07), 0.35)
+        # Percusión
+        if perc == "bossa":
+            for b in ((0, 1.5, 3) if c % 2 == 0 else (1, 2.5)):
+                p.poner(t0 + b * q, aro(0.25), 0.25)
+            for k in range(8):
+                p.poner(t0 + k * q / 2 + (0.02 if k % 2 else 0), maraca(0.06 if k % 2 else 0.035), 0.5)
+            p.poner(t0, bombo(0.45))
+            p.poner(t0 + 2 * q, bombo(0.3))
+        elif perc == "escobillas":
+            for k in range(4):
+                p.poner(t0 + k * q, escobilla(0.08 if k % 2 else 0.05), 0.2)
+            p.poner(t0, bombo(0.3))
+        elif perc == "palmas":
+            p.poner(t0, bombo(0.5))
+            p.poner(t0 + 2 * q, bombo(0.4))
+            for b in (1, 3):
+                p.poner(t0 + b * q, palmas(0.2), 0.15)
+            for k in range(8):
+                p.poner(t0 + k * q / 2, maraca(0.05 if k % 2 else 0.025), 0.5)
+        elif perc == "ruido8":
+            p.poner(t0, bombo(0.4))
+            p.poner(t0 + 2 * q, bombo(0.3))
+            for b in (1, 3):
+                p.poner(t0 + b * q, ruido_8bits(0.12, 0.18), 0.1)
+            for k in range(8):
+                p.poner(t0 + k * q / 2, ruido_8bits(0.03, 0.05), 0.3)
+        elif perc == "ride":
+            for k in range(4):
+                p.poner(t0 + k * q, ride(0.06), -0.4)
+                if k % 2 == 1:
+                    p.poner(t0 + (k + sw) * q, ride(0.035), -0.4)
+                    p.poner(t0 + k * q, escobilla(0.08), 0.2)
+    def tocar(b, d, nota):
+        p.poner(tiempo(b) * q, instrumento(tp(nota), d * q), 0.1)
+        if lider == "kalimba":   # en la saltarina, doblada una octava arriba con campana suave
+            p.poner(tiempo(b) * q, campana(tp(nota) * 2, d * q, 0.05), -0.2)
     for frase, desde in ((frase_a, 0), (frase_a, 8), (frase_b, 16)):
         for (b, d, nota) in frase:
             if desde == 8 and b >= 28:   # final distinto en A'
                 continue
-            p.poner(desde * 4 * q + b * q, marimba(hz(nota), d * q, 0.32), 0.1)
+            tocar(desde * 4 + b, d, nota)
     for (b, d, nota) in [(28, 0.5, "A4"), (28.5, 0.5, "C5"), (29, 0.5, "E5"), (29.5, 2, "F5")]:
-        p.poner(8 * 4 * q + b * q, marimba(hz(nota), d * q, 0.32), 0.1)
-    return p.terminar(0.22)
+        tocar(8 * 4 + b, d, nota)
+    return p.terminar(verb)
 
 
 # ---------- Galerías (Ajustes): jazz de centro comercial, swing 100 ppm, Mi bemol ----------
@@ -419,6 +522,19 @@ def intro():
     t = np.arange(len(final)) / SR
     final *= np.clip((FINAL + 2.6 - t) / 0.4, 0, 1)[:, None]   # sin bucle: se apaga
     return final
+
+
+if __name__ == "__main__" and len(__import__("sys").argv) > 1 and __import__("sys").argv[1] == "variantes":
+    # Variaciones de Plaza para escuchar y elegir: python3 generar_musica.py variantes [carpeta]
+    import sys
+    destino = sys.argv[2] if len(sys.argv) > 2 else DEST
+    for v in VARIANTES_PLAZA:
+        if v == "original":
+            continue
+        DEST, antes = destino, DEST
+        guardar_ogg("plaza_" + v, plaza(v))
+        DEST = antes
+    raise SystemExit
 
 
 if __name__ == "__main__":
