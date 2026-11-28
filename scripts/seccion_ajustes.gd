@@ -93,6 +93,10 @@ func _definiciones() -> Array:
 			"pista": "accounts.iisu.network → perfil → copiar clave, y pegar aquí con X"},
 		{"tipo": "texto", "etiqueta": "Clave de SteamGridDB (opcional)", "ruta": ["claves", "steamgriddb"], "secreto": true,
 			"pista": "steamgriddb.com → Preferences → API"},
+		{"tipo": "texto", "etiqueta": "Clave de la Steam Web API (logros de Steam)", "ruta": ["claves", "steam"], "secreto": true, "al_cambiar": "steam_cambiado",
+			"pista": "steamcommunity.com/dev/apikey → copiar la clave y pegar aquí con X"},
+		{"tipo": "texto", "etiqueta": "Cuenta de Steam de %s" % Perfiles.actual.get("nombre", ""), "ruta": ["steam", "cuenta"], "perfil": true,
+			"al_cambiar": "steam_cambiado", "pista": "Tu ID de Steam, tu nombre de la URL o la URL de tu perfil (pegar con X)"},
 		{"tipo": "opciones", "etiqueta": "Región preferida de carátulas", "ruta": ["region_preferida"], "opciones": REGIONES},
 		{"tipo": "opciones", "etiqueta": "Pantalla", "ruta": ["interfaz", "pantalla"], "opciones": ["completa", "ventana"],
 			"nombres": {"completa": "Pantalla completa", "ventana": "Ventana"}, "por_defecto": "completa"},
@@ -223,7 +227,7 @@ func _pintar(i: int) -> void:
 	var def: Dictionary = f.def
 	match def.tipo:
 		"texto":
-			var v: String = str(Config.obtener(def.ruta, ""))
+			var v: String = _leer(def)
 			if def.get("secreto", false) and v != "":
 				f.valor.text = "•••• •••• " + v.right(4)
 			else:
@@ -380,7 +384,7 @@ func _elegir_ruta(def: Dictionary) -> void:
 func _empezar_edicion() -> void:
 	var f: Dictionary = filas[seleccion]
 	editando = true
-	_texto_previo = str(Config.obtener(f.def.ruta, ""))
+	_texto_previo = _leer(f.def)
 	f.valor.text = _texto_previo
 	f.valor.editable = true
 	f.valor.mouse_filter = MOUSE_FILTER_STOP
@@ -416,10 +420,11 @@ func _leer(def: Dictionary) -> String:
 
 func _guardar_valor(def: Dictionary, valor: String) -> void:
 	if def.has("perfil"):
-		Perfiles.poner(def.ruta, valor)
+		Perfiles.poner(def.ruta, valor.strip_edges())
 		_pintar(seleccion)
 		if def.has("al_cambiar"):
 			app.call(def.al_cambiar)
+		app.mostrar_estado("%s: guardado." % def.etiqueta)
 		return
 	if def.has("es_ruta"):
 		# Las rutas copiadas en Windows («Copiar como ruta de acceso») llegan con comillas y barras invertidas.
@@ -435,6 +440,8 @@ func _guardar_valor(def: Dictionary, valor: String) -> void:
 	else:
 		app.mostrar_estado("%s: guardado." % def.etiqueta)
 	app.configuracion_cambiada()
+	if def.has("al_cambiar"):
+		app.call(def.al_cambiar)
 
 
 func _ejecutar(accion: String) -> void:

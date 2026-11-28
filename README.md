@@ -336,6 +336,16 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 - **Tema de cada perfil** (Ajustes): Claro, Oscuro, Arena o Noche, y color de acento (violeta, azul, verde, coral, rosa). Viaja con la nube del perfil.
 - **Vista de Juegos** (Ajustes o View en Juegos): *Columna* (estilo XMB, ◀▶ cambia de sistema), *Carrusel* (tira horizontal estilo portátil, ▲ a la barra de sistemas) y *Cuadrícula* (estilo sobremesa).
 
+## Logros de Steam
+
+En Trofeos, **View** cambia entre RetroAchievements y Steam. Para Steam:
+
+1. Saca tu clave en steamcommunity.com/dev/apikey (sirve cualquier dominio, p. ej. `localhost`) y pégala en Ajustes → «Clave de la Steam Web API». Se queda en este dispositivo.
+2. En Ajustes → «Cuenta de Steam de <perfil>», pon tu ID de 17 cifras, tu nombre de la URL o la URL entera de tu perfil.
+3. En tu perfil de Steam, Privacidad → «Detalles del juego»: Público.
+
+Se leen los 60 juegos jugados más recientes con logros; se guarda una copia en el perfil y se refresca cada 30 minutos o con Y.
+
 ## Sagas
 
 En Juegos, los juegos de una misma saga se agrupan en una carpeta (se detecta por el principio del nombre: «Golden Sun», «Golden Sun: La Edad Perdida»). A abre la carpeta y B vuelve. En la ficha del juego (Y), el botón «Saga» la corrige: automática, ninguna, otra saga del sistema o una nueva con su nombre. Las correcciones se guardan en `<biblioteca>/sagas.json`. Se puede desactivar en Ajustes.

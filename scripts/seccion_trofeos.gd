@@ -1,6 +1,6 @@
 class_name SeccionTrofeos
 extends Seccion
-## Trofeos: logros de RetroAchievements. Arriba, tu cuenta y puntos; a la izquierda, los juegos con
+## Trofeos: logros de RetroAchievements o de Steam (View cambia). Arriba, tu cuenta y puntos; a la izquierda, los juegos con
 ## logros que has jugado en Plaii (con su progreso); a la derecha, los logros del juego elegido.
 ## Sin sesión, invita a conectar la cuenta (A).
 
@@ -15,6 +15,11 @@ var _caja_logros: VBoxContainer
 var _cabecera: HBoxContainer
 var _vacio: VBoxContainer
 var _cuerpo: HBoxContainer
+var _pintando_logros := 0
+
+
+func fuente() -> String:
+	return "steam" if str(Config.obtener(["interfaz", "trofeos"], "ra")) == "steam" else "ra"
 
 
 func _ready() -> void:
@@ -57,10 +62,13 @@ func _ready() -> void:
 	add_child(_vacio)
 	app.logros.sesion_cambiada.connect(_pintar)
 	app.logros.registro_cambiado.connect(func(): if is_visible_in_tree(): _pintar())
+	app.steam.cambiado.connect(func(): if is_visible_in_tree(): _pintar())
 
 
 func al_mostrar() -> void:
 	_pintar()
+	if fuente() == "steam" and app.steam.necesita_refresco():
+		app.steam.actualizar()
 
 
 func titulo() -> String:
@@ -68,14 +76,27 @@ func titulo() -> String:
 
 
 func ayuda() -> Array:
+	if fuente() == "steam":
+		return [["B", "Inicio"], ["View", "RetroAchievements"]] + ([["Y", "Actualizar"]] if Steam.configurado() else [])
 	if not app.logros.disponible():
 		return [["B", "Inicio"]]
 	if not app.logros.conectado:
-		return [["B", "Inicio"], ["A", "Conectar cuenta"]]
-	return [["B", "Inicio"], ["A", "Jugar"]]
+		return [["B", "Inicio"], ["View", "Steam"], ["A", "Conectar cuenta"]]
+	return [["B", "Inicio"], ["View", "Steam"], ["A", "Jugar"]]
 
 
 func entrada(event: InputEvent) -> bool:
+	if event.is_action_pressed("reescanear"):
+		Config.poner(["interfaz", "trofeos"], "ra" if fuente() == "steam" else "steam")
+		Config.guardar()
+		seleccion = 0
+		al_mostrar()
+		return true
+	if fuente() == "steam":
+		if event.is_action_pressed("accion_y") and Steam.configurado():
+			app.mostrar_estado("Actualizando los logros de Steam…")
+			app.steam.actualizar()
+		return event.is_action_pressed("ui_accept")
 	if event.is_action_pressed("ui_accept"):
 		if not app.logros.conectado and app.logros.disponible():
 			app.abrir_modal(SesionRA.new(app))
@@ -114,6 +135,9 @@ func _pintar() -> void:
 	for c in _cabecera.get_children() + _vacio.get_children():
 		c.queue_free()
 	var lg: Logros = app.logros
+	if fuente() == "steam":
+		_pintar_steam()
+		return
 	var hay := lg.disponible() and lg.conectado
 	_cuerpo.visible = hay
 	_cabecera.visible = hay
@@ -148,6 +172,64 @@ func _pintar() -> void:
 	app.actualizar_ayuda()
 
 
+func _pintar_steam() -> void:
+	var st: Steam = app.steam
+	var hay := Steam.configurado() and not st.datos.is_empty()
+	_cuerpo.visible = hay
+	_cabecera.visible = hay
+	_vacio.visible = not hay
+	if not hay:
+		var ic := Tema.icono("trofeo", 96, Tema.ACENTO_2)
+		ic.size_flags_horizontal = SIZE_SHRINK_CENTER
+		_vacio.add_child(ic)
+		var t := Tema.etiqueta(26, Tema.TEXTO, true)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var d := Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
+		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if not Steam.configurado():
+			t.text = "Conecta tus logros de Steam"
+			d.text = "En Ajustes: pega tu clave de la Steam Web API (steamcommunity.com/dev/apikey)\ny la cuenta de Steam de este perfil. Tu perfil de Steam debe tener los «Detalles del juego» en público."
+		elif st.cargando:
+			t.text = "Leyendo tus logros de Steam…"
+			d.text = "La primera vez tarda un poco: un juego cada vez."
+		else:
+			t.text = "No se pudieron leer los logros de Steam"
+			d.text = st.ultimo_error + "\nPulsa Y para reintentar."
+		_vacio.add_child(t)
+		_vacio.add_child(d)
+		_vacio.reset_size()
+		_vacio.position = (size - _vacio.size) / 2
+		app.actualizar_ayuda()
+		return
+	var avatar := TextureRect.new()
+	avatar.custom_minimum_size = Vector2(56, 56)
+	avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var marco := PanelContainer.new()
+	marco.add_theme_stylebox_override("panel", Tema.caja(Tema.ACENTO_2, 28, 0))
+	marco.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	marco.add_child(Tema.icono("usuario", 56, Color.WHITE))
+	marco.add_child(avatar)
+	_cabecera.add_child(marco)
+	app.logros.insignia(str(st.datos.get("usuario", {}).get("avatar", "")), func(t): if is_instance_valid(avatar): avatar.texture = t)
+	var info := VBoxContainer.new()
+	var nombre := Tema.etiqueta(24, Tema.TEXTO, true)
+	nombre.text = str(st.datos.get("usuario", {}).get("nombre", "Steam"))
+	info.add_child(nombre)
+	juegos = st.datos.get("juegos", [])
+	var total := 0
+	for j in juegos:
+		total += int(j.desbloqueados)
+	var pts := Tema.etiqueta(16, Tema.TEXTO_SUAVE, true)
+	pts.text = "%d logros en %d juegos · Steam%s" % [total, juegos.size(), " · actualizando…" if st.cargando else ""]
+	info.add_child(pts)
+	_cabecera.add_child(info)
+	seleccion = clampi(seleccion, 0, maxi(juegos.size() - 1, 0))
+	_pintar_juegos()
+	_pintar_logros()
+	app.actualizar_ayuda()
+
+
 func _pintar_invitacion() -> void:
 	var ic := Tema.icono("trofeo", 96, Tema.FAVORITO)
 	ic.size_flags_horizontal = SIZE_SHRINK_CENTER
@@ -175,7 +257,7 @@ func _pintar_juegos() -> void:
 		c.queue_free()
 	if juegos.is_empty():
 		var v := Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
-		v.text = "Aún no has jugado a nada con logros.\nJuega a un juego en Plaii y aparecerá aquí."
+		v.text = "Ningún juego de Steam con logros." if fuente() == "steam" else "Aún no has jugado a nada con logros.\nJuega a un juego en Plaii y aparecerá aquí."
 		_caja_juegos.add_child(v)
 		return
 	for i in juegos.size():
@@ -225,7 +307,10 @@ func _pintar_juegos() -> void:
 		barra.add_theme_stylebox_override("fill", lleno)
 		v.add_child(barra)
 		var p := Tema.etiqueta(14, Tema.TEXTO_SUAVE, true)
-		p.text = "%d de %d logros · %d / %d puntos" % [hechos, int(e.get("total", 0)), int(e.get("puntos", 0)), int(e.get("puntos_total", 0))]
+		if e.has("appid"):
+			p.text = "%d de %d logros · %s" % [hechos, int(e.get("total", 0)), Actividad.duracion(int(e.get("minutos", 0)) * 60)]
+		else:
+			p.text = "%d de %d logros · %d / %d puntos" % [hechos, int(e.get("total", 0)), int(e.get("puntos", 0)), int(e.get("puntos_total", 0))]
 		v.add_child(p)
 		h.add_child(v)
 		Tema.clicable(fila, func(): _clic_juego(i))
@@ -251,6 +336,12 @@ func _pintar_logros() -> void:
 	if seleccion >= juegos.size():
 		return
 	var lista: Array = juegos[seleccion].get("logros", [])
+	if juegos[seleccion].has("appid"):
+		_pintando_logros += 1
+		var turno := _pintando_logros
+		lista = await app.steam.logros_de(juegos[seleccion])
+		if turno != _pintando_logros or not is_inside_tree():
+			return
 	for l in lista:
 		var hecho: bool = l.get("desbloqueado", false)
 		var fila := PanelContainer.new()
@@ -289,7 +380,12 @@ func _pintar_logros() -> void:
 			v.add_child(pr)
 		h.add_child(v)
 		var pts := Tema.etiqueta(16, Tema.FAVORITO if hecho else Tema.TEXTO_SUAVE, true)
-		pts.text = "%d" % int(l.get("puntos", 0))
+		pts.text = "%d" % int(l.get("puntos", 0)) if l.has("puntos") else (_fecha(int(l.fecha)) if hecho and int(l.get("fecha", 0)) > 0 else "")
 		pts.size_flags_vertical = SIZE_SHRINK_CENTER
 		h.add_child(pts)
 		_caja_logros.add_child(fila)
+
+
+static func _fecha(unix: int) -> String:
+	var d := Time.get_date_dict_from_unix_time(unix)
+	return "%02d/%02d/%d" % [d.day, d.month, d.year]

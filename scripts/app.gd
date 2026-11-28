@@ -41,7 +41,8 @@ var sonidos: Sonidos
 var avatar: PanelContainer
 var avatar_letra: Label
 var logros: Logros
-var nube: Nube          # ventanas encima de todo (selector de carpetas…): la última manda
+var nube: Nube
+var steam: Steam          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -67,6 +68,8 @@ func _ready() -> void:
 	add_child(sonidos)
 	nube = Nube.new()
 	add_child(nube)
+	steam = Steam.new()
+	add_child(steam)
 	nube.estado.connect(func(t): if not modales.any(func(m): return m is VentanaNube): mostrar_estado(t))
 	logros = Logros.new()
 	add_child(logros)
@@ -534,6 +537,13 @@ func _tema_del_perfil() -> bool:
 	return antes != [Tema.paleta, Tema.ACENTO]
 
 
+## Ajustes → cuenta o clave de Steam: se olvida lo descargado y se vuelve a pedir al abrir Trofeos.
+func steam_cambiado() -> void:
+	Perfiles.poner(["steam", "id64"], "")
+	steam.datos = {}
+	steam.cambiado.emit()
+
+
 ## Ajustes → Tema: aplica los colores del perfil y vuelve a montar la interfaz.
 func aplicar_tema() -> void:
 	if not _tema_del_perfil():
@@ -556,6 +566,7 @@ func perfil_cambiado() -> void:
 			return
 	_pintar_avatar()
 	logros.cambiar_perfil()
+	steam.cambiar_perfil()
 	secciones[JUEGOS].recargar()
 	secciones[GALERIA].recargar()
 	if actual == INICIO:
