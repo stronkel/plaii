@@ -102,6 +102,14 @@ static var tipo_activo := "xbox"
 
 ## Tipo de mando por nombre e identificador (fabricante en el GUID de SDL).
 static func tipo_de(dispositivo: int) -> String:
+	# Elegido a mano en Mandos (para los que se detectan mal: 8BitDo, mandos genéricos…).
+	var forzado = Config.obtener(["interfaz", "tipos_mando", Input.get_joy_guid(dispositivo)], "")
+	if str(forzado) in TIPOS:
+		return str(forzado)
+	return tipo_detectado(dispositivo)
+
+
+static func tipo_detectado(dispositivo: int) -> String:
 	var nombre := Input.get_joy_name(dispositivo).to_lower()
 	var guid := Input.get_joy_guid(dispositivo).to_lower()
 	if nombre.contains("steam deck") or guid.contains("de28") and nombre.contains("deck"):
@@ -115,6 +123,33 @@ static func tipo_de(dispositivo: int) -> String:
 			or guid.contains("7e05"):
 		return "nintendo"
 	return "generico"
+
+
+## Cambia el tipo de un mando a mano (rota entre los tipos; vuelve a «automático» al dar la vuelta).
+static func cambiar_tipo(dispositivo: int) -> String:
+	var guid := Input.get_joy_guid(dispositivo)
+	var tipos = Config.obtener(["interfaz", "tipos_mando"], {})
+	if typeof(tipos) != TYPE_DICTIONARY:
+		tipos = {}
+	var actual := str(tipos.get(guid, ""))
+	var orden := [""] + TIPOS
+	# "" = automático; se salta el tipo que ya se detecta solo (sería lo mismo que automático).
+	var i := orden.find(actual)
+	var siguiente := ""
+	for k in orden.size():
+		i = wrapi(i + 1, 0, orden.size())
+		siguiente = orden[i]
+		if siguiente == "" or siguiente != tipo_detectado(dispositivo):
+			break
+	if siguiente == "":
+		tipos.erase(guid)
+	else:
+		tipos[guid] = siguiente
+	Config.poner(["interfaz", "tipos_mando"], tipos)
+	Config.guardar()
+	if dispositivo == dispositivo_activo:
+		tipo_activo = tipo_de(dispositivo)
+	return siguiente
 
 
 ## Lo llama la App con cada pulsación de mando; devuelve true si ha cambiado el tipo.

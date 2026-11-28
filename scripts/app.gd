@@ -8,14 +8,17 @@ extends Control
 
 signal favoritos_cambiados
 
-const NOMBRES := ["Inicio", "Juegos", "Galería", "Trofeos", "Mandos", "Ajustes"]
-const ICONOS := ["inicio", "juegos", "galeria", "trofeo", "mando", "ajustes"]
+const NOMBRES := ["Inicio", "Juegos", "Galería", "Trofeos", "Social", "Mandos", "Ajustes"]
+const ICONOS := ["inicio", "juegos", "galeria", "trofeo", "usuario", "mando", "ajustes"]
 const INICIO := 0
 const JUEGOS := 1
 const GALERIA := 2
 const TROFEOS := 3
-const MANDOS := 4
-const AJUSTES := 5
+const SOCIAL := 4
+const MANDOS := 5
+const AJUSTES := 6
+## Música de cada sección (paquetes de 5 temas: inicio, juegos, galería, trofeos, ajustes).
+const MUSICA_SECCION := [0, 1, 2, 3, 3, 4, 4]
 const RETARDO_REPETICION := 0.35
 const INTERVALO_REPETICION := 0.08
 const DURACION_AVISO := 3.5
@@ -44,6 +47,7 @@ var avatar_letra: Label
 var logros: Logros
 var nube: Nube
 var steam: Steam
+var amigos: Amigos           # Social (RetroAchievements y Steam)
 var nucleos_3d: Nucleos3D
 var fondo_juego: FondoJuego
 var segunda: SegundaPantalla    # portátiles de doble pantalla
@@ -78,6 +82,8 @@ func _ready() -> void:
 	add_child(nube)
 	steam = Steam.new()
 	add_child(steam)
+	amigos = Amigos.new(self)
+	add_child(amigos)
 	nucleos_3d = Nucleos3D.new()
 	add_child(nucleos_3d)
 	nucleos_3d.progreso.connect(func(t): mostrar_estado(t))
@@ -191,7 +197,7 @@ func _construir_ui() -> void:
 	var contenedor := Control.new()
 	contenedor.size_flags_vertical = SIZE_EXPAND_FILL
 	columna.add_child(contenedor)
-	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionMandos.new(self), SeccionAjustes.new(self)]:
+	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionSocial.new(self), SeccionMandos.new(self), SeccionAjustes.new(self)]:
 		s.visible = false
 		contenedor.add_child(s)
 		secciones.append(s)
@@ -259,7 +265,7 @@ func ir_a(indice: int) -> void:
 	secciones[actual].visible = true
 	barra.marcar(actual)
 	if sonidos:
-		sonidos.seccion(mini(actual, 4))   # Mandos y Ajustes comparten música
+		sonidos.seccion(MUSICA_SECCION[actual])
 	mostrar_estado("")
 	secciones[actual].al_mostrar()
 	actualizar_ayuda()
@@ -575,8 +581,15 @@ func musica_cambiada() -> void:
 	sonidos.actualizar_musica(_jugando())
 
 
+## Ajustes → clave de RetroAchievements (web) o Social del perfil: se vuelve a pedir al entrar.
+func social_cambiado() -> void:
+	amigos.fecha = 0.0
+	amigos.cambiado.emit()
+
+
 ## Ajustes → cuenta o clave de Steam: se olvida lo descargado y se vuelve a pedir al abrir Trofeos.
 func steam_cambiado() -> void:
+	amigos.fecha = 0.0
 	Perfiles.poner(["steam", "id64"], "")
 	steam.datos = {}
 	steam.cambiado.emit()
@@ -605,6 +618,7 @@ func perfil_cambiado() -> void:
 	_pintar_avatar()
 	logros.cambiar_perfil()
 	steam.cambiar_perfil()
+	amigos.cambiar_perfil()
 	sonidos.actualizar_musica(_jugando())
 	secciones[JUEGOS].recargar()
 	secciones[GALERIA].recargar()

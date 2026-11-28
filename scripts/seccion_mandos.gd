@@ -11,6 +11,7 @@ const ACCIONES := [
 	["vibrar", "Encontrar un mando", "Cada mando vibra por turnos y se ilumina su tarjeta", "estrella"],
 	["conectar", "Conectar un mando nuevo", "Bluetooth o cable, paso a paso", "mando"],
 	["uno", "Todos los mandos al jugador 1", "Para jugar solo, con el mando que tengas a mano", "usuario"],
+	["tipo", "Tipo del último mando usado", "Si sale mal detectado: Xbox, PlayStation, Nintendo, Deck o genérico", "ajustes"],
 ]
 
 var seleccion := 0
@@ -181,6 +182,16 @@ func _abrir(accion: String) -> void:
 			_vibrar_por_turnos()
 		"conectar":
 			app.abrir_modal(VentanaConectarMando.new(app))
+		"tipo":
+			var lista := Jugadores.conectados()
+			if lista.is_empty():
+				app.mostrar_estado("No hay mandos conectados.", true)
+				return
+			var d: int = Mandos.dispositivo_activo if Mandos.dispositivo_activo in lista else lista[0]
+			var t := Mandos.cambiar_tipo(d)
+			app.mostrar_estado("%s: %s" % [Jugadores.nombre_mando(d), ("tipo " + Mandos.NOMBRES_TIPO[t]) if t != "" else "tipo automático (%s)" % Mandos.NOMBRES_TIPO[Mandos.tipo_detectado(d)]])
+			app.actualizar_ayuda()
+			_pintar()
 		"uno":
 			Jugadores.poner_orden([])
 			app.mostrar_estado("Todos los mandos llevan al jugador 1.")

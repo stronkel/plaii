@@ -42,7 +42,7 @@ static func _grupo(def: Dictionary) -> String:
 	var r1: String = ruta[1] if ruta.size() > 1 else ""
 	if accion in ["crear_biblioteca", "buscar_biblioteca", "abrir_bandeja", "anadir_windows", "importar"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas", "no_instalados"]:
 		return "biblioteca"
-	if accion in ["perfiles", "asistente", "nube"]:
+	if accion in ["perfiles", "asistente", "nube"] or r0 == "social":
 		return "perfil"
 	if r0 == "claves" or r0 == "steam" or accion == "ra" or r1 == "ra_hardcore":
 		return "cuentas"
@@ -149,6 +149,11 @@ func _definiciones() -> Array:
 			"pista": "steamcommunity.com/dev/apikey → copiar la clave y pegar aquí con X"},
 		{"tipo": "texto", "etiqueta": "Cuenta de Steam de %s" % Perfiles.actual.get("nombre", ""), "ruta": ["steam", "cuenta"], "perfil": true,
 			"al_cambiar": "steam_cambiado", "pista": "Tu ID de Steam, tu nombre de la URL o la URL de tu perfil (pegar con X)"},
+		{"tipo": "texto", "etiqueta": "Clave de la API web de RetroAchievements (Social)", "ruta": ["claves", "ra_web"], "secreto": true,
+			"al_cambiar": "social_cambiado", "pista": "retroachievements.org → Ajustes → «Web API Key»: salen en Social los que sigues"},
+		{"tipo": "opciones", "etiqueta": "Social para %s" % Perfiles.actual.get("nombre", ""), "ruta": ["social"], "perfil": true,
+			"opciones": ["si", "no"], "nombres": {"si": "Ver amigos y su actividad", "no": "Apagado (p. ej. perfiles de niños)"}, "por_defecto": "si",
+			"al_cambiar": "social_cambiado"},
 		{"tipo": "opciones", "etiqueta": "Región preferida de carátulas", "ruta": ["region_preferida"], "opciones": REGIONES},
 		{"tipo": "opciones", "etiqueta": "Pantalla", "ruta": ["interfaz", "pantalla"], "opciones": ["completa", "ventana"],
 			"nombres": {"completa": "Pantalla completa", "ventana": "Ventana"}, "por_defecto": "completa"},

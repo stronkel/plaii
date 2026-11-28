@@ -523,3 +523,21 @@ Sección **Mandos** en el dock (entre Trofeos y Ajustes), al estilo de una conso
 Con el orden puesto, cada mando manda a su puerto del núcleo (jugador 1, 2, 3, 4) en cualquier consola
 integrada; el teclado y el mando táctil son del jugador 1. El orden es de cada dispositivo. Para 3–4
 jugadores en SNES o Mega Drive hace falta además el multitap en las opciones del emulador (menú de pausa).
+
+## Social (sin servidor propio)
+
+Sección **Social** en el dock. Nada pasa por Plaii ni por el NAS: se pregunta directamente a
+RetroAchievements y a Steam, y se guarda una copia en el perfil (`amigos.json`).
+
+- **Amigos**: los que sigues en RetroAchievements (hace falta la *Web API Key* de tu cuenta, en
+  retroachievements.org → Ajustes; se pega en Ajustes → Cuentas y claves) y tus amigos de Steam (la clave
+  y la cuenta que ya usa Trofeos; tu lista de amigos tiene que ser pública). Primero quien juega ahora.
+- **Actividad**: logros de tus amigos de RetroAchievements de los últimos 3 días. A en un amigo enseña
+  solo lo suyo; Y actualiza (si no, cada 5 minutos al entrar).
+- Se puede apagar por perfil (Ajustes → Perfil y nube → «Social»), por ejemplo en el de un niño.
+
+RetroAchievements no dice si alguien está conectado: «Ahora» quiere decir que ha sacado un logro en la
+última hora; si no, «Último» con su última partida.
+
+En **Mandos → «Tipo del último mando usado»** se corrige a mano un mando mal detectado (8BitDo,
+genéricos): cambia cómo se rotulan los botones (✕ ○ □ △, B A Y X…).
