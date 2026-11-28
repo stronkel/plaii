@@ -37,6 +37,13 @@ jobs:
             scons -j4 platform=$p target=template_debug api_version=4.7 build_profile=perfil.json
           done
           ls -la bin
+      - name: Compilar para Android (arm64)
+        continue-on-error: true
+        working-directory: addons/plaii_libretro/fuente
+        run: |
+          NDK_VER="$(basename "$ANDROID_NDK_LATEST_HOME")"
+          scons -j4 platform=android arch=arm64 target=template_debug api_version=4.7 build_profile=perfil.json ndk_version="$NDK_VER"
+          ls -la bin
       - uses: actions/upload-artifact@v4
         with:
           name: extension
@@ -91,3 +98,57 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v$VERSION" Plaii-*.zip --title "Plaii $VERSION" --notes "$(git log -1 --pretty=%B)" --target "$GITHUB_SHA"
+
+  # Android: APK con la extensión, el plugin de la segunda pantalla y sin núcleos (se descargan
+  # dentro de Plaii). Si algo falla aquí, las versiones de PC salen igual.
+  android:
+    needs: exportar
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension
+          path: addons/plaii_libretro/bin
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Plugin de la segunda pantalla (.aar)
+        working-directory: android/plaii_pantallas
+        run: |
+          gradle assembleRelease
+          cp build/outputs/aar/plaii_pantallas-release.aar ../../addons/plaii_pantallas/bin/
+      - name: Godot, plantillas y plantilla de Android
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o godot.zip $base/Godot_v${GODOT}-stable_linux.x86_64.zip && unzip -q godot.zip
+          curl -sSL -o plantillas.tpz $base/Godot_v${GODOT}-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT}.stable
+          unzip -q plantillas.tpz -d tmp && mv tmp/templates/* ~/.local/share/godot/export_templates/${GODOT}.stable/
+          echo "GODOT_BIN=$PWD/Godot_v${GODOT}-stable_linux.x86_64" >> $GITHUB_ENV
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$PWD/debug.keystore" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> $GITHUB_ENV
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.7.tres
+      - name: Exportar APK
+        run: |
+          $GODOT_BIN --headless --path . --import || true
+          $GODOT_BIN --headless --path . --install-android-build-template
+          mkdir -p salida
+          $GODOT_BIN --headless --path . --export-debug "Android" salida/Plaii.apk
+          ls -la salida
+      - name: Subir a la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(grep -oP 'config/version="\K[^"]+' project.godot).${GITHUB_RUN_NUMBER}"
+          mv salida/Plaii.apk "Plaii-android-$VERSION.apk"
+          gh release upload "v$VERSION" "Plaii-android-$VERSION.apk"

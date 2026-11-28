@@ -414,7 +414,15 @@ void ContextoGL::restaurar() {
 }
 
 void *ContextoGL::funcion(const char *nombre) {
-	return eGetProcAddress ? eGetProcAddress(nombre) : nullptr;
+	void *f = eGetProcAddress ? eGetProcAddress(nombre) : nullptr;
+	if (f) return f;
+	// Android (EGL 1.4): eglGetProcAddress no da las funciones básicas de GLES; están en la biblioteca.
+	static void *libgles = nullptr;
+	if (!libgles) {
+		libgles = dlopen("libGLESv3.so", RTLD_NOW | RTLD_GLOBAL);
+		if (!libgles) libgles = dlopen("libGLESv2.so", RTLD_NOW | RTLD_GLOBAL);
+	}
+	return libgles ? dlsym(libgles, nombre) : nullptr;
 }
 #endif
 

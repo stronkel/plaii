@@ -64,7 +64,7 @@ func lineas(bb: bool) -> Array:
 		var partes: Array = []
 		if str(sis.get("nucleo", "")) != "":
 			var ruta := Integrado.ruta_nucleo(id)
-			partes.append(("núcleo ✓ " + ruta.get_file()) if ruta != "" else ("núcleo ✗ " + str(sis.nucleo) + (" (descargable)" if Nucleos3D.NUCLEOS.has(id) else "")))
+			partes.append(("núcleo ✓ " + ruta.get_file()) if ruta != "" else ("núcleo ✗ " + str(sis.nucleo) + (" (descargable)" if Nucleos3D.lista().has(id) else "")))
 		var cmd := Lanzador.elegir_comando(id)
 		if not cmd.is_empty():
 			partes.append("externo: " + str(cmd.etiqueta))

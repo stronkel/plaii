@@ -7,3 +7,4 @@ compatibility_minimum = "4.7"
 
 linux.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.linux.template_debug.x86_64.so"
 windows.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.windows.template_debug.x86_64.dll"
+android.arm64 = "res://addons/plaii_libretro/bin/libplaii_libretro.android.template_debug.arm64.so"

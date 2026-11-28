@@ -8,3 +8,10 @@ nube.json
 *.os
 *.o
 .sconsign*.dblite
+
+# Android
+android/plaii_pantallas/build/
+android/plaii_pantallas/.gradle/
+android/build/
+addons/plaii_pantallas/bin/*.aar
+*.keystore

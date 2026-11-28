@@ -261,10 +261,10 @@ var _progreso_copia := -1.0
 
 func _texto_llevar() -> String:
 	if _copia and _progreso_copia >= 0:
-		return "Copiando… %d %%  (A cancela)" % int(_progreso_copia * 100)
+		return "Copiando %d %%" % int(_progreso_copia * 100)
 	if SinConexion.copiado(sistema_id, juego):
-		return "En este dispositivo · quitar copia"
-	return "Llevar a este dispositivo (%s)" % String.humanize_size(SinConexion.tamano(sistema_id, juego))
+		return "Quitar copia"
+	return "Llevar aquí · %s" % String.humanize_size(SinConexion.tamano(sistema_id, juego))
 
 
 ## Copia sin conexión: copiar, cancelar o quitar la copia.

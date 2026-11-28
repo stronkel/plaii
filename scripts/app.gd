@@ -60,6 +60,9 @@ var tiempo_repeticion := 0.0
 
 
 func _ready() -> void:
+	# Android: permiso para leer la biblioteca (microSD, almacenamiento compartido).
+	if OS.get_name() == "Android":
+		OS.request_permissions()
 	Mando.configurar()
 	DisplayServer.window_set_min_size(Vector2i(960, 600))
 	aplicar_pantalla()
@@ -704,7 +707,7 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 		_:
 			r = Lanzador.lanzar(sistema_id, juego.merged({"ruta_local": SinConexion.ruta_para_jugar(sistema_id, juego)}))
 	if not r.ok:
-		if Nucleos3D.NUCLEOS.has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():
+		if Nucleos3D.lista().has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():
 			mostrar_estado("%s: descarga su núcleo en Ajustes → «Núcleos 3D» o instala su emulador." % Config.sistemas[sistema_id].nombre, true)
 		else:
 			mostrar_estado(r.error, true)
@@ -727,7 +730,7 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) ->
 	if error != "":
 		j.queue_free()
 		# Si el núcleo no arranca (p. ej. los experimentales) y hay emulador instalado, se usa ese.
-		if not Lanzador.elegir_comando(sistema_id).is_empty() and Nucleos3D.NUCLEOS.has(sistema_id):
+		if not Lanzador.elegir_comando(sistema_id).is_empty() and Nucleos3D.lista().has(sistema_id):
 			_jugar_externo(sistema_id, juego, "El núcleo integrado no arrancó (%s)." % error)
 			return
 		mostrar_estado(error, true)

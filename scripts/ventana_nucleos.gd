@@ -53,12 +53,12 @@ func _pintar() -> void:
 	_paneles.clear()
 	filas = [{"todos": true}]
 	var vistos := {}
-	for s in Nucleos3D.NUCLEOS:
-		var n: String = Nucleos3D.NUCLEOS[s].nucleo
+	for s in Nucleos3D.lista():
+		var n: String = Nucleos3D.lista()[s].nucleo
 		if vistos.has(n):
 			continue
 		vistos[n] = true
-		filas.append({"sistema": s, "nombre": Nucleos3D.NUCLEOS[s].nombre})
+		filas.append({"sistema": s, "nombre": Nucleos3D.lista()[s].nombre})
 	for i in filas.size():
 		var f: Dictionary = filas[i]
 		var panel := PanelContainer.new()

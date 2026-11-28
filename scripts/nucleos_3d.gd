@@ -25,6 +25,20 @@ const NUCLEOS := {
 	"ps3": {"nucleo": "rpcs3", "nombre": "PlayStation 3 (RPCS3, experimental)", "sistema": ""},
 	"psp": {"nucleo": "ppsspp", "nombre": "PSP (PPSSPP)", "sistema": "PPSSPP.zip"},
 }
+## En Android no hay núcleos junto al ejecutable: también se bajan los de los sistemas clásicos.
+const CLASICOS := {
+	"gb": {"nucleo": "mgba", "nombre": "Game Boy, Color y Advance (mGBA)", "sistema": ""},
+	"gbc": {"nucleo": "mgba", "nombre": "Game Boy, Color y Advance (mGBA)", "sistema": ""},
+	"gba": {"nucleo": "mgba", "nombre": "Game Boy, Color y Advance (mGBA)", "sistema": ""},
+	"nes": {"nucleo": "fceumm", "nombre": "NES (FCEUmm)", "sistema": ""},
+	"snes": {"nucleo": "snes9x", "nombre": "Super Nintendo (Snes9x)", "sistema": ""},
+	"md": {"nucleo": "genesis_plus_gx", "nombre": "Mega Drive, Master System y Game Gear (Genesis Plus GX)", "sistema": ""},
+	"ms": {"nucleo": "genesis_plus_gx", "nombre": "Mega Drive, Master System y Game Gear (Genesis Plus GX)", "sistema": ""},
+	"gg": {"nucleo": "genesis_plus_gx", "nombre": "Mega Drive, Master System y Game Gear (Genesis Plus GX)", "sistema": ""},
+	"pce": {"nucleo": "mednafen_pce_fast", "nombre": "PC Engine y CD (Beetle PCE Fast)", "sistema": ""},
+	"pcecd": {"nucleo": "mednafen_pce_fast", "nombre": "PC Engine y CD (Beetle PCE Fast)", "sistema": ""},
+	"ps1": {"nucleo": "pcsx_rearmed", "nombre": "PlayStation (PCSX ReARMed)", "sistema": ""},
+}
 ## Los que se bajan con «Descargar todos» (los experimentales, solo uno a uno: pesan mucho).
 const EXPERIMENTALES := ["wiiu", "ps3"]
 
@@ -36,10 +50,21 @@ static func modo_externo() -> bool:
 
 
 static func plataforma() -> String:
-	return {"Windows": "windows", "Linux": "linux"}.get(OS.get_name(), "")
+	return {"Windows": "windows", "Linux": "linux", "Android": "android"}.get(OS.get_name(), "")
+
+
+## Núcleos descargables en esta plataforma.
+static func lista() -> Dictionary:
+	if plataforma() == "android":
+		var l := CLASICOS.duplicate()
+		l.merge(NUCLEOS)
+		return l
+	return NUCLEOS
 
 
 static func url_nucleo(nucleo: String) -> String:
+	if plataforma() == "android":
+		return "%s/nightly/android/latest/arm64-v8a/%s_libretro_android.so.zip" % [Config.url_servicio("buildbot", BUILDBOT), nucleo]
 	var ext := "dll" if OS.get_name() == "Windows" else "so"
 	return "%s/nightly/%s/x86_64/latest/%s_libretro.%s.zip" % [Config.url_servicio("buildbot", BUILDBOT), plataforma(), nucleo, ext]
 
@@ -55,11 +80,11 @@ static func instalado(sistema_id: String) -> bool:
 ## Núcleos que faltan (sin repetir Dolphin).
 static func pendientes(con_experimentales := false) -> Array:
 	var res: Array = []
-	for s in NUCLEOS:
+	for s in lista():
 		if s in EXPERIMENTALES and not con_experimentales:
 			continue
-		var n: String = NUCLEOS[s].nucleo
-		if not instalado(s) and not res.any(func(x): return NUCLEOS[x].nucleo == n):
+		var n: String = lista()[s].nucleo
+		if not instalado(s) and not res.any(func(x): return lista()[x].nucleo == n):
 			res.append(s)
 	return res
 
@@ -68,7 +93,7 @@ func descargar_todos() -> bool:
 	if ocupado:
 		return false
 	if plataforma() == "":
-		terminado.emit(false, "Los núcleos 3D solo se descargan en Windows y Linux.")
+		terminado.emit(false, "Los núcleos solo se descargan en Windows, Linux y Android.")
 		return false
 	ocupado = true
 	var fallos: Array = []
@@ -77,7 +102,7 @@ func descargar_todos() -> bool:
 		if await _descargar(s):
 			hechos += 1
 		else:
-			fallos.append(NUCLEOS[s].nombre)
+			fallos.append(lista()[s].nombre)
 	ocupado = false
 	var ok := fallos.is_empty()
 	terminado.emit(ok, "Núcleos 3D listos." if ok and hechos > 0 else ("Ya estaban todos." if ok else "No se pudo descargar: %s." % ", ".join(fallos)))
@@ -91,12 +116,12 @@ func descargar(sistema_id: String) -> bool:
 	ocupado = true
 	var ok := await _descargar(sistema_id)
 	ocupado = false
-	terminado.emit(ok, ("%s listo." if ok else "No se pudo descargar %s.") % NUCLEOS[sistema_id].nombre)
+	terminado.emit(ok, ("%s listo." if ok else "No se pudo descargar %s.") % lista()[sistema_id].nombre)
 	return ok
 
 
 func _descargar(sistema_id: String) -> bool:
-	var info: Dictionary = NUCLEOS[sistema_id]
+	var info: Dictionary = lista()[sistema_id]
 	var destino := ProjectSettings.globalize_path("user://nucleos")
 	DirAccess.make_dir_recursive_absolute(destino)
 	progreso.emit("Descargando %s…" % info.nombre)
@@ -107,8 +132,8 @@ func _descargar(sistema_id: String) -> bool:
 		progreso.emit("Descargando los archivos de sistema de %s…" % info.nombre)
 		var zs := await _bajar(url_sistema(info.sistema))
 		if zs != "":
-			for s in NUCLEOS:
-				if NUCLEOS[s].sistema == info.sistema:
+			for s in lista():
+				if lista()[s].sistema == info.sistema:
 					_extraer(zs, Integrado.dir_bios(s), false)
 	return instalado(sistema_id)
 
@@ -143,7 +168,7 @@ func _extraer(zip: String, destino: String, solo_nucleo: bool) -> bool:
 			continue
 		if solo_nucleo and not (f.ends_with(".dll") or f.ends_with(".so")):
 			continue
-		var ruta := destino.path_join(f.get_file() if solo_nucleo else f)
+		var ruta := destino.path_join(f.get_file().replace("_libretro_android.so", "_libretro.so") if solo_nucleo else f)
 		DirAccess.make_dir_recursive_absolute(ruta.get_base_dir())
 		var fa := FileAccess.open(ruta, FileAccess.WRITE)
 		if fa:

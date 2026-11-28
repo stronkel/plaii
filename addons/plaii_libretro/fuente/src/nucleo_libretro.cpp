@@ -568,7 +568,11 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 			}
 			return true;
 		case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
+#ifdef __ANDROID__
+			if (data) *(unsigned *)data = RETRO_HW_CONTEXT_OPENGLES3;   // Android: solo GLES
+#else
 			if (data) *(unsigned *)data = RETRO_HW_CONTEXT_OPENGL_CORE;
+#endif
 			return true;
 		case RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT:
 			return true;

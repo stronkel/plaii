@@ -475,3 +475,35 @@ En **Ajustes → Nube de <perfil>** cada perfil conecta su propio almacenamiento
 ## Versiones automáticas (GitHub Actions)
 
 Cada subida a `main` lanza `.github/workflows/version.yml`: compila la extensión para Linux y Windows (godot-cpp fijado a la misma versión), exporta Plaii con Godot 4.7.2, añade los núcleos integrados del buildbot de libretro con sus licencias (`herramientas/licencias`) y publica `Plaii-windows-<versión>.zip` y `Plaii-linux-steamdeck-<versión>.zip` en «Releases». La versión es `config/version` de `project.godot` más el número de ejecución. También se puede lanzar a mano desde la pestaña Actions.
+
+## DS y 3DS: las dos pantallas
+
+El núcleo da las dos pantallas apiladas; Plaii las corta y las coloca como se elija en el menú de pausa
+(«Imagen y formato» → «Pantallas») o en Ajustes → Pantalla: **una encima de otra**, **lado a lado**,
+**grande y pequeña** (por defecto en pantallas anchas: tele, PC, Deck) o **solo una**. L3 o F9 cambia
+cuál va grande (o cuál se ve). El táctil cuenta solo sobre la pantalla de abajo, esté donde esté.
+
+## Portátiles de doble pantalla
+
+Con dos pantallas (AYN Thor, AYANEO Pocket DS / Flip DS, accesorio de Retroid, o un PC con dos pantallas
+si se activa en Ajustes → Pantalla → «Doble pantalla»):
+
+- **Menús**: la segunda enseña el juego elegido en grande (caja, sistema, tiempo jugado, hora). Tocarla juega.
+- **DS y 3DS**: cada pantalla del juego en su pantalla física, con el táctil directo.
+- **Resto de juegos**: menú rápido táctil (guardado y carga rápidos, captura, menú).
+
+Cuál es la de arriba depende del aparato (en la Thor, el sistema trata como principal la de arriba; en la
+Pocket DS, la de abajo). Plaii reconoce los modelos conocidos y se puede cambiar en Ajustes → Pantalla →
+«La segunda pantalla está». En PC es una segunda ventana; en Android, el plugin `android/plaii_pantallas`
+(Presentation de Android; lo compila GitHub Actions).
+
+## Móvil, tableta y portátiles Android
+
+- **Mando en pantalla** si no hay mando (o siempre, en Ajustes → Pantalla): cruceta (stick en los sistemas
+  con sticks), botones según la consola, L/R, Select/Start y menú. Multitáctil; no tapa el táctil de DS.
+- **Guardado al suspender**: cerrar la tapa o salir al menú del sistema guarda un estado y pausa.
+- **Copia sin conexión**: en la ficha, «Llevar a este dispositivo» copia el juego (con sus .bin, discos…)
+  para jugar fuera de casa; se juega esa copia aunque el NAS esté a mano. Sin biblioteca, Juegos enseña lo
+  copiado. «Quitar copia» la borra. La carpeta se puede cambiar (`rutas.sin_conexion`, p. ej. la microSD).
+- **Android**: APK de GitHub Actions (sin probar en un dispositivo real todavía). Los núcleos se descargan
+  dentro de Plaii (Ajustes → Juego y núcleos → «Núcleos descargables»), también los de los sistemas clásicos.
