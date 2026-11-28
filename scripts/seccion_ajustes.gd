@@ -129,6 +129,7 @@ func _definiciones() -> Array:
 			"pista": "Donde Plaii crea roms, bios, media y «Soltar aquí» (en el NAS o en este equipo)"},
 		{"tipo": "accion", "etiqueta": "Crear o completar la biblioteca", "accion": "crear_biblioteca"},
 		{"tipo": "accion", "etiqueta": "Buscar una biblioteca de Plaii (discos, USB, NAS)", "accion": "buscar_biblioteca"},
+		{"tipo": "accion", "etiqueta": "Importar juegos de una carpeta o un USB (se ordenan solos)", "accion": "importar"},
 		{"tipo": "accion", "etiqueta": "Perfiles: cambiar, crear o editar", "accion": "perfiles"},
 		{"tipo": "accion", "etiqueta": "Asistente de primer arranque", "accion": "asistente"},
 		{"tipo": "accion", "etiqueta": "Nube de %s: %s" % [Perfiles.actual.get("nombre", ""), app.nube.descripcion()], "accion": "nube"},
@@ -572,6 +573,12 @@ func _ejecutar(accion: String) -> void:
 			var c := Sonidos.preparar_carpeta_personal()
 			OS.shell_open(c)
 			app.mostrar_estado("Pon tu música en %s (ogg, mp3 o wav)." % c)
+		"importar":
+			if Config.raiz_roms() == "":
+				app.mostrar_estado("Primero elige o crea la biblioteca.", true)
+				return
+			app.elegir_carpeta("Carpeta o USB con juegos", "", func(r: String):
+				app.abrir_modal(VentanaImportar.new(app, r)), "carpeta")
 		"buscar_biblioteca":
 			app.mostrar_estado("Buscando bibliotecas de Plaii…")
 			await get_tree().process_frame

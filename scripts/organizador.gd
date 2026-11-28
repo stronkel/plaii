@@ -68,7 +68,7 @@ static func ordenar_bandeja(bandeja: String, raiz_roms: String, sistemas: Dictio
 			continue
 		if ahora - FileAccess.get_modified_time(ruta) < espera:
 			continue   # aún se está copiando o descargando
-		var id := Biblioteca.sistema_de_archivo(ruta, sistemas)
+		var id := identificar(ruta, sistemas)
 		var destino_dir: String
 		if id != "":
 			destino_dir = raiz_roms.path_join(sistemas[id].get("carpeta", id))
@@ -89,6 +89,76 @@ static func ordenar_bandeja(bandeja: String, raiz_roms: String, sistemas: Dictio
 		else:
 			res.sin_clasificar.append(nombre)
 	return res
+
+
+## Sistema de un archivo: por su extensión o, en los discos, por su contenido.
+static func identificar(ruta: String, sistemas: Dictionary) -> String:
+	var id := Biblioteca.sistema_de_archivo(ruta, sistemas)
+	if id == "" and ruta.get_extension().to_lower() in DetectorDisco.EXTENSIONES:
+		id = DetectorDisco.sistema(ruta)
+	return id
+
+
+## Importa juegos de cualquier carpeta (o USB), por desordenada que esté: los reconoce y los copia
+## (o mueve) a roms/<sistema>, con sus pistas (.cue + .bin). `progreso` recibe (hechos, total, nombre).
+## Devuelve { por_sistema: {id: n}, repetidos, sin_reconocer: [nombres], errores: [textos] }.
+static func importar(origen: String, raiz_roms: String, sistemas: Dictionary, mover: bool, progreso: Callable = Callable()) -> Dictionary:
+	var res := {"por_sistema": {}, "repetidos": 0, "sin_reconocer": [], "errores": []}
+	var exts := {}
+	for id in sistemas:
+		if sistemas[id].get("especial", "") != "":
+			continue
+		for e in sistemas[id].get("extensiones", []):
+			exts[e] = true
+	for e in DetectorDisco.EXTENSIONES:
+		exts[e] = true
+	var archivos: Array = []
+	_recoger(origen, exts, archivos, 0)
+	# Las pistas que nombra un .cue/.gdi/.ccd viajan con él (y no se cuentan aparte).
+	var acompanan := {}
+	for a in archivos:
+		for c in DetectorDisco.companeros(a):
+			acompanan[c] = true
+	var lista := archivos.filter(func(a): return not acompanan.has(a))
+	for i in lista.size():
+		var ruta: String = lista[i]
+		if progreso.is_valid():
+			progreso.call(i, lista.size(), ruta.get_file())
+		var id := identificar(ruta, sistemas)
+		if id == "":
+			res.sin_reconocer.append(ruta.get_file())
+			continue
+		var destino_dir := raiz_roms.path_join(sistemas[id].get("carpeta", id))
+		DirAccess.make_dir_recursive_absolute(destino_dir)
+		if _identico(ruta, destino_dir.path_join(ruta.get_file())):
+			res.repetidos += 1
+			continue
+		var partes: Array = [ruta] + DetectorDisco.companeros(ruta)
+		var ok := true
+		for p in partes:
+			var destino := destino_dir.path_join(p.get_file())
+			if FileAccess.file_exists(destino):
+				continue
+			var err := _mover(p, destino) if mover else DirAccess.copy_absolute(p, destino)
+			if err != OK:
+				res.errores.append("%s: %s" % [p.get_file(), error_string(err)])
+				ok = false
+		if ok:
+			res.por_sistema[id] = res.por_sistema.get(id, 0) + 1
+	if progreso.is_valid():
+		progreso.call(lista.size(), lista.size(), "")
+	return res
+
+
+static func _recoger(dir: String, exts: Dictionary, res: Array, nivel: int) -> void:
+	if nivel > 8:
+		return
+	for f in DirAccess.get_files_at(dir):
+		if exts.has(f.get_extension().to_lower()) and not f.begins_with("."):
+			res.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		if not d.begins_with(".") and not d in ["$RECYCLE.BIN", "System Volume Information"]:
+			_recoger(dir.path_join(d), exts, res, nivel + 1)
 
 
 ## Copia a la bandeja los archivos arrastrados a la ventana (no se tocan los originales).

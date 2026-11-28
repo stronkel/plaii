@@ -397,6 +397,12 @@ Ajustes → «Núcleos descargables» baja, uno a uno o todos, los núcleos del 
 
 Si el núcleo integrado no arranca y hay emulador instalado, Plaii lo abre solo. «Consolas con núcleo descargable» en Ajustes permite usar siempre los emuladores instalados.
 
+## Llevar la biblioteca a otro dispositivo
+
+- La biblioteca lleva dentro `plaii.json` y su índice ya escaneado (`indice/`). En un dispositivo nuevo, el asistente de primer arranque (o Ajustes → Biblioteca → «Buscar una biblioteca de Plaii») la encuentra sola en discos, USB, microSD y unidades de red montadas, y los juegos, carátulas, perfiles y partidas aparecen al momento, sin escanear.
+- Favoritos, actividad e índice guardan las rutas como `@roms/…`: valen aunque el PC vea la biblioteca como `Z:/retro` y la Deck como `/mnt/nas/retro`.
+- **Importar juegos** (Ajustes → Biblioteca): eliges una carpeta o un USB, por desordenado que esté, y Plaii reconoce cada juego (también las `.iso`, `.bin` y `.cue` por su contenido: PS1, PS2, PSP, GameCube, Wii, Saturn, Dreamcast, PC Engine CD) y lo copia o mueve a `roms/<sistema>` con sus pistas. Los repetidos no se duplican; lo que no reconoce se queda donde estaba. «Soltar aquí» usa la misma detección.
+
 ## PC · Steam
 
 Los juegos de Steam instalados en el equipo salen solos como un sistema más (lee las bibliotecas de Steam). Las cajas e imágenes de fondo salen de la caché de Steam o de SteamGridDB. A abre el juego en Steam (el tiempo de juego lo cuenta Steam). Herramientas como Proton o los «redistributables» no aparecen.
