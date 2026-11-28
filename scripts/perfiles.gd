@@ -77,9 +77,25 @@ static func _activar(p: Dictionary) -> void:
 		if typeof(d) == TYPE_DICTIONARY:
 			_datos = d
 	Favoritos.recargar()
+	if not _datos.has("nombre"):
+		_datos["nombre"] = p.nombre
+		_datos["color"] = p.color
+		_escribir(archivo("perfil.json"), _datos)
 	if str(Config.obtener(["interfaz", "perfil"], "")) != p.id:
 		Config.poner(["interfaz", "perfil"], p.id)
 		Config.guardar()
+
+
+## Vuelve a leer el perfil actual (tras bajar sus datos de la nube): nombre y color incluidos.
+static func recargar_actual() -> void:
+	_activar(actual)
+	var cambio := false
+	for clave in ["nombre", "color"]:
+		if _datos.has(clave) and str(_datos[clave]) != str(actual.get(clave)):
+			actual[clave] = _datos[clave]
+			cambio = true
+	if cambio:
+		_guardar_lista()
 
 
 static func cambiar(id: String) -> void:
@@ -150,6 +166,9 @@ static func editar(id: String, nombre: String, color: String) -> void:
 			p.nombre = nombre
 			p.color = color
 	_guardar_lista()
+	if actual.get("id") == id:
+		poner(["nombre"], nombre)
+		poner(["color"], color)
 
 
 ## Quita el perfil de la lista (su carpeta se conserva, por si acaso). El principal no se borra.

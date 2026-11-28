@@ -40,7 +40,8 @@ var modales: Array = []
 var sonidos: Sonidos
 var avatar: PanelContainer
 var avatar_letra: Label
-var logros: Logros          # ventanas encima de todo (selector de carpetas…): la última manda
+var logros: Logros
+var nube: Nube          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -61,6 +62,9 @@ func _ready() -> void:
 	Perfiles.cargar()
 	sonidos = Sonidos.new()
 	add_child(sonidos)
+	nube = Nube.new()
+	add_child(nube)
+	nube.estado.connect(func(t): if not modales.any(func(m): return m is VentanaNube): mostrar_estado(t))
 	logros = Logros.new()
 	add_child(logros)
 	logros.logro_conseguido.connect(func(d):
@@ -90,6 +94,7 @@ func _ready() -> void:
 	add_child(reloj_bandeja)
 	get_window().files_dropped.connect(_al_soltar_archivos)
 	revisar_bandeja.call_deferred()
+	sincronizar_nube.call_deferred()
 
 
 ## Compatibilidad: las secciones crean sus textos con App.etiqueta(); ahora usa el tema.
@@ -519,6 +524,7 @@ func abrir_perfiles() -> void:
 
 ## Tras cambiar de perfil (o editar el actual): todo lo que depende de él se vuelve a leer.
 func perfil_cambiado() -> void:
+	await sincronizar_nube(false)
 	_pintar_avatar()
 	logros.cambiar_perfil()
 	secciones[JUEGOS].recargar()
@@ -526,6 +532,22 @@ func perfil_cambiado() -> void:
 	if actual == INICIO:
 		secciones[INICIO].refrescar()
 	favoritos_cambiados.emit()
+
+
+## Sincroniza el perfil con su nube y, si ha bajado algo, vuelve a leer sus datos.
+func sincronizar_nube(recargar := true) -> void:
+	if Nube.proveedor() == "" or nube.ocupada:
+		return
+	var r: Dictionary = await nube.sincronizar()
+	if r.get("bajados", 0) > 0:
+		Perfiles.recargar_actual()
+		if recargar:
+			_pintar_avatar()
+			logros.cambiar_perfil()
+			secciones[JUEGOS].recargar()
+			if actual == INICIO:
+				secciones[INICIO].refrescar()
+			favoritos_cambiados.emit()
 
 
 ## Lo que recibe la entrada ahora: la ventana de encima, la ficha o la sección.
@@ -631,6 +653,7 @@ func _partida_terminada() -> void:
 	dir_repeticion = Vector2i.ZERO
 	DisplayServer.window_move_to_foreground()
 	sonidos.actualizar_musica(_jugando())
+	sincronizar_nube.call_deferred(false)
 	if actual == INICIO:
 		secciones[INICIO].refrescar()
 

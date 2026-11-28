@@ -1,0 +1,6 @@
+{
+  "_comentario": "Copia este archivo como nube.json junto al ejecutable de Plaii (o en la carpeta de datos de Plaii) y rellena los identificadores de TUS aplicaciones de Google y Dropbox. No lo subas al repositorio. Pasos en el README («Nube»).",
+  "google_client_id": "XXXXXXXXXXXX-xxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com",
+  "google_client_secret": "GOCSPX-xxxxxxxxxxxxxxxxxxxxxxxx",
+  "dropbox_app_key": "xxxxxxxxxxxxxxx"
+}

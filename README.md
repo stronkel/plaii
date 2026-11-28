@@ -330,3 +330,22 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 - Plug and play: ejecutar los núcleos libretro dentro de Plaii (sin abrir RetroArch) para los sistemas
   retro, y lanzar fuera los emuladores pesados (Switch, PS3…). Cada usuario pone sus BIOS. Pendiente de decidir.
 - Probarlo todo en el PC con el NAS real y después en la Steam Deck (puerta de la fase 1: uso diario en ambos).
+
+## Nube (cada perfil, su nube)
+
+En **Ajustes → Nube de <perfil>** cada perfil conecta su propio almacenamiento. Se guardan sus datos (favoritos, actividad, logros, botones, sesión de RetroAchievements) y sus partidas y estados. En otro dispositivo, creas un perfil, conectas la misma cuenta, eliges «¿Qué perfil de la nube es este?» y te traes todo.
+
+- Se sincroniza al arrancar, al cambiar de perfil y al terminar cada partida.
+- Gana la copia más reciente; si las dos han cambiado, la otra se guarda al lado como `… (conflicto …)`. Nunca se borra nada.
+- La sesión de la nube no se sube: cada dispositivo conecta la suya.
+
+**Proveedores**
+
+- **Carpeta sincronizada**: cualquier carpeta que ya sincronice otro programa (Google Drive para escritorio, OneDrive, Dropbox, Syncthing, el NAS o *iCloud para Windows*). No necesita claves. iCloud solo funciona así.
+- **Google Drive** (directo, ideal en la Deck): sale un código y lo escribes en el móvil en google.com/device.
+- **Dropbox** (directo): se abre el navegador, aceptas y vuelve solo.
+
+**Claves de Google y Dropbox** (son tuyas, gratis, una vez). Copia `config/nube.example.json` como `nube.json` junto al ejecutable (o en la carpeta de datos de Plaii) y rellénalo. No se sube nunca al repo.
+
+- Google: en console.cloud.google.com crea un proyecto, activa la *Google Drive API*, configura la pantalla de consentimiento (externa, en pruebas, añádete como usuario de prueba, ámbito `drive.file`) y crea un ID de cliente OAuth de tipo **TV y dispositivos de entrada limitada**. Copia el ID y el secreto en `google_client_id` y `google_client_secret`.
+- Dropbox: en dropbox.com/developers/apps crea una app *Scoped access* con acceso **App folder** (nombre «Plaii»), marca los permisos `files.content.read` y `files.content.write`, añade la URI de redirección `http://127.0.0.1:53682/` y copia la *App key* en `dropbox_app_key` (con PKCE no hace falta el secreto).

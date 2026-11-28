@@ -3,3 +3,5 @@ config/dispositivo.json
 build/
 *.tmp
 test/
+config/nube.json
+nube.json

@@ -83,6 +83,7 @@ func _definiciones() -> Array:
 			"pista": "Donde Plaii crea roms, bios, media y «Soltar aquí» (en el NAS o en este equipo)"},
 		{"tipo": "accion", "etiqueta": "Crear o completar la biblioteca", "accion": "crear_biblioteca"},
 		{"tipo": "accion", "etiqueta": "Perfiles: cambiar, crear o editar", "accion": "perfiles"},
+		{"tipo": "accion", "etiqueta": "Nube de %s: %s" % [Perfiles.actual.get("nombre", ""), app.nube.descripcion()], "accion": "nube"},
 		{"tipo": "accion", "etiqueta": "Abrir la carpeta «Soltar aquí»", "accion": "abrir_bandeja"},
 		{"tipo": "texto", "etiqueta": "Carpeta de ROMs", "ruta": ["rutas", "roms"], "es_ruta": "dir",
 			"pista": "Con subcarpetas por sistema (gba, snes…) o con las ROMs sueltas"},
@@ -431,6 +432,10 @@ func _ejecutar(accion: String) -> void:
 			app.abrir_modal(ConfigMandos.new(app))
 		"perfiles":
 			app.abrir_perfiles()
+		"nube":
+			var v := VentanaNube.new(app)
+			app.abrir_modal(v)
+			v.tree_exited.connect(_construir)
 		"ra":
 			if app.logros.conectado:
 				app.logros.cerrar_sesion()
