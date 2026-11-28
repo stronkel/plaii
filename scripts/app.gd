@@ -676,6 +676,12 @@ func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 
 
 func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void:
+	if sistema_id == "steam":
+		var rs := SteamLocal.lanzar(juego)
+		mostrar_estado("Abriendo %s en Steam…" % juego.nombre if rs.ok else rs.error, not rs.ok)
+		if rs.ok:
+			Actividad.registrar(sistema_id, juego, 0)   # aparece en «Seguir jugando»; el tiempo lo cuenta Steam
+		return
 	var r := WindowsClasico.lanzar(juego) if sistema_id == "windows" else Lanzador.lanzar(sistema_id, juego)
 	if not r.ok:
 		if Nucleos3D.NUCLEOS.has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():

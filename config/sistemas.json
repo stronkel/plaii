@@ -686,6 +686,15 @@
       ],
       "especial": "windows",
       "comandos": []
+    },
+    "steam": {
+      "nombre": "PC · Steam",
+      "carpeta": "steam",
+      "extensiones": [
+        "steam"
+      ],
+      "especial": "steam",
+      "comandos": []
     }
   }
 }

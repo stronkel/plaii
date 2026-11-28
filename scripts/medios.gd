@@ -138,6 +138,10 @@ func _archivo_local(sistema_id: String, juego: Dictionary, tipo: String) -> Stri
 
 ## Ruta de la imagen del tipo pedido o, si se sabe que no existe (o no hay API), la del otro tipo.
 func _buscar_local(sistema_id: String, juego: Dictionary, tipo: String) -> String:
+	if sistema_id == "steam" and _archivo_local(sistema_id, juego, tipo) == "":
+		var de_steam := SteamLocal.imagen_local(str(juego.get("appid", juego.archivo.get_basename())), tipo)
+		if de_steam != "":
+			return de_steam
 	var propia := _archivo_local(sistema_id, juego, tipo)
 	if propia != "" or tipo == "hero":
 		return propia
