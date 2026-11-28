@@ -43,6 +43,8 @@ static func ruta_nucleo(sistema_id: String) -> String:
 
 ## ¿Se puede jugar este sistema dentro de Plaii?
 static func puede(sistema_id: String) -> bool:
+	if Nucleos3D.NUCLEOS.has(sistema_id) and Nucleos3D.modo_externo():
+		return false
 	return activado() and extension_lista() and ruta_nucleo(sistema_id) != ""
 
 

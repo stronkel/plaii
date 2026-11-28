@@ -42,7 +42,8 @@ var avatar: PanelContainer
 var avatar_letra: Label
 var logros: Logros
 var nube: Nube
-var steam: Steam          # ventanas encima de todo (selector de carpetas…): la última manda
+var steam: Steam
+var nucleos_3d: Nucleos3D          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -70,6 +71,10 @@ func _ready() -> void:
 	add_child(nube)
 	steam = Steam.new()
 	add_child(steam)
+	nucleos_3d = Nucleos3D.new()
+	add_child(nucleos_3d)
+	nucleos_3d.progreso.connect(func(t): mostrar_estado(t))
+	nucleos_3d.terminado.connect(func(ok, t): mostrar_estado(t, not ok))
 	nube.estado.connect(func(t): if not modales.any(func(m): return m is VentanaNube): mostrar_estado(t))
 	logros = Logros.new()
 	add_child(logros)
@@ -634,7 +639,10 @@ func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 		return
 	var r := Lanzador.lanzar(sistema_id, juego)
 	if not r.ok:
-		mostrar_estado(r.error, true)
+		if Nucleos3D.NUCLEOS.has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():
+			mostrar_estado("%s: descarga su núcleo en Ajustes → «Núcleos 3D» o instala su emulador." % Config.sistemas[sistema_id].nombre, true)
+		else:
+			mostrar_estado(r.error, true)
 		return
 	pid_activo = r.pid
 	sonidos.actualizar_musica(true)

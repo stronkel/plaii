@@ -121,6 +121,10 @@ func _definiciones() -> Array:
 		defs.append({"tipo": "opciones", "etiqueta": "Emulación integrada (experimental)", "ruta": ["interfaz", "integrado"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí, dentro de Plaii", "no": "No, usar emuladores externos"}, "por_defecto": "si"})
 		defs.append({"tipo": "accion", "etiqueta": "Mandos: botones de cada consola", "accion": "mandos"})
+		var faltan := Nucleos3D.pendientes().size()
+		defs.append({"tipo": "accion", "etiqueta": "Núcleos 3D (PS2, GameCube/Wii, PSP): %s" % ("descargados" if faltan == 0 else "descargar (%d)" % faltan), "accion": "nucleos_3d"})
+		defs.append({"tipo": "opciones", "etiqueta": "PS2, GameCube, Wii y PSP", "ruta": ["interfaz", "modo_3d"],
+			"opciones": ["integrado", "externo"], "nombres": {"integrado": "Dentro de Plaii (si está el núcleo)", "externo": "Con su emulador (PCSX2, Dolphin, PPSSPP)"}, "por_defecto": "integrado"})
 		defs.append({"tipo": "opciones", "etiqueta": "Imagen en el juego", "ruta": ["interfaz", "filtro_imagen"],
 			"opciones": JuegoIntegrado.FILTROS, "nombres": JuegoIntegrado.NOMBRES_FILTRO, "por_defecto": "nitido"})
 		defs.append({"tipo": "opciones", "etiqueta": "Formato de imagen", "ruta": ["interfaz", "formato"],
@@ -460,6 +464,12 @@ func _ejecutar(accion: String) -> void:
 			app.abrir_modal(ConfigMandos.new(app))
 		"perfiles":
 			app.abrir_perfiles()
+		"nucleos_3d":
+			if Nucleos3D.pendientes().is_empty():
+				app.mostrar_estado("Los núcleos 3D ya están descargados.")
+			else:
+				await app.nucleos_3d.descargar_todos()
+				_construir()
 		"nube":
 			var v := VentanaNube.new(app)
 			app.abrir_modal(v)

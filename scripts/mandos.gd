@@ -18,6 +18,8 @@ const L := 10
 const R := 11
 const L2 := 12
 const R2 := 13
+const L3 := 14
+const R3 := 15
 # Gatillos del mando (son ejes en Godot): se guardan en los perfiles con estos números.
 const GATILLO_IZQ := 100
 const GATILLO_DER := 101
@@ -48,10 +50,12 @@ const COLORES_XBOX := {"A": Color("#2fa36b"), "B": Color("#e5484d"), "X": Color(
 
 ## Consola → esquema de mando.
 const ESQUEMA_DE := {"gb": "gb", "gbc": "gb", "gba": "gba", "nes": "nes", "snes": "snes", "md": "md",
-	"ms": "ms", "gg": "gg", "pce": "pce", "pcecd": "pce", "ps1": "ps1"}
-const ESQUEMAS := ["gb", "gba", "nes", "snes", "ms", "gg", "md", "pce", "ps1"]
+	"ms": "ms", "gg": "gg", "pce": "pce", "pcecd": "pce", "ps1": "ps1",
+	"ps2": "ps2", "psp": "psp", "gc": "moderno", "wii": "moderno"}
+const ESQUEMAS := ["gb", "gba", "nes", "snes", "ms", "gg", "md", "pce", "ps1", "ps2", "psp", "moderno"]
 const NOMBRES_ESQUEMA := {"gb": "GB / GBC", "gba": "GBA", "nes": "NES", "snes": "SNES",
-	"ms": "Master System", "gg": "Game Gear", "md": "Mega Drive", "pce": "PC Engine", "ps1": "PlayStation"}
+	"ms": "Master System", "gg": "Game Gear", "md": "Mega Drive", "pce": "PC Engine", "ps1": "PlayStation",
+	"ps2": "PlayStation 2", "psp": "PSP", "moderno": "GameCube / Wii"}
 ## Botones que se pueden reasignar en cada esquema: [botón libretro, nombre en la consola].
 const BOTONES := {
 	"gb": [[A, "A"], [B, "B"], [SELECT, "Select"], [START, "Start"]],
@@ -64,7 +68,15 @@ const BOTONES := {
 	"pce": [[B, "II"], [A, "I"], [SELECT, "Select"], [START, "Run"]],
 	"ps1": [[B, "✕"], [A, "○"], [Y, "□"], [X, "△"], [L, "L1"], [R, "R1"], [L2, "L2"], [R2, "R2"],
 		[SELECT, "Select"], [START, "Start"]],
+	"ps2": [[B, "✕"], [A, "○"], [Y, "□"], [X, "△"], [L, "L1"], [R, "R1"], [L2, "L2"], [R2, "R2"],
+		[L3, "L3"], [R3, "R3"], [SELECT, "Select"], [START, "Start"]],
+	"psp": [[B, "✕"], [A, "○"], [Y, "□"], [X, "△"], [L, "L"], [R, "R"], [SELECT, "Select"], [START, "Start"]],
+	# GameCube y Wii (mando clásico) por posición: cada núcleo coloca ahí los botones de su consola.
+	"moderno": [[B, "Abajo"], [A, "Derecha"], [Y, "Izquierda"], [X, "Arriba"], [L, "L1"], [R, "R1"],
+		[L2, "L2"], [R2, "R2"], [L3, "L3"], [R3, "R3"], [SELECT, "Select"], [START, "Start"]],
 }
+## Sistemas con sticks analógicos: el stick derecho va al juego (no a avance rápido / rebobinar).
+const ANALOGICOS := ["ps2", "gc", "wii", "psp"]
 const CRUCETA := {
 	JOY_BUTTON_DPAD_UP: ARRIBA, JOY_BUTTON_DPAD_DOWN: ABAJO,
 	JOY_BUTTON_DPAD_LEFT: IZQUIERDA, JOY_BUTTON_DPAD_RIGHT: DERECHA,
@@ -133,9 +145,14 @@ static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
 	if esquema in ["ms", "gg", "pce"]:
 		# Dos botones numerados (1/2, II/I): por posición, el de abajo es el primero.
 		m = {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: B, JOY_BUTTON_Y: A}
-	elif esquema == "ps1":
-		m = {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: Y, JOY_BUTTON_Y: X,
-			GATILLO_IZQ: L2, GATILLO_DER: R2}
+	elif esquema in ["ps1", "ps2", "psp", "moderno"]:
+		m = {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: Y, JOY_BUTTON_Y: X}
+		if esquema != "psp":
+			m[GATILLO_IZQ] = L2
+			m[GATILLO_DER] = R2
+		if esquema in ["ps2", "moderno"]:
+			m[JOY_BUTTON_LEFT_STICK] = L3
+			m[JOY_BUTTON_RIGHT_STICK] = R3
 	elif esquema == "md":
 		m = {JOY_BUTTON_X: Y, JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_Y: X}
 	elif esquema == "snes":
@@ -144,7 +161,7 @@ static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
 	else:
 		m = {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: B, JOY_BUTTON_Y: A} if estilo == "letra" \
 			else {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: B, JOY_BUTTON_Y: A}
-	if esquema in ["gba", "snes", "ps1"]:
+	if esquema in ["gba", "snes", "ps1", "ps2", "psp", "moderno"]:
 		m[JOY_BUTTON_LEFT_SHOULDER] = L
 		m[JOY_BUTTON_RIGHT_SHOULDER] = R
 	if esquema not in ["md", "ms", "gg"]:

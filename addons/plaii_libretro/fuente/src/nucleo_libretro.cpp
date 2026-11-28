@@ -35,6 +35,9 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("proporcion"), &NucleoLibretro::proporcion);
 	ClassDB::bind_method(D_METHOD("leer_audio"), &NucleoLibretro::leer_audio);
 	ClassDB::bind_method(D_METHOD("poner_botones", "mascara"), &NucleoLibretro::poner_botones);
+	ClassDB::bind_method(D_METHOD("poner_ejes", "lx", "ly", "rx", "ry", "l2", "r2"), &NucleoLibretro::poner_ejes);
+	ClassDB::bind_method(D_METHOD("render_hw"), &NucleoLibretro::render_hw);
+	ClassDB::bind_method(D_METHOD("info_render"), &NucleoLibretro::info_render);
 	ClassDB::bind_method(D_METHOD("guardar_sram"), &NucleoLibretro::guardar_sram);
 	ClassDB::bind_method(D_METHOD("nombre_nucleo"), &NucleoLibretro::nombre_nucleo);
 	ClassDB::bind_method(D_METHOD("error"), &NucleoLibretro::error);
@@ -157,11 +160,25 @@ bool NucleoLibretro::cargar_juego(const String &rom, const String &sistema, cons
 	r_set_input_poll(cb_sondeo);
 	r_set_input_state(cb_estado);
 	if (!r_load_game(&juego)) {
-		err = "El núcleo no pudo abrir el juego.";
+		err = err_hw.empty() ? "El núcleo no pudo abrir el juego." : String::utf8(err_hw.c_str());
+		if (hw_activo) gl.destruir();
+		hw_activo = false;
 		return false;
 	}
 	juego_cargado = true;
 	r_get_system_av_info(&av);
+	if (hw_activo) {
+		// Framebuffer al tamaño máximo que anuncia el núcleo; después, context_reset.
+		if (!gl.preparar_fbo(av.geometry.max_width, av.geometry.max_height, hw.depth, hw.stencil)) {
+			err = "No se pudo preparar el framebuffer de OpenGL.";
+			GuardaGL g(this);
+			r_unload_game();
+			juego_cargado = false;
+			return false;
+		}
+		GuardaGL g(this);
+		if (hw.context_reset) hw.context_reset();
+	}
 
 	// SRAM: <guardado>/<nombre del juego>.srm
 	std::string base = ruta_rom.substr(ruta_rom.find_last_of("/\\") + 1);
@@ -192,12 +209,53 @@ bool NucleoLibretro::guardar_sram() {
 }
 
 void NucleoLibretro::ejecutar_frame() {
-	if (juego_cargado) r_run();
+	if (!juego_cargado) return;
+	{
+		GuardaGL g(this);
+		r_run();
+	}
+	if (imagen_pendiente) subir_imagen();
+}
+
+void NucleoLibretro::subir_imagen() {
+	imagen_pendiente = false;
+	unsigned w = pend_w, h = pend_h;
+	if (img.is_null() || img->get_width() != (int)w || img->get_height() != (int)h) {
+		img = Image::create_from_data(w, h, false, Image::FORMAT_RGBA8, pixeles);
+		tex->set_image(img);
+	} else {
+		img->set_data(w, h, false, Image::FORMAT_RGBA8, pixeles);
+		tex->update(img);
+	}
+}
+
+void NucleoLibretro::poner_ejes(double lx, double ly, double rx, double ry, double l2, double r2) {
+	double v[6] = {lx, ly, rx, ry, l2, r2};
+	for (int i = 0; i < 6; i++) {
+		double x = v[i] < -1 ? -1 : (v[i] > 1 ? 1 : v[i]);
+		ejes[i] = (int16_t)(x * 32767);
+	}
+}
+
+String NucleoLibretro::info_render() const {
+	if (!hw_activo) return "software";
+	const char *tipos[] = {"ninguno", "OpenGL", "OpenGL ES 2", "OpenGL", "OpenGL ES 3", "OpenGL ES", "Vulkan", "D3D11"};
+	int t = (int)hw.context_type;
+	return vformat("%s %d.%d (framebuffer propio)", t >= 0 && t < 8 ? tipos[t] : "?", (int)hw.version_major, (int)hw.version_minor);
+}
+
+uintptr_t NucleoLibretro::cb_fbo_actual() {
+	return activo ? activo->gl.fbo() : 0;
+}
+
+retro_proc_address_t NucleoLibretro::cb_funcion_gl(const char *sym) {
+	return activo ? (retro_proc_address_t)activo->gl.funcion(sym) : nullptr;
 }
 
 PackedByteArray NucleoLibretro::guardar_estado() {
 	PackedByteArray res;
 	if (!juego_cargado) return res;
+	GuardaGL g(this);
 	size_t tam = r_serialize_size();
 	if (!tam) return res;
 	res.resize(tam);
@@ -207,23 +265,35 @@ PackedByteArray NucleoLibretro::guardar_estado() {
 
 bool NucleoLibretro::cargar_estado(const PackedByteArray &datos) {
 	if (!juego_cargado || datos.is_empty()) return false;
+	GuardaGL g(this);
 	return r_unserialize(datos.ptr(), datos.size());
 }
 
 void NucleoLibretro::reiniciar() {
-	if (juego_cargado) r_reset();
+	if (!juego_cargado) return;
+	GuardaGL g(this);
+	r_reset();
 }
 
 void NucleoLibretro::descargar() {
 	if (juego_cargado) {
 		guardar_sram();
+		GuardaGL g(this);
+		if (hw_activo && hw.context_destroy) hw.context_destroy();
 		r_unload_game();
 		juego_cargado = false;
 	}
 	if (lib) {
-		r_deinit();
+		{
+			GuardaGL g(this);
+			r_deinit();
+		}
 		cerrar_lib();
 	}
+	if (hw_activo) gl.destruir();
+	hw_activo = false;
+	hw = retro_hw_render_callback{};
+	err_hw.clear();
 	if (activo == this) activo = nullptr;
 	descriptores.clear();
 	mapa = retro_memory_map{};
@@ -482,8 +552,47 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 			}
 			return true;
 		case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
-			if (n) n->av = *(const retro_system_av_info *)data;
+			if (n) {
+				n->av = *(const retro_system_av_info *)data;
+				if (n->hw_activo && n->juego_cargado)
+					n->gl.preparar_fbo(n->av.geometry.max_width, n->av.geometry.max_height, n->hw.depth, n->hw.stencil);
+			}
 			return true;
+		case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
+			if (data) *(unsigned *)data = RETRO_HW_CONTEXT_OPENGL_CORE;
+			return true;
+		case RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT:
+			return true;
+		case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+			if (!n || !data) return false;
+			retro_hw_render_callback *cb = (retro_hw_render_callback *)data;
+			bool es = false, core = false;
+			int mayor = 2, menor = 1;
+			switch (cb->context_type) {
+				case RETRO_HW_CONTEXT_OPENGL: break;
+				case RETRO_HW_CONTEXT_OPENGL_CORE:
+					core = true;
+					mayor = cb->version_major ? cb->version_major : 3;
+					menor = cb->version_major ? cb->version_minor : 3;
+					break;
+#ifndef _WIN32
+				case RETRO_HW_CONTEXT_OPENGLES2: es = true; mayor = 2; menor = 0; break;
+				case RETRO_HW_CONTEXT_OPENGLES3: es = true; mayor = 3; menor = 0; break;
+				case RETRO_HW_CONTEXT_OPENGLES_VERSION: es = true; mayor = cb->version_major; menor = cb->version_minor; break;
+#endif
+				default:
+					return false;   // Vulkan, Direct3D: el núcleo probará otro
+			}
+			if (!n->gl.crear(mayor, menor, core, es, cb->debug_context, n->err_hw)) {
+				cb_log(RETRO_LOG_ERROR, "%s", n->err_hw.c_str());
+				return false;
+			}
+			cb->get_current_framebuffer = cb_fbo_actual;
+			cb->get_proc_address = cb_funcion_gl;
+			n->hw = *cb;
+			n->hw_activo = true;
+			return true;
+		}
 		default:
 			return false;
 	}
@@ -492,6 +601,15 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t pitch) {
 	NucleoLibretro *n = activo;
 	if (!n || !data || w == 0 || h == 0) return;   // frame repetido
+	if (data == RETRO_HW_FRAME_BUFFER_VALID) {
+		if (!n->hw_activo) return;
+		n->pixeles.resize(w * h * 4);
+		n->gl.leer(w, h, n->hw.bottom_left_origin, n->pixeles.ptrw());
+		n->pend_w = w;
+		n->pend_h = h;
+		n->imagen_pendiente = true;
+		return;
+	}
 	n->pixeles.resize(w * h * 4);
 	uint8_t *dst = n->pixeles.ptrw();
 	const uint8_t *src = (const uint8_t *)data;
@@ -514,13 +632,9 @@ void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t p
 			o[3] = 255;
 		}
 	}
-	if (n->img.is_null() || n->img->get_width() != (int)w || n->img->get_height() != (int)h) {
-		n->img = Image::create_from_data(w, h, false, Image::FORMAT_RGBA8, n->pixeles);
-		n->tex->set_image(n->img);
-	} else {
-		n->img->set_data(w, h, false, Image::FORMAT_RGBA8, n->pixeles);
-		n->tex->update(n->img);
-	}
+	n->pend_w = w;
+	n->pend_h = h;
+	n->imagen_pendiente = true;
 }
 
 void NucleoLibretro::cb_audio(int16_t l, int16_t r) {
@@ -538,7 +652,19 @@ size_t NucleoLibretro::cb_audio_lote(const int16_t *data, size_t frames) {
 }
 
 int16_t NucleoLibretro::cb_estado(unsigned port, unsigned device, unsigned index, unsigned id) {
-	if (!activo || port != 0 || device != RETRO_DEVICE_JOYPAD) return 0;
+	if (!activo || port != 0) return 0;
+	if (device == RETRO_DEVICE_ANALOG) {
+		if (index == RETRO_DEVICE_INDEX_ANALOG_LEFT || index == RETRO_DEVICE_INDEX_ANALOG_RIGHT)
+			return activo->ejes[index * 2 + (id == RETRO_DEVICE_ID_ANALOG_Y ? 1 : 0)];
+		if (index == RETRO_DEVICE_INDEX_ANALOG_BUTTON) {
+			// Gatillos analógicos; los demás botones, todo o nada.
+			if (id == RETRO_DEVICE_ID_JOYPAD_L2) return activo->ejes[4];
+			if (id == RETRO_DEVICE_ID_JOYPAD_R2) return activo->ejes[5];
+			return ((activo->botones >> id) & 1) ? 0x7fff : 0;
+		}
+		return 0;
+	}
+	if (device != RETRO_DEVICE_JOYPAD) return 0;
 	if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)activo->botones;
 	return (activo->botones >> id) & 1;
 }

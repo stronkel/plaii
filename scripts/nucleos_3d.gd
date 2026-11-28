@@ -1,0 +1,153 @@
+class_name Nucleos3D
+extends Node
+## Núcleos de PS2 (LRPS2), GameCube/Wii (Dolphin) y PSP (PPSSPP), con render OpenGL por hardware.
+## No se reparten con Plaii: se descargan del buildbot oficial de libretro a user://nucleos la primera
+## vez, junto con los archivos de sistema que necesitan (fuentes de PSP, Sys de Dolphin).
+## Si no están o en Ajustes se elige «emulador externo», se usa PCSX2 / Dolphin / PPSSPP instalados.
+
+signal progreso(texto: String)
+signal terminado(ok: bool, texto: String)
+
+const BUILDBOT := "https://buildbot.libretro.com"
+## sistema → núcleo y archivos de sistema (en assets/system del buildbot).
+const NUCLEOS := {
+	"ps2": {"nucleo": "pcsx2", "nombre": "PlayStation 2 (LRPS2)", "sistema": ""},
+	"gc": {"nucleo": "dolphin", "nombre": "GameCube y Wii (Dolphin)", "sistema": "Dolphin.zip"},
+	"wii": {"nucleo": "dolphin", "nombre": "GameCube y Wii (Dolphin)", "sistema": "Dolphin.zip"},
+	"psp": {"nucleo": "ppsspp", "nombre": "PSP (PPSSPP)", "sistema": "PPSSPP.zip"},
+}
+
+var ocupado := false
+
+
+static func modo_externo() -> bool:
+	return str(Config.obtener(["interfaz", "modo_3d"], "integrado")) == "externo"
+
+
+static func plataforma() -> String:
+	return {"Windows": "windows", "Linux": "linux"}.get(OS.get_name(), "")
+
+
+static func url_nucleo(nucleo: String) -> String:
+	var ext := "dll" if OS.get_name() == "Windows" else "so"
+	return "%s/nightly/%s/x86_64/latest/%s_libretro.%s.zip" % [Config.url_servicio("buildbot", BUILDBOT), plataforma(), nucleo, ext]
+
+
+static func url_sistema(zip: String) -> String:
+	return "%s/assets/system/%s" % [Config.url_servicio("buildbot", BUILDBOT), zip]
+
+
+static func instalado(sistema_id: String) -> bool:
+	return Integrado.ruta_nucleo(sistema_id) != ""
+
+
+## Núcleos que faltan (sin repetir Dolphin).
+static func pendientes() -> Array:
+	var res: Array = []
+	for s in NUCLEOS:
+		var n: String = NUCLEOS[s].nucleo
+		if not instalado(s) and not res.any(func(x): return NUCLEOS[x].nucleo == n):
+			res.append(s)
+	return res
+
+
+func descargar_todos() -> bool:
+	if ocupado:
+		return false
+	if plataforma() == "":
+		terminado.emit(false, "Los núcleos 3D solo se descargan en Windows y Linux.")
+		return false
+	ocupado = true
+	var fallos: Array = []
+	var hechos := 0
+	for s in pendientes():
+		if await _descargar(s):
+			hechos += 1
+		else:
+			fallos.append(NUCLEOS[s].nombre)
+	ocupado = false
+	var ok := fallos.is_empty()
+	terminado.emit(ok, "Núcleos 3D listos." if ok and hechos > 0 else ("Ya estaban todos." if ok else "No se pudo descargar: %s." % ", ".join(fallos)))
+	return ok
+
+
+func _descargar(sistema_id: String) -> bool:
+	var info: Dictionary = NUCLEOS[sistema_id]
+	var destino := ProjectSettings.globalize_path("user://nucleos")
+	DirAccess.make_dir_recursive_absolute(destino)
+	progreso.emit("Descargando %s…" % info.nombre)
+	var zip := await _bajar(url_nucleo(info.nucleo))
+	if zip == "" or not _extraer(zip, destino, true):
+		return false
+	if info.sistema != "":
+		progreso.emit("Descargando los archivos de sistema de %s…" % info.nombre)
+		var zs := await _bajar(url_sistema(info.sistema))
+		if zs != "":
+			for s in NUCLEOS:
+				if NUCLEOS[s].sistema == info.sistema:
+					_extraer(zs, Integrado.dir_bios(s), false)
+	return instalado(sistema_id)
+
+
+func _bajar(url: String) -> String:
+	var tmp := ProjectSettings.globalize_path("user://descargas")
+	DirAccess.make_dir_recursive_absolute(tmp)
+	var archivo := tmp.path_join(url.get_file())
+	var http := HTTPRequest.new()
+	http.download_file = archivo
+	http.timeout = 600
+	add_child(http)
+	if http.request(url, PackedStringArray(["User-Agent: Plaii"])) != OK:
+		http.queue_free()
+		return ""
+	var r: Array = await http.request_completed
+	http.queue_free()
+	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200:
+		DirAccess.remove_absolute(archivo)
+		return ""
+	return archivo
+
+
+## Extrae un zip. solo_nucleo: solo el .dll/.so (sin carpetas).
+func _extraer(zip: String, destino: String, solo_nucleo: bool) -> bool:
+	var z := ZIPReader.new()
+	if z.open(zip) != OK:
+		return false
+	var algo := false
+	for f in z.get_files():
+		if f.ends_with("/"):
+			continue
+		if solo_nucleo and not (f.ends_with(".dll") or f.ends_with(".so")):
+			continue
+		var ruta := destino.path_join(f.get_file() if solo_nucleo else f)
+		DirAccess.make_dir_recursive_absolute(ruta.get_base_dir())
+		var fa := FileAccess.open(ruta, FileAccess.WRITE)
+		if fa:
+			fa.store_buffer(z.read_file(f))
+			fa.close()
+			algo = true
+	z.close()
+	DirAccess.remove_absolute(zip)
+	return algo
+
+
+## Antes de arrancar: lo que cada núcleo espera encontrar en su carpeta de sistema.
+## Devuelve "" o el texto del problema.
+static func preparar(sistema_id: String) -> String:
+	if sistema_id == "ps2":
+		# LRPS2 busca la BIOS en <sistema>/pcsx2/bios: se copian ahí las que haya en bios/ps2.
+		var dir := Integrado.dir_bios("ps2")
+		var dentro := dir.path_join("pcsx2/bios")
+		DirAccess.make_dir_recursive_absolute(dentro)
+		var hay := false
+		for f in DirAccess.get_files_at(dir):
+			if f.get_extension().to_lower() in ["bin", "rom0", "mec", "nvm"]:
+				if not FileAccess.file_exists(dentro.path_join(f)):
+					DirAccess.copy_absolute(dir.path_join(f), dentro.path_join(f))
+				hay = true
+		for f in DirAccess.get_files_at(dentro):
+			if f.get_extension().to_lower() == "bin":
+				hay = true
+		if not hay:
+			return "Falta la BIOS de PS2: pon tu archivo (p. ej. SCPH-70012.bin) en %s." % dir
+	return ""

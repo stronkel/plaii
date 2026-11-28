@@ -314,6 +314,7 @@
         "gz",
         "cue"
       ],
+      "nucleo": "pcsx2",
       "comandos": [
         {
           "etiqueta": "PCSX2",
@@ -338,6 +339,7 @@
         "ciso",
         "gcz"
       ],
+      "nucleo": "dolphin",
       "comandos": [
         {
           "etiqueta": "Dolphin",
@@ -362,6 +364,7 @@
         "wia",
         "wad"
       ],
+      "nucleo": "dolphin",
       "comandos": [
         {
           "etiqueta": "Dolphin",
@@ -385,6 +388,7 @@
         "chd",
         "pbp"
       ],
+      "nucleo": "ppsspp",
       "comandos": [
         {
           "etiqueta": "PPSSPP",

@@ -15,7 +15,7 @@ if env["platform"] == "linux":
     env.Append(LIBS=["dl"])
 if env["platform"] == "windows":
     env.Append(LINKFLAGS=["-static-libgcc", "-static-libstdc++", "-static"])
-    env.Append(LIBS=["winpthread"])   # clock_gettime (rcheevos), enlazado en estático
+    env.Append(LIBS=["winpthread", "opengl32", "gdi32", "user32"])   # clock_gettime (rcheevos); WGL para los núcleos 3D
 destino = "bin/libplaii_libretro{}{}".format(env["suffix"], env["SHLIBSUFFIX"])
 lib = env.SharedLibrary(destino, source=fuentes)
 Default(lib)

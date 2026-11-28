@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "libretro.h"
+#include "contexto_gl.h"
 
 namespace godot {
 
@@ -40,6 +41,10 @@ public:
 	double proporcion() const;
 	PackedVector2Array leer_audio();
 	void poner_botones(int mascara) { botones = mascara; }
+	// Sticks (-1..1) y gatillos analógicos (0..1) para PS2, GameCube, Wii y PSP.
+	void poner_ejes(double lx, double ly, double rx, double ry, double l2, double r2);
+	bool render_hw() const { return hw_activo; }
+	String info_render() const;
 	bool guardar_sram();
 	String nombre_nucleo() const { return String::utf8(info.library_name ? info.library_name : ""); }
 	String error() const { return err; }
@@ -73,6 +78,8 @@ public:
 	static void cb_sondeo() {}
 	static int16_t cb_estado(unsigned port, unsigned device, unsigned index, unsigned id);
 	static void cb_log(enum retro_log_level level, const char *fmt, ...);
+	static uintptr_t cb_fbo_actual();
+	static retro_proc_address_t cb_funcion_gl(const char *sym);
 
 protected:
 	static void _bind_methods();
@@ -114,6 +121,21 @@ private:
 	Ref<ImageTexture> tex;
 	std::vector<float> audio;
 	int botones = 0;
+	int16_t ejes[6] = {0, 0, 0, 0, 0, 0};
+	// Render por hardware (OpenGL): contexto y framebuffer propios.
+	ContextoGL gl;
+	retro_hw_render_callback hw{};
+	bool hw_activo = false;
+	// La textura de Godot se actualiza después, con el contexto de Godot activo (no dentro de retro_run).
+	bool imagen_pendiente = false;
+	unsigned pend_w = 0, pend_h = 0;
+	void subir_imagen();
+	std::string err_hw;
+	struct GuardaGL {   // activa el contexto del núcleo mientras dura el bloque
+		ContextoGL *g;
+		GuardaGL(NucleoLibretro *n) : g(n->hw_activo ? &n->gl : nullptr) { if (g) g->activar(); }
+		~GuardaGL() { if (g) g->restaurar(); }
+	};
 
 	// Funciones del núcleo.
 	void (*r_init)() = nullptr;

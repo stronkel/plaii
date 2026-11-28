@@ -336,6 +336,16 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 - **Tema de cada perfil** (Ajustes): Claro, Oscuro, Arena o Noche, y color de acento (violeta, azul, verde, coral, rosa). Viaja con la nube del perfil.
 - **Vista de Juegos** (Ajustes o View en Juegos): *Columna* (estilo XMB, ◀▶ cambia de sistema), *Carrusel* (tira horizontal estilo portátil, ▲ a la barra de sistemas) y *Cuadrícula* (estilo sobremesa).
 
+## PS2, GameCube, Wii y PSP dentro de Plaii
+
+Plaii puede jugarlos dentro de su propia ventana con los núcleos libretro LRPS2 (PS2), Dolphin (GameCube y Wii) y PPSSPP (PSP), que dibujan con OpenGL en un contexto aparte (EGL en Linux, WGL en Windows); cada imagen pasa a la pantalla de Plaii.
+
+- Los núcleos no van dentro de Plaii: en Ajustes → «Núcleos 3D» se descargan del buildbot oficial de libretro (a la carpeta de datos de Plaii), junto con los archivos de sistema de Dolphin y PPSSPP.
+- PS2 necesita tu BIOS en `bios/ps2` (Plaii la copia donde LRPS2 la busca).
+- Los sticks y los gatillos analógicos van al juego; el avance rápido y el rebobinado quedan en el teclado (Tab y R) y el rebobinado se desactiva (cada estado pesa decenas de MB). La captura, desde el menú de pausa o F12.
+- Ajustes → «PS2, GameCube, Wii y PSP» permite seguir usando PCSX2, Dolphin y PPSSPP instalados. Si el núcleo no está descargado, también se usan ellos.
+- Logros: PS2, GameCube y PSP (Wii no tiene en RetroAchievements).
+
 ## Logros de Steam
 
 En Trofeos, **View** cambia entre RetroAchievements y Steam. Para Steam:

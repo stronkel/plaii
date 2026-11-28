@@ -73,6 +73,7 @@ var _nivel_anterior := ""
 var _scroll_menu: ScrollContainer
 var _combo_previo := false      # Select+Start ya estaba pulsado (no reabrir al volver)
 
+var _analogico := false        # PS2, GC, Wii, PSP: sticks al juego
 # Avance rápido y rebobinado (stick derecho → / ←; teclado Tab / R)
 var _rebobinado: Array[PackedByteArray] = []
 var _cada := 6                  # frames entre estados guardados para rebobinar
@@ -117,6 +118,7 @@ func _init() -> void:
 ## Devuelve "" si arranca, o el texto del error.
 func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	sistema_id = p_sistema
+	_analogico = p_sistema in Mandos.ANALOGICOS
 	juego = p_juego
 	nucleo = ClassDB.instantiate("NucleoLibretro")
 	if nucleo == null:
@@ -124,6 +126,9 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	var falta := Integrado.bios_que_falta(sistema_id)
 	if falta != "":
 		return "Falta la BIOS %s. Ponla en %s." % [falta, Integrado.dir_bios(sistema_id)]
+	var problema := Nucleos3D.preparar(sistema_id)
+	if problema != "":
+		return problema
 	nucleo.poner_directorios(Integrado.dir_bios(sistema_id), Integrado.dir_guardado(sistema_id))
 	var guardadas = Config.obtener(["nucleos", Integrado.nombre_nucleo(sistema_id)], {})
 	nucleo.poner_opciones_iniciales(guardadas if typeof(guardadas) == TYPE_DICTIONARY else {})
@@ -142,7 +147,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	marco.ratio = _proporcion()
 	aplicar_imagen()
 	# Rebobinado: cuántos estados caben en la memoria fijada y cada cuántos frames guardar uno.
-	var tam_estado: int = maxi(nucleo.guardar_estado().size(), 1)
+	var tam_estado: int = 1 << 30 if _analogico else maxi(nucleo.guardar_estado().size(), 1)
 	var caben: int = maxi(MEMORIA_REBOBINAR / tam_estado, 8)
 	_cada = maxi(4, ceili(SEGUNDOS_REBOBINAR * nucleo.fps() / caben))
 	# Perfil de botones de esta consola para cada mando conectado (según su tipo).
@@ -182,6 +187,8 @@ func _process(delta: float) -> void:
 		return
 	_combo_previo = combo
 	nucleo.poner_botones(mascara)
+	if _analogico:
+		_ejes()
 	if not is_equal_approx(marco.ratio, _proporcion()):
 		marco.ratio = _proporcion()
 		_ajustar_pantalla()
@@ -245,13 +252,35 @@ func _frame(con_sonido := true) -> void:
 
 
 func _rebobinar_permitido() -> bool:
+	# En PS2, GC, Wii y PSP cada estado pesa decenas de MB: sin rebobinado.
+	if _analogico:
+		return false
 	return str(Config.obtener(["interfaz", "rebobinar"], "si")) == "si" and not (_con_logros() and Logros.hardcore())
 
 
+## PS2, GameCube, Wii, PSP: sticks y gatillos analógicos del mando que más se mueva.
+func _ejes() -> void:
+	var mejor := Vector2.ZERO
+	var e := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	for d in Input.get_connected_joypads():
+		var izq := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
+		var der := Vector2(Input.get_joy_axis(d, JOY_AXIS_RIGHT_X), Input.get_joy_axis(d, JOY_AXIS_RIGHT_Y))
+		var fuerza := izq.length() + der.length() + Input.get_joy_axis(d, JOY_AXIS_TRIGGER_LEFT) + Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT)
+		if fuerza > mejor.x:
+			mejor.x = fuerza
+			e = [izq.x, izq.y, der.x, der.y, Input.get_joy_axis(d, JOY_AXIS_TRIGGER_LEFT), Input.get_joy_axis(d, JOY_AXIS_TRIGGER_RIGHT)]
+	# Zona muerta pequeña para que el personaje no se mueva solo.
+	for i in 4:
+		if absf(e[i]) < 0.12:
+			e[i] = 0.0
+	nucleo.poner_ejes(e[0], e[1], e[2], e[3], e[4], e[5])
+
+
 ## Stick derecho: → avance rápido, ← rebobinar. Teclado: Tab / R.
+## En los sistemas con sticks (PS2, GC, Wii, PSP) el stick derecho es del juego: solo teclado.
 func _modo_pedido() -> String:
 	var x := 0.0
-	for d in Input.get_connected_joypads():
+	for d in ([] if _analogico else Input.get_connected_joypads()):
 		var v := Input.get_joy_axis(d, JOY_AXIS_RIGHT_X)
 		if absf(v) > absf(x):
 			x = v
@@ -346,6 +375,8 @@ func _botones() -> int:
 				pulsado = Input.is_joy_button_pressed(dispositivo, boton)
 			if pulsado:
 				m |= 1 << mapa[boton]
+		if _analogico:
+			continue   # los sticks van al juego como sticks (_ejes)
 		var x := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_X)
 		var y := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_Y)
 		if x < -0.5: m |= 1 << IZQUIERDA
@@ -367,7 +398,7 @@ func _input(event: InputEvent) -> void:
 		if abrir_menu:
 			pausar()
 		elif (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F12) \
-				or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK):
+				or (not _analogico and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK):
 			capturar()
 		return
 	if abrir_menu:

@@ -1,0 +1,43 @@
+// Plaii · contexto OpenGL propio para los núcleos libretro con render por hardware (PS2, GC/Wii, PSP).
+// El núcleo dibuja en un framebuffer de un contexto aparte (EGL en Linux, WGL en Windows), así no toca
+// el estado de OpenGL de Godot; cada frame se lee la imagen a la CPU y se pasa a una textura de Godot.
+// Antes de llamar al núcleo se activa este contexto y después se devuelve el de Godot.
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+class ContextoGL {
+public:
+	~ContextoGL();
+	// core: perfil core (true) o compatibilidad; es: OpenGL ES (solo Linux).
+	bool crear(int mayor, int menor, bool core, bool es, bool depuracion, std::string &error);
+	void destruir();
+	bool listo() const { return ctx != nullptr; }
+
+	void activar();     // guarda el contexto actual (el de Godot) y activa el propio
+	void restaurar();   // vuelve al de Godot
+
+	void *funcion(const char *nombre);
+	// Framebuffer donde dibuja el núcleo; se rehace si cambia el tamaño.
+	bool preparar_fbo(unsigned ancho, unsigned alto, bool profundidad, bool plantilla);
+	unsigned fbo() const { return fbo_id; }
+	// Lee w×h (desde abajo si abajo_izquierda) a RGBA8 de arriba abajo.
+	void leer(unsigned w, unsigned h, bool abajo_izquierda, uint8_t *destino);
+
+private:
+	void *ctx = nullptr;
+	unsigned fbo_id = 0, color_id = 0, prof_id = 0;
+	unsigned fbo_w = 0, fbo_h = 0;
+	int activaciones = 0;
+#ifdef _WIN32
+	void *ventana = nullptr, *dc = nullptr;
+	void *prev_dc = nullptr, *prev_ctx = nullptr;
+#else
+	void *dpy = nullptr, *superficie = nullptr;
+	void *prev_egl_dpy = nullptr, *prev_egl_ctx = nullptr, *prev_egl_draw = nullptr, *prev_egl_read = nullptr;
+	void *prev_glx_dpy = nullptr, *prev_glx_ctx = nullptr;
+	unsigned long prev_glx_draw = 0, prev_glx_read = 0;
+#endif
+	bool cargar_gl();
+};
