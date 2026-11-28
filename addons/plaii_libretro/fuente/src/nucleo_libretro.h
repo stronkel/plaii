@@ -38,6 +38,11 @@ public:
 	bool guardar_sram();
 	String nombre_nucleo() const { return String::utf8(info.library_name ? info.library_name : ""); }
 	String error() const { return err; }
+	// Para los logros (ClienteLogros): mapa de memoria del núcleo y bloques de memoria.
+	const retro_memory_map *mapa_memoria() const { return mapa.num_descriptors ? &mapa : nullptr; }
+	void *memoria(unsigned id, size_t *tam) const;
+	String mapa_info() const;
+	int version_mapa() const { return mapa_version; }
 	void reiniciar();
 	PackedByteArray guardar_estado();
 	bool cargar_estado(const PackedByteArray &datos);
@@ -58,6 +63,11 @@ protected:
 private:
 	static NucleoLibretro *activo;
 
+public:
+	static NucleoLibretro *en_marcha() { return activo; }
+
+private:
+
 	void *lib = nullptr;
 	bool juego_cargado = false;
 	String err;
@@ -68,6 +78,9 @@ private:
 	retro_system_info info{};
 	retro_system_av_info av{};
 	PackedByteArray pixeles;
+	std::vector<retro_memory_descriptor> descriptores;
+	retro_memory_map mapa{};
+	int mapa_version = 0;
 	Ref<Image> img;
 	Ref<ImageTexture> tex;
 	std::vector<float> audio;

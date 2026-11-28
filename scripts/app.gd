@@ -8,11 +8,12 @@ extends Control
 
 signal favoritos_cambiados
 
-const NOMBRES := ["Inicio", "Juegos", "Ajustes"]
-const ICONOS := ["inicio", "juegos", "ajustes"]
+const NOMBRES := ["Inicio", "Juegos", "Trofeos", "Ajustes"]
+const ICONOS := ["inicio", "juegos", "trofeo", "ajustes"]
 const INICIO := 0
 const JUEGOS := 1
-const AJUSTES := 2
+const TROFEOS := 2
+const AJUSTES := 3
 const RETARDO_REPETICION := 0.35
 const INTERVALO_REPETICION := 0.08
 const DURACION_AVISO := 3.5
@@ -35,7 +36,8 @@ var _tween_aviso: Tween
 var pid_activo := -1
 var integrado: JuegoIntegrado = null
 var modales: Array = []
-var sonidos: Sonidos          # ventanas encima de todo (selector de carpetas…): la última manda
+var sonidos: Sonidos
+var logros: Logros          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -55,6 +57,15 @@ func _ready() -> void:
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
 	sonidos = Sonidos.new()
 	add_child(sonidos)
+	logros = Logros.new()
+	add_child(logros)
+	logros.logro_conseguido.connect(func(d):
+		sonidos.tocar("logro")
+		if integrado:
+			integrado.mostrar_logro(d))
+	logros.juego_listo.connect(func(info):
+		if integrado:
+			integrado.al_juego_con_logros(info))
 	_construir_ui()
 	ir_a(INICIO)
 	# La intro solo al arrancar Plaii de verdad (no en escenas de prueba que instancian la App).
@@ -135,7 +146,7 @@ func _construir_ui() -> void:
 	var contenedor := Control.new()
 	contenedor.size_flags_vertical = SIZE_EXPAND_FILL
 	columna.add_child(contenedor)
-	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionAjustes.new(self)]:
+	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionTrofeos.new(self), SeccionAjustes.new(self)]:
 		s.visible = false
 		contenedor.add_child(s)
 		secciones.append(s)
@@ -251,6 +262,8 @@ func reescanear() -> void:
 func configuracion_cambiada() -> void:
 	if sonidos:
 		sonidos.actualizar_musica(_jugando())
+	if logros:
+		logros.aplicar_hardcore()
 	aplicar_pantalla()
 	secciones[JUEGOS].recargar()
 
@@ -541,6 +554,9 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) ->
 		j._avisar("Sigues donde lo dejaste")
 	integrado = j
 	sonidos.actualizar_musica(true)
+	if logros.conectado:
+		j.logros = logros
+		logros.empezar_juego(j.nucleo, sistema_id, j.ruta_rom, juego)
 	juego_activo = juego
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()

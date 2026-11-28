@@ -24,4 +24,7 @@ genesis_plus_gx_libretro — Genesis Plus GX (Mega Drive)
   Licencia: propia, solo uso NO comercial (se puede redistribuir gratis con su licencia)
   Código: https://github.com/libretro/Genesis-Plus-GX (commit 51348f65738b0c75f4b8b4488fbc67645e3769af)
 
+Logros: rcheevos (RetroAchievements) · Licencia MIT · https://github.com/RetroAchievements/rcheevos
+  (commit 094616b0eb2c29140ffc9732d32c2b49ac9d7f8b), integrado en la extensión de Plaii.
+
 Plaii no incluye BIOS ni juegos. Si un sistema necesita BIOS, ponla en <biblioteca>/bios/<sistema>/.

@@ -31,6 +31,9 @@ const BUFER_AUDIO := 0.1        # segundos de búfer del generador
 const OBJETIVO_AUDIO := 0.05    # se ejecutan frames hasta tener esto en cola
 
 var nucleo   # NucleoLibretro (por ClassDB: la extensión puede no estar)
+var logros: Logros              # si hay sesión de RetroAchievements (lo pone la App)
+var ruta_rom := ""              # ROM tal como la abrió el núcleo (descomprimida si era .zip)
+var _popup: PanelContainer
 var mando: Dictionary = {}      # perfil del mando activo: botón de Godot -> botón libretro
 var _mapas: Dictionary = {}     # dispositivo -> perfil (mandos de distinto tipo a la vez)
 var marco: AspectRatioContainer
@@ -96,6 +99,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	if not nucleo.cargar_nucleo(Integrado.ruta_nucleo(sistema_id)):
 		return nucleo.error()
 	var rom := Integrado.preparar_rom(juego.ruta)
+	ruta_rom = rom
 	if rom == "":
 		nucleo.descargar()
 		return "No se pudo abrir %s." % juego.ruta.get_file()
@@ -128,7 +132,11 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 # ---------- Bucle ----------
 
 func _process(delta: float) -> void:
-	if nucleo == null or saliendo or pausado:
+	if nucleo == null or saliendo:
+		return
+	if pausado:
+		if _con_logros():
+			logros.cliente.inactivo()
 		return
 	var mascara := _botones() | botones_extra
 	var combo := bool(mascara & (1 << SELECT)) and bool(mascara & (1 << START))
@@ -159,8 +167,14 @@ func _process(delta: float) -> void:
 		nucleo.guardar_sram()
 
 
+func _con_logros() -> bool:
+	return logros != null and logros.hay_juego()
+
+
 func _frame() -> void:
 	nucleo.ejecutar_frame()
+	if _con_logros():
+		logros.cliente.frame()
 	var audio: PackedVector2Array = nucleo.leer_audio()
 	if salida and audio.size() > 0:
 		if salida.can_push_buffer(audio.size()):
@@ -247,6 +261,12 @@ func guardar_estado(ranura: String) -> bool:
 	var img: Image = nucleo.imagen()
 	if img:
 		img.save_png(base + ".png")
+	# Progreso de los logros junto al estado, para que no se descuadren al cargarlo.
+	if _con_logros():
+		var p: PackedByteArray = logros.cliente.progreso()
+		var fp := FileAccess.open(base + ".rap", FileAccess.WRITE)
+		if fp:
+			fp.store_buffer(p)
 	return true
 
 
@@ -254,11 +274,19 @@ func cargar_estado(ranura: String) -> bool:
 	var ruta := Integrado.dir_estados(sistema_id, juego).path_join("ranura_%s.state" % ranura)
 	if not FileAccess.file_exists(ruta):
 		return false
-	return nucleo.cargar_estado(FileAccess.get_file_as_bytes(ruta))
+	if _con_logros() and Logros.hardcore():
+		return false   # en hardcore, RetroAchievements no permite cargar estados
+	var ok: bool = nucleo.cargar_estado(FileAccess.get_file_as_bytes(ruta))
+	if ok and _con_logros():
+		var rap := ruta.get_basename() + ".rap"
+		logros.cliente.cargar_progreso(FileAccess.get_file_as_bytes(rap) if FileAccess.file_exists(rap) else PackedByteArray())
+	return ok
 
 
 func reiniciar() -> void:
 	nucleo.reiniciar()
+	if _con_logros():
+		logros.cliente.reiniciar()
 
 
 func salir(error := "") -> void:
@@ -270,10 +298,66 @@ func salir(error := "") -> void:
 	if nucleo:
 		if error == "":
 			guardar_estado("auto")   # para retomar justo donde se dejó
+		if logros:
+			logros.terminar_juego()
 		nucleo.descargar()           # guarda la SRAM
 		nucleo = null
 	terminado.emit(error)
 	queue_free()
+
+
+# ---------- Logros ----------
+
+func al_juego_con_logros(info: Dictionary) -> void:
+	if info.is_empty():
+		return
+	_avisar("RetroAchievements: %d de %d logros · %s" % [info.desbloqueados, info.total,
+		"hardcore" if Logros.hardcore() else "modo normal"])
+
+
+## Ventana «¡Logro desbloqueado!» arriba a la derecha, unos segundos.
+func mostrar_logro(datos: Dictionary) -> void:
+	if _popup and is_instance_valid(_popup):
+		_popup.queue_free()
+	_popup = PanelContainer.new()
+	_popup.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, 18, 14))
+	_popup.custom_minimum_size.x = 470
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 14)
+	_popup.add_child(fila)
+	var insignia := TextureRect.new()
+	insignia.custom_minimum_size = Vector2(64, 64)
+	insignia.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	insignia.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var fondo_ins := PanelContainer.new()
+	fondo_ins.add_theme_stylebox_override("panel", Tema.caja(Tema.FAVORITO, 12, 0))
+	fondo_ins.add_child(Tema.icono("trofeo", 40, Color.WHITE))
+	fondo_ins.add_child(insignia)
+	fila.add_child(fondo_ins)
+	if logros:
+		logros.insignia(str(datos.get("insignia", "")), func(t): if is_instance_valid(insignia): insignia.texture = t)
+	var col := VBoxContainer.new()
+	var cab := Tema.etiqueta(14, Tema.ACENTO, true)
+	cab.text = "¡Logro desbloqueado!" + ("  ·  %d puntos" % datos.puntos if int(datos.get("puntos", 0)) > 0 else "")
+	col.add_child(cab)
+	var t := Tema.etiqueta(20, Tema.TEXTO, true)
+	t.text = str(datos.get("titulo", ""))
+	col.add_child(t)
+	var d := Tema.etiqueta(14, Tema.TEXTO_SUAVE, true)
+	d.text = str(datos.get("descripcion", ""))
+	d.custom_minimum_size.x = 360
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(d)
+	fila.add_child(col)
+	add_child(_popup)
+	_popup.reset_size()
+	var x_final := size.x - maxf(_popup.size.x, 470) - 24
+	_popup.position = Vector2(size.x + 10, 24)
+	var tw := create_tween()
+	tw.tween_property(_popup, "position:x", x_final, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(4.0)
+	tw.tween_property(_popup, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(_popup.queue_free)
 
 
 func _avisar(texto: String) -> void:
@@ -336,7 +420,8 @@ func _pintar_menu() -> void:
 		_menu_acciones = [
 			{"texto": "Continuar", "accion": "continuar", "activo": true, "icono": "play"},
 			{"texto": "Guardar estado", "accion": "guardar", "activo": true, "icono": "estrella"},
-			{"texto": "Cargar estado", "accion": "cargar", "activo": hay_estados, "icono": "reloj"},
+			{"texto": "Cargar estado" + (" (no en hardcore)" if _con_logros() and Logros.hardcore() else ""),
+				"accion": "cargar", "activo": hay_estados and not (_con_logros() and Logros.hardcore()), "icono": "reloj"},
 			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
 			{"texto": "Salir a Plaii", "accion": "salir", "activo": true, "icono": "inicio"},
 		]

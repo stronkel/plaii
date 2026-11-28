@@ -40,6 +40,7 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("guardar_estado"), &NucleoLibretro::guardar_estado);
 	ClassDB::bind_method(D_METHOD("cargar_estado", "datos"), &NucleoLibretro::cargar_estado);
 	ClassDB::bind_method(D_METHOD("imagen"), &NucleoLibretro::imagen);
+	ClassDB::bind_method(D_METHOD("mapa_info"), &NucleoLibretro::mapa_info);
 }
 
 // ---------- Biblioteca dinámica ----------
@@ -209,8 +210,28 @@ void NucleoLibretro::descargar() {
 		cerrar_lib();
 	}
 	if (activo == this) activo = nullptr;
+	descriptores.clear();
+	mapa = retro_memory_map{};
 	datos_rom.clear();
 	audio.clear();
+}
+
+void *NucleoLibretro::memoria(unsigned id, size_t *tam) const {
+	if (!juego_cargado) {
+		*tam = 0;
+		return nullptr;
+	}
+	*tam = r_get_memory_size(id);
+	return r_get_memory_data(id);
+}
+
+String NucleoLibretro::mapa_info() const {
+	String s = String::num_int64(mapa.num_descriptors) + " descriptores";
+	for (unsigned i = 0; i < mapa.num_descriptors; i++) {
+		const retro_memory_descriptor &d = mapa.descriptors[i];
+		s += vformat(" | %x+%x ptr=%s off=%x sel=%x", (int64_t)d.start, (int64_t)d.len, d.ptr ? "si" : "no", (int64_t)d.offset, (int64_t)d.select);
+	}
+	return s;
 }
 
 double NucleoLibretro::proporcion() const {
@@ -265,6 +286,15 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 			return true;
 		case RETRO_ENVIRONMENT_SET_GEOMETRY:
 			if (n) n->av.geometry = *(const retro_game_geometry *)data;
+			return true;
+		case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
+			if (n && data) {
+				auto *m = (const retro_memory_map *)data;
+				n->descriptores.assign(m->descriptors, m->descriptors + m->num_descriptors);
+				n->mapa.descriptors = n->descriptores.data();
+				n->mapa.num_descriptors = (unsigned)n->descriptores.size();
+				n->mapa_version++;
+			}
 			return true;
 		case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
 			if (n) n->av = *(const retro_system_av_info *)data;

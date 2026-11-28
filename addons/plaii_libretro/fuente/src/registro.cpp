@@ -1,4 +1,5 @@
 #include "nucleo_libretro.h"
+#include "cliente_logros.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/defs.hpp>
@@ -7,7 +8,10 @@
 using namespace godot;
 
 static void iniciar(ModuleInitializationLevel nivel) {
-	if (nivel == MODULE_INITIALIZATION_LEVEL_SCENE) GDREGISTER_CLASS(NucleoLibretro);
+	if (nivel == MODULE_INITIALIZATION_LEVEL_SCENE) {
+		GDREGISTER_CLASS(NucleoLibretro);
+		GDREGISTER_CLASS(ClienteLogros);
+	}
 }
 
 static void terminar(ModuleInitializationLevel) {}

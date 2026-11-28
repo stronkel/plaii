@@ -1,0 +1,221 @@
+class_name Logros
+extends Node
+## RetroAchievements: sesión, peticiones HTTP del cliente de rcheevos (extensión), registro local de
+## logros por juego (user://logros.json) e insignias en caché (user://logros/insignias).
+## La contraseña solo se usa para pedir el token; se guarda el token (claves.ra_usuario / claves.ra_token).
+
+signal sesion_cambiada
+signal logro_conseguido(datos: Dictionary)
+signal juego_listo(datos: Dictionary)      # {} si el juego no tiene logros o no hay sesión
+signal registro_cambiado
+
+const CONSOLAS := {"gb": 4, "gbc": 6, "gba": 5, "nes": 7, "snes": 3, "md": 1}
+const RUTA_REGISTRO := "user://logros.json"
+const DIR_INSIGNIAS := "user://logros/insignias"
+const VERSION := "0.6"
+
+var cliente   # ClienteLogros (de la extensión) o null
+var conectado := false
+var usuario: Dictionary = {}
+var _clave_juego := ""          # «sistema|ruta» del juego en marcha
+var _juego_info: Dictionary = {}
+var _registro: Dictionary = {}
+var _texturas: Dictionary = {}  # url -> Texture2D
+var _descargando: Dictionary = {}  # url -> [Callable]
+
+
+func _ready() -> void:
+	_registro = _leer_registro()
+	if not ClassDB.class_exists("ClienteLogros"):
+		return
+	cliente = ClassDB.instantiate("ClienteLogros")
+	cliente.peticion.connect(_on_peticion)
+	cliente.sesion.connect(_on_sesion)
+	cliente.juego_cargado.connect(_on_juego_cargado)
+	cliente.evento.connect(_on_evento)
+	var host := str(Config.obtener(["servicios", "ra"], ""))
+	if host != "":
+		cliente.poner_servidor(host)
+	cliente.poner_hardcore(hardcore())
+	var u := str(Config.obtener(["claves", "ra_usuario"], ""))
+	var t := str(Config.obtener(["claves", "ra_token"], ""))
+	if u != "" and t != "":
+		cliente.iniciar_sesion_token(u, t)
+
+
+func disponible() -> bool:
+	return cliente != null
+
+
+static func hardcore() -> bool:
+	return str(Config.obtener(["interfaz", "ra_hardcore"], "no")) == "si"
+
+
+func iniciar_sesion(u: String, clave: String) -> void:
+	if cliente:
+		cliente.iniciar_sesion_clave(u, clave)
+
+
+func cerrar_sesion() -> void:
+	if cliente:
+		cliente.cerrar_sesion()
+	conectado = false
+	usuario = {}
+	Config.poner(["claves", "ra_usuario"], "")
+	Config.poner(["claves", "ra_token"], "")
+	Config.guardar()
+	sesion_cambiada.emit()
+
+
+func aplicar_hardcore() -> void:
+	if cliente:
+		cliente.poner_hardcore(hardcore())
+
+
+var ultimo_error := ""
+
+func _on_sesion(ok: bool, mensaje: String) -> void:
+	conectado = ok
+	ultimo_error = "" if ok else mensaje
+	if ok:
+		usuario = cliente.usuario()
+		Config.poner(["claves", "ra_usuario"], usuario.usuario)
+		Config.poner(["claves", "ra_token"], usuario.token)
+		Config.guardar()
+	sesion_cambiada.emit()
+
+
+# ---------- Juego en marcha ----------
+
+func empezar_juego(nucleo, sistema_id: String, ruta_rom: String, juego: Dictionary) -> void:
+	_juego_info = {}
+	if not cliente or not conectado or not CONSOLAS.has(sistema_id):
+		return
+	_clave_juego = sistema_id + "|" + str(juego.ruta)
+	cliente.cargar_juego(nucleo, CONSOLAS[sistema_id], ruta_rom)
+
+
+func terminar_juego() -> void:
+	if not cliente:
+		return
+	if _clave_juego != "" and not _juego_info.is_empty():
+		_guardar_juego()
+	cliente.descargar_juego()
+	_clave_juego = ""
+	_juego_info = {}
+
+
+func hay_juego() -> bool:
+	return not _juego_info.is_empty()
+
+
+func _on_juego_cargado(ok: bool, _mensaje: String) -> void:
+	if not ok or _clave_juego == "":
+		juego_listo.emit({})
+		return
+	_juego_info = cliente.juego()
+	if _juego_info.is_empty() or int(_juego_info.get("total", 0)) == 0:
+		_juego_info = {}
+		juego_listo.emit({})
+		return
+	_guardar_juego()
+	juego_listo.emit(_juego_info)
+
+
+func _on_evento(tipo: String, datos: Dictionary) -> void:
+	match tipo:
+		"logro":
+			if _clave_juego != "":
+				_juego_info = cliente.juego()
+				_guardar_juego()
+			logro_conseguido.emit(datos)
+		"completado":
+			logro_conseguido.emit({"titulo": "¡Juego completado!", "descripcion": "Tienes todos los logros de %s" % _juego_info.get("titulo", "este juego"), "puntos": 0, "insignia": _juego_info.get("insignia", "")})
+
+
+# ---------- Registro local (para la sección Trofeos) ----------
+
+func _leer_registro() -> Dictionary:
+	if not FileAccess.file_exists(RUTA_REGISTRO):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_REGISTRO))
+	return d if typeof(d) == TYPE_DICTIONARY else {}
+
+
+func _guardar_juego() -> void:
+	var e: Dictionary = _juego_info.duplicate()
+	e["logros"] = cliente.logros()
+	e["ultima"] = int(Time.get_unix_time_from_system())
+	e["clave"] = _clave_juego
+	_registro[_clave_juego] = e
+	var f := FileAccess.open(RUTA_REGISTRO, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(_registro))
+	registro_cambiado.emit()
+
+
+## Juegos con logros, del más reciente al más antiguo.
+func juegos_registrados() -> Array:
+	var lista := _registro.values()
+	lista.sort_custom(func(a, b): return int(a.get("ultima", 0)) > int(b.get("ultima", 0)))
+	return lista
+
+
+# ---------- HTTP para rcheevos ----------
+
+func _on_peticion(id: int, url: String, post: String, tipo: String) -> void:
+	var http := HTTPRequest.new()
+	http.timeout = 30.0
+	add_child(http)
+	var cabeceras := PackedStringArray(["User-Agent: Plaii/%s (%s) %s" % [VERSION, OS.get_name(), cliente.agente()]])
+	if post != "":
+		cabeceras.append("Content-Type: " + (tipo if tipo != "" else "application/x-www-form-urlencoded"))
+	http.request_completed.connect(func(resultado: int, codigo: int, _h, cuerpo: PackedByteArray):
+		# Sin respuesta (sin red, DNS…): error que se puede reintentar.
+		var estado := codigo if resultado == HTTPRequest.RESULT_SUCCESS else -2
+		cliente.responder(id, cuerpo, estado)
+		http.queue_free())
+	var err := http.request(url, cabeceras, HTTPClient.METHOD_POST if post != "" else HTTPClient.METHOD_GET, post)
+	if err != OK:
+		cliente.responder(id, PackedByteArray(), -2)
+		http.queue_free()
+
+
+# ---------- Insignias ----------
+
+## Llama a `al_tener(tex)` con la insignia (de la caché, del disco o descargada).
+func insignia(url: String, al_tener: Callable) -> void:
+	if url == "":
+		return
+	if _texturas.has(url):
+		al_tener.call(_texturas[url])
+		return
+	var archivo := DIR_INSIGNIAS.path_join(url.get_file().validate_filename())
+	if FileAccess.file_exists(archivo):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(archivo))
+		if img:
+			_texturas[url] = ImageTexture.create_from_image(img)
+			al_tener.call(_texturas[url])
+			return
+	if _descargando.has(url):
+		_descargando[url].append(al_tener)
+		return
+	_descargando[url] = [al_tener]
+	DirAccess.make_dir_recursive_absolute(DIR_INSIGNIAS)
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.request_completed.connect(func(resultado: int, codigo: int, _h, cuerpo: PackedByteArray):
+		http.queue_free()
+		var esperando: Array = _descargando.get(url, [])
+		_descargando.erase(url)
+		if resultado != HTTPRequest.RESULT_SUCCESS or codigo != 200:
+			return
+		var img := Image.new()
+		if img.load_png_from_buffer(cuerpo) != OK and img.load_jpg_from_buffer(cuerpo) != OK:
+			return
+		img.save_png(ProjectSettings.globalize_path(archivo))
+		_texturas[url] = ImageTexture.create_from_image(img)
+		for cb in esperando:
+			if cb.is_valid():
+				cb.call(_texturas[url]))
+	http.request(url, PackedStringArray(["User-Agent: Plaii/%s" % VERSION]))

@@ -24,6 +24,7 @@ Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en 
   ▲ desde la primera fila sube a la barra (también LT / RT o clic). A juega, X favorito, Y ficha,
   Start filtra, B vuelve a Inicio.
 - **Ficha del juego** (Y): caja, emulador, tiempo jugado, partidas y última partida; Jugar y Favorito.
+- **Trofeos**: logros de RetroAchievements (ver «Trofeos»).
 - **Ajustes**: carpeta de ROMs y de medios, claves de iiDB y SteamGridDB, región, emuladores y streaming.
   Todo se guarda al momento en `dispositivo.json` de este equipo (nunca en el repo).
   - **A** escribe (en la Steam Deck, Steam + X abre el teclado), **X pega del portapapeles**, **Y borra**.
@@ -70,12 +71,32 @@ Piezas: `addons/plaii_libretro` (GDExtension propia en C++, con su código en `f
 `nucleos/mgba_libretro.(dll|so)` junto al ejecutable (MPL-2.0, ver `LEEME-nucleos.txt`). Plaii no
 incluye BIOS ni juegos: las BIOS van en `<biblioteca>/bios/<sistema>/`.
 
+## Trofeos (RetroAchievements)
+
+Logros de [RetroAchievements](https://retroachievements.org) en los juegos integrados (GB, GBC, GBA,
+NES, SNES y Mega Drive), con la biblioteca oficial **rcheevos** (MIT) dentro de la extensión.
+
+- **Conectar:** sección Trofeos → A, o Ajustes → «RetroAchievements: conectar cuenta». La contraseña solo
+  se usa para pedir la clave de sesión; Plaii guarda esa clave (`claves.ra_token`), no la contraseña.
+- **Al jugar:** el juego se reconoce por su hash; aviso «N de M logros»; al conseguir uno sale una
+  ventana con su insignia, título y puntos, y suena. Si no hay red, los desbloqueos se reintentan.
+- **Trofeos:** tu cuenta y puntos, los juegos con logros que has jugado en Plaii (con su progreso) y
+  sus logros (conseguidos y pendientes, con progreso cuando el logro lo mide). A juega al elegido.
+- **Hardcore** (Ajustes, desactivado por defecto): sin cargar estados, como pide RetroAchievements. En
+  modo normal, al cargar un estado se restaura también el progreso de los logros (`.rap` junto al estado).
+
 ## Filtros y datos del juego
 
 En Juegos, **Start** (tecla F) recorre los filtros: Todos → Favoritos → Jugados → Sin jugar. El filtro
 se recuerda y una etiqueta arriba a la derecha dice cuántos juegos muestra. Con las imágenes, iiDB da
 también año, desarrolladora y distribuidora: se guardan en `media/<sistema>/<juego>/info.json` y salen
 en el panel y en la ficha. (iiDB no da género; el filtro por género queda para más adelante.)
+
+## Experiencia de consola
+
+Al arrancar, una intro con el logo de Plaii (cualquier botón la salta). Sonidos al moverse, aceptar,
+volver y cambiar de sección, y música tranquila en los menús (se calla al jugar). Todo generado por
+nosotros (`herramientas/generar_sonidos.py`). Se ajusta en Ajustes: intro, sonidos, música y volumen.
 
 ## Elegir carpetas
 
@@ -207,6 +228,8 @@ scripts/actividad.gd            # registro de partidas, «seguir jugando» y est
 scripts/integrado.gd            # emulación integrada: núcleos, rutas de BIOS y partidas
 scripts/juego_integrado.gd      # pantalla de juego con el núcleo libretro
 addons/plaii_libretro/          # GDExtension (C++) que carga núcleos libretro
+scripts/logros.gd               # RetroAchievements: sesión, HTTP, registro e insignias
+scripts/seccion_trofeos.gd      # sección Trofeos (y scripts/sesion_ra.gd, conectar cuenta)
 scripts/mandos.gd               # tipos de mando, rótulos y perfiles de botones por consola
 scripts/config_mandos.gd        # Ajustes → Mandos (con scripts/esquema_mando.gd, el dibujo)
 scripts/sonidos.gd              # sonidos y música de menú (herramientas/generar_sonidos.py)

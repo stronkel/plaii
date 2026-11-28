@@ -1,12 +1,16 @@
 #!/usr/bin/env python
-# Extensión de Plaii: núcleo libretro integrado.
+# Extensión de Plaii: núcleos libretro integrados y logros (rcheevos, MIT).
 env = SConscript("../godot-cpp/SConstruct")
-env.Append(CPPPATH=["src/"])
+env.Append(CPPPATH=["src/", "rcheevos/include/", "rcheevos/src/libretro/"])
+env.Append(CPPDEFINES=["RC_CLIENT_SUPPORTS_HASH", "RC_HASH_NO_DISC", "RC_HASH_NO_ENCRYPTED", "RC_DISABLE_LUA"])
 fuentes = Glob("src/*.cpp")
+for carpeta in ["api", "client", "hash", "runtime", "util", "libretro"]:
+    fuentes += Glob("rcheevos/src/%s/*.c" % carpeta)
 if env["platform"] == "linux":
     env.Append(LIBS=["dl"])
-destino = "bin/libplaii_libretro{}{}".format(env["suffix"], env["SHLIBSUFFIX"])
 if env["platform"] == "windows":
     env.Append(LINKFLAGS=["-static-libgcc", "-static-libstdc++", "-static"])
+    env.Append(LIBS=["winpthread"])   # clock_gettime (rcheevos), enlazado en estático
+destino = "bin/libplaii_libretro{}{}".format(env["suffix"], env["SHLIBSUFFIX"])
 lib = env.SharedLibrary(destino, source=fuentes)
 Default(lib)

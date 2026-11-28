@@ -107,6 +107,9 @@ func _definiciones() -> Array:
 		defs.append({"tipo": "opciones", "etiqueta": "Emulación integrada (experimental)", "ruta": ["interfaz", "integrado"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí, dentro de Plaii", "no": "No, usar emuladores externos"}, "por_defecto": "si"})
 		defs.append({"tipo": "accion", "etiqueta": "Mandos: botones de cada consola", "accion": "mandos"})
+		defs.append({"tipo": "accion", "etiqueta": ("RetroAchievements: conectado como %s · A cierra la sesión" % app.logros.usuario.get("nombre", "")) if app.logros.conectado else "RetroAchievements: conectar cuenta", "accion": "ra"})
+		defs.append({"tipo": "opciones", "etiqueta": "Logros en modo hardcore", "ruta": ["interfaz", "ra_hardcore"],
+			"opciones": ["no", "si"], "nombres": {"no": "No (se pueden cargar estados)", "si": "Sí (sin cargar estados; cuenta doble)"}, "por_defecto": "no"})
 		defs.append({"tipo": "opciones", "etiqueta": "Botones por defecto en el juego", "ruta": ["interfaz", "botones"],
 			"opciones": ["letra", "posicion"], "nombres": {"letra": "Por letra (A = A)", "posicion": "Por posición (como RetroArch)"},
 			"por_defecto": "letra"})
@@ -412,6 +415,15 @@ func _ejecutar(accion: String) -> void:
 			app.abrir_bandeja()
 		"mandos":
 			app.abrir_modal(ConfigMandos.new(app))
+		"ra":
+			if app.logros.conectado:
+				app.logros.cerrar_sesion()
+				app.mostrar_estado("RetroAchievements: sesión cerrada.")
+				_construir()
+			else:
+				var m := SesionRA.new(app)
+				app.abrir_modal(m)
+				m.tree_exited.connect(_construir)
 		"reescanear":
 			app.reescanear()
 		"carátulas":
