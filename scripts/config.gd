@@ -82,10 +82,9 @@ func guardar() -> String:
 
 
 ## Sistemas que tienen carpeta definida, en orden alfabético de id.
+## En el orden de sistemas.json (por generaciones: GB, GBC, GBA, NES, SNES, MD).
 func ids_sistemas() -> Array:
-	var ids := sistemas.keys()
-	ids.sort()
-	return ids
+	return sistemas.keys()
 
 
 func raiz_roms() -> String:

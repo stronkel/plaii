@@ -98,6 +98,9 @@ func _definiciones() -> Array:
 	if Integrado.extension_lista():
 		defs.append({"tipo": "opciones", "etiqueta": "Emulación integrada (experimental)", "ruta": ["interfaz", "integrado"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí, dentro de Plaii", "no": "No, usar emuladores externos"}, "por_defecto": "si"})
+		defs.append({"tipo": "opciones", "etiqueta": "Botones en el juego integrado", "ruta": ["interfaz", "botones"],
+			"opciones": ["letra", "posicion"], "nombres": {"letra": "Por letra (A = A)", "posicion": "Por posición (como RetroArch)"},
+			"por_defecto": "letra"})
 	for emu in _emuladores_usados():
 		defs.append({"tipo": "texto", "etiqueta": "%s · ejecutable" % emu.nombre, "ruta": ["emuladores", emu.id, "ejecutable"],
 			"es_ruta": "archivo", "pista": "Ruta completa al ejecutable de %s" % emu.nombre})

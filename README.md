@@ -46,21 +46,21 @@ Las sesiones de streaming no cuentan en el tiempo de juego ni en «Seguir jugand
 
 ## Emulación integrada (experimental)
 
-Los juegos de **Game Boy Advance** se juegan *dentro* de Plaii con el núcleo libretro de mGBA, sin abrir
-otro programa: imagen escalada sin suavizado, sonido, mando o teclado, y la partida (SRAM) se guarda
-en `<biblioteca>/saves/gba/` (cada 30 s y al salir). **Guía**, **Select + Start** o **Esc** abren el
-**menú de pausa**: continuar, guardar estado y cargar estado (4 ranuras con miniatura y fecha, más uno
-automático al salir), reiniciar y salir a Plaii. La ficha del juego ofrece «Seguir donde lo dejé»
-(carga el estado automático). Los estados van en `<biblioteca>/saves/<sistema>/estados/<juego>/`.
-El ritmo lo marca el sonido (sin tirones ni chasquidos); sin tarjeta de sonido, el reloj. Los `.zip` se descomprimen al vuelo. Se puede desactivar en Ajustes → «Emulación
-integrada»; sin extensión o sin núcleo, Plaii usa el emulador externo configurado.
+**Game Boy, Game Boy Color, Game Boy Advance, NES, Super Nintendo y Mega Drive** se juegan *dentro* de
+Plaii con núcleos libretro (mGBA, FCEUmm, Snes9x y Genesis Plus GX), sin abrir otro programa: imagen
+escalada sin suavizado y con la proporción de cada consola (4:3 en SNES y Mega Drive), sonido, mando o
+teclado, y la partida (SRAM) se guarda en `<biblioteca>/saves/<sistema>/` (cada 30 s y al salir).
+**Guía**, **Select + Start** o **Esc** abren el **menú de pausa**: continuar, guardar estado y cargar
+estado (4 ranuras con miniatura y fecha, más uno automático al salir), reiniciar y salir a Plaii. La
+ficha del juego ofrece «Seguir donde lo dejé» (carga el estado automático). Los estados van en
+`<biblioteca>/saves/<sistema>/estados/<juego>/`. El ritmo lo marca el sonido; sin tarjeta de sonido,
+el reloj. Los `.zip` se descomprimen al vuelo. Se puede desactivar en Ajustes → «Emulación integrada»;
+sin extensión o sin núcleo, Plaii usa el emulador externo configurado.
 
-| Mando | GBA | Teclado |
-|---|---|---|
-| A / B (X e Y también) | A / B | X / Z |
-| LB / RB | L / R | A / S |
-| Start / View | Start / Select | Enter / Retroceso |
-| Cruceta o stick | Cruceta | Flechas |
+Botones (Ajustes → «Botones en el juego integrado»): **por letra** (A del mando = A de la consola; por
+defecto) o **por posición** (el botón de abajo = el de abajo, como RetroArch). En Mega Drive, X/A/B del
+mando son A/B/C. Teclado: flechas, Z = B, X = A, A = Y, S = X, Q / W = L / R, Intro = Start,
+Retroceso = Select.
 
 Piezas: `addons/plaii_libretro` (GDExtension propia en C++, con su código en `fuente/`) y el núcleo
 `nucleos/mgba_libretro.(dll|so)` junto al ejecutable (MPL-2.0, ver `LEEME-nucleos.txt`). Plaii no

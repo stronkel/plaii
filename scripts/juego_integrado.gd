@@ -15,19 +15,34 @@ const ARRIBA := 4
 const ABAJO := 5
 const IZQUIERDA := 6
 const DERECHA := 7
+const Y := 1
 const A := 8
+const X := 9
 const L := 10
 const R := 11
 
-const MANDO := {
-	JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: B, JOY_BUTTON_Y: A,
+const COMUNES := {
 	JOY_BUTTON_LEFT_SHOULDER: L, JOY_BUTTON_RIGHT_SHOULDER: R,
 	JOY_BUTTON_BACK: SELECT, JOY_BUTTON_START: START,
 	JOY_BUTTON_DPAD_UP: ARRIBA, JOY_BUTTON_DPAD_DOWN: ABAJO,
 	JOY_BUTTON_DPAD_LEFT: IZQUIERDA, JOY_BUTTON_DPAD_RIGHT: DERECHA,
 }
+## Botones frontales según el sistema (2, 3 o 4 botones) y la preferencia de Ajustes:
+## «letra» (A del mando = A de la consola) o «posicion» (el de abajo = el de abajo, como RetroArch).
+const FRONTALES := {
+	"letra": {
+		2: {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: B, JOY_BUTTON_Y: A},
+		4: {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: X, JOY_BUTTON_Y: Y},
+	},
+	"posicion": {
+		2: {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: B, JOY_BUTTON_Y: A},
+		4: {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: Y, JOY_BUTTON_Y: X},
+	},
+	# Mega Drive (Genesis Plus GX): A, B, C = Y, B, A del RetroPad → X, A, B del mando; Y = modo.
+	3: {JOY_BUTTON_X: Y, JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_Y: X},
+}
 const TECLADO := {
-	KEY_X: A, KEY_Z: B, KEY_A: L, KEY_S: R, KEY_ENTER: START, KEY_BACKSPACE: SELECT,
+	KEY_X: A, KEY_Z: B, KEY_S: X, KEY_A: Y, KEY_Q: L, KEY_W: R, KEY_ENTER: START, KEY_BACKSPACE: SELECT,
 	KEY_UP: ARRIBA, KEY_DOWN: ABAJO, KEY_LEFT: IZQUIERDA, KEY_RIGHT: DERECHA,
 }
 const GUARDAR_CADA := 30.0
@@ -36,6 +51,8 @@ const BUFER_AUDIO := 0.1        # segundos de búfer del generador
 const OBJETIVO_AUDIO := 0.05    # se ejecutan frames hasta tener esto en cola
 
 var nucleo   # NucleoLibretro (por ClassDB: la extensión puede no estar)
+var mando: Dictionary = {}      # botón de Godot -> botón libretro
+var marco: AspectRatioContainer
 var sistema_id := ""
 var juego: Dictionary = {}
 var pantalla: TextureRect
@@ -70,12 +87,16 @@ func _init() -> void:
 	fondo.color = Color.BLACK
 	fondo.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(fondo)
+	# La proporción la da el núcleo (SNES y Mega Drive son 4:3 aunque la imagen no lo sea).
+	marco = AspectRatioContainer.new()
+	marco.set_anchors_preset(PRESET_FULL_RECT)
+	marco.stretch_mode = AspectRatioContainer.STRETCH_FIT
+	add_child(marco)
 	pantalla = TextureRect.new()
-	pantalla.set_anchors_preset(PRESET_FULL_RECT)
 	pantalla.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pantalla.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pantalla.stretch_mode = TextureRect.STRETCH_SCALE
 	pantalla.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(pantalla)
+	marco.add_child(pantalla)
 	aviso = Tema.etiqueta(18, Color(1, 1, 1, 0.9), true)
 	aviso.add_theme_constant_override("outline_size", 6)
 	aviso.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -102,6 +123,14 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		nucleo.descargar()
 		return e
 	pantalla.texture = nucleo.textura()
+	marco.ratio = nucleo.proporcion()
+	var n_botones: int = int(Config.sistemas.get(sistema_id, {}).get("botones", 2))
+	var estilo := str(Config.obtener(["interfaz", "botones"], "letra"))
+	if n_botones == 3:
+		mando = FRONTALES[3].duplicate()
+	else:
+		mando = FRONTALES.get(estilo, FRONTALES.letra)[4 if n_botones >= 4 else 2].duplicate()
+	mando.merge(COMUNES)
 
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = nucleo.frecuencia_audio()
@@ -131,6 +160,7 @@ func _process(delta: float) -> void:
 		return
 	_combo_previo = combo
 	nucleo.poner_botones(mascara)
+	marco.ratio = nucleo.proporcion()
 	var paso: float = 1.0 / nucleo.fps()
 	if ritmo_por_audio and salida:
 		# Ritmo por audio: frames mientras la cola tenga menos de OBJETIVO_AUDIO (máx. 4 por vuelta).
@@ -167,9 +197,9 @@ func _frame() -> void:
 func _botones() -> int:
 	var m := 0
 	for dispositivo in Input.get_connected_joypads():
-		for boton in MANDO:
+		for boton in mando:
 			if Input.is_joy_button_pressed(dispositivo, boton):
-				m |= 1 << MANDO[boton]
+				m |= 1 << mando[boton]
 		var x := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_X)
 		var y := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_Y)
 		if x < -0.5: m |= 1 << IZQUIERDA

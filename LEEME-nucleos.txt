@@ -1,10 +1,27 @@
 Núcleos de emulación integrados en Plaii
 ========================================
 
-nucleos/mgba_libretro.(dll|so) — mGBA (Game Boy Advance, Game Boy, Game Boy Color)
-  Autor: Vicki Pfau y colaboradores · https://mgba.io
-  Licencia: Mozilla Public License 2.0 (https://www.mozilla.org/MPL/2.0/)
-  Código fuente: https://github.com/libretro/mgba (commit 7a12d6d4b9acb14c0ae62c9166b6a2f3d08007f6),
-  compilado sin cambios.
+Van en la carpeta «nucleos» junto al ejecutable. Se han compilado sin cambios desde los
+repositorios de libretro indicados; cada licencia está en nucleos/LICENCIA-<núcleo>.txt.
+
+mgba_libretro — mGBA (Game Boy, Game Boy Color, Game Boy Advance)
+  Autoría: Vicki Pfau y colaboradores · https://mgba.io
+  Licencia: Mozilla Public License 2.0
+  Código: https://github.com/libretro/mgba (commit 7a12d6d4b9acb14c0ae62c9166b6a2f3d08007f6)
+
+fceumm_libretro — FCEUmm (NES)
+  Autoría: equipo de FCE Ultra / FCEUmm y colaboradores
+  Licencia: GNU GPL v2
+  Código: https://github.com/libretro/libretro-fceumm (commit fb919fb6fa881aaa6279b765d480220579e5c606)
+
+snes9x_libretro — Snes9x (Super Nintendo)
+  Autoría: equipo de Snes9x · https://www.snes9x.com
+  Licencia: propia de Snes9x, solo uso NO comercial (se puede redistribuir gratis con su licencia)
+  Código: https://github.com/libretro/snes9x (commit 204ea1c0b851f960cbf223075eb1c25641cb483c)
+
+genesis_plus_gx_libretro — Genesis Plus GX (Mega Drive)
+  Autoría: Charles MacDonald, Eke-Eke y colaboradores
+  Licencia: propia, solo uso NO comercial (se puede redistribuir gratis con su licencia)
+  Código: https://github.com/libretro/Genesis-Plus-GX (commit 51348f65738b0c75f4b8b4488fbc67645e3769af)
 
 Plaii no incluye BIOS ni juegos. Si un sistema necesita BIOS, ponla en <biblioteca>/bios/<sistema>/.

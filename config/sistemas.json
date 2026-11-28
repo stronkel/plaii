@@ -1,22 +1,180 @@
 {
   "_nota": "Configuración compartida de sistemas. Formato propio inspirado en es_systems.xml de ES-DE (licencia MIT). Los comandos van como lista de argumentos para evitar problemas de comillas. Variables: %ROM% (ruta del juego), %CORE% (núcleo de RetroArch según el campo 'core').",
   "sistemas": {
+    "gb": {
+      "nombre": "Game Boy",
+      "carpeta": "gb",
+      "extensiones": [
+        "gb",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "mgba",
+      "botones": 2,
+      "comandos": [
+        {
+          "etiqueta": "mGBA",
+          "emulador": "mgba",
+          "args": [
+            "-f",
+            "%ROM%"
+          ]
+        },
+        {
+          "etiqueta": "RetroArch · mGBA",
+          "emulador": "retroarch",
+          "core": "mgba",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "gbc": {
+      "nombre": "Game Boy Color",
+      "carpeta": "gbc",
+      "extensiones": [
+        "gbc",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "mgba",
+      "botones": 2,
+      "comandos": [
+        {
+          "etiqueta": "mGBA",
+          "emulador": "mgba",
+          "args": [
+            "-f",
+            "%ROM%"
+          ]
+        },
+        {
+          "etiqueta": "RetroArch · mGBA",
+          "emulador": "retroarch",
+          "core": "mgba",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
     "gba": {
       "nombre": "Game Boy Advance",
       "carpeta": "gba",
-      "extensiones": ["gba", "agb", "zip", "7z"],
+      "extensiones": [
+        "gba",
+        "agb",
+        "zip",
+        "7z"
+      ],
       "nucleo": "mgba",
       "comandos": [
-        { "etiqueta": "mGBA", "emulador": "mgba", "args": ["-f", "%ROM%"] },
-        { "etiqueta": "RetroArch · mGBA", "emulador": "retroarch", "core": "mgba", "args": ["-L", "%CORE%", "-f", "%ROM%"] }
+        {
+          "etiqueta": "mGBA",
+          "emulador": "mgba",
+          "args": [
+            "-f",
+            "%ROM%"
+          ]
+        },
+        {
+          "etiqueta": "RetroArch · mGBA",
+          "emulador": "retroarch",
+          "core": "mgba",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ],
+      "botones": 2
+    },
+    "nes": {
+      "nombre": "NES",
+      "carpeta": "nes",
+      "extensiones": [
+        "nes",
+        "unf",
+        "unif",
+        "fds",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "fceumm",
+      "botones": 2,
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · FCEUmm",
+          "emulador": "retroarch",
+          "core": "fceumm",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
       ]
     },
     "snes": {
       "nombre": "Super Nintendo",
       "carpeta": "snes",
-      "extensiones": ["sfc", "smc", "zip", "7z"],
+      "extensiones": [
+        "sfc",
+        "smc",
+        "zip",
+        "7z"
+      ],
       "comandos": [
-        { "etiqueta": "RetroArch · Snes9x", "emulador": "retroarch", "core": "snes9x", "args": ["-L", "%CORE%", "-f", "%ROM%"] }
+        {
+          "etiqueta": "RetroArch · Snes9x",
+          "emulador": "retroarch",
+          "core": "snes9x",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
+      ],
+      "nucleo": "snes9x",
+      "botones": 4
+    },
+    "md": {
+      "nombre": "Mega Drive",
+      "carpeta": "megadrive",
+      "extensiones": [
+        "md",
+        "gen",
+        "smd",
+        "bin",
+        "zip",
+        "7z"
+      ],
+      "nucleo": "genesis_plus_gx",
+      "botones": 3,
+      "comandos": [
+        {
+          "etiqueta": "RetroArch · Genesis Plus GX",
+          "emulador": "retroarch",
+          "core": "genesis_plus_gx",
+          "args": [
+            "-L",
+            "%CORE%",
+            "-f",
+            "%ROM%"
+          ]
+        }
       ]
     }
   }
