@@ -43,3 +43,9 @@ Lectura de CHD: libchdr · Licencia BSD-3 · https://github.com/rtissera/libchdr
   público; zstd, BSD; miniz, MIT), integrado en la extensión de Plaii.
 
 Plaii no incluye BIOS ni juegos. Si un sistema necesita BIOS, ponla en <biblioteca>/bios/<sistema>/.
+
+Núcleos 3D (no van con Plaii)
+------------------------------
+LRPS2 (PS2, GPL-3.0), Dolphin (GameCube y Wii, GPL-2.0 o posterior) y PPSSPP (PSP, GPL-2.0 o posterior)
+se descargan, si tú lo pides en Ajustes, del buildbot oficial de libretro (buildbot.libretro.com), con
+sus licencias y su código en los repositorios de libretro, Dolphin y PPSSPP.
