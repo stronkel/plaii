@@ -352,17 +352,25 @@ Si estás usando el mando, al escribir (rutas, claves, nombres, cuenta de Steam 
 
 En Inicio y Juegos, el fondo toma la imagen del juego seleccionado: el héroe de iiDB (o de SteamGridDB) y, si no hay, su caja. Va desenfocado y atenuado, con la trama de puntos encima, y cambia con un fundido cuando la selección se para. Se guarda en `media/<sistema>/<juego>/hero.*`. Ajustes → «Fondo de Inicio y Juegos»: suave, marcado o liso.
 
-## Música
+## Música y sonidos
 
-Temas propios, sintetizados con `herramientas/generar_musica.py` (sin muestras de terceros):
+Cada perfil elige su paquete en Ajustes → «Música y sonidos de <perfil>». Todo es propio, sintetizado con `herramientas/generar_musica.py` y `generar_sonidos.py`:
 
-- **Plaza** (bossa ligera con marimba): Inicio y Juegos.
-- **Galerías** (jazz de centro comercial con vibráfono): Ajustes.
-- **Vitrina** (campanitas): Trofeos.
-- **Estudio** (ambiental con kalimba): Galería.
-- **Calma**: el tema de antes.
+| Paquete | Inicio / Juegos | Galería | Trofeos | Ajustes | Efectos de menú |
+| --- | --- | --- | --- | --- | --- |
+| Plaza | Plaza (bossa) | Estudio | Vitrina | Galerías (jazz) | los de siempre |
+| Fiesta | Plaza saltarina | Plaza de salón | Vitrina | Plaza con swing | los de siempre |
+| Salón | Plaza de salón / con swing | Estudio | Vitrina | Galerías | cristal |
+| 8 bits | Plaza 8 bits | Plaza 8 bits | Plaza 8 bits | Plaza 8 bits | 8 bits |
+| Cristal (ambiental) | generativa: capas y notas de cristal al azar, nunca igual; cada sección con su ánimo | | | | cristal |
+| Piano (ambiental) | igual, con piano suave y cuerdas | | | | los de siempre |
+| Mi música | tus archivos | | | | los de siempre |
 
-Por defecto cada sección suena con el suyo y al cambiar se funden (y cada tema sigue donde se quedó). En Ajustes → «Tema musical» se puede fijar uno. La intro: los puntos de las íes caen y botan sobre su letra, cada bote con su nota.
+Al cambiar de sección se funden (y cada tema sigue donde se quedó). «Tema musical» fija uno para todo.
+
+**Mi música:** archivos ogg, mp3 o wav en `<biblioteca>/musica/` (o la carpeta que elijas en Ajustes). Si pones subcarpetas `inicio`, `juegos`, `galeria`, `trofeos` o `ajustes`, cada sección usa las suyas; si no, las sueltas valen para todas. Se barajan y al acabar una suena la siguiente.
+
+La intro: los puntos de las íes caen y botan sobre su letra, cada bote con su nota.
 
 ## PS2, GameCube, Wii y PSP dentro de Plaii
 

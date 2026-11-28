@@ -2,6 +2,8 @@
 """Música de Plaii: temas originales por sección, sintetizados aquí (sin muestras de terceros).
 
 Uso: python3 herramientas/generar_musica.py  →  sonidos/musica_*.ogg e intro.wav
+     python3 herramientas/generar_musica.py variantes [carpeta]  →  variaciones de Plaza
+     python3 herramientas/generar_musica.py ambientes  →  capas y notas de los paquetes Cristal y Piano
 Necesita numpy, scipy y ffmpeg (para Ogg Vorbis).
 
 Temas (todos compuestos para Plaii; el aire de cada uno, no la melodía, recuerda a la música
@@ -230,7 +232,7 @@ def guardar_ogg(nombre, estereo, calidad=4):
     salida = os.path.join(DEST, nombre + ".ogg")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", ruta, "-c:a", "libvorbis", "-q:a", str(calidad), salida], check=True)
     os.remove(ruta)
-    print(nombre, "%.1f s" % (len(estereo) / SR), "%d kB" % (os.path.getsize(salida) // 1024))
+    print(nombre, "%.1f s" % (len(estereo) / SR), "%d kB" % (os.path.getsize(salida) // 1024), flush=True)
 
 
 def guardar_wav(ruta, estereo):
@@ -524,6 +526,95 @@ def intro():
     return final
 
 
+# ---------- Ambientales generativos (Cristal y Calma) ----------
+# Se generan capas (fondos de acorde de ~24 s) y notas sueltas; scripts/ambiente.gd las combina al azar,
+# así la música no se repite nunca. «cristal»: aire de menú de los 2000, brillante y con eco.
+# «calma»: piano suave y cuerdas cálidas.
+AMBIENTES = {
+    "cristal": {
+        "acordes": ["E3 B3 F#4 G#4 D#5", "C#3 G#3 B3 E4 F#4", "A2 E3 B3 C#4 G#4", "B2 F#3 C#4 E4 A4",
+                    "F#2 C#3 A3 E4 G#4", "G#2 D#3 B3 F#4 A#4"],
+        "notas": ["B4", "C#5", "E5", "F#5", "G#5", "B5", "C#6", "E6", "F#6", "G#6", "B6", "D#6"],
+    },
+    "calma": {
+        "acordes": ["Db3 Ab3 C4 F4 Bb4", "Bb2 F3 Ab3 Db4 Eb4", "Gb2 Db3 F3 Bb3 Eb4", "Ab2 Eb3 Gb3 Bb3 Db4",
+                    "F2 C3 Ab3 Eb4 Bb4", "Eb2 Bb2 Db3 Gb3 Ab3"],
+        "notas": ["Ab3", "Bb3", "Db4", "Eb4", "F4", "Ab4", "Bb4", "Db5", "Eb5", "F5", "Ab5", "C5"],
+    },
+}
+
+
+def capa_cristal(fs, dur=24.0):
+    t = np.arange(int(SR * dur)) / SR
+    o = np.zeros_like(t)
+    for k, f in enumerate(fs):
+        lfo = 1 + 0.004 * np.sin(2 * np.pi * (0.07 + 0.03 * k) * t)
+        o += (np.sin(2 * np.pi * f * lfo * t) + 0.3 * np.sin(2 * np.pi * 2.0 * f * t + k)) * (0.6 + 0.4 * np.sin(2 * np.pi * (0.05 + 0.02 * k) * t + k))
+    viento = ruido(dur, 1800, 5200) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.06 * t)) * 0.15
+    o = o / len(fs) + viento
+    e = np.minimum(t / 5.0, 1.0) * np.clip((dur - t) / 5.0, 0, 1)
+    return 0.5 * o * e
+
+
+def capa_calma(fs, dur=24.0):
+    t = np.arange(int(SR * dur)) / SR
+    o = pad([f for f in fs], dur - 1.0, 0.6)[:len(t)]
+    o = np.pad(o, (0, max(0, len(t) - len(o))))
+    b, a = butter(2, 900 / (SR / 2))
+    o = lfilter(b, a, o)
+    o += 0.25 * np.sin(2 * np.pi * fs[0] / 2 * t)
+    e = np.minimum(t / 5.0, 1.0) * np.clip((dur - t) / 5.0, 0, 1)
+    return 0.8 * o * e
+
+
+def piano_suave(f, vol=0.5):
+    t = np.arange(int(SR * 5.0)) / SR
+    o = sum(np.sin(2 * np.pi * f * k * (1 + 0.0004 * k * k) * t) * np.exp(-t * (0.5 + 0.9 * k)) / k ** 1.3 for k in range(1, 8))
+    b, a = butter(1, 2500 / (SR / 2))
+    o = lfilter(b, a, o)
+    return vol * o * np.minimum(t / 0.006, 1)
+
+
+def celesta(f, vol=0.5):
+    t = np.arange(int(SR * 5.0)) / SR
+    o = np.sin(2 * np.pi * f * t) * np.exp(-t / 1.6) + 0.25 * np.sin(2 * np.pi * f * 4.0 * t) * np.exp(-t / 0.4) \
+        + 0.12 * np.sin(2 * np.pi * f * 6.1 * t) * np.exp(-t / 0.15)
+    return vol * o * np.minimum(t / 0.002, 1)
+
+
+def ambientes(destino):
+    for nombre, d in AMBIENTES.items():
+        for i, ac in enumerate(d["acordes"]):
+            fs = acorde(ac)
+            mono = capa_cristal(fs) if nombre == "cristal" else capa_calma(fs)
+            p = Pista(len(mono) / SR)
+            p.poner(0, mono * 0.9, -0.2)
+            p.poner(0.013, mono * 0.9, 0.2)
+            st = p.terminar(0.45, bucle=False)
+            guardar_ogg_en(destino, "amb_%s_capa%d" % (nombre, i), st, 3)
+        for i, nota in enumerate(d["notas"]):
+            m = celesta(hz(nota), 0.5) if nombre == "cristal" else piano_suave(hz(nota), 0.6)
+            p = Pista(5.0)
+            p.poner(0, m, [-0.5, 0.5, -0.2, 0.3][i % 4])
+            if nombre == "cristal":   # eco
+                p.poner(0.375, m * 0.35, [0.5, -0.5, 0.3, -0.2][i % 4])
+                p.poner(0.75, m * 0.15, [-0.5, 0.5, -0.2, 0.3][i % 4])
+            st = p.terminar(0.5, bucle=False)
+            guardar_ogg_en(destino, "amb_%s_nota%d" % (nombre, i), st, 3)
+
+
+def guardar_ogg_en(destino, nombre, estereo, calidad=4):
+    global DEST
+    antes, DEST = DEST, destino
+    guardar_ogg(nombre, estereo, calidad)
+    DEST = antes
+
+
+if __name__ == "__main__" and len(__import__("sys").argv) > 1 and __import__("sys").argv[1] == "ambientes":
+    ambientes(DEST)
+    raise SystemExit
+
+
 if __name__ == "__main__" and len(__import__("sys").argv) > 1 and __import__("sys").argv[1] == "variantes":
     # Variaciones de Plaza para escuchar y elegir: python3 generar_musica.py variantes [carpeta]
     import sys
@@ -532,7 +623,7 @@ if __name__ == "__main__" and len(__import__("sys").argv) > 1 and __import__("sy
         if v == "original":
             continue
         DEST, antes = destino, DEST
-        guardar_ogg("plaza_" + v, plaza(v))
+        guardar_ogg("musica_plaza_" + v, plaza(v))
         DEST = antes
     raise SystemExit
 

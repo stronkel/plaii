@@ -86,3 +86,28 @@ subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(DEST, "
                 os.path.join(DEST, "musica_calma.ogg")], check=True)
 os.remove(os.path.join(DEST, "menu.wav"))
 print("ok")
+
+
+# ---------- Juegos de efectos de los paquetes «Cristal» y «8 bits» ----------
+def cuadrada(f, dur, d=0.08, vol=0.3):
+    t = np.arange(int(SR * dur)) / SR
+    return np.sign(np.sin(2 * np.pi * f * t)) * env(t, 0.001, d) * vol
+
+
+def cristal(f, dur, d=0.3, vol=0.4):
+    t = np.arange(int(SR * dur)) / SR
+    o = np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t / 0.05)
+    eco = np.zeros_like(o)
+    k = int(0.09 * SR)
+    eco[k:] = o[:-k] * 0.3
+    return (o + eco) * env(t, 0.002, d) * vol
+
+
+for sufijo, inst in (("_cristal", cristal), ("_8bits", cuadrada)):
+    guardar("mover" + sufijo, inst(nota(19), 0.12 if sufijo == "_cristal" else 0.05, 0.04 if sufijo == "_cristal" else 0.02, 0.25))
+    guardar("aceptar" + sufijo, mezcla((0, inst(nota(14), 0.25, 0.1)), (0.06, inst(nota(21), 0.4, 0.15))))
+    guardar("atras" + sufijo, mezcla((0, inst(nota(16), 0.2, 0.06)), (0.06, inst(nota(9), 0.3, 0.1))))
+    guardar("seccion" + sufijo, mezcla(*[(i * 0.04, inst(nota(n), 0.4, 0.12, 0.25)) for i, n in enumerate([7, 11, 14, 19])]))
+    guardar("error" + sufijo, mezcla((0, inst(nota(1), 0.2, 0.08)), (0.1, inst(nota(0), 0.3, 0.1))))
+    guardar("logro" + sufijo, mezcla(*[(i * 0.08, inst(nota(n), 0.8, 0.3)) for i, n in enumerate([7, 11, 14, 19, 23, 26])]))
+print("efectos de paquetes ok")

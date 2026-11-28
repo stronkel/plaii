@@ -594,6 +594,7 @@ func perfil_cambiado() -> void:
 	_pintar_avatar()
 	logros.cambiar_perfil()
 	steam.cambiar_perfil()
+	sonidos.actualizar_musica(_jugando())
 	secciones[JUEGOS].recargar()
 	secciones[GALERIA].recargar()
 	if actual == INICIO:

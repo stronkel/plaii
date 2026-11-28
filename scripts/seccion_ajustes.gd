@@ -77,6 +77,13 @@ func ocupado() -> bool:
 
 # ---------- Definición de las filas ----------
 
+static func _nombres_paquetes() -> Dictionary:
+	var d := {}
+	for k in Sonidos.PAQUETES:
+		d[k] = Sonidos.PAQUETES[k].nombre
+	return d
+
+
 func _definiciones() -> Array:
 	var defs: Array = [
 		{"tipo": "texto", "etiqueta": "Biblioteca (carpeta principal)", "ruta": ["rutas", "biblioteca"], "es_ruta": "dir_o_nueva",
@@ -117,6 +124,11 @@ func _definiciones() -> Array:
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Música de los menús", "ruta": ["interfaz", "musica"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
+		{"tipo": "opciones", "etiqueta": "Música y sonidos de %s" % Perfiles.actual.get("nombre", ""), "ruta": ["sonido", "paquete"], "perfil": true,
+			"opciones": Sonidos.PAQUETES.keys(), "nombres": _nombres_paquetes(), "por_defecto": "plaza", "al_cambiar": "musica_cambiada"},
+		{"tipo": "accion", "etiqueta": "Abrir la carpeta de «Mi música» (una subcarpeta por sección)", "accion": "mi_musica"},
+		{"tipo": "texto", "etiqueta": "Carpeta de «Mi música»", "ruta": ["rutas", "musica"], "es_ruta": "dir", "al_cambiar": "musica_cambiada",
+			"pista": "Vacío: <biblioteca>/musica · ogg, mp3 o wav; inicio, juegos, galeria, trofeos, ajustes o sueltos"},
 		{"tipo": "opciones", "etiqueta": "Tema musical", "ruta": ["interfaz", "tema_musica"],
 			"opciones": ["seccion"] + Sonidos.TEMAS, "nombres": Sonidos.NOMBRES_TEMA, "por_defecto": "seccion", "al_cambiar": "musica_cambiada"},
 		{"tipo": "opciones", "etiqueta": "Volumen de Plaii", "ruta": ["interfaz", "volumen"],
@@ -476,6 +488,10 @@ func _ejecutar(accion: String) -> void:
 			app.abrir_modal(ConfigMandos.new(app))
 		"perfiles":
 			app.abrir_perfiles()
+		"mi_musica":
+			var c := Sonidos.preparar_carpeta_personal()
+			OS.shell_open(c)
+			app.mostrar_estado("Pon tu música en %s (ogg, mp3 o wav)." % c)
 		"asistente":
 			var a := Asistente.new(app)
 			app.abrir_modal(a)
