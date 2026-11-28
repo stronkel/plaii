@@ -37,18 +37,36 @@ static func escanear_sistema(raiz: String, sistema_id: String, sistemas: Diction
 	return r
 
 
+static var _nombres_arcade: Dictionary = {}
+
+
+static func _arcade() -> Dictionary:
+	if _nombres_arcade.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://config/arcade_nombres.json"))
+		_nombres_arcade = d if typeof(d) == TYPE_DICTIONARY else {"nombres": {}}
+	return _nombres_arcade
+
+
 ## Reglas de algunos sistemas: BIOS que no son juegos (neogeo.zip) y juegos que son carpetas
 ## (PS3: PS3_GAME/USRDIR/EBOOT.BIN, con el nombre de la carpeta del juego).
 static func _ajustar(r: Dictionary, def: Dictionary) -> void:
 	if not r.get("ok", false):
 		return
 	var ocultar: Array = def.get("ocultar", [])
+	var arcade: Dictionary = _arcade() if def.get("nombres_arcade", false) else {}
+	if not arcade.is_empty():
+		ocultar = ocultar + arcade.get("bios", [])
+	var limpiador := RegEx.create_from_string("\\s*[\\(\\[][^\\)\\]]*[\\)\\]]")
 	var solo_bin := str(def.get("solo_bin", ""))
 	var res: Array = []
 	for j in r.juegos:
 		var archivo: String = j.archivo
 		if archivo.to_lower() in ocultar:
 			continue
+		# Arcade: «mslug.zip» → «Metal Slug - Super Vehicle-001» (nombres de FinalBurn Neo).
+		var real: String = arcade.get("nombres", {}).get(archivo.get_basename().to_lower(), "")
+		if real != "":
+			j.nombre = _nombre_bonito(real, limpiador)
 		if solo_bin != "" and archivo.get_extension().to_lower() == "bin":
 			if archivo.to_upper() != solo_bin:
 				continue
@@ -57,6 +75,8 @@ static func _ajustar(r: Dictionary, def: Dictionary) -> void:
 			if i > 0:
 				j.nombre = _nombre_bonito(partes[i - 1], RegEx.create_from_string("\\s*[\\(\\[][^\\)\\]]*[\\)\\]]"))
 		res.append(j)
+	if not arcade.is_empty():
+		res.sort_custom(func(a, b): return a.nombre.naturalnocasecmp_to(b.nombre) < 0)
 	r.juegos = res
 
 

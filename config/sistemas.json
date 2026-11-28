@@ -549,7 +549,8 @@
             "%ROM%"
           ]
         }
-      ]
+      ],
+      "nombres_arcade": true
     },
     "arcade": {
       "nombre": "Arcade",
@@ -582,7 +583,8 @@
             "%ROM%"
           ]
         }
-      ]
+      ],
+      "nombres_arcade": true
     },
     "ps1": {
       "nombre": "PlayStation",
