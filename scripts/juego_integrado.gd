@@ -26,8 +26,12 @@ const TECLADO := {
 	KEY_UP: ARRIBA, KEY_DOWN: ABAJO, KEY_LEFT: IZQUIERDA, KEY_RIGHT: DERECHA,
 }
 const GUARDAR_CADA := 30.0
-const FILTROS := ["nitido", "suave", "tv", "lcd"]
-const NOMBRES_FILTRO := {"nitido": "Nítido", "suave": "Suave", "tv": "TV", "lcd": "Portátil"}
+const FILTROS := ["nitido", "pixel_suave", "suave", "tv", "crt", "lcd"]
+const NOMBRES_FILTRO := {"nitido": "Nítido", "pixel_suave": "Píxel suave", "suave": "Suave", "tv": "TV",
+	"crt": "CRT curvo", "lcd": "Portátil"}
+const FORMATOS := ["original", "4:3", "16:9", "pixel", "estirar"]
+const NOMBRES_FORMATO := {"original": "Original", "4:3": "4:3", "16:9": "16:9", "pixel": "Píxel exacto", "estirar": "Estirar"}
+const SUBMENUS_LISTA := ["principal", "discos", "imagen", "opciones"]
 const MEMORIA_REBOBINAR := 64 * 1024 * 1024   # tope del búfer de rebobinado
 const SEGUNDOS_REBOBINAR := 15.0
 const VELOCIDAD_RAPIDA := 4                  # frames por vuelta en avance rápido
@@ -65,6 +69,8 @@ var _menu_titulo: Label
 var _menu_items: Array = []     # Controls
 var _menu_acciones: Array = []  # [{texto, accion, activo}]
 var _ranura_sel := 0
+var _nivel_anterior := ""
+var _scroll_menu: ScrollContainer
 var _combo_previo := false      # Select+Start ya estaba pulsado (no reabrir al volver)
 
 # Avance rápido y rebobinado (stick derecho → / ←; teclado Tab / R)
@@ -116,6 +122,8 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	if nucleo == null:
 		return "Esta versión de Plaii no trae la emulación integrada."
 	nucleo.poner_directorios(Integrado.dir_bios(sistema_id), Integrado.dir_guardado(sistema_id))
+	var guardadas = Config.obtener(["nucleos", Integrado.nombre_nucleo(sistema_id)], {})
+	nucleo.poner_opciones_iniciales(guardadas if typeof(guardadas) == TYPE_DICTIONARY else {})
 	if not nucleo.cargar_nucleo(Integrado.ruta_nucleo(sistema_id)):
 		return nucleo.error()
 	var rom := Integrado.preparar_rom(juego.ruta)
@@ -128,7 +136,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		nucleo.descargar()
 		return e
 	pantalla.texture = nucleo.textura()
-	marco.ratio = nucleo.proporcion()
+	marco.ratio = _proporcion()
 	aplicar_imagen()
 	# Rebobinado: cuántos estados caben en la memoria fijada y cada cuántos frames guardar uno.
 	var tam_estado: int = maxi(nucleo.guardar_estado().size(), 1)
@@ -171,8 +179,8 @@ func _process(delta: float) -> void:
 		return
 	_combo_previo = combo
 	nucleo.poner_botones(mascara)
-	if marco.ratio != nucleo.proporcion():
-		marco.ratio = nucleo.proporcion()
+	if not is_equal_approx(marco.ratio, _proporcion()):
+		marco.ratio = _proporcion()
 		_ajustar_pantalla()
 	# Avance rápido / rebobinar
 	var modo := _modo_pedido()
@@ -263,6 +271,22 @@ func _paso_atras() -> void:
 
 # ---------- Imagen ----------
 
+func formato() -> String:
+	var f := str(Config.obtener(["interfaz", "formato"], "original"))
+	return f if f in FORMATOS else "original"
+
+
+## Proporción de la imagen según el formato elegido.
+func _proporcion() -> float:
+	var tex: Texture2D = pantalla.texture if pantalla else null
+	match formato():
+		"4:3": return 4.0 / 3.0
+		"16:9": return 16.0 / 9.0
+		"pixel": return float(tex.get_width()) / tex.get_height() if tex and tex.get_height() > 0 else nucleo.proporcion()
+		"estirar": return size.x / maxf(size.y, 1.0)
+	return nucleo.proporcion()
+
+
 func filtro() -> String:
 	var f := str(Config.obtener(["interfaz", "filtro_imagen"], "nitido"))
 	return f if f in FILTROS else "nitido"
@@ -270,8 +294,8 @@ func filtro() -> String:
 
 func aplicar_imagen() -> void:
 	var f := filtro()
-	pantalla.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if f in ["suave", "tv"] else CanvasItem.TEXTURE_FILTER_NEAREST
-	if f in ["tv", "lcd"]:
+	pantalla.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if f in ["suave", "tv", "crt", "pixel_suave"] else CanvasItem.TEXTURE_FILTER_NEAREST
+	if f in ["tv", "lcd", "crt", "pixel_suave"]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/%s.gdshader" % f)
 		pantalla.material = m
@@ -532,9 +556,13 @@ func _construir_menu() -> void:
 	_menu_titulo = Tema.etiqueta(26, Tema.TEXTO, true)
 	_menu_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_menu_titulo)
+	_scroll_menu = ScrollContainer.new()
+	_scroll_menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll_menu.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	col.add_child(_scroll_menu)
 	_menu_caja = VBoxContainer.new()
 	_menu_caja.add_theme_constant_override("separation", 8)
-	col.add_child(_menu_caja)
+	_scroll_menu.add_child(_menu_caja)
 	var pie := Tema.etiqueta(15, Tema.TEXTO_SUAVE, true)
 	pie.text = "A: elegir   ·   B: volver"
 	pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -558,10 +586,35 @@ func _pintar_menu() -> void:
 			{"texto": "Cargar estado" + (" (no en hardcore)" if _con_logros() and Logros.hardcore() else ""),
 				"accion": "cargar", "activo": hay_estados and not (_con_logros() and Logros.hardcore()), "icono": "reloj"},
 			{"texto": "Hacer captura", "accion": "captura", "activo": true, "icono": "camara"},
-			{"texto": "Imagen: %s" % NOMBRES_FILTRO[filtro()], "accion": "imagen", "activo": true, "icono": "lista"},
+		]
+		if nucleo.discos() > 1:
+			_menu_acciones.append({"texto": "Cambiar disco (%s)" % nucleo.nombre_disco(nucleo.disco_actual()), "accion": "discos", "activo": true, "icono": "disco"})
+		_menu_acciones += [
+			{"texto": "Imagen y formato", "accion": "imagen", "activo": true, "icono": "lista"},
+			{"texto": "Opciones del emulador", "accion": "opciones", "activo": not nucleo.opciones().is_empty(), "icono": "ajustes"},
 			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
 			{"texto": "Salir a Plaii", "accion": "salir", "activo": true, "icono": "inicio"},
 		]
+	elif menu_nivel == "discos":
+		_menu_titulo.text = "Cambiar disco"
+		for i in nucleo.discos():
+			_menu_acciones.append({"texto": nucleo.nombre_disco(i) + ("  · en uso" if i == nucleo.disco_actual() else ""),
+				"accion": "disco", "indice": i, "activo": true, "icono": "disco"})
+	elif menu_nivel == "imagen":
+		_menu_titulo.text = "Imagen y formato  (◀▶ cambia)"
+		_menu_acciones = [
+			{"texto": "Filtro: %s" % NOMBRES_FILTRO[filtro()], "accion": "filtro", "activo": true, "icono": "lista"},
+			{"texto": "Formato: %s" % NOMBRES_FORMATO[formato()], "accion": "formato", "activo": true, "icono": "juegos"},
+			{"texto": "Escala entera: %s" % ("sí" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "no"),
+				"accion": "escala", "activo": true, "icono": "juegos"},
+		]
+	elif menu_nivel == "opciones":
+		_menu_titulo.text = "Opciones de %s  (◀▶ cambia)" % nucleo.nombre_nucleo()
+		for o in nucleo.opciones():
+			var i_val: int = maxi(Array(o.valores).find(o.actual), 0)
+			var etq: String = o.etiquetas[i_val] if i_val < o.etiquetas.size() else o.actual
+			_menu_acciones.append({"texto": "%s: %s" % [o.nombre, etq], "accion": "opcion", "opcion": o, "activo": true, "icono": "ajustes"})
+	if menu_nivel in SUBMENUS_LISTA:
 		for a in _menu_acciones:
 			var fila := PanelContainer.new()
 			fila.custom_minimum_size = Vector2(420, 56)
@@ -580,6 +633,7 @@ func _pintar_menu() -> void:
 			_menu_items.append(fila)
 	else:
 		_menu_titulo.text = "Guardar estado en…" if menu_nivel == "guardar" else "Cargar estado"
+		_scroll_menu.custom_minimum_size.y = 0
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 14)
 		_menu_caja.add_child(fila)
@@ -636,6 +690,15 @@ func _marcar_menu() -> void:
 			s.set_border_width_all(3)
 		_menu_items[i].add_theme_stylebox_override("panel", s)
 		_menu_items[i].modulate.a = 1.0 if _menu_acciones[i].activo else 0.55
+	# Lista larga (opciones del emulador): el menú se desplaza para que se vea el elegido.
+	if menu_nivel in SUBMENUS_LISTA:
+		var alto_fila := 64
+		_scroll_menu.custom_minimum_size = Vector2(620 if menu_nivel == "opciones" else 420, mini(_menu_items.size() * alto_fila, 520))
+		var y := menu_sel * alto_fila
+		if y < _scroll_menu.scroll_vertical:
+			_scroll_menu.scroll_vertical = y
+		elif y + alto_fila > _scroll_menu.scroll_vertical + 520:
+			_scroll_menu.scroll_vertical = y + alto_fila - 520
 
 
 func _clic_item(i: int) -> void:
@@ -647,7 +710,10 @@ func _clic_item(i: int) -> void:
 
 
 func _entrada_menu(event: InputEvent) -> void:
-	var horizontal := menu_nivel != "principal"
+	var horizontal := menu_nivel not in SUBMENUS_LISTA
+	if menu_nivel in ["imagen", "opciones"] and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		_cambiar_valor(1 if event.is_action_pressed("ui_right") else -1)
+		return
 	if event.is_action_pressed("ui_down" if not horizontal else "ui_right"):
 		menu_sel = mini(menu_sel + 1, _menu_items.size() - 1)
 		_marcar_menu()
@@ -660,9 +726,51 @@ func _entrada_menu(event: InputEvent) -> void:
 		if menu_nivel == "principal":
 			continuar()
 		else:
-			menu_sel = 1 if menu_nivel == "guardar" else 2
+			var volver := {"guardar": "guardar", "cargar": "cargar", "discos": "discos", "imagen": "imagen", "opciones": "opciones"}
 			menu_nivel = "principal"
+			menu_sel = 0
 			_pintar_menu()
+			for i in _menu_acciones.size():
+				if _menu_acciones[i].accion == volver.get(_nivel_anterior, ""):
+					menu_sel = i
+			_marcar_menu()
+
+
+## ◀▶ (o A) en «Imagen y formato» y en «Opciones del emulador».
+func _cambiar_valor(paso: int) -> void:
+	if menu_sel >= _menu_acciones.size():
+		return
+	var a: Dictionary = _menu_acciones[menu_sel]
+	match a.accion:
+		"filtro":
+			Config.poner(["interfaz", "filtro_imagen"], FILTROS[wrapi(FILTROS.find(filtro()) + paso, 0, FILTROS.size())])
+		"formato":
+			Config.poner(["interfaz", "formato"], FORMATOS[wrapi(FORMATOS.find(formato()) + paso, 0, FORMATOS.size())])
+		"escala":
+			Config.poner(["interfaz", "escala_entera"], "no" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "si")
+		"opcion":
+			var o: Dictionary = a.opcion
+			var vals: Array = Array(o.valores)
+			if vals.is_empty():
+				return
+			var nuevo: String = vals[wrapi(vals.find(o.actual) + paso, 0, vals.size())]
+			nucleo.poner_opcion(o.clave, nuevo)
+			Config.poner(["nucleos", Integrado.nombre_nucleo(sistema_id), o.clave], nuevo)
+	Config.guardar()
+	aplicar_imagen()
+	var sel := menu_sel
+	_pintar_menu()
+	menu_sel = sel
+	_marcar_menu()
+
+
+## Cambia de disco (juegos de varios CD) y avisa a RetroAchievements.
+func cambiar_disco(indice: int) -> void:
+	var ok: bool = nucleo.cambiar_disco(indice)
+	if ok and _con_logros():
+		logros.cliente.cambiar_disco(nucleo.ruta_disco(indice))
+	continuar()
+	_avisar(("Disco cambiado: %s" % nucleo.nombre_disco(indice)) if ok else "No se pudo cambiar de disco")
 
 
 func _elegir_item() -> void:
@@ -673,25 +781,26 @@ func _elegir_item() -> void:
 		match a.accion:
 			"continuar":
 				continuar()
-			"guardar", "cargar":
+			"guardar", "cargar", "discos", "imagen", "opciones":
+				_nivel_anterior = a.accion
 				menu_nivel = a.accion
-				menu_sel = 0
+				menu_sel = nucleo.disco_actual() if a.accion == "discos" else 0
 				_pintar_menu()
 			"captura":
 				continuar()
 				capturar()
-			"imagen":
-				var nuevo: String = FILTROS[(FILTROS.find(filtro()) + 1) % FILTROS.size()]
-				Config.poner(["interfaz", "filtro_imagen"], nuevo)
-				Config.guardar()
-				aplicar_imagen()
-				_pintar_menu()
 			"reiniciar":
 				reiniciar()
 				continuar()
 				_avisar("Reiniciado")
 			"salir":
 				salir()
+		return
+	if menu_nivel == "discos":
+		cambiar_disco(a.indice)
+		return
+	if menu_nivel in ["imagen", "opciones"]:
+		_cambiar_valor(1)
 		return
 	if menu_nivel == "guardar":
 		var ok := guardar_estado(a.ranura)

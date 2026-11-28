@@ -1,11 +1,16 @@
 #!/usr/bin/env python
 # Extensión de Plaii: núcleos libretro integrados y logros (rcheevos, MIT).
 env = SConscript("../godot-cpp/SConstruct")
-env.Append(CPPPATH=["src/", "rcheevos/include/", "rcheevos/src/libretro/"])
+env.Append(CPPPATH=["src/", "rcheevos/include/", "rcheevos/src/libretro/", "libchdr/include/",
+                    "libchdr/deps/lzma-26.02/include/", "libchdr/deps/zstd-1.5.7/", "libchdr/deps/miniz-3.1.2/"])
 env.Append(CPPDEFINES=["RC_CLIENT_SUPPORTS_HASH", "RC_HASH_NO_ENCRYPTED", "RC_DISABLE_LUA"])
 fuentes = Glob("src/*.cpp")
 for carpeta in ["api", "client", "hash", "runtime", "util", "libretro"]:
     fuentes += Glob("rcheevos/src/%s/*.c" % carpeta)
+# libchdr (BSD-3) para leer CHD al calcular el hash de los discos (logros)
+fuentes += Glob("libchdr/src/*.c")
+fuentes += ["libchdr/deps/lzma-26.02/src/LzmaDec.c", "libchdr/deps/zstd-1.5.7/zstddeclib.c", "libchdr/deps/miniz-3.1.2/miniz.c"]
+env.Append(CPPDEFINES=["USE_MINIZ", "MINIZ_NO_STDIO", "MINIZ_NO_DEFLATE_APIS", "MINIZ_NO_ARCHIVE_APIS", "Z7_ST", "ZSTD_DISABLE_ASM"])
 if env["platform"] == "linux":
     env.Append(LIBS=["dl"])
 if env["platform"] == "windows":

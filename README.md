@@ -76,14 +76,19 @@ Piezas: `addons/plaii_libretro` (GDExtension propia en C++, con su código en `f
 incluye BIOS ni juegos: las BIOS van en `<biblioteca>/bios/<sistema>/`.
 
 **Durante el juego:** stick derecho **→ avance rápido** (×4) y **← rebobinar** (hasta ~15 s; en
-teclado, Tab y R). En el menú de pausa, «Imagen» cambia entre Nítida, Suave, TV (líneas de barrido) y
-Portátil (rejilla LCD). En Ajustes: imagen, **escala entera** (píxeles todos iguales, puede dejar
-bordes) y rebobinar (sí/no; el búfer usa como mucho 64 MB). En hardcore no se puede rebobinar.
+teclado, Tab y R). En el menú de pausa:
+- **Imagen y formato** (◀▶): filtro (Nítido, Píxel suave, Suave, TV, CRT curvo, Portátil), formato
+  (Original, 4:3, 16:9, Píxel exacto, Estirar) y escala entera. También en Ajustes.
+- **Opciones del emulador** (◀▶): todas las que ofrece cada núcleo (región, resolución interna, BIOS,
+  velocidad…), guardadas para ese núcleo en este dispositivo (`nucleos.<núcleo>` en dispositivo.json).
+- **Cambiar disco** en juegos de varios discos (`.m3u`); avisa también a RetroAchievements.
+En Ajustes, además: rebobinar (sí/no; el búfer usa como mucho 64 MB). En hardcore no se puede rebobinar.
 
 **PlayStation:** carpeta `roms/psx`, en `.cue` (con sus `.bin`), `.chd`, `.pbp`, `.iso` o `.m3u` para
 varios discos. Funciona sin BIOS (PCSX ReARMed trae una sustituta), pero con la BIOS original
 (`scph1001.bin`, `scph5501.bin`…) en `<biblioteca>/bios/ps1/` va mejor. Los gatillos son L2/R2.
-Logros en PS1: con `.cue`/`.bin` e `.iso`; con `.chd`, de momento no (rcheevos necesita leer el disco).
+Logros en PS1 con `.cue`/`.bin`, `.iso` y `.chd` (Plaii lee los CHD con libchdr). Los juegos de varios
+discos van en un `.m3u` (una línea por disco); sus `.cue`, `.bin` y `.chd` no salen sueltos en la lista.
 
 ## Trofeos (RetroAchievements)
 

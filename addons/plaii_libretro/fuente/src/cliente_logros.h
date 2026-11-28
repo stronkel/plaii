@@ -45,6 +45,8 @@ public:
 	bool cargar_progreso(const PackedByteArray &datos);
 	void responder(int id, const PackedByteArray &cuerpo, int estado);
 	PackedByteArray leer(int direccion, int n);
+	void cambiar_disco(const String &ruta);
+	String hash_de(int consola, const String &ruta);
 	String regiones_info();
 
 	// Llamadas de rcheevos

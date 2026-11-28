@@ -42,6 +42,14 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("cargar_estado", "datos"), &NucleoLibretro::cargar_estado);
 	ClassDB::bind_method(D_METHOD("imagen"), &NucleoLibretro::imagen);
 	ClassDB::bind_method(D_METHOD("mapa_info"), &NucleoLibretro::mapa_info);
+	ClassDB::bind_method(D_METHOD("discos"), &NucleoLibretro::discos);
+	ClassDB::bind_method(D_METHOD("disco_actual"), &NucleoLibretro::disco_actual);
+	ClassDB::bind_method(D_METHOD("cambiar_disco", "indice"), &NucleoLibretro::cambiar_disco);
+	ClassDB::bind_method(D_METHOD("ruta_disco", "indice"), &NucleoLibretro::ruta_disco);
+	ClassDB::bind_method(D_METHOD("nombre_disco", "indice"), &NucleoLibretro::nombre_disco);
+	ClassDB::bind_method(D_METHOD("opciones"), &NucleoLibretro::opciones);
+	ClassDB::bind_method(D_METHOD("poner_opcion", "clave", "valor"), &NucleoLibretro::poner_opcion);
+	ClassDB::bind_method(D_METHOD("poner_opciones_iniciales", "valores"), &NucleoLibretro::poner_opciones_iniciales);
 }
 
 // ---------- Biblioteca dinámica ----------
@@ -219,6 +227,10 @@ void NucleoLibretro::descargar() {
 	if (activo == this) activo = nullptr;
 	descriptores.clear();
 	mapa = retro_memory_map{};
+	disco = retro_disk_control_ext_callback{};
+	hay_disco = false;
+	opciones_nucleo.clear();
+	orden_opciones.clear();
 	datos_rom.clear();
 	audio.clear();
 }
@@ -239,6 +251,92 @@ String NucleoLibretro::mapa_info() const {
 		s += vformat(" | %x+%x ptr=%s off=%x sel=%x", (int64_t)d.start, (int64_t)d.len, d.ptr ? "si" : "no", (int64_t)d.offset, (int64_t)d.select);
 	}
 	return s;
+}
+
+// ---------- Opciones del núcleo ----------
+
+void NucleoLibretro::registrar_opcion(const char *clave, const char *desc, const char *info, const char *def,
+		const retro_core_option_value *valores) {
+	if (!clave) return;
+	Opcion o;
+	o.descripcion = desc ? desc : clave;
+	o.info = info ? info : "";
+	for (auto *v = valores; v && v->value; v++)
+		o.valores.push_back({v->value, v->label ? v->label : v->value});
+	o.por_defecto = def ? def : (o.valores.empty() ? "" : o.valores[0].first);
+	auto ini = iniciales.find(clave);
+	o.actual = ini != iniciales.end() ? ini->second : o.por_defecto;
+	if (opciones_nucleo.find(clave) == opciones_nucleo.end()) orden_opciones.push_back(clave);
+	opciones_nucleo[clave] = o;
+}
+
+void NucleoLibretro::poner_opciones_iniciales(const Dictionary &valores) {
+	iniciales.clear();
+	Array claves = valores.keys();
+	for (int i = 0; i < claves.size(); i++)
+		iniciales[String(claves[i]).utf8().get_data()] = String(valores[claves[i]]).utf8().get_data();
+}
+
+Array NucleoLibretro::opciones() const {
+	Array res;
+	for (const auto &clave : orden_opciones) {
+		const Opcion &o = opciones_nucleo.at(clave);
+		Dictionary d;
+		d["clave"] = String::utf8(clave.c_str());
+		d["nombre"] = String::utf8(o.descripcion.c_str());
+		d["info"] = String::utf8(o.info.c_str());
+		d["actual"] = String::utf8(o.actual.c_str());
+		d["por_defecto"] = String::utf8(o.por_defecto.c_str());
+		Array vals, etqs;
+		for (auto &v : o.valores) {
+			vals.append(String::utf8(v.first.c_str()));
+			etqs.append(String::utf8(v.second.c_str()));
+		}
+		d["valores"] = vals;
+		d["etiquetas"] = etqs;
+		res.append(d);
+	}
+	return res;
+}
+
+void NucleoLibretro::poner_opcion(const String &clave, const String &valor) {
+	auto it = opciones_nucleo.find(clave.utf8().get_data());
+	if (it == opciones_nucleo.end()) return;
+	it->second.actual = valor.utf8().get_data();
+	opciones_cambiadas = true;
+}
+
+// ---------- Discos ----------
+
+int NucleoLibretro::discos() const {
+	return (hay_disco && disco.get_num_images) ? (int)disco.get_num_images() : 0;
+}
+
+int NucleoLibretro::disco_actual() const {
+	return (hay_disco && disco.get_image_index) ? (int)disco.get_image_index() : 0;
+}
+
+bool NucleoLibretro::cambiar_disco(int indice) {
+	if (!hay_disco || !disco.set_eject_state || !disco.set_image_index) return false;
+	if (indice < 0 || indice >= discos()) return false;
+	disco.set_eject_state(true);
+	bool ok = disco.set_image_index((unsigned)indice);
+	disco.set_eject_state(false);
+	return ok;
+}
+
+String NucleoLibretro::ruta_disco(int indice) const {
+	char buf[2048] = {0};
+	if (hay_disco && disco.get_image_path && disco.get_image_path((unsigned)indice, buf, sizeof(buf)))
+		return String::utf8(buf);
+	return String();
+}
+
+String NucleoLibretro::nombre_disco(int indice) const {
+	char buf[512] = {0};
+	if (hay_disco && disco.get_image_label && disco.get_image_label((unsigned)indice, buf, sizeof(buf)) && buf[0])
+		return String::utf8(buf);
+	return "Disco " + String::num_int64(indice + 1);
 }
 
 double NucleoLibretro::proporcion() const {
@@ -293,6 +391,86 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 			return true;
 		case RETRO_ENVIRONMENT_SET_GEOMETRY:
 			if (n) n->av.geometry = *(const retro_game_geometry *)data;
+			return true;
+		case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION:
+			*(unsigned *)data = 1;
+			return true;
+		case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
+			if (n) {
+				n->disco = retro_disk_control_ext_callback{};
+				memcpy(&n->disco, data, sizeof(retro_disk_control_callback));
+				n->hay_disco = true;
+			}
+			return true;
+		case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE:
+			if (n) {
+				n->disco = *(const retro_disk_control_ext_callback *)data;
+				n->hay_disco = true;
+			}
+			return true;
+		case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:
+			*(unsigned *)data = 2;
+			return true;
+		case RETRO_ENVIRONMENT_SET_VARIABLES:
+			if (n) {
+				for (auto *v = (const retro_variable *)data; v->key; v++) {
+					// «Descripción; valor1|valor2|…»
+					std::string s = v->value ? v->value : "";
+					size_t pc = s.find("; ");
+					std::string desc = pc == std::string::npos ? s : s.substr(0, pc);
+					std::string resto = pc == std::string::npos ? "" : s.substr(pc + 2);
+					std::vector<retro_core_option_value> vals;
+					std::vector<std::string> trozos;
+					size_t a = 0;
+					while (a <= resto.size()) {
+						size_t b = resto.find('|', a);
+						trozos.push_back(resto.substr(a, b == std::string::npos ? std::string::npos : b - a));
+						if (b == std::string::npos) break;
+						a = b + 1;
+					}
+					for (auto &t : trozos) vals.push_back({t.c_str(), nullptr});
+					vals.push_back({nullptr, nullptr});
+					n->registrar_opcion(v->key, desc.c_str(), "", trozos.empty() ? "" : trozos[0].c_str(), vals.data());
+				}
+			}
+			return true;
+		case RETRO_ENVIRONMENT_SET_CORE_OPTIONS:
+			if (n)
+				for (auto *o = (const retro_core_option_definition *)data; o->key; o++)
+					n->registrar_opcion(o->key, o->desc, o->info, o->default_value, o->values);
+			return true;
+		case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL:
+			if (n)
+				for (auto *o = ((const retro_core_options_intl *)data)->us; o && o->key; o++)
+					n->registrar_opcion(o->key, o->desc, o->info, o->default_value, o->values);
+			return true;
+		case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:
+			if (n && data)
+				for (auto *o = ((const retro_core_options_v2 *)data)->definitions; o && o->key; o++)
+					n->registrar_opcion(o->key, o->desc, o->info, o->default_value, o->values);
+			return true;
+		case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:
+			if (n && data) {
+				auto *intl = (const retro_core_options_v2_intl *)data;
+				if (intl->us)
+					for (auto *o = intl->us->definitions; o && o->key; o++)
+						n->registrar_opcion(o->key, o->desc, o->info, o->default_value, o->values);
+			}
+			return true;
+		case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY:
+			return true;
+		case RETRO_ENVIRONMENT_GET_VARIABLE: {
+			auto *v = (retro_variable *)data;
+			v->value = nullptr;
+			if (!n || !v->key) return false;
+			auto it = n->opciones_nucleo.find(v->key);
+			if (it == n->opciones_nucleo.end()) return false;
+			v->value = it->second.actual.c_str();
+			return true;
+		}
+		case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+			*(bool *)data = n && n->opciones_cambiadas;
+			if (n) n->opciones_cambiadas = false;
 			return true;
 		case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
 			if (n && data) {

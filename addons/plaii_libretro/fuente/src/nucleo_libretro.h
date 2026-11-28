@@ -8,6 +8,10 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+
+#include <map>
 
 #include <cstdint>
 #include <string>
@@ -44,6 +48,18 @@ public:
 	void *memoria(unsigned id, size_t *tam) const;
 	String mapa_info() const;
 	int version_mapa() const { return mapa_version; }
+
+	// Discos (juegos de varios CD: .m3u)
+	int discos() const;
+	int disco_actual() const;
+	bool cambiar_disco(int indice);
+	String ruta_disco(int indice) const;
+	String nombre_disco(int indice) const;
+
+	// Opciones del núcleo (resolución interna, etc.)
+	Array opciones() const;
+	void poner_opcion(const String &clave, const String &valor);
+	void poner_opciones_iniciales(const Dictionary &valores);
 	void reiniciar();
 	PackedByteArray guardar_estado();
 	bool cargar_estado(const PackedByteArray &datos);
@@ -81,6 +97,18 @@ private:
 	PackedByteArray pixeles;
 	std::vector<retro_memory_descriptor> descriptores;
 	retro_memory_map mapa{};
+	retro_disk_control_ext_callback disco{};
+	bool hay_disco = false;
+	struct Opcion {
+		std::string descripcion, info, por_defecto, actual;
+		std::vector<std::pair<std::string, std::string>> valores;   // valor, etiqueta
+	};
+	std::map<std::string, Opcion> opciones_nucleo;
+	std::vector<std::string> orden_opciones;
+	std::map<std::string, std::string> iniciales;   // valores guardados por Plaii
+	bool opciones_cambiadas = false;
+	void registrar_opcion(const char *clave, const char *desc, const char *info, const char *def,
+			const retro_core_option_value *valores);
 	int mapa_version = 0;
 	Ref<Image> img;
 	Ref<ImageTexture> tex;

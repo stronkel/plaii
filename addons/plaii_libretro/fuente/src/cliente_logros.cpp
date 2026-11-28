@@ -5,6 +5,8 @@
 
 #include <vector>
 
+#include "lector_chd.h"
+
 using namespace godot;
 
 ClienteLogros *ClienteLogros::activo = nullptr;
@@ -15,6 +17,10 @@ ClienteLogros::ClienteLogros() {
 	rc_client_set_event_handler(cliente, cb_evento);
 	rc_client_enable_logging(cliente, RC_CLIENT_LOG_LEVEL_WARN, cb_log);
 	rc_client_set_hardcore_enabled(cliente, 0);
+	// Discos: CHD con libchdr; BIN/CUE/ISO con el lector de rcheevos.
+	static rc_hash_callbacks_t hash{};
+	plaii_lector_discos(&hash.cdreader);
+	rc_client_set_hash_callbacks(cliente, &hash);
 }
 
 ClienteLogros::~ClienteLogros() {
@@ -46,6 +52,8 @@ void ClienteLogros::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("cargar_progreso", "datos"), &ClienteLogros::cargar_progreso);
 	ClassDB::bind_method(D_METHOD("responder", "id", "cuerpo", "estado"), &ClienteLogros::responder);
 	ClassDB::bind_method(D_METHOD("leer", "direccion", "n"), &ClienteLogros::leer);
+	ClassDB::bind_method(D_METHOD("cambiar_disco", "ruta"), &ClienteLogros::cambiar_disco);
+	ClassDB::bind_method(D_METHOD("hash_de", "consola", "ruta"), &ClienteLogros::hash_de);
 	ClassDB::bind_method(D_METHOD("regiones_info"), &ClienteLogros::regiones_info);
 	ADD_SIGNAL(MethodInfo("peticion", PropertyInfo(Variant::INT, "id"), PropertyInfo(Variant::STRING, "url"),
 			PropertyInfo(Variant::STRING, "post"), PropertyInfo(Variant::STRING, "tipo")));
@@ -203,6 +211,20 @@ PackedByteArray ClienteLogros::progreso() {
 bool ClienteLogros::cargar_progreso(const PackedByteArray &datos) {
 	if (datos.is_empty()) return rc_client_deserialize_progress_sized(cliente, nullptr, 0) == RC_OK;
 	return rc_client_deserialize_progress_sized(cliente, datos.ptr(), datos.size()) == RC_OK;
+}
+
+void ClienteLogros::cambiar_disco(const String &ruta) {
+	rc_client_begin_identify_and_change_media(cliente, ruta.utf8().get_data(), nullptr, 0, cb_juego, this);
+}
+
+// Para comprobar el lector de discos (pruebas).
+String ClienteLogros::hash_de(int consola, const String &ruta) {
+	static rc_hash_cdreader_t lector{};
+	plaii_lector_discos(&lector);
+	rc_hash_init_custom_cdreader(&lector);
+	char h[33] = {0};
+	if (!rc_hash_generate_from_file(h, (uint32_t)consola, ruta.utf8().get_data())) return String();
+	return String(h);
 }
 
 PackedByteArray ClienteLogros::leer(int direccion, int n) {

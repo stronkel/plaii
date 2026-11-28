@@ -24,11 +24,39 @@ static func escanear_sistema(raiz: String, sistema_id: String, sistemas: Diction
 	if DirAccess.dir_exists_absolute(propia):
 		var r := escanear(propia, exts)
 		r["modo"] = "carpeta"
+		_quitar_partes(r)
 		return r
 	var filtro := func(ruta: String) -> bool: return sistema_de_archivo(ruta, sistemas) == sistema_id
 	var r := escanear(raiz, exts, filtro, PROFUNDIDAD_SUELTAS)
 	r["modo"] = "sueltas"
+	_quitar_partes(r)
 	return r
+
+
+## Juegos de varios discos: los .cue/.chd/.iso que ya están en un .m3u, y los .bin/.iso que ya
+## están en un .cue, no salen como juegos aparte.
+static func _quitar_partes(r: Dictionary) -> void:
+	if not r.get("ok", false):
+		return
+	var partes := {}
+	for j in r.juegos:
+		var ext: String = j.ruta.get_extension().to_lower()
+		if ext != "m3u" and ext != "cue":
+			continue
+		var dir: String = j.ruta.get_base_dir()
+		for linea in FileAccess.get_file_as_string(j.ruta).split("\n"):
+			linea = linea.strip_edges()
+			if linea == "" or linea.begins_with("#"):
+				continue
+			if ext == "cue":
+				if not linea.to_upper().begins_with("FILE"):
+					continue
+				var a := linea.find("\"")
+				var b := linea.rfind("\"")
+				linea = linea.substr(a + 1, b - a - 1) if a >= 0 and b > a else linea.split(" ")[1]
+			partes[dir.path_join(linea.replace("\\", "/")).simplify_path()] = true
+	if not partes.is_empty():
+		r.juegos = r.juegos.filter(func(j): return not partes.has(j.ruta.simplify_path()))
 
 
 ## Sistema al que pertenece un archivo por su extensión, o "" si es ambiguo o desconocido.
