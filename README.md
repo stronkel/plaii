@@ -541,3 +541,12 @@ RetroAchievements no dice si alguien está conectado: «Ahora» quiere decir que
 
 En **Mandos → «Tipo del último mando usado»** se corrige a mano un mando mal detectado (8BitDo,
 genéricos): cambia cómo se rotulan los botones (✕ ○ □ △, B A Y X…).
+
+## Carátulas sin clave
+
+Por defecto las cajas (y capturas para el fondo) salen de **libretro-thumbnails**, la base abierta que usa
+RetroArch: sin cuenta ni clave. Se busca por el nombre del archivo (No-Intro / Redump, p. ej.
+«Super Metroid (Japan, USA) (En,Ja).sfc») y, si no coincide, por el nombre parecido en la lista del
+sistema (guardada 30 días), prefiriendo la región elegida en Ajustes. Las claves de iiDB y SteamGridDB
+pasan a ser opcionales: añaden iconos cuadrados, fondos «héroe», datos del juego y más acierto con
+nombres raros. Se puede apagar en Ajustes → Biblioteca.

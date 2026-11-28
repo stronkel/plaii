@@ -111,8 +111,13 @@ func olvidar_sin_caratula() -> void:
 			_pedidas.erase(clave)
 
 
+## Hay alguna fuente: libretro-thumbnails no necesita clave (se puede apagar en Ajustes).
 func _api_disponible() -> bool:
-	return Config.clave("iidb") != "" or Config.clave("steamgriddb") != ""
+	return Config.clave("iidb") != "" or Config.clave("steamgriddb") != "" or _libretro_activo()
+
+
+static func _libretro_activo() -> bool:
+	return str(Config.obtener(["interfaz", "caratulas_libretro"], "si")) == "si"
 
 
 # ---------- Disco ----------
@@ -231,6 +236,14 @@ func _descargar(t: Dictionary) -> void:
 		urls = r.urls
 		if not r.get("info", {}).is_empty():
 			_guardar_info(t.sistema_id, t.juego, r.info)
+	# Sin clave: libretro-thumbnails (cajas y capturas; también si iiDB no tenía el juego).
+	if _libretro_activo() and MiniaturasLibretro.tiene(t.sistema_id):
+		for tipo in ["cover", "hero"]:
+			if urls.has(tipo) or (tipo == "hero" and not "hero" in pedidos):
+				continue
+			var u := await _buscar_en_libretro(t.sistema_id, t.juego, tipo)
+			if u != "":
+				urls[tipo] = {"url": u, "ext": "png"}
 	for tipo in ["cover", "hero"]:
 		if not urls.has(tipo) and Config.clave("steamgriddb") != "" and (tipo == "cover" or "hero" in pedidos):
 			var r := await _buscar_en_steamgriddb(t.juego.nombre, tipo)
@@ -282,6 +295,29 @@ func _extension(url: String, preferida: String) -> String:
 	if ext == "jpeg":
 		ext = "jpg"
 	return ext if ext in EXTENSIONES else "png"
+
+
+## URL de la imagen en libretro-thumbnails o "" (nombre exacto y, si no, el parecido de la lista).
+func _buscar_en_libretro(sistema_id: String, juego: Dictionary, tipo: String) -> String:
+	for n in MiniaturasLibretro.nombres(sistema_id, juego):
+		var u := MiniaturasLibretro.url(sistema_id, tipo, n)
+		var r := await _http(u, HTTPClient.METHOD_HEAD, PackedStringArray(), "")
+		if r.ok:
+			return u
+	var lista := MiniaturasLibretro.lista_cacheada(sistema_id, tipo)
+	if lista.is_empty():
+		var carpeta := "%s/%s/%s/" % [MiniaturasLibretro.base(), MiniaturasLibretro.SISTEMAS[sistema_id].uri_encode(), MiniaturasLibretro.CARPETAS[tipo]]
+		var d := await _http(carpeta, HTTPClient.METHOD_GET, PackedStringArray(), "")
+		if not d.ok:
+			return ""
+		lista = MiniaturasLibretro.leer_indice((d.body as PackedByteArray).get_string_from_utf8())
+		MiniaturasLibretro.guardar_lista(sistema_id, tipo, lista)
+	var region := str(Config.obtener(["region_preferida"], ""))
+	for n in MiniaturasLibretro.nombres(sistema_id, juego):
+		var m := MiniaturasLibretro.mejor(lista, n, region)
+		if m != "":
+			return MiniaturasLibretro.url(sistema_id, tipo, m)
+	return ""
 
 
 ## Devuelve { estado: "ok" | "no_encontrado" | "limite" | "error", urls: {tipo: {url, ext}} }

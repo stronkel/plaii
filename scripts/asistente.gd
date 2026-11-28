@@ -114,7 +114,7 @@ func _pintar() -> void:
 			_linea("A: cambiar el nombre · ◀▶: color", Tema.TEXTO_SUAVE)
 		"iidb":
 			_titulo.text = "Carátulas"
-			_texto.text = "Plaii busca cajas, iconos e imágenes en iiDB con tu clave gratuita. Abre la página en el móvil con este código, entra, copia tu clave y pégala aquí (X) o escríbela (A)."
+			_texto.text = "Las cajas ya salen solas, sin cuenta (libretro-thumbnails). Opcional: con una clave gratuita de iiDB salen además iconos cuadrados, fondos y datos de cada juego. Abre la página en el móvil con este código, copia tu clave y pégala aquí (X) o escríbela (A). Si no, Y para saltar."
 			var fila := HBoxContainer.new()
 			fila.alignment = BoxContainer.ALIGNMENT_CENTER
 			fila.add_theme_constant_override("separation", 22)
