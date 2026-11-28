@@ -123,7 +123,9 @@ func _definiciones() -> Array:
 			"opciones": ["letra", "posicion"], "nombres": {"letra": "Por letra (A = A)", "posicion": "Por posición (como RetroArch)"},
 			"por_defecto": "letra"})
 	for emu in _emuladores_usados():
+		var det := Lanzador.detectar(emu.id)
 		defs.append({"tipo": "texto", "etiqueta": "%s · ejecutable" % emu.nombre, "ruta": ["emuladores", emu.id, "ejecutable"],
+			"detectado": ("Encontrado: " + (det.get("flatpak", "") if det.has("flatpak") else det.ejecutable)) if not det.is_empty() else "",
 			"es_ruta": "archivo", "pista": "Ruta completa al ejecutable de %s" % emu.nombre})
 		if emu.usa_cores:
 			defs.append({"tipo": "texto", "etiqueta": "%s · carpeta de núcleos" % emu.nombre, "ruta": ["emuladores", emu.id, "dir_cores"],
@@ -217,8 +219,11 @@ func _pintar(i: int) -> void:
 				f.valor.text = "•••• •••• " + v.right(4)
 			else:
 				f.valor.text = v
-			f.valor.placeholder_text = def.get("pista", "")
+			f.valor.placeholder_text = def.get("detectado", "") if def.get("detectado", "") != "" else def.get("pista", "")
 			_estado_ruta(f, def, v)
+			if v == "" and def.get("detectado", "") != "":
+				f.estado.text = "✓"
+				f.estado.add_theme_color_override("font_color", COLOR_OK)
 		"opciones":
 			var v: String = str(Config.obtener(def.ruta, def.get("por_defecto", "")))
 			var nombre: String = def.get("nombres", {}).get(v, v)

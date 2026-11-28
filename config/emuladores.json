@@ -1,0 +1,21 @@
+{
+  "_comentario": "Dónde buscar los emuladores externos si no se han configurado en Ajustes. ~ = carpeta personal; %VAR% = variable de entorno de Windows; {\"flatpak\": id} = aplicación flatpak (Steam Deck). dir_bios: carpeta de BIOS del emulador, adonde Plaii copia las de <biblioteca>/bios/<sistema>.",
+  "pcsx2": {
+    "nombre": "PCSX2",
+    "windows": ["%ProgramFiles%/PCSX2/pcsx2-qt.exe", "%LOCALAPPDATA%/Programs/PCSX2/pcsx2-qt.exe", "C:/Emuladores/PCSX2/pcsx2-qt.exe"],
+    "linux": [{"flatpak": "net.pcsx2.PCSX2"}, "~/Applications/pcsx2-Qt.AppImage", "/usr/bin/pcsx2-qt"],
+    "dir_bios": {"windows": "%USERPROFILE%/Documents/PCSX2/bios", "linux": "~/.config/PCSX2/bios",
+      "flatpak": "~/.var/app/net.pcsx2.PCSX2/config/PCSX2/bios"},
+    "bios_de": "ps2"
+  },
+  "dolphin": {
+    "nombre": "Dolphin",
+    "windows": ["%ProgramFiles%/Dolphin/Dolphin.exe", "%ProgramFiles%/Dolphin-x64/Dolphin.exe", "C:/Emuladores/Dolphin-x64/Dolphin.exe"],
+    "linux": [{"flatpak": "org.DolphinEmu.dolphin-emu"}, "/usr/bin/dolphin-emu"]
+  },
+  "ppsspp": {
+    "nombre": "PPSSPP",
+    "windows": ["%ProgramFiles%/PPSSPP/PPSSPPWindows64.exe", "C:/Emuladores/PPSSPP/PPSSPPWindows64.exe"],
+    "linux": [{"flatpak": "org.ppsspp.PPSSPP"}, "/usr/bin/PPSSPPSDL"]
+  }
+}

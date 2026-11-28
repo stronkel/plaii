@@ -117,4 +117,4 @@ static func color_sistema(id: String) -> Color:
 
 ## Abreviatura para la insignia de un sistema («Game Boy Advance» → «GBA»).
 static func sigla_sistema(id: String) -> String:
-	return {"md": "MD", "gbc": "GBC", "ms": "SMS", "pce": "PCE", "ps1": "PS1"}.get(id, id.to_upper())
+	return {"md": "MD", "gbc": "GBC", "ms": "SMS", "pce": "PCE", "ps1": "PS1", "wii": "Wii"}.get(id, id.to_upper())

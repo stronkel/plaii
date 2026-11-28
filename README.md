@@ -90,6 +90,23 @@ varios discos. Funciona sin BIOS (PCSX ReARMed trae una sustituta), pero con la 
 Logros en PS1 con `.cue`/`.bin`, `.iso` y `.chd` (Plaii lee los CHD con libchdr). Los juegos de varios
 discos van en un `.m3u` (una línea por disco); sus `.cue`, `.bin` y `.chd` no salen sueltos en la lista.
 
+## PS2, GameCube, Wii y PSP (emuladores oficiales)
+
+Se juegan con sus emuladores oficiales, que Plaii abre a pantalla completa; al cerrarlos se vuelve a
+Plaii. Plaii los busca solo donde se instalan normalmente (`config/emuladores.json`): en Windows,
+Archivos de programa; en la Steam Deck, los flatpak de Discover (o los AppImage de EmuDeck). Si están en
+otro sitio, se indica en Ajustes. Las BIOS de PS2 que pongas en `<biblioteca>/bios/ps2/` se copian a la
+carpeta de PCSX2. Los logros de RetroAchievements de estos sistemas se activan en cada emulador.
+
+| Sistema | Carpeta | Emulador | Formatos |
+|---|---|---|---|
+| PlayStation 2 | `roms/ps2` | PCSX2 (`-fullscreen -nogui -batch`) | iso, chd, cso, gz, cue |
+| GameCube | `roms/gc` | Dolphin (`-b -e`, pantalla completa) | iso, gcm, rvz, ciso, gcz |
+| Wii | `roms/wii` | Dolphin | iso, rvz, wbfs, wia, wad |
+| PSP | `roms/psp` | PPSSPP (`--fullscreen --escape-exit`) | iso, cso, chd, pbp |
+
+Más adelante (fase 2) irán integrados dentro de Plaii, con gráficos 3D.
+
 ## Trofeos (RetroAchievements)
 
 Logros de [RetroAchievements](https://retroachievements.org) en los juegos integrados (GB, GBC, GBA,

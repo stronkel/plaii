@@ -275,6 +275,99 @@
           ]
         }
       ]
+    },
+    "ps2": {
+      "nombre": "PlayStation 2",
+      "carpeta": "ps2",
+      "extensiones": [
+        "iso",
+        "chd",
+        "cso",
+        "gz",
+        "cue"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "PCSX2",
+          "emulador": "pcsx2",
+          "args": [
+            "-fullscreen",
+            "-nogui",
+            "-batch",
+            "--",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "gc": {
+      "nombre": "GameCube",
+      "carpeta": "gc",
+      "extensiones": [
+        "iso",
+        "gcm",
+        "rvz",
+        "ciso",
+        "gcz"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "Dolphin",
+          "emulador": "dolphin",
+          "args": [
+            "-b",
+            "-C",
+            "Dolphin.Display.Fullscreen=True",
+            "-e",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "wii": {
+      "nombre": "Wii",
+      "carpeta": "wii",
+      "extensiones": [
+        "iso",
+        "rvz",
+        "wbfs",
+        "wia",
+        "wad"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "Dolphin",
+          "emulador": "dolphin",
+          "args": [
+            "-b",
+            "-C",
+            "Dolphin.Display.Fullscreen=True",
+            "-e",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "psp": {
+      "nombre": "PSP",
+      "carpeta": "psp",
+      "extensiones": [
+        "iso",
+        "cso",
+        "chd",
+        "pbp"
+      ],
+      "comandos": [
+        {
+          "etiqueta": "PPSSPP",
+          "emulador": "ppsspp",
+          "args": [
+            "--fullscreen",
+            "--escape-exit",
+            "%ROM%"
+          ]
+        }
+      ]
     }
   }
 }

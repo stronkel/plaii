@@ -346,7 +346,7 @@ func _salir_barra() -> void:
 func abrir_sistema(id: String) -> void:
 	if id == "" or not Config.sistemas.has(id):
 		return
-	ids_sistemas = Config.ids_sistemas()
+	ids_sistemas = Config.ids_con_juegos(id)
 	indice_sistema = maxi(ids_sistemas.find(id), 0)
 	cargado = true
 	if Config.obtener(["interfaz", "sistema_juegos"], "") != id:

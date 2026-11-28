@@ -135,7 +135,7 @@ func refrescar() -> void:
 	var sel_icono := iconos.seleccion
 	iconos.limpiar()
 	accesos.clear()
-	for id in Config.ids_sistemas():
+	for id in Config.ids_con_juegos():
 		accesos.append({"tipo": "sistema", "id": id})
 		iconos.agregar(Tema.color_sistema(id), Tema.sigla_sistema(id))
 	for id in Streaming.configuradas():

@@ -82,9 +82,19 @@ func guardar() -> String:
 
 
 ## Sistemas que tienen carpeta definida, en orden alfabético de id.
-## En el orden de sistemas.json (por generaciones: GB, GBC, GBA, NES, SNES, MD).
+## En el orden de sistemas.json (por generaciones).
 func ids_sistemas() -> Array:
 	return sistemas.keys()
+
+
+## Los sistemas con juegos (para la fila de Inicio y la barra de Juegos); si no hay ninguno, todos.
+## `tambien` se incluye siempre (p. ej. el sistema que se está viendo).
+func ids_con_juegos(tambien := "") -> Array:
+	var res: Array = []
+	for id in sistemas.keys():
+		if id == tambien or not Indice.cargar(id).is_empty():
+			res.append(id)
+	return res if not res.is_empty() else sistemas.keys()
 
 
 func raiz_roms() -> String:
