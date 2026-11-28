@@ -393,6 +393,15 @@ Ajustes → «Núcleos descargables» baja, uno a uno o todos, los núcleos del 
 
 Si el núcleo integrado no arranca y hay emulador instalado, Plaii lo abre solo. «Consolas con núcleo descargable» en Ajustes permite usar siempre los emuladores instalados.
 
+## Windows clásico (juegos antiguos de PC)
+
+Ajustes → «Añadir un juego de Windows clásico»: eliges su `.exe` y le pones nombre. Queda como `roms/windows/<Nombre>.plaii` y aparece en Juegos con su carátula. En su ficha (Y) → «Compatibilidad»:
+
+- **Modo Windows XP** (activado por defecto), **colores de 16 bits** y **640×480**: la capa de compatibilidad de Windows, solo para ese ejecutable.
+- **dgVoodoo2**: para juegos DirectDraw / Direct3D antiguos (Imperivm, Age of Empires…) que en una pantalla ancha se estiran. Pantalla completa conservando la proporción (4:3 con bandas negras). dgVoodoo2 no viene con Plaii: descárgalo gratis (dege.freeweb.hu) y pon su carpeta en `<biblioteca>/herramientas/dgVoodoo2`. Plaii copia sus DLL a la carpeta del juego (guarda las que hubiera como `.plaii-bak`) y las quita si lo desactivas. Afínalo con su `dgVoodooCpl` si hace falta.
+
+En Linux / Steam Deck se abren con Wine si está instalado (o añádelos a Steam y usa Proton).
+
 ## PS2, GameCube, Wii y PSP dentro de Plaii
 
 Plaii puede jugarlos dentro de su propia ventana con los núcleos libretro LRPS2 (PS2), Dolphin (GameCube y Wii) y PPSSPP (PSP), que dibujan con OpenGL en un contexto aparte (EGL en Linux, WGL en Windows); cada imagen pasa a la pantalla de Plaii.

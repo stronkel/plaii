@@ -676,7 +676,7 @@ func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
 
 
 func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void:
-	var r := Lanzador.lanzar(sistema_id, juego)
+	var r := WindowsClasico.lanzar(juego) if sistema_id == "windows" else Lanzador.lanzar(sistema_id, juego)
 	if not r.ok:
 		if Nucleos3D.NUCLEOS.has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():
 			mostrar_estado("%s: descarga su núcleo en Ajustes → «Núcleos 3D» o instala su emulador." % Config.sistemas[sistema_id].nombre, true)
@@ -688,7 +688,10 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 	juego_activo = juego
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
-	mostrar_estado(("%s Se abre %s." % [motivo, r.etiqueta]) if motivo != "" else "Jugando a %s con %s…" % [juego.nombre, r.etiqueta])
+	if r.error != "":
+		mostrar_estado(r.error, true)   # aviso (p. ej. falta dgVoodoo2): el juego se abre igual
+	else:
+		mostrar_estado(("%s Se abre %s." % [motivo, r.etiqueta]) if motivo != "" else "Jugando a %s con %s…" % [juego.nombre, r.etiqueta])
 
 
 func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) -> void:

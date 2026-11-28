@@ -158,6 +158,8 @@ func entrada(event: InputEvent) -> bool:
 				_cambiar_saga()
 			"caratula":
 				app.abrir_modal(SelectorCaratula.new(app, sistema_id, juego))
+			"compat":
+				app.abrir_modal(VentanaCompat.new(app, juego))
 	return true  # la ficha se queda con toda la entrada mientras está abierta
 
 
@@ -192,7 +194,9 @@ func _pintar() -> void:
 		origen.append(str(datos.publisher))
 	if not origen.is_empty():
 		lineas.append(" · ".join(origen))
-	if Integrado.puede(sistema_id):
+	if sistema_id == "windows":
+		lineas.append("Ejecutable: %s" % str(WindowsClasico.leer(juego.ruta).get("exe", "?")))
+	elif Integrado.puede(sistema_id):
 		lineas.append("Emulador: %s" % Integrado.etiqueta(sistema_id))
 	else:
 		lineas.append("Emulador: %s" % cmd.get("etiqueta", "ninguno configurado en este dispositivo"))
@@ -209,11 +213,13 @@ func _pintar() -> void:
 	if Integrado.puede(sistema_id) and Integrado.info_ranura(sistema_id, juego, "auto").existe:
 		_acciones.append("seguir")
 	_acciones.append("favorito")
+	if sistema_id == "windows":
+		_acciones.append("compat")
 	_acciones.append("saga")
 	_acciones.append("caratula")
 	boton = clampi(boton, 0, _acciones.size() - 1)
 	var textos := {"jugar": "Jugar", "seguir": "Seguir donde lo dejé",
-		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga(), "caratula": "Carátula…"}
+		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga(), "caratula": "Carátula…", "compat": "Compatibilidad…"}
 	# Saga y carátula, en la segunda fila (botones 3 y 4).
 	var visibles := _acciones.slice(0, _acciones.size() - 2)
 	for i in _botones.size():

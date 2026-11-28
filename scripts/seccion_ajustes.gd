@@ -93,6 +93,7 @@ func _definiciones() -> Array:
 		{"tipo": "accion", "etiqueta": "Asistente de primer arranque", "accion": "asistente"},
 		{"tipo": "accion", "etiqueta": "Nube de %s: %s" % [Perfiles.actual.get("nombre", ""), app.nube.descripcion()], "accion": "nube"},
 		{"tipo": "accion", "etiqueta": "Abrir la carpeta «Soltar aquí»", "accion": "abrir_bandeja"},
+		{"tipo": "accion", "etiqueta": "Añadir un juego de Windows clásico (su .exe)", "accion": "anadir_windows"},
 		{"tipo": "texto", "etiqueta": "Carpeta de ROMs", "ruta": ["rutas", "roms"], "es_ruta": "dir",
 			"pista": "Con subcarpetas por sistema (gba, snes…) o con las ROMs sueltas"},
 		{"tipo": "texto", "etiqueta": "Carpeta de medios (carátulas)", "ruta": ["rutas", "media"], "es_ruta": "dir",
@@ -492,6 +493,19 @@ func _ejecutar(accion: String) -> void:
 			var c := Sonidos.preparar_carpeta_personal()
 			OS.shell_open(c)
 			app.mostrar_estado("Pon tu música en %s (ogg, mp3 o wav)." % c)
+		"anadir_windows":
+			if not Config.configurado():
+				app.mostrar_estado("Primero elige la biblioteca o la carpeta de ROMs.", true)
+				return
+			app.elegir_carpeta("Ejecutable del juego (.exe)", "", func(exe: String):
+				var sugerido := exe.get_base_dir().get_file()
+				app.escribir("Nombre del juego", sugerido).aceptado.connect(func(nombre: String):
+					if nombre.strip_edges() == "":
+						return
+					WindowsClasico.anadir(exe, nombre.strip_edges())
+					app.secciones[app.JUEGOS].recargar()
+					app.mostrar_estado("%s añadido a Windows clásico. En su ficha (Y) → «Compatibilidad»." % nombre.strip_edges())),
+				"archivo", PackedStringArray(["exe"]))
 		"asistente":
 			var a := Asistente.new(app)
 			app.abrir_modal(a)

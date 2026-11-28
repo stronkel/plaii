@@ -677,6 +677,15 @@
           ]
         }
       ]
+    },
+    "windows": {
+      "nombre": "Windows clásico",
+      "carpeta": "windows",
+      "extensiones": [
+        "plaii"
+      ],
+      "especial": "windows",
+      "comandos": []
     }
   }
 }
