@@ -18,6 +18,41 @@ var _scroll: ScrollContainer
 var _lista: VBoxContainer
 var _tween: Tween
 var _ruta_guardado: Label
+var apartado := ""       # "" = lista de apartados; si no, el apartado abierto
+var _sel_apartados := 0
+
+## Apartados de Ajustes: [id, nombre, icono, descripción].
+const APARTADOS := [
+	["biblioteca", "Biblioteca", "juegos", "Carpetas, «Soltar aquí», Windows clásico, carátulas y sagas"],
+	["perfil", "Perfil y nube", "usuario", "Perfiles, nube, asistente de primer arranque"],
+	["cuentas", "Cuentas y claves", "trofeo", "iiDB, SteamGridDB, Steam, RetroAchievements"],
+	["pantalla", "Pantalla y tema", "galeria", "Tema, colores, fondo, vistas, intro"],
+	["sonido", "Música y sonidos", "play", "Paquete de música, Mi música, volumen"],
+	["juego", "Juego y núcleos", "mando", "Mandos, núcleos descargables, imagen, rebobinar"],
+	["emuladores", "Emuladores y streaming", "disco", "Emuladores instalados, Moonlight, Chiaki"],
+	["diagnostico", "Diagnóstico", "ajustes", "Versión, gráficos, núcleos, BIOS y claves; guardar informe"],
+]
+
+
+## Apartado de cada fila (por su ruta o su acción).
+static func _grupo(def: Dictionary) -> String:
+	var accion: String = def.get("accion", "")
+	var ruta: Array = def.get("ruta", [])
+	var r0: String = ruta[0] if ruta.size() > 0 else ""
+	var r1: String = ruta[1] if ruta.size() > 1 else ""
+	if accion in ["crear_biblioteca", "abrir_bandeja", "anadir_windows"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas"]:
+		return "biblioteca"
+	if accion in ["perfiles", "asistente", "nube"]:
+		return "perfil"
+	if r0 == "claves" or r0 == "steam" or accion == "ra" or r1 == "ra_hardcore":
+		return "cuentas"
+	if r0 == "tema" or r1 in ["pantalla", "fondo", "vista_juegos", "intro"]:
+		return "pantalla"
+	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
+		return "sonido"
+	if r0 in ["emuladores", "streaming"]:
+		return "emuladores"
+	return "juego"
 
 
 func _init(p_app: Node) -> void:
@@ -53,22 +88,26 @@ func al_mostrar() -> void:
 
 
 func titulo() -> String:
+	for a in APARTADOS:
+		if a[0] == apartado:
+			return "Ajustes · " + a[1]
 	return "Ajustes"
 
 
 func ayuda() -> Array:
 	if editando:
 		return [["B", "Cancelar"], ["Steam+X", "Teclado (Deck)"], ["Intro", "Guardar"]]
+	var b := ["B", "Inicio" if apartado == "" else "Volver"]
 	var def: Dictionary = filas[seleccion].def if seleccion < filas.size() else {}
 	match def.get("tipo", ""):
 		"texto":
 			if def.has("es_ruta"):
-				return [["B", "Inicio"], ["Y", "Borrar"], ["X", "Pegar"], ["A", "Elegir…"]]
-			return [["B", "Inicio"], ["Y", "Borrar"], ["X", "Pegar"], ["A", "Escribir"]]
+				return [b, ["Y", "Borrar"], ["X", "Pegar"], ["A", "Elegir…"]]
+			return [b, ["Y", "Borrar"], ["X", "Pegar"], ["A", "Escribir"]]
 		"opciones":
-			return [["B", "Inicio"], ["◀ ▶", "Cambiar"]]
+			return [b, ["◀ ▶", "Cambiar"]]
 		_:
-			return [["B", "Inicio"], ["A", "Ejecutar"]]
+			return [b, ["A", "Abrir" if str(def.get("accion", "")).begins_with("apartado") else "Ejecutar"]]
 
 
 func ocupado() -> bool:
@@ -200,7 +239,18 @@ func _construir() -> void:
 	for f in filas:
 		f.panel.queue_free()
 	filas.clear()
-	for def in _definiciones():
+	var defs: Array = []
+	if OS.has_environment("PLAII_AJUSTES_PLANOS"):   # pruebas automáticas: todas las filas seguidas
+		defs = _definiciones()
+	elif apartado == "":
+		for a in APARTADOS:
+			defs.append({"tipo": "accion", "etiqueta": "%s   ·   %s" % [a[1], a[3]], "accion": "apartado:" + a[0]})
+	else:
+		defs.append({"tipo": "accion", "etiqueta": "‹  Volver a Ajustes", "accion": "volver"})
+		for d in _definiciones():
+			if _grupo(d) == apartado:
+				defs.append(d)
+	for def in defs:
 		var panel := PanelContainer.new()
 		var caja := HBoxContainer.new()
 		caja.add_theme_constant_override("separation", 16)
@@ -338,7 +388,17 @@ func mover(d: Vector2i) -> void:
 		_guardar_valor(def, def.opciones[i])
 
 
+func _volver() -> void:
+	apartado = ""
+	seleccion = _sel_apartados
+	_construir()
+	app.actualizar_ayuda()
+
+
 func entrada(event: InputEvent) -> bool:
+	if apartado != "" and event.is_action_pressed("ui_cancel") and not editando:
+		_volver()
+		return true
 	if filas.is_empty():
 		return false
 	var def: Dictionary = filas[seleccion].def
@@ -453,6 +513,8 @@ func _guardar_valor(def: Dictionary, valor: String) -> void:
 		_pintar(seleccion)
 		if def.has("al_cambiar"):
 			app.call(def.al_cambiar)
+		if def.ruta == ["sonido", "paquete"]:
+			app.sonidos.tocar("logro")   # para oír los efectos del paquete al elegirlo
 		app.mostrar_estado("%s: guardado." % def.etiqueta)
 		return
 	if def.has("es_ruta"):
@@ -474,6 +536,20 @@ func _guardar_valor(def: Dictionary, valor: String) -> void:
 
 
 func _ejecutar(accion: String) -> void:
+	if accion.begins_with("apartado:"):
+		var id := accion.get_slice(":", 1)
+		if id == "diagnostico":
+			app.abrir_modal(VentanaDiagnostico.new(app))
+			return
+		_sel_apartados = seleccion
+		apartado = id
+		seleccion = 1
+		_construir()
+		app.actualizar_ayuda()
+		return
+	if accion == "volver":
+		_volver()
+		return
 	match accion:
 		"crear_biblioteca":
 			if str(Config.obtener(["rutas", "biblioteca"], "")) == "":

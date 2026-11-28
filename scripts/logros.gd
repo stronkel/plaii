@@ -13,7 +13,7 @@ const CONSOLAS := {"gb": 4, "gbc": 6, "gba": 5, "nes": 7, "snes": 3, "md": 1, "m
 	"pce": 8, "pcecd": 76, "ps1": 12, "ps2": 21, "gc": 16, "psp": 41,
 	"n64": 2, "nds": 18, "dc": 40, "saturn": 39, "neogeo": 27, "arcade": 27}
 const DIR_INSIGNIAS := "user://logros/insignias"
-const VERSION := "0.6"
+const VERSION := "0.11"
 
 var cliente   # ClienteLogros (de la extensión) o null
 var conectado := false
