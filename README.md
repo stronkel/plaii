@@ -340,6 +340,10 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 
 Sin biblioteca configurada, Plaii abre un asistente: carpeta de la biblioteca (NAS o este equipo), tu perfil (nombre y color), la clave de iiDB (con un código QR para abrir accounts.iisu.network en el móvil y pegarla) y el tema. Todo se puede saltar. Los QR salen de `herramientas/generar_qr.py`.
 
+## Ficha: imágenes
+
+En la ficha salen las últimas capturas de ese juego; «Ver imágenes» abre la carátula a tamaño real y todas sus capturas (◀▶).
+
 ## Elegir carátula
 
 En la ficha del juego (Y), «Carátula…» enseña las cajas de iiDB y SteamGridDB (View cambia a iconos). La elegida sustituye a la guardada, en el NAS si se usa, así vale para todos los dispositivos.

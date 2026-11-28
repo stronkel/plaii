@@ -46,7 +46,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "perfil"
 	if r0 == "claves" or r0 == "steam" or accion == "ra" or r1 == "ra_hardcore":
 		return "cuentas"
-	if r0 == "tema" or r1 in ["pantalla", "fondo", "vista_juegos", "intro"]:
+	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro"]:
 		return "pantalla"
 	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
 		return "sonido"
@@ -154,6 +154,8 @@ func _definiciones() -> Array:
 			"opciones": Tema.ACENTOS.keys(), "nombres": Tema.NOMBRES_ACENTO, "por_defecto": "violeta", "al_cambiar": "aplicar_tema"},
 		{"tipo": "opciones", "etiqueta": "Fondo de Inicio y Juegos", "ruta": ["interfaz", "fondo"],
 			"opciones": ["suave", "marcado", "liso"], "nombres": {"suave": "Imagen del juego, suave", "marcado": "Imagen del juego, marcada", "liso": "Liso"}, "por_defecto": "suave"},
+		{"tipo": "opciones", "etiqueta": "Movimiento del fondo", "ruta": ["interfaz", "fondo_movimiento"],
+			"opciones": ["si", "no"], "nombres": {"si": "Sí, muy lento", "no": "No, quieto"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Carpetas de sagas en Juegos", "ruta": ["interfaz", "sagas"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí, agrupar", "no": "No, todos sueltos"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Vista de Juegos", "ruta": ["interfaz", "vista_juegos"],

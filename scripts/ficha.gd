@@ -18,6 +18,7 @@ var _datos: Label
 var _botones: Array = []   # [PanelContainer]
 var _acciones: Array = []  # acción de cada botón visible: "jugar" | "seguir" | "favorito"
 var _textos: Array = []    # [Label]
+var _tira: HBoxContainer   # miniaturas de las capturas del juego
 
 
 func _init(p_app: Node) -> void:
@@ -89,7 +90,10 @@ func _init(p_app: Node) -> void:
 	var botonera := HBoxContainer.new()
 	botonera.add_theme_constant_override("separation", 14)
 	columna.add_child(botonera)
-	for i in 5:
+	_tira = HBoxContainer.new()
+	_tira.add_theme_constant_override("separation", 8)
+	columna.add_child(_tira)
+	for i in 6:
 		if i == 3:
 			# La saga, en su propia fila: A cambia entre automática, ninguna y las sagas del sistema.
 			botonera = HBoxContainer.new()
@@ -112,6 +116,7 @@ func abrir(p_sistema: String, p_juego: Dictionary) -> void:
 	_titulo.text = juego.nombre
 	_sistema.text = Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)
 	_sin_caratula.text = juego.nombre
+	_pintar_tira()
 	var clave := Medios.clave_de(sistema_id, juego, "cover")
 	_caratula.texture = app.medios.textura(clave)
 	if _caratula.texture == null:
@@ -158,6 +163,10 @@ func entrada(event: InputEvent) -> bool:
 				_cambiar_saga()
 			"caratula":
 				app.abrir_modal(SelectorCaratula.new(app, sistema_id, juego))
+			"ver":
+				var imagenes := _imagenes()
+				if not imagenes.is_empty():
+					app.abrir_modal(VisorImagenes.new(app, imagenes, juego.nombre))
 			"compat":
 				app.abrir_modal(VentanaCompat.new(app, juego))
 	return true  # la ficha se queda con toda la entrada mientras está abierta
@@ -168,7 +177,7 @@ func rueda(paso: int) -> void:
 
 
 func _on_boton_pulsado(i: int) -> void:
-	boton = _acciones.size() - 2 if i == 3 else (_acciones.size() - 1 if i == 4 else i)
+	boton = _acciones.find(["saga", "caratula", "ver"][i - 3]) if i >= 3 else i
 	_pintar()
 	PistaBoton._pulsar("ui_accept")
 
@@ -217,18 +226,21 @@ func _pintar() -> void:
 		_acciones.append("compat")
 	_acciones.append("saga")
 	_acciones.append("caratula")
+	if not _imagenes().is_empty():
+		_acciones.append("ver")
 	boton = clampi(boton, 0, _acciones.size() - 1)
 	var textos := {"jugar": "Jugar", "seguir": "Seguir donde lo dejé",
-		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga(), "caratula": "Carátula…", "compat": "Compatibilidad…"}
-	# Saga y carátula, en la segunda fila (botones 3 y 4).
-	var visibles := _acciones.slice(0, _acciones.size() - 2)
+		"favorito": "Quitar de favoritos" if fav else "Añadir a favoritos", "saga": _texto_saga(), "caratula": "Carátula…", "compat": "Compatibilidad…", "ver": "Ver imágenes"}
+	# Saga, carátula y ver imágenes, en la segunda fila (botones 3, 4 y 5).
+	var fila2 := ["saga", "caratula", "ver"]
+	var visibles := _acciones.filter(func(a): return not a in fila2)
 	for i in _botones.size():
-		var accion: String = "saga" if i == 3 else ("caratula" if i == 4 else (visibles[i] if i < visibles.size() else ""))
+		var accion: String = (fila2[i - 3] if fila2[i - 3] in _acciones else "") if i >= 3 else (visibles[i] if i < visibles.size() else "")
 		_botones[i].visible = accion != ""
 		if accion != "":
 			_textos[i].text = textos[accion]
 	for k in _acciones.size():
-		var i: int = 3 if _acciones[k] == "saga" else (4 if _acciones[k] == "caratula" else k)
+		var i: int = 3 + fila2.find(_acciones[k]) if _acciones[k] in fila2 else k
 		var sel := k == boton
 		var s := Tema.pildora(Tema.ACENTO if sel else Tema.SUPERFICIE_2, 26, 12)
 		if sel:
@@ -256,6 +268,40 @@ func _cambiar_saga() -> void:
 	Sagas.poner(sistema_id, juego.ruta, ops[i])
 	_pintar()
 	app.secciones[app.JUEGOS].recargar()
+
+
+## Carátula a tamaño real (si está en disco) y capturas de este juego, de la más nueva a la más vieja.
+func _imagenes() -> Array:
+	var res: Array = []
+	var caja: String = app.medios._archivo_local(sistema_id, juego, "cover")
+	if caja != "":
+		res.append(caja)
+	var dir := Integrado.dir_capturas().path_join(sistema_id).path_join(str(juego.ruta).get_file().get_basename())
+	if DirAccess.dir_exists_absolute(dir):
+		var capturas := Array(DirAccess.get_files_at(dir)).filter(func(f): return f.ends_with(".png"))
+		capturas.sort()
+		capturas.reverse()
+		for c in capturas:
+			res.append(dir.path_join(c))
+	return res
+
+
+func _pintar_tira() -> void:
+	for c in _tira.get_children():
+		c.queue_free()
+	var capturas := _imagenes().filter(func(r): return r.get_file().begins_with("2"))   # las capturas llevan fecha
+	for r in capturas.slice(0, 4):
+		var img := Image.load_from_file(r)
+		if img == null:
+			continue
+		img.resize(112, int(112.0 * img.get_height() / img.get_width()))
+		var t := TextureRect.new()
+		t.texture = ImageTexture.create_from_image(img)
+		t.custom_minimum_size = Vector2(112, 72)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_tira.add_child(t)
+	_tira.visible = _tira.get_child_count() > 0 or not capturas.is_empty()
 
 
 ## «2026-11-27T09:10:00» → «27/11/2026, 09:10»

@@ -17,6 +17,7 @@ var _alternativa := ""           # caja si el héroe no llega
 var _pendiente := {}
 var _reloj: Timer
 var _cache: Dictionary = {}      # clave → textura reducida (las últimas)
+var _movimientos: Dictionary = {}  # capa → tween del movimiento lento
 var _orden: Array = []
 
 
@@ -122,3 +123,22 @@ func _fundir(tex: Texture2D, es_caja := false) -> void:
 	tw.tween_property(actual, "modulate:a", 0.0, FUNDIDO)
 	move_child(otra, 1)   # la nueva encima de la vieja, debajo de los puntos
 	_activa = 1 - _activa
+	_mover_lento(otra)
+
+
+## Movimiento muy lento (acercarse y desplazarse un poco), para que el fondo no parezca una foto fija.
+func _mover_lento(capa: TextureRect) -> void:
+	if _movimientos.has(capa):
+		_movimientos[capa].kill()
+	capa.pivot_offset = size / 2
+	capa.scale = Vector2.ONE * 1.08
+	capa.position = Vector2.ZERO
+	if str(Config.obtener(["interfaz", "fondo_movimiento"], "si")) != "si":
+		return
+	var deriva := Vector2(randf_range(-1, 1), randf_range(-0.5, 0.5)).normalized() * size.x * 0.025
+	var t := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(capa, "scale", Vector2.ONE * 1.16, 22.0)
+	t.parallel().tween_property(capa, "position", deriva, 22.0)
+	t.tween_property(capa, "scale", Vector2.ONE * 1.08, 22.0)
+	t.parallel().tween_property(capa, "position", Vector2.ZERO, 22.0)
+	_movimientos[capa] = t
