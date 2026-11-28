@@ -214,6 +214,12 @@ func _empezar_edicion(que: String, nombre: String, color: int) -> void:
 	color_i = color
 	_nombre.text = nombre
 	_pintar()
+	if app.usando_mando:
+		# Con mando: el nombre se escribe en el teclado en pantalla; luego ◀▶ color y A guardar.
+		var t: TecladoPantalla = app.escribir("Nombre del perfil", nombre)
+		t.aceptado.connect(func(txt: String): _nombre.text = txt.strip_edges())
+		t.cancelado.connect(func(): if _nombre.text.strip_edges() == "": _terminar_edicion())
+		return
 	_nombre.grab_focus.call_deferred()
 	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
 		DisplayServer.virtual_keyboard_show(nombre)
@@ -242,7 +248,7 @@ func _terminar_edicion() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if editando == "":
+	if editando == "" or app.tapado(self):
 		return
 	var cancelar: bool = (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE) \
 		or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B)
@@ -253,6 +259,11 @@ func _input(event: InputEvent) -> void:
 		elif event.button_index == JOY_BUTTON_A:
 			get_viewport().set_input_as_handled()
 			_guardar_edicion()
+			return
+		elif event.button_index == JOY_BUTTON_Y:
+			# Y: volver a escribir el nombre
+			get_viewport().set_input_as_handled()
+			app.escribir("Nombre del perfil", _nombre.text).aceptado.connect(func(txt: String): _nombre.text = txt.strip_edges())
 			return
 	if event is InputEventKey and event.pressed and event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
 		color = -1 if event.keycode == KEY_PAGEUP else 1

@@ -44,7 +44,8 @@ var logros: Logros
 var nube: Nube
 var steam: Steam
 var nucleos_3d: Nucleos3D
-var fondo_juego: FondoJuego          # ventanas encima de todo (selector de carpetas…): la última manda
+var fondo_juego: FondoJuego
+var usando_mando := false        # último uso: mando (teclado en pantalla) o teclado/ratón          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
 var sistema_activo := ""
 var inicio_partida := 0
@@ -437,6 +438,10 @@ func aplicar_pantalla() -> void:
 ## Ratón (antes que la interfaz, para que funcione sobre cualquier tarjeta o lista):
 ## rueda = arriba/abajo (izquierda/derecha en carruseles) y clic derecho = B.
 func _input(event: InputEvent) -> void:
+	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.6):
+		usando_mando = true
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		usando_mando = false
 	# El tipo de mando en uso decide cómo se rotulan los botones (A, ✕, B…).
 	if event is InputEventJoypadButton and event.pressed and Mandos.notar_uso(event.device):
 		actualizar_ayuda()
@@ -621,6 +626,18 @@ func abrir_modal(m: Control) -> void:
 	add_child(m)
 	modales.append(m)
 	actualizar_ayuda()
+
+
+## Teclado en pantalla (para escribir con el mando). Devuelve el teclado para conectar aceptado / cancelado.
+func escribir(titulo_t: String, inicial := "", secreto := false) -> TecladoPantalla:
+	var t := TecladoPantalla.new(self, titulo_t, inicial, secreto)
+	abrir_modal(t)
+	return t
+
+
+## ¿Hay una ventana encima de `m`? (sus _input no deben robar botones al teclado en pantalla)
+func tapado(m: Control) -> bool:
+	return not modales.is_empty() and modales[-1] != m
 
 
 func cerrar_modal(m: Control) -> void:

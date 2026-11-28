@@ -336,6 +336,13 @@ func _empezar_texto(que: String) -> void:
 	_entrada_panel.visible = true
 	_entrada_titulo.text = "Nombre de la carpeta nueva (en %s)" % ruta if que == "nueva" else "Ruta (también de red, p. ej. \\\\NAS\\retro)"
 	_entrada_texto.text = "Plaii" if que == "nueva" and not DirAccess.dir_exists_absolute(ruta.path_join("Plaii")) else ("" if que == "nueva" else ruta)
+	if app.usando_mando:
+		var t: TecladoPantalla = app.escribir(_entrada_titulo.text, _entrada_texto.text)
+		t.aceptado.connect(func(txt: String):
+			_entrada_texto.text = txt
+			_confirmar_texto())
+		t.cancelado.connect(_terminar_texto)
+		return
 	_entrada_texto.grab_focus()
 	_entrada_texto.select_all()
 	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
@@ -381,7 +388,7 @@ func _terminar_texto() -> void:
 
 ## Mientras se escribe, B / Esc cancela (el resto de teclas van al cuadro de texto).
 func _input(event: InputEvent) -> void:
-	if escribiendo == "":
+	if escribiendo == "" or app.tapado(self):
 		return
 	var cancelar: bool = (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE) \
 		or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B)

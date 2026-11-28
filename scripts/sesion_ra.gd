@@ -69,7 +69,7 @@ func titulo() -> String:
 
 
 func ayuda() -> Array:
-	return [["Esc", "Cancelar"], ["Intro", "Conectar"]]
+	return [["B", "Cancelar"], ["A", "Escribir / Conectar"]] if app.usando_mando else [["Esc", "Cancelar"], ["Intro", "Conectar"]]
 
 
 func ocupado() -> bool:
@@ -89,6 +89,8 @@ func entrada(_event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if app.tapado(self):
+		return
 	var cancelar: bool = (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE) \
 		or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B)
 	var siguiente: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A
@@ -97,10 +99,25 @@ func _input(event: InputEvent) -> void:
 		cerrar()
 	elif siguiente:
 		get_viewport().set_input_as_handled()
-		if _usuario.has_focus():
-			_clave.grab_focus()
+		if _usuario.text.strip_edges() == "" or (_usuario.has_focus() and app.usando_mando):
+			_escribir_usuario()
+		elif _clave.text == "":
+			_escribir_clave()
 		else:
 			_enviar()
+
+
+## Con mando: usuario y contraseña en el teclado en pantalla, uno detrás de otro.
+func _escribir_usuario() -> void:
+	app.escribir("Usuario de RetroAchievements", _usuario.text).aceptado.connect(func(t: String):
+		_usuario.text = t.strip_edges()
+		_escribir_clave())
+
+
+func _escribir_clave() -> void:
+	app.escribir("Contraseña de RetroAchievements", "", true).aceptado.connect(func(t: String):
+		_clave.text = t
+		_enviar())
 
 
 func _enviar() -> void:

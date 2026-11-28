@@ -391,6 +391,13 @@ func _elegir_ruta(def: Dictionary) -> void:
 
 func _empezar_edicion() -> void:
 	var f: Dictionary = filas[seleccion]
+	if app.usando_mando:
+		var def: Dictionary = f.def
+		var previo := _leer(def)
+		app.escribir(def.etiqueta, previo, def.get("secreto", false)).aceptado.connect(func(t: String):
+			if t != previo:
+				_guardar_valor(def, t))
+		return
 	editando = true
 	_texto_previo = _leer(f.def)
 	f.valor.text = _texto_previo
