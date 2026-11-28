@@ -37,6 +37,12 @@ static func crear_biblioteca(raiz: String, sistemas: Dictionary) -> Dictionary:
 		var err := DirAccess.make_dir_recursive_absolute(c)
 		if err != OK and not DirAccess.dir_exists_absolute(c):
 			return {"ok": false, "error": "No se pudo crear %s (%s)." % [c, error_string(err)], "rutas": {}}
+	# Marca de biblioteca de Plaii: así otros dispositivos la encuentran solos.
+	var marca := raiz.path_join("plaii.json")
+	if not FileAccess.file_exists(marca):
+		var fm := FileAccess.open(marca, FileAccess.WRITE)
+		if fm:
+			fm.store_string(JSON.stringify({"plaii": 1, "nombre": "Biblioteca de Plaii", "creada": Time.get_date_string_from_system()}, "\t"))
 	var leeme: String = rutas.bandeja.path_join("LEEME.txt")
 	if not FileAccess.file_exists(leeme):
 		var f := FileAccess.open(leeme, FileAccess.WRITE)

@@ -7,7 +7,11 @@ static func cargar() -> Array:
 	if not FileAccess.file_exists(Perfiles.archivo("actividad.json")):
 		return []
 	var datos = JSON.parse_string(FileAccess.get_file_as_string(Perfiles.archivo("actividad.json")))
-	return datos if typeof(datos) == TYPE_ARRAY else []
+	if typeof(datos) != TYPE_ARRAY:
+		return []
+	for r in datos:
+		r.juego = Biblioteca.a_local(str(r.juego))
+	return datos
 
 
 static func registrar(sistema_id: String, juego: Dictionary, segundos: int) -> void:
@@ -21,7 +25,10 @@ static func registrar(sistema_id: String, juego: Dictionary, segundos: int) -> v
 	})
 	var f := FileAccess.open(Perfiles.archivo("actividad.json"), FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify(registros, "  "))
+		f.store_string(JSON.stringify(registros.map(func(r):
+			var c: Dictionary = r.duplicate()
+			c.juego = Biblioteca.a_portable(str(r.juego))
+			return c), "  "))
 
 
 ## Tiempo total, número de partidas y última fecha de un juego: { total, partidas, ultima }.

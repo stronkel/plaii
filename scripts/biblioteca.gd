@@ -52,6 +52,53 @@ static func _arcade() -> Dictionary:
 	return _nombres_arcade
 
 
+## Rutas que valen en cualquier dispositivo: lo que está dentro de la carpeta de ROMs se guarda como
+## «@roms/gba/juego.gba» (el PC puede verla como Z:/retro/roms y la Deck como /mnt/nas/retro/roms).
+static func a_portable(ruta: String) -> String:
+	var raiz := Config.raiz_roms().trim_suffix("/")
+	if raiz != "" and ruta.begins_with(raiz + "/"):
+		return "@roms/" + ruta.substr(raiz.length() + 1)
+	return ruta
+
+
+static func a_local(ruta: String) -> String:
+	if ruta.begins_with("@roms/"):
+		return Config.raiz_roms().path_join(ruta.substr(6))
+	return ruta
+
+
+## Busca bibliotecas de Plaii ya creadas (con plaii.json) en discos, USB, microSD y unidades de red montadas.
+static func buscar_bibliotecas() -> Array:
+	var bases: Array = []
+	if OS.get_name() == "Windows":
+		for letra in "CDEFGHIJKLMNOPQRSTUVWXYZ":
+			if DirAccess.dir_exists_absolute(letra + ":/"):
+				bases.append(letra + ":/")
+	else:
+		var home := OS.get_environment("HOME")
+		bases.append(home)
+		for raiz in ["/run/media", "/media", "/mnt"]:
+			if DirAccess.dir_exists_absolute(raiz):
+				bases.append(raiz)
+				for d in DirAccess.get_directories_at(raiz):
+					bases.append(raiz.path_join(d))   # /run/media/deck, /media/usuario…
+	var res: Array = []
+	for b in bases:
+		var candidatas: Array = [b]
+		for d in DirAccess.get_directories_at(b):
+			if not d.begins_with(".") and not d in ["Windows", "Program Files", "Program Files (x86)", "proc", "sys", "AppData"]:
+				candidatas.append(b.path_join(d))
+				for d2 in DirAccess.get_directories_at(b.path_join(d)):
+					if d2.to_lower() in ["plaii", "retro", "biblioteca", "juegos", "emulacion", "emulación", "games"]:
+						candidatas.append(b.path_join(d).path_join(d2))
+		for c in candidatas:
+			var marca: String = c.path_join("plaii.json")
+			if FileAccess.file_exists(marca) and not c in res.map(func(x): return x.ruta):
+				var d = JSON.parse_string(FileAccess.get_file_as_string(marca))
+				res.append({"ruta": c, "nombre": str(d.get("nombre", c.get_file())) if typeof(d) == TYPE_DICTIONARY else c.get_file()})
+	return res
+
+
 ## Reglas de algunos sistemas: BIOS que no son juegos (neogeo.zip) y juegos que son carpetas
 ## (PS3: PS3_GAME/USRDIR/EBOOT.BIN, con el nombre de la carpeta del juego).
 static func _ajustar(r: Dictionary, def: Dictionary) -> void:

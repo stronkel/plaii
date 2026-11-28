@@ -13,6 +13,8 @@ var _titulo: Label
 var _texto: Label
 var _extra: VBoxContainer
 var _puntos: HBoxContainer
+var _encontradas: Array = []   # bibliotecas de Plaii ya creadas (en discos, USB, NAS montado)
+var _buscada := false
 
 
 func _init(p_app: Node) -> void:
@@ -78,9 +80,18 @@ func _pintar() -> void:
 			_extra.add_child(logo)
 		"biblioteca":
 			_titulo.text = "Tu biblioteca"
+			if not _buscada:
+				_buscada = true
+				_encontradas = Biblioteca.buscar_bibliotecas()
 			var actual := str(Config.obtener(["rutas", "biblioteca"], ""))
-			_texto.text = "Elige o crea la carpeta donde vivirá todo: roms, bios, carátulas, partidas y «Soltar aquí». Puede estar en el NAS (y la comparten el PC y la Deck) o en este equipo."
-			_linea("Ahora: " + (actual if actual != "" else "sin elegir"), Tema.TEXTO if actual != "" else Tema.TEXTO_TENUE)
+			if not _encontradas.is_empty() and actual == "":
+				_texto.text = "He encontrado una biblioteca de Plaii. Si la usas, sus juegos, carátulas, perfiles y partidas aparecen ya, sin escanear nada."
+				_linea("%s  ·  %s" % [_encontradas[0].nombre, _encontradas[0].ruta], Tema.TEXTO)
+				if _encontradas.size() > 1:
+					_linea("(y %d más: X para elegir otra carpeta)" % (_encontradas.size() - 1), Tema.TEXTO_SUAVE)
+			else:
+				_texto.text = "Elige o crea la carpeta donde vivirá todo: roms, bios, carátulas, partidas y «Soltar aquí». Puede estar en el NAS (y la comparten el PC y la Deck) o en este equipo."
+				_linea("Ahora: " + (actual if actual != "" else "sin elegir"), Tema.TEXTO if actual != "" else Tema.TEXTO_TENUE)
 		"perfil":
 			_titulo.text = "¿Quién eres?"
 			_texto.text = "Tu perfil guarda favoritos, partidas, logros y botones. Luego puedes crear más (uno por persona)."
@@ -161,7 +172,10 @@ func ayuda() -> Array:
 	var a: Array = [["B", "Atrás"] if paso > 0 else ["B", "Saltar todo"]]
 	match PASOS[paso]:
 		"biblioteca":
-			a += [["Y", "Saltar"], ["A", "Elegir carpeta"]]
+			if not _encontradas.is_empty() and str(Config.obtener(["rutas", "biblioteca"], "")) == "":
+				a += [["Y", "Saltar"], ["X", "Otra carpeta"], ["A", "Usar esta"]]
+			else:
+				a += [["Y", "Saltar"], ["A", "Elegir carpeta"]]
 		"perfil":
 			a += [["◀▶", "Color"], ["Y", "Siguiente"], ["A", "Nombre"]]
 		"iidb":
@@ -206,6 +220,8 @@ func entrada(event: InputEvent) -> void:
 	var p: String = PASOS[paso]
 	if event.is_action_pressed("accion_y") and p in ["biblioteca", "perfil", "iidb"]:
 		_siguiente()
+	elif event.is_action_pressed("accion_x") and p == "biblioteca":
+		_elegir_carpeta()
 	elif event.is_action_pressed("accion_x") and p == "iidb":
 		var pegado := DisplayServer.clipboard_get().strip_edges()
 		if pegado != "":
@@ -215,11 +231,10 @@ func entrada(event: InputEvent) -> void:
 			"hola":
 				_siguiente()
 			"biblioteca":
-				app.elegir_carpeta("Carpeta de la biblioteca", str(Config.obtener(["rutas", "biblioteca"], "")), func(r: String):
-					Config.poner(["rutas", "biblioteca"], r)
-					Config.guardar()
-					app.crear_biblioteca()
-					_siguiente(), "carpeta")
+				if not _encontradas.is_empty() and str(Config.obtener(["rutas", "biblioteca"], "")) == "":
+					_usar_biblioteca(_encontradas[0].ruta)
+				else:
+					_elegir_carpeta()
 			"perfil":
 				app.escribir("Tu nombre", str(Perfiles.actual.get("nombre", ""))).aceptado.connect(func(t: String):
 					if t.strip_edges() != "":
@@ -232,6 +247,19 @@ func entrada(event: InputEvent) -> void:
 						_poner_clave(t.strip_edges()))
 			"tema":
 				_terminar(true)
+
+
+func _elegir_carpeta() -> void:
+	var inicial: String = _encontradas[0].ruta if not _encontradas.is_empty() else str(Config.obtener(["rutas", "biblioteca"], ""))
+	app.elegir_carpeta("Carpeta de la biblioteca", inicial, _usar_biblioteca, "carpeta")
+
+
+func _usar_biblioteca(r: String) -> void:
+	Config.poner(["rutas", "biblioteca"], r)
+	Config.guardar()
+	app.crear_biblioteca()
+	app.secciones[app.JUEGOS].recargar()
+	_siguiente()
 
 
 func _poner_clave(clave: String) -> void:

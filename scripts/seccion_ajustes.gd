@@ -40,7 +40,7 @@ static func _grupo(def: Dictionary) -> String:
 	var ruta: Array = def.get("ruta", [])
 	var r0: String = ruta[0] if ruta.size() > 0 else ""
 	var r1: String = ruta[1] if ruta.size() > 1 else ""
-	if accion in ["crear_biblioteca", "abrir_bandeja", "anadir_windows"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas"]:
+	if accion in ["crear_biblioteca", "buscar_biblioteca", "abrir_bandeja", "anadir_windows", "importar"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas"]:
 		return "biblioteca"
 	if accion in ["perfiles", "asistente", "nube"]:
 		return "perfil"
@@ -128,6 +128,7 @@ func _definiciones() -> Array:
 		{"tipo": "texto", "etiqueta": "Biblioteca (carpeta principal)", "ruta": ["rutas", "biblioteca"], "es_ruta": "dir_o_nueva",
 			"pista": "Donde Plaii crea roms, bios, media y «Soltar aquí» (en el NAS o en este equipo)"},
 		{"tipo": "accion", "etiqueta": "Crear o completar la biblioteca", "accion": "crear_biblioteca"},
+		{"tipo": "accion", "etiqueta": "Buscar una biblioteca de Plaii (discos, USB, NAS)", "accion": "buscar_biblioteca"},
 		{"tipo": "accion", "etiqueta": "Perfiles: cambiar, crear o editar", "accion": "perfiles"},
 		{"tipo": "accion", "etiqueta": "Asistente de primer arranque", "accion": "asistente"},
 		{"tipo": "accion", "etiqueta": "Nube de %s: %s" % [Perfiles.actual.get("nombre", ""), app.nube.descripcion()], "accion": "nube"},
@@ -571,6 +572,20 @@ func _ejecutar(accion: String) -> void:
 			var c := Sonidos.preparar_carpeta_personal()
 			OS.shell_open(c)
 			app.mostrar_estado("Pon tu música en %s (ogg, mp3 o wav)." % c)
+		"buscar_biblioteca":
+			app.mostrar_estado("Buscando bibliotecas de Plaii…")
+			await get_tree().process_frame
+			var halladas := Biblioteca.buscar_bibliotecas()
+			if halladas.is_empty():
+				app.mostrar_estado("No encontré ninguna. Elige su carpeta en «Biblioteca» (o crea una nueva).", true)
+				return
+			var r: String = halladas[0].ruta
+			Config.poner(["rutas", "biblioteca"], r)
+			Config.guardar()
+			app.crear_biblioteca()
+			app.secciones[app.JUEGOS].recargar()
+			_construir()
+			app.mostrar_estado("Biblioteca encontrada y en uso: %s%s" % [r, (" (hay %d más; elige otra en «Biblioteca»)" % (halladas.size() - 1)) if halladas.size() > 1 else ""])
 		"anadir_windows":
 			if not Config.configurado():
 				app.mostrar_estado("Primero elige la biblioteca o la carpeta de ROMs.", true)
