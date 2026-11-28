@@ -19,7 +19,7 @@ var cargado := false             # ¿se ha abierto ya algún sistema?
 var en_barra := false            # cuadrícula: el foco está en la barra de sistemas
 var juegos: Array = []           # los que se ven (con el filtro aplicado)
 var juegos_todos: Array = []     # todos los del sistema
-var tarjetas: Array = []         # tarjetas de juego de la vista activa
+var tarjetas: Array = []         # una por juego (null si aún no existe: solo se crean las de cerca)
 var clave_a_indice: Dictionary = {}
 var saga_abierta := ""           # carpeta de saga abierta ("" = todas)
 var _mosaico_de: Dictionary = {} # clave de imagen → [índice de tarjeta, hueco] (carpetas de saga)
@@ -38,7 +38,7 @@ var info_pildoras: HFlowContainer
 var info_caja: Panel              # caja (cover) del juego seleccionado, vista lista
 var info_caja_img: TextureRect
 var scroll: ScrollContainer       # vista cuadrícula
-var grid: GridContainer
+var grid: Control                 # lienzo de la cuadrícula (tarjetas colocadas a mano, virtual)
 var vacio: Label
 var barra: HBoxContainer          # barra de sistemas
 var chip_filtro: PanelContainer
@@ -91,17 +91,16 @@ func _init(p_app: Node) -> void:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.focus_mode = FOCUS_NONE
 	scroll.resized.connect(_recalcular_columnas)
-	scroll.get_v_scroll_bar().value_changed.connect(func(_v): _pedir_visibles())
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v): _sincronizar_cuadricula(); _pedir_visibles())
 	add_child(scroll)
 	var relleno := MarginContainer.new()
 	relleno.size_flags_horizontal = SIZE_EXPAND_FILL
 	for lado in ["left", "right", "top", "bottom"]:
 		relleno.add_theme_constant_override("margin_" + lado, SEP)
 	scroll.add_child(relleno)
-	grid = GridContainer.new()
+	grid = Control.new()
 	grid.size_flags_horizontal = SIZE_SHRINK_CENTER
-	grid.add_theme_constant_override("h_separation", SEP)
-	grid.add_theme_constant_override("v_separation", SEP)
+	grid.mouse_filter = MOUSE_FILTER_IGNORE
 	relleno.add_child(grid)
 
 	vacio = Tema.etiqueta(22, Tema.TEXTO_SUAVE, true)
@@ -351,9 +350,11 @@ func _on_cuadricula_pulsada(i: int) -> void:
 	if i == seleccion:
 		PistaBoton._pulsar("ui_accept")
 		return
-	tarjetas[seleccion].seleccionar(false)
+	if _tarjeta(seleccion):
+		_tarjeta(seleccion).seleccionar(false)
 	seleccion = i
-	tarjetas[seleccion].seleccionar(true)
+	if _tarjeta(seleccion):
+		_tarjeta(seleccion).seleccionar(true)
 	app.actualizar_ayuda()
 
 
@@ -400,16 +401,16 @@ func _ir_a_sistema(i: int) -> void:
 
 func _entrar_barra() -> void:
 	en_barra = true
-	if seleccion < tarjetas.size():
-		tarjetas[seleccion].seleccionar(false)
+	if _tarjeta(seleccion):
+		_tarjeta(seleccion).seleccionar(false)
 	_construir_barra()
 	app.actualizar_ayuda()
 
 
 func _salir_barra() -> void:
 	en_barra = false
-	if seleccion < tarjetas.size():
-		tarjetas[seleccion].seleccionar(true)
+	if _tarjeta(seleccion):
+		_tarjeta(seleccion).seleccionar(true)
 	_construir_barra()
 	app.actualizar_ayuda()
 
@@ -443,10 +444,9 @@ func _construir_juegos() -> void:
 	var id := _sistema_actual()
 	_construir_barra()
 	lista.limpiar()
-	for t in tarjetas:
-		if is_instance_valid(t) and t.get_parent() == grid:
-			t.queue_free()
-	tarjetas.clear()
+	for t in grid.get_children():
+		t.queue_free()
+	tarjetas = []
 	clave_a_indice.clear()
 	_mosaico_de.clear()
 	var es_lista := vista() != "cuadricula"     # columna o carrusel: la misma tira animada
@@ -467,39 +467,78 @@ func _construir_juegos() -> void:
 			Config.sistemas[id].nombre, Config.ruta_roms(id), Config.raiz_roms()]
 	seleccion = clampi(seleccion, 0, maxi(juegos.size() - 1, 0))
 	for i in juegos.size():
-		var t := Tarjeta.new(juegos[i].nombre, Vector2(ListaVertical.GRANDE, ListaVertical.GRANDE) if es_lista else Tarjeta.TAM)
-		if _es_saga(i):
-			var miembros: Array = juegos[i].miembros
-			var huecos: Array = []
-			for k in 4:
-				huecos.append({"color": Tema.color_sistema(id).darkened(0.08 * (k % 3)), "sigla": ""})
-			t.poner_mosaico(huecos, "%d juegos" % miembros.size(), juegos[i].saga, "carpeta")
-			for k in mini(miembros.size(), 4):
-				var clave_m := Medios.clave_de(id, miembros[k])
-				_mosaico_de[clave_m] = [i, k]
-				var tex: Texture2D = app.medios.textura(clave_m)
-				if tex:
-					t.poner_textura_mosaico(k, tex)
-		t.poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
-		if juegos[i].get("instalado", true) == false:
-			t.modulate = Color(1, 1, 1, 0.55)   # comprado, sin instalar
-		tarjetas.append(t)
 		clave_a_indice[Medios.clave_de(id, juegos[i])] = i
-		if es_lista:
-			lista.agregar(t)
-		else:
-			Tema.clicable(t, _on_cuadricula_pulsada.bind(i))
-			grid.add_child(t)
+		if _es_saga(i):
+			for k in mini(juegos[i].miembros.size(), 4):
+				_mosaico_de[Medios.clave_de(id, juegos[i].miembros[k])] = [i, k]
+	# Solo se crean las tarjetas de cerca de la selección (lista) o de las filas a la vista (cuadrícula).
 	if es_lista:
 		_recolocar_info()
+		lista.preparar(juegos.size(), _crear_tarjeta.bind(true))
+		tarjetas = lista.tarjetas
 		lista.terminar(seleccion)
 		_info_juego()
-	elif not tarjetas.is_empty():
-		tarjetas[seleccion].seleccionar(not en_barra)
+	else:
+		tarjetas.resize(juegos.size())
+		tarjetas.fill(null)
 		_recalcular_columnas()
+		_sincronizar_cuadricula()
+		if _tarjeta(seleccion):
+			_tarjeta(seleccion).seleccionar(not en_barra)
 		_asegurar_visible.call_deferred(seleccion)
 	_pedir_visibles.call_deferred()
 	app.actualizar_ayuda()
+
+
+## Tarjeta del juego i (la crea la lista o la cuadrícula cuando entra en la vista).
+func _crear_tarjeta(i: int, es_lista: bool) -> Tarjeta:
+	var id := _sistema_actual()
+	var t := Tarjeta.new(juegos[i].nombre, Vector2(ListaVertical.GRANDE, ListaVertical.GRANDE) if es_lista else Tarjeta.TAM)
+	if _es_saga(i):
+		var miembros: Array = juegos[i].miembros
+		var huecos: Array = []
+		for k in 4:
+			huecos.append({"color": Tema.color_sistema(id).darkened(0.08 * (k % 3)), "sigla": ""})
+		t.poner_mosaico(huecos, "%d juegos" % miembros.size(), juegos[i].saga, "carpeta")
+		for k in mini(miembros.size(), 4):
+			var tex_m: Texture2D = app.medios.textura(Medios.clave_de(id, miembros[k]))
+			if tex_m:
+				t.poner_textura_mosaico(k, tex_m)
+	else:
+		var tex: Texture2D = app.medios.textura(Medios.clave_de(id, juegos[i]))
+		if tex:
+			t.poner_textura(tex)
+	t.poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
+	if juegos[i].get("instalado", true) == false:
+		t.modulate = Color(1, 1, 1, 0.55)   # comprado, sin instalar
+	return t
+
+
+func _tarjeta(i: int) -> Tarjeta:
+	return tarjetas[i] if i >= 0 and i < tarjetas.size() and tarjetas[i] != null and is_instance_valid(tarjetas[i]) else null
+
+
+## Cuadrícula virtual: crea las tarjetas de las filas a la vista (± 2) y suelta las demás.
+func _sincronizar_cuadricula() -> void:
+	if vista() != "cuadricula" or tarjetas.is_empty():
+		return
+	var alto_fila := Tarjeta.TAM.y + SEP
+	var primera := maxi(int(scroll.scroll_vertical / alto_fila) - 2, 0)
+	var filas := int(ceil(maxf(scroll.size.y, 400.0) / alto_fila)) + 4
+	var desde := primera * columnas
+	var hasta := mini((primera + filas) * columnas, tarjetas.size()) - 1
+	for i in tarjetas.size():
+		if tarjetas[i] != null and (i < desde or i > hasta) and i != seleccion:
+			tarjetas[i].queue_free()
+			tarjetas[i] = null
+	for i in range(desde, hasta + 1):
+		if tarjetas[i] == null:
+			var t := _crear_tarjeta(i, false)
+			Tema.clicable(t, _on_cuadricula_pulsada.bind(i))
+			grid.add_child(t)
+			t.position = Vector2((i % columnas) * (Tarjeta.TAM.x + SEP), (i / columnas) * (Tarjeta.TAM.y + SEP))
+			t.seleccionar(i == seleccion and not en_barra)
+			tarjetas[i] = t
 
 
 func _info_juego() -> void:
@@ -600,17 +639,33 @@ func _mover_cuadricula(d: Vector2i) -> void:
 		elif nuevo < 0:
 			nuevo = seleccion
 	if nuevo != seleccion:
-		tarjetas[seleccion].seleccionar(false)
+		if _tarjeta(seleccion):
+			_tarjeta(seleccion).seleccionar(false)
 		seleccion = nuevo
-		tarjetas[seleccion].seleccionar(true)
+		_sincronizar_cuadricula()
+		if _tarjeta(seleccion) == null:
+			# Salto lejos (p. ej. fin de lista): se crea ya, antes de que llegue el scroll.
+			var t := _crear_tarjeta(seleccion, false)
+			Tema.clicable(t, _on_cuadricula_pulsada.bind(seleccion))
+			grid.add_child(t)
+			t.position = Vector2((seleccion % columnas) * (Tarjeta.TAM.x + SEP), (seleccion / columnas) * (Tarjeta.TAM.y + SEP))
+			tarjetas[seleccion] = t
+		_tarjeta(seleccion).seleccionar(true)
 		_asegurar_visible(seleccion)
 		app.actualizar_ayuda()
 
 
 func _recalcular_columnas() -> void:
 	var ancho := scroll.size.x - 2 * SEP
+	var antes := columnas
 	columnas = maxi(1, int((ancho + SEP) / (Tarjeta.TAM.x + SEP)))
-	grid.columns = columnas
+	var filas := int(ceil(float(tarjetas.size()) / columnas))
+	grid.custom_minimum_size = Vector2(columnas * (Tarjeta.TAM.x + SEP) - SEP, maxf(filas * (Tarjeta.TAM.y + SEP) - SEP, 0))
+	if antes != columnas:
+		for i in tarjetas.size():
+			if _tarjeta(i):
+				_tarjeta(i).position = Vector2((i % columnas) * (Tarjeta.TAM.x + SEP), (i / columnas) * (Tarjeta.TAM.y + SEP))
+	_sincronizar_cuadricula()
 	if vista() == "cuadricula" and not tarjetas.is_empty():
 		_asegurar_visible.call_deferred(seleccion)
 	_pedir_visibles.call_deferred()
@@ -653,31 +708,25 @@ func _pedir_visibles() -> void:
 			indices.append(i)
 	var id := _sistema_actual()
 	for i in indices:
-		if i < tarjetas.size() and not tarjetas[i].pedida:
-			tarjetas[i].pedida = true
+		var t := _tarjeta(i)
+		if t and not t.pedida:
+			t.pedida = true
 			if _es_saga(i):
 				for m in juegos[i].miembros.slice(0, 4):
 					app.medios.pedir(id, m)
 			else:
 				app.medios.pedir(id, juegos[i])
-	# Lejos de la vista (más de 3 pantallas), se sueltan las imágenes para no llenar la memoria.
-	if not indices.is_empty():
-		var margen: int = maxi(indices.size() * 3, 30)
-		var desde: int = indices.min() - margen
-		var hasta: int = indices.max() + margen
-		for i in tarjetas.size():
-			if (i < desde or i > hasta) and tarjetas[i].pedida and not _es_saga(i):
-				tarjetas[i].soltar_textura()
+	# Las tarjetas lejanas ya no existen (vista virtual): sus imágenes se sueltan con ellas.
 
 
 func _on_caratula(clave: String, tex: Texture2D) -> void:
 	if _mosaico_de.has(clave):
 		var par: Array = _mosaico_de[clave]
-		if par[0] < tarjetas.size() and is_instance_valid(tarjetas[par[0]]):
-			tarjetas[par[0]].poner_textura_mosaico(par[1], tex)
+		if _tarjeta(par[0]):
+			_tarjeta(par[0]).poner_textura_mosaico(par[1], tex)
 	var i: int = clave_a_indice.get(clave, -1)
-	if i >= 0 and i < tarjetas.size() and is_instance_valid(tarjetas[i]):
-		tarjetas[i].poner_textura(tex)
+	if _tarjeta(i):
+		_tarjeta(i).poner_textura(tex)
 	if seleccion < juegos.size() and clave == Medios.clave_de(_sistema_actual(), juegos[seleccion], "cover"):
 		info_caja_img.texture = tex
 		info_caja.visible = vista() != "cuadricula"
@@ -686,7 +735,8 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 func _actualizar_favoritos() -> void:
 	var id := _sistema_actual()
 	for i in mini(tarjetas.size(), juegos.size()):
-		tarjetas[i].poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
+		if _tarjeta(i):
+			_tarjeta(i).poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
 	if vista() != "cuadricula":
 		_info_juego()
 

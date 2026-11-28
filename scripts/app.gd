@@ -288,13 +288,22 @@ func actualizar_ayuda() -> void:
 		c.queue_free()
 	var n_izq := 0
 	var n_der := 0
-	for par in fuente.ayuda():
+	var pares: Array = fuente.ayuda()
+	# Por defecto solo lo imprescindible: aceptar y volver (A/B, o Intro/Esc en ventanas de teclado).
+	if not pistas_todas():
+		pares = pares.filter(func(par): return par[0] in ["A", "B", "Esc", "Intro"])
+	for par in pares:
 		var es_a: bool = par[0] == "A"
 		(pistas_der if es_a else pistas_izq).add_child(PistaBoton.new(par[0], par[1]))
 		n_der += int(es_a)
 		n_izq += int(not es_a)
 	pistas_izq.get_parent().visible = n_izq > 0
 	pistas_der.get_parent().visible = n_der > 0
+
+
+## Ajustes → Pantalla → «Leyenda de botones».
+static func pistas_todas() -> bool:
+	return str(Config.obtener(["interfaz", "pistas"], "minimas")) == "todas"
 
 
 func abrir_ficha(sistema_id: String, juego: Dictionary) -> void:
@@ -774,6 +783,12 @@ func _mando_conectado(d: int, conectado: bool) -> void:
 		Input.start_joy_vibration(d, 0.4, 0.4, 0.2)
 	else:
 		mostrar_estado("Mando desconectado.")
+
+
+## Ajustes → Pantalla → leyenda de botones.
+func pistas_cambiadas() -> void:
+	actualizar_ayuda()
+	barra.marcar(actual)
 
 
 ## Ajustes → Pantalla: doble pantalla o su posición.

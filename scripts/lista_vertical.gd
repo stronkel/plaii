@@ -2,21 +2,26 @@ class_name ListaVertical
 extends Control
 ## Columna vertical de tarjetas (estilo XMB): la seleccionada, grande y centrada; las demás,
 ## pequeñas y cada vez más transparentes por encima y por debajo. Animada al moverse.
+## Virtual: solo existen las tarjetas cerca de la seleccionada (con 3000 juegos hay ~10 nodos de
+## tarjeta, no 3000). `fabrica(i)` crea la del índice i cuando hace falta.
 
 const GRANDE := 250.0
 const ESCALA_PEQUENA := 0.46
 const HUECO := 18.0
 const VISIBLES := 3          # tarjetas pequeñas visibles a cada lado
 const DURACION := 0.2
+const MARGEN := 2            # tarjetas de más a cada lado (entran ya colocadas)
 
 var x_centro := 200.0
 var horizontal := false      # vista «Carrusel»: la misma tira, de lado (estilo 3DS)
 var y_centro := 200.0
 var visibles := VISIBLES
 signal pulsada(indice: int, ya_seleccionada: bool)
+signal creada(indice: int, tarjeta: Tarjeta)
 
-var tarjetas: Array = []
+var tarjetas: Array = []     # tamaño = total; null donde no hay tarjeta creada
 var seleccion := 0
+var fabrica: Callable
 var _tweens: Dictionary = {}
 
 
@@ -27,27 +32,36 @@ func _init() -> void:
 
 func limpiar() -> void:
 	for t in tarjetas:
-		t.queue_free()
+		if t != null and is_instance_valid(t):
+			t.queue_free()
 	tarjetas.clear()
 	_tweens.clear()
 	seleccion = 0
 
 
-func agregar(t: Tarjeta) -> void:
-	t.escalar_al_seleccionar = false
-	Tema.clicable(t, _al_pulsar.bind(tarjetas.size()))
-	add_child(t)
-	tarjetas.append(t)
+## Prepara `total` tarjetas virtuales y deja elegida la `indice`.
+func preparar(total: int, p_fabrica: Callable, indice: int = 0) -> void:
+	limpiar()
+	fabrica = p_fabrica
+	tarjetas.resize(total)
+	tarjetas.fill(null)
+	terminar(indice)
 
 
 func vacia() -> bool:
 	return tarjetas.is_empty()
 
 
+func total() -> int:
+	return tarjetas.size()
+
+
 func terminar(indice: int = 0) -> void:
 	seleccion = clampi(indice, 0, maxi(tarjetas.size() - 1, 0))
+	_sincronizar()
 	for i in tarjetas.size():
-		tarjetas[i].seleccionar(i == seleccion)
+		if tarjetas[i] != null:
+			tarjetas[i].seleccionar(i == seleccion)
 	_colocar(false)
 
 
@@ -55,11 +69,38 @@ func mover(paso: int) -> bool:
 	var nueva := clampi(seleccion + paso, 0, tarjetas.size() - 1)
 	if vacia() or nueva == seleccion:
 		return false
-	tarjetas[seleccion].seleccionar(false)
+	if tarjetas[seleccion] != null:
+		tarjetas[seleccion].seleccionar(false)
 	seleccion = nueva
+	_sincronizar()
 	tarjetas[seleccion].seleccionar(true)
 	_colocar(true)
 	return true
+
+
+## Crea las tarjetas que entran en la ventana y suelta las que salen.
+func _sincronizar() -> void:
+	if tarjetas.is_empty() or not fabrica.is_valid():
+		return
+	var desde := maxi(0, seleccion - visibles - MARGEN)
+	var hasta := mini(tarjetas.size() - 1, seleccion + visibles + MARGEN)
+	for i in tarjetas.size():
+		var t = tarjetas[i]
+		if t != null and (i < desde - MARGEN or i > hasta + MARGEN):
+			if _tweens.has(t):
+				_tweens[t].kill()
+				_tweens.erase(t)
+			t.queue_free()
+			tarjetas[i] = null
+	for i in range(desde, hasta + 1):
+		if tarjetas[i] == null:
+			var nueva: Tarjeta = fabrica.call(i)
+			nueva.escalar_al_seleccionar = false
+			nueva.visible = false    # se coloca sin animar la primera vez
+			Tema.clicable(nueva, _al_pulsar.bind(i))
+			add_child(nueva)
+			tarjetas[i] = nueva
+			creada.emit(i, nueva)
 
 
 func _al_pulsar(i: int) -> void:
@@ -81,6 +122,8 @@ func _colocar(animar: bool) -> void:
 	var centro_y := size.x / 2.0 if horizontal else size.y / 2.0
 	var peq := GRANDE * ESCALA_PEQUENA
 	for k in tarjetas.size():
+		if tarjetas[k] == null:
+			continue
 		var t: Tarjeta = tarjetas[k]
 		var rel := k - seleccion
 		var distancia := absi(rel)

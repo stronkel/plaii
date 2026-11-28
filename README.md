@@ -550,3 +550,12 @@ RetroArch: sin cuenta ni clave. Se busca por el nombre del archivo (No-Intro / R
 sistema (guardada 30 días), prefiriendo la región elegida en Ajustes. Las claves de iiDB y SteamGridDB
 pasan a ser opcionales: añaden iconos cuadrados, fondos «héroe», datos del juego y más acierto con
 nombres raros. Se puede apagar en Ajustes → Biblioteca.
+
+## Rendimiento y leyenda de botones
+
+- **Bibliotecas grandes**: las tarjetas de Juegos son virtuales (solo existen las de cerca de la selección o
+  las filas a la vista). Con 3000 juegos: 479 nodos en vez de 24 000, 65 MB en vez de 270 MB y el
+  sistema se abre en ~0,3 s en vez de 1,2 s (medido en el entorno de pruebas, sin GPU).
+- **Leyenda de botones mínima** por defecto: abajo solo A y B (aceptar y volver) y el nombre de la sección.
+  Lo demás sigue funcionando igual (Y ficha, X favorito, View vista, Start filtro, LB/RB sección). Ajustes →
+  Pantalla → «Leyenda de botones» → «Todas» para verlas.

@@ -46,7 +46,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "perfil"
 	if r0 == "claves" or r0 == "steam" or accion == "ra" or r1 == "ra_hardcore":
 		return "cuentas"
-	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla"]:
+	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas"]:
 		return "pantalla"
 	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
 		return "sonido"
@@ -159,6 +159,9 @@ func _definiciones() -> Array:
 			"opciones": ["si", "no"], "nombres": {"si": "Sí: cajas y capturas sin cuenta ni clave", "no": "No: solo iiDB / SteamGridDB"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Pantalla", "ruta": ["interfaz", "pantalla"], "opciones": ["completa", "ventana"],
 			"nombres": {"completa": "Pantalla completa", "ventana": "Ventana"}, "por_defecto": "completa"},
+		{"tipo": "opciones", "etiqueta": "Leyenda de botones", "ruta": ["interfaz", "pistas"], "opciones": ["minimas", "todas"],
+			"nombres": {"minimas": "Solo lo imprescindible (A y B)", "todas": "Todas (Y ficha, X favorito, View vista…)"},
+			"por_defecto": "minimas", "al_cambiar": "pistas_cambiadas"},
 		{"tipo": "opciones", "etiqueta": "Doble pantalla", "ruta": ["interfaz", "doble_pantalla"], "opciones": ["auto", "si", "no"],
 			"nombres": {"auto": "Automática (portátiles de dos pantallas)", "si": "Usar la segunda pantalla", "no": "Solo una"},
 			"por_defecto": "auto", "al_cambiar": "pantallas_cambiadas"},
