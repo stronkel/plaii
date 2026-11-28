@@ -383,6 +383,10 @@ func aplicar_pantalla() -> void:
 ## Ratón (antes que la interfaz, para que funcione sobre cualquier tarjeta o lista):
 ## rueda = arriba/abajo (izquierda/derecha en carruseles) y clic derecho = B.
 func _input(event: InputEvent) -> void:
+	# El tipo de mando en uso decide cómo se rotulan los botones (A, ✕, B…).
+	if event is InputEventJoypadButton and event.pressed and Mandos.notar_uso(event.device):
+		actualizar_ayuda()
+		barra.marcar(actual)
 	if event is InputEventMouseButton and event.pressed and not _jugando() and actual >= 0:
 		var destino = _destino()
 		var ocupada: bool = destino.has_method("ocupado") and destino.ocupado()

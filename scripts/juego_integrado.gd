@@ -21,26 +21,6 @@ const X := 9
 const L := 10
 const R := 11
 
-const COMUNES := {
-	JOY_BUTTON_LEFT_SHOULDER: L, JOY_BUTTON_RIGHT_SHOULDER: R,
-	JOY_BUTTON_BACK: SELECT, JOY_BUTTON_START: START,
-	JOY_BUTTON_DPAD_UP: ARRIBA, JOY_BUTTON_DPAD_DOWN: ABAJO,
-	JOY_BUTTON_DPAD_LEFT: IZQUIERDA, JOY_BUTTON_DPAD_RIGHT: DERECHA,
-}
-## Botones frontales según el sistema (2, 3 o 4 botones) y la preferencia de Ajustes:
-## «letra» (A del mando = A de la consola) o «posicion» (el de abajo = el de abajo, como RetroArch).
-const FRONTALES := {
-	"letra": {
-		2: {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: B, JOY_BUTTON_Y: A},
-		4: {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: X, JOY_BUTTON_Y: Y},
-	},
-	"posicion": {
-		2: {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: B, JOY_BUTTON_Y: A},
-		4: {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: Y, JOY_BUTTON_Y: X},
-	},
-	# Mega Drive (Genesis Plus GX): A, B, C = Y, B, A del RetroPad → X, A, B del mando; Y = modo.
-	3: {JOY_BUTTON_X: Y, JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_Y: X},
-}
 const TECLADO := {
 	KEY_X: A, KEY_Z: B, KEY_S: X, KEY_A: Y, KEY_Q: L, KEY_W: R, KEY_ENTER: START, KEY_BACKSPACE: SELECT,
 	KEY_UP: ARRIBA, KEY_DOWN: ABAJO, KEY_LEFT: IZQUIERDA, KEY_RIGHT: DERECHA,
@@ -51,7 +31,8 @@ const BUFER_AUDIO := 0.1        # segundos de búfer del generador
 const OBJETIVO_AUDIO := 0.05    # se ejecutan frames hasta tener esto en cola
 
 var nucleo   # NucleoLibretro (por ClassDB: la extensión puede no estar)
-var mando: Dictionary = {}      # botón de Godot -> botón libretro
+var mando: Dictionary = {}      # perfil del mando activo: botón de Godot -> botón libretro
+var _mapas: Dictionary = {}     # dispositivo -> perfil (mandos de distinto tipo a la vez)
 var marco: AspectRatioContainer
 var sistema_id := ""
 var juego: Dictionary = {}
@@ -124,13 +105,10 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		return e
 	pantalla.texture = nucleo.textura()
 	marco.ratio = nucleo.proporcion()
-	var n_botones: int = int(Config.sistemas.get(sistema_id, {}).get("botones", 2))
-	var estilo := str(Config.obtener(["interfaz", "botones"], "letra"))
-	if n_botones == 3:
-		mando = FRONTALES[3].duplicate()
-	else:
-		mando = FRONTALES.get(estilo, FRONTALES.letra)[4 if n_botones >= 4 else 2].duplicate()
-	mando.merge(COMUNES)
+	# Perfil de botones de esta consola para cada mando conectado (según su tipo).
+	for d in Input.get_connected_joypads():
+		_mapas[d] = Mandos.mapa(sistema_id, Mandos.tipo_de(d))
+	mando = Mandos.mapa(sistema_id, Mandos.tipo_activo)
 
 	var gen := AudioStreamGenerator.new()
 	gen.mix_rate = nucleo.frecuencia_audio()
@@ -197,9 +175,12 @@ func _frame() -> void:
 func _botones() -> int:
 	var m := 0
 	for dispositivo in Input.get_connected_joypads():
-		for boton in mando:
+		if not _mapas.has(dispositivo):
+			_mapas[dispositivo] = Mandos.mapa(sistema_id, Mandos.tipo_de(dispositivo))
+		var mapa: Dictionary = _mapas[dispositivo]
+		for boton in mapa:
 			if Input.is_joy_button_pressed(dispositivo, boton):
-				m |= 1 << mando[boton]
+				m |= 1 << mapa[boton]
 		var x := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_X)
 		var y := Input.get_joy_axis(dispositivo, JOY_AXIS_LEFT_Y)
 		if x < -0.5: m |= 1 << IZQUIERDA

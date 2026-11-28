@@ -1,8 +1,8 @@
 class_name PistaBoton
 extends HBoxContainer
-## Pista de mando: un círculo con la letra del botón y el texto de la acción («Ⓐ Jugar»).
+## Pista de mando: un círculo con el botón y el texto de la acción («Ⓐ Jugar»). El botón se da en
+## nombre lógico (A = el de abajo, como Xbox) y se pinta como lo rotula el mando en uso (✕, B…).
 
-const COLORES := {"A": Color("#2fa36b"), "B": Color("#e5484d"), "X": Color("#2f7fe0"), "Y": Color("#e0a42f")}
 ## Acción que dispara cada pista al pulsarla con el ratón.
 const ACCIONES := {"A": "ui_accept", "B": "ui_cancel", "X": "accion_x", "Y": "accion_y", "View": "reescanear", "Start": "filtro"}
 
@@ -10,9 +10,10 @@ const ACCIONES := {"A": "ui_accept", "B": "ui_cancel", "X": "accion_x", "Y": "ac
 func _init(boton: String, texto: String) -> void:
 	add_theme_constant_override("separation", 6)
 	var circulo := PanelContainer.new()
-	var es_letra := boton.length() == 1
+	var rotulo := Mandos.etiqueta(boton)
+	var es_letra := rotulo.length() == 1
 	var s := StyleBoxFlat.new()
-	s.bg_color = COLORES.get(boton, Tema.TEXTO) if es_letra else Tema.TEXTO
+	s.bg_color = Mandos.color(boton)
 	s.set_corner_radius_all(14)
 	s.content_margin_left = 7 if es_letra else 9
 	s.content_margin_right = 7 if es_letra else 9
@@ -23,7 +24,7 @@ func _init(boton: String, texto: String) -> void:
 	circulo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	circulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var letra := Tema.etiqueta(15, Color.WHITE, true)
-	letra.text = boton
+	letra.text = rotulo
 	letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	letra.custom_minimum_size.x = 12
 	circulo.add_child(letra)

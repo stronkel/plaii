@@ -1,0 +1,191 @@
+class_name Mandos
+## Tipos de mando (Xbox, PlayStation, Nintendo, Steam Deck, genérico), sus etiquetas en pantalla y los
+## perfiles de botones del juego integrado: uno por consola (esquema) y por tipo de mando.
+## Perfil guardado en dispositivo.json → mandos.<esquema>.<tipo> = {"<botón Godot>": <botón libretro>}.
+
+# Botones libretro (RETRO_DEVICE_ID_JOYPAD_*)
+const B := 0
+const Y := 1
+const SELECT := 2
+const START := 3
+const ARRIBA := 4
+const ABAJO := 5
+const IZQUIERDA := 6
+const DERECHA := 7
+const A := 8
+const X := 9
+const L := 10
+const R := 11
+
+const TIPOS := ["xbox", "playstation", "nintendo", "deck", "generico"]
+const NOMBRES_TIPO := {"xbox": "Xbox", "playstation": "PlayStation", "nintendo": "Nintendo",
+	"deck": "Steam Deck", "generico": "genérico"}
+
+## Botón de Godot (posicional, como Xbox) → nombre lógico usado en las pistas.
+const LOGICO := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Start",
+	JOY_BUTTON_LEFT_STICK: "LS", JOY_BUTTON_RIGHT_STICK: "RS",
+	JOY_BUTTON_MISC1: "M1", JOY_BUTTON_PADDLE1: "P1", JOY_BUTTON_PADDLE2: "P2",
+	JOY_BUTTON_PADDLE3: "P3", JOY_BUTTON_PADDLE4: "P4",
+}
+## Lo que pone en cada mando el botón lógico (A = el de abajo).
+const ETIQUETAS := {
+	"playstation": {"A": "✕", "B": "○", "X": "□", "Y": "△", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2",
+		"View": "Create", "Start": "Options", "LS": "L3", "RS": "R3"},
+	"nintendo": {"A": "B", "B": "A", "X": "Y", "Y": "X", "LB": "L", "RB": "R", "LT": "ZL", "RT": "ZR",
+		"View": "−", "Start": "+"},
+	"deck": {"View": "View", "Start": "Menu", "M1": "…", "P1": "L4", "P2": "R4", "P3": "L5", "P4": "R5"},
+}
+const COLORES_XBOX := {"A": Color("#2fa36b"), "B": Color("#e5484d"), "X": Color("#2f7fe0"), "Y": Color("#e0a42f")}
+
+## Consola → esquema de mando.
+const ESQUEMA_DE := {"gb": "gb", "gbc": "gb", "gba": "gba", "nes": "nes", "snes": "snes", "md": "md"}
+const ESQUEMAS := ["gb", "gba", "nes", "snes", "md"]
+const NOMBRES_ESQUEMA := {"gb": "Game Boy / Color", "gba": "Game Boy Advance", "nes": "NES",
+	"snes": "Super Nintendo", "md": "Mega Drive"}
+## Botones que se pueden reasignar en cada esquema: [botón libretro, nombre en la consola].
+const BOTONES := {
+	"gb": [[A, "A"], [B, "B"], [SELECT, "Select"], [START, "Start"]],
+	"gba": [[A, "A"], [B, "B"], [L, "L"], [R, "R"], [SELECT, "Select"], [START, "Start"]],
+	"nes": [[A, "A"], [B, "B"], [SELECT, "Select"], [START, "Start"]],
+	"snes": [[A, "A"], [B, "B"], [X, "X"], [Y, "Y"], [L, "L"], [R, "R"], [SELECT, "Select"], [START, "Start"]],
+	"md": [[Y, "A"], [B, "B"], [A, "C"], [X, "Mode"], [START, "Start"]],
+}
+const CRUCETA := {
+	JOY_BUTTON_DPAD_UP: ARRIBA, JOY_BUTTON_DPAD_DOWN: ABAJO,
+	JOY_BUTTON_DPAD_LEFT: IZQUIERDA, JOY_BUTTON_DPAD_RIGHT: DERECHA,
+}
+
+static var dispositivo_activo := -1
+static var tipo_activo := "xbox"
+
+
+## Tipo de mando por nombre e identificador (fabricante en el GUID de SDL).
+static func tipo_de(dispositivo: int) -> String:
+	var nombre := Input.get_joy_name(dispositivo).to_lower()
+	var guid := Input.get_joy_guid(dispositivo).to_lower()
+	if nombre.contains("steam deck") or guid.contains("de28") and nombre.contains("deck"):
+		return "deck"
+	if nombre.contains("xbox") or nombre.contains("xinput") or guid.contains("5e04"):
+		return "xbox"
+	if nombre.contains("playstation") or nombre.contains("dualsense") or nombre.contains("dualshock") \
+			or nombre.contains("ps4") or nombre.contains("ps5") or guid.contains("4c05"):
+		return "playstation"
+	if nombre.contains("nintendo") or nombre.contains("pro controller") or nombre.contains("joy-con") \
+			or guid.contains("7e05"):
+		return "nintendo"
+	return "generico"
+
+
+## Lo llama la App con cada pulsación de mando; devuelve true si ha cambiado el tipo.
+static func notar_uso(dispositivo: int) -> bool:
+	if dispositivo == dispositivo_activo:
+		return false
+	dispositivo_activo = dispositivo
+	var t := tipo_de(dispositivo)
+	var cambio := t != tipo_activo
+	tipo_activo = t
+	return cambio
+
+
+static func etiqueta(logico: String, tipo := "") -> String:
+	if tipo == "":
+		tipo = tipo_activo
+	return ETIQUETAS.get(tipo, {}).get(logico, logico)
+
+
+## Color del círculo de la pista: los colores de letra solo en Xbox, Deck y genéricos.
+static func color(logico: String, tipo := "") -> Color:
+	if tipo == "":
+		tipo = tipo_activo
+	if tipo in ["playstation", "nintendo"]:
+		return Tema.TEXTO
+	return COLORES_XBOX.get(logico, Tema.TEXTO)
+
+
+static func etiqueta_boton(boton: int, tipo := "") -> String:
+	return etiqueta(LOGICO.get(boton, "?%d" % boton), tipo)
+
+
+# ---------- Perfiles del juego integrado ----------
+
+## Perfil por defecto: Ajustes → «Botones» (por letra o por posición). En Nintendo «por letra»
+## equivale a «por posición» de los demás (su A está a la derecha).
+static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
+	var estilo := str(Config.obtener(["interfaz", "botones"], "letra"))
+	if tipo == "nintendo":
+		estilo = "posicion" if estilo == "letra" else "letra"
+	var m := {}
+	if esquema == "md":
+		m = {JOY_BUTTON_X: Y, JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_Y: X}
+	elif esquema == "snes":
+		m = {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: X, JOY_BUTTON_Y: Y} if estilo == "letra" \
+			else {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: Y, JOY_BUTTON_Y: X}
+	else:
+		m = {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: B, JOY_BUTTON_Y: A} if estilo == "letra" \
+			else {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: B, JOY_BUTTON_Y: A}
+	if esquema in ["gba", "snes"]:
+		m[JOY_BUTTON_LEFT_SHOULDER] = L
+		m[JOY_BUTTON_RIGHT_SHOULDER] = R
+	if esquema != "md":
+		m[JOY_BUTTON_BACK] = SELECT
+	m[JOY_BUTTON_START] = START
+	return m
+
+
+## Perfil en uso (guardado o por defecto): botón de Godot → botón libretro (sin la cruceta).
+static func perfil(esquema: String, tipo: String) -> Dictionary:
+	var guardado = Config.obtener(["mandos", esquema, tipo], null)
+	if typeof(guardado) != TYPE_DICTIONARY or guardado.is_empty():
+		return perfil_por_defecto(esquema, tipo)
+	var m := {}
+	for k in guardado:
+		m[int(k)] = int(guardado[k])
+	return m
+
+
+## Mapa completo para el juego (perfil + cruceta).
+static func mapa(sistema_id: String, tipo: String) -> Dictionary:
+	var m := perfil(ESQUEMA_DE.get(sistema_id, "snes"), tipo)
+	m.merge(CRUCETA)
+	return m
+
+
+## Asigna el botón físico `boton` al botón de consola `retro`. Los botones que tenían `retro` pasan a
+## hacer lo que hacía `boton` (intercambio), para que no quede ninguno sin uso.
+static func asignar(esquema: String, tipo: String, retro: int, boton: int) -> void:
+	var m := perfil(esquema, tipo)
+	var anterior = m.get(boton)
+	for k in m.keys():
+		if m[k] == retro and k != boton:
+			if anterior != null:
+				m[k] = anterior
+			else:
+				m.erase(k)
+	m[boton] = retro
+	var guardar := {}
+	for k in m:
+		guardar[str(k)] = m[k]
+	Config.poner(["mandos", esquema, tipo], guardar)
+	Config.guardar()
+
+
+static func restaurar(esquema: String, tipo: String) -> void:
+	var todo = Config.obtener(["mandos", esquema], {})
+	if typeof(todo) == TYPE_DICTIONARY and todo.has(tipo):
+		todo.erase(tipo)
+		Config.poner(["mandos", esquema], todo)
+		Config.guardar()
+
+
+## Botones físicos asignados a un botón de la consola (para dibujarlos en el esquema).
+static func botones_de(esquema: String, tipo: String, retro: int) -> Array:
+	var res := []
+	var m := perfil(esquema, tipo)
+	for k in m:
+		if m[k] == retro:
+			res.append(k)
+	res.sort()
+	return res

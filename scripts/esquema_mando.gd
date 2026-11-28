@@ -1,0 +1,194 @@
+class_name EsquemaMando
+extends Control
+## Dibujo esquemático (propio, sin marcas) del mando de cada consola, con cada botón y el botón del
+## mando del usuario asignado a él. Lienzo de 440×250 escalado al tamaño del control.
+
+signal pulsado(indice: int)
+
+const LIENZO := Vector2(440, 250)
+const GRIS := Color("#3a4152")
+const CUERPO := Color("#ffffff")
+
+## Formas: «c» círculo [centro, radio] · «p» píldora [centro, ancho, alto] · «h» hombro [Rect2]
+const DISENOS := {
+	"gb": {
+		"cuerpo": [["rect", Rect2(140, 4, 160, 242), 16]],
+		"pantalla": Rect2(160, 22, 120, 92), "cruceta": Vector2(182, 162),
+		"botones": {Mandos.B: ["c", Vector2(238, 176), 15], Mandos.A: ["c", Vector2(272, 158), 15],
+			Mandos.SELECT: ["p", Vector2(198, 218), 26, 9], Mandos.START: ["p", Vector2(234, 218), 26, 9]},
+	},
+	"gba": {
+		"hombros": {Mandos.L: Rect2(52, 26, 96, 26), Mandos.R: Rect2(292, 26, 96, 26)},
+		"cuerpo": [["rect", Rect2(36, 42, 368, 168), 62]],
+		"pantalla": Rect2(140, 62, 160, 112), "cruceta": Vector2(90, 108),
+		"botones": {Mandos.A: ["c", Vector2(362, 98), 15], Mandos.B: ["c", Vector2(330, 124), 15],
+			Mandos.START: ["p", Vector2(90, 162), 24, 9], Mandos.SELECT: ["p", Vector2(90, 186), 24, 9],
+			Mandos.L: ["h", Rect2(52, 26, 96, 26)], Mandos.R: ["h", Rect2(292, 26, 96, 26)]},
+	},
+	"nes": {
+		"cuerpo": [["rect", Rect2(28, 64, 384, 126), 10]],
+		"cruceta": Vector2(96, 127),
+		"botones": {Mandos.SELECT: ["p", Vector2(192, 146), 34, 11], Mandos.START: ["p", Vector2(244, 146), 34, 11],
+			Mandos.B: ["c", Vector2(312, 142), 19], Mandos.A: ["c", Vector2(364, 142), 19]},
+	},
+	"snes": {
+		"hombros": {Mandos.L: Rect2(48, 34, 116, 28), Mandos.R: Rect2(276, 34, 116, 28)},
+		"cuerpo": [["circulo", Vector2(112, 132), 82], ["circulo", Vector2(328, 132), 82], ["rect", Rect2(112, 50, 216, 164), 0]],
+		"cruceta": Vector2(112, 132),
+		"botones": {Mandos.X: ["c", Vector2(328, 98), 17], Mandos.A: ["c", Vector2(362, 132), 17],
+			Mandos.B: ["c", Vector2(328, 166), 17], Mandos.Y: ["c", Vector2(294, 132), 17],
+			Mandos.SELECT: ["p", Vector2(196, 142), 28, 10], Mandos.START: ["p", Vector2(244, 142), 28, 10],
+			Mandos.L: ["h", Rect2(48, 34, 116, 28)], Mandos.R: ["h", Rect2(276, 34, 116, 28)]},
+	},
+	"md": {
+		"cuerpo": [["rect", Rect2(26, 52, 388, 150), 72]],
+		"cruceta": Vector2(110, 128),
+		"botones": {Mandos.START: ["p", Vector2(220, 96), 30, 11],
+			Mandos.Y: ["c", Vector2(282, 146), 18], Mandos.B: ["c", Vector2(326, 134), 18], Mandos.A: ["c", Vector2(370, 122), 18],
+			Mandos.X: ["p", Vector2(326, 182), 30, 10]},
+	},
+}
+
+var esquema := "snes"
+var tipo := "xbox"
+var seleccion := 0          # índice en Mandos.BOTONES[esquema]
+var escuchando := false
+
+
+func _init() -> void:
+	mouse_filter = MOUSE_FILTER_STOP
+	resized.connect(queue_redraw)
+
+
+func poner(p_esquema: String, p_tipo: String, p_sel: int, p_escuchando := false) -> void:
+	esquema = p_esquema
+	tipo = p_tipo
+	seleccion = p_sel
+	escuchando = p_escuchando
+	queue_redraw()
+
+
+func _escala() -> float:
+	return minf(size.x / LIENZO.x, size.y / LIENZO.y)
+
+
+func _origen() -> Vector2:
+	return (size - LIENZO * _escala()) / 2
+
+
+func _p(v: Vector2) -> Vector2:
+	return _origen() + v * _escala()
+
+
+func _r(r: Rect2) -> Rect2:
+	return Rect2(_p(r.position), r.size * _escala())
+
+
+func _caja(r: Rect2, color: Color, radio: float, borde := Color.TRANSPARENT, grosor := 0.0) -> void:
+	var s := StyleBoxFlat.new()
+	s.bg_color = color
+	s.set_corner_radius_all(int(radio * _escala()))
+	s.anti_aliasing = true
+	if grosor > 0:
+		s.border_color = borde
+		s.set_border_width_all(int(grosor))
+	draw_style_box(s, _r(r))
+
+
+func _texto(centro: Vector2, texto: String, tam: int, color: Color) -> void:
+	var f := get_theme_default_font()
+	var t := int(tam * _escala())
+	var ancho := f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x
+	draw_string(f, _p(centro) - Vector2(ancho / 2, -t * 0.35), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, t, color)
+
+
+func _draw() -> void:
+	var d: Dictionary = DISENOS[esquema]
+	var lista: Array = Mandos.BOTONES[esquema]
+	var sel_retro: int = lista[seleccion][0] if seleccion < lista.size() else -1
+	# Hombros (detrás del cuerpo)
+	for retro in d.get("hombros", {}):
+		var activo: bool = retro == sel_retro
+		_caja(d.hombros[retro], Tema.ACENTO if activo else Color("#d9dde8"), 12)
+	# Cuerpo con sombra suave
+	for forma in d.cuerpo:
+		if forma[0] == "rect":
+			_caja(Rect2(forma[1].position + Vector2(0, 5), forma[1].size), Color(0, 0, 0, 0.08), forma[2])
+		else:
+			draw_circle(_p(forma[1] + Vector2(0, 5)), forma[2] * _escala(), Color(0, 0, 0, 0.08))
+	for forma in d.cuerpo:
+		if forma[0] == "rect":
+			_caja(forma[1], CUERPO, forma[2])
+		else:
+			draw_circle(_p(forma[1]), forma[2] * _escala(), CUERPO)
+	if d.has("pantalla"):
+		_caja(d.pantalla, Color("#2b3140"), 8)
+		_caja(d.pantalla.grow(-10), Color("#9aa6c4"), 4)
+	# Cruceta
+	var c: Vector2 = d.cruceta
+	_caja(Rect2(c - Vector2(30, 10), Vector2(60, 20)), GRIS, 4)
+	_caja(Rect2(c - Vector2(10, 30), Vector2(20, 60)), GRIS, 4)
+	# Botones
+	for i in lista.size():
+		var retro: int = lista[i][0]
+		var nombre: String = lista[i][1]
+		var forma: Array = d.botones[retro]
+		var activo: bool = i == seleccion
+		var fondo := Tema.ACENTO if activo else GRIS
+		var centro: Vector2
+		match forma[0]:
+			"c":
+				centro = forma[1]
+				draw_circle(_p(centro), (forma[2] + (4 if activo else 0)) * _escala(), Tema.ACENTO if activo else Color.TRANSPARENT)
+				draw_circle(_p(centro), forma[2] * _escala(), fondo if not activo else GRIS)
+				_texto(centro, nombre, 13 if nombre.length() == 1 else 9, Color.WHITE)
+			"p":
+				centro = forma[1]
+				var r := Rect2(centro - Vector2(forma[2], forma[3]) / 2, Vector2(forma[2], forma[3]))
+				_caja(r, GRIS, forma[3] / 2, Tema.ACENTO, 3.0 if activo else 0.0)
+				_texto(centro + Vector2(0, forma[3] / 2 + 9), nombre, 9, Tema.TEXTO_SUAVE)
+			"h":
+				centro = forma[1].get_center()
+				_texto(centro, nombre, 12, Color.WHITE if activo else Tema.TEXTO)
+		_chip(centro, forma, retro, activo)
+
+
+## Etiqueta con el botón del mando del usuario asignado (o «—»), encima del botón.
+func _chip(centro: Vector2, forma: Array, retro: int, activo: bool) -> void:
+	var fisicos := Mandos.botones_de(esquema, tipo, retro)
+	var texto := " ".join(fisicos.map(func(b): return Mandos.etiqueta_boton(b, tipo))) if not fisicos.is_empty() else "—"
+	if activo and escuchando:
+		texto = "…"
+	var arriba := 0.0
+	match forma[0]:
+		"c": arriba = forma[2] + 16
+		"p": arriba = forma[3] / 2 + 32
+		"h": arriba = forma[1].size.y / 2 + 12   # encima del hombro
+	var pos := centro - Vector2(0, arriba)
+	if forma[0] == "p":
+		pos = centro + Vector2(0, forma[3] / 2 + 26)
+	var f := get_theme_default_font()
+	var t := int(12 * _escala())
+	var ancho := f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, t).x / _escala() + 14
+	var r := Rect2(pos - Vector2(ancho / 2, 10), Vector2(ancho, 20))
+	_caja(r, Tema.ACENTO if activo else Color(Tema.ACENTO, 0.14), 10)
+	_texto(pos, texto, 12, Color.WHITE if activo else Tema.ACENTO)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	var p: Vector2 = (event.position - _origen()) / _escala()
+	var d: Dictionary = DISENOS[esquema]
+	var lista: Array = Mandos.BOTONES[esquema]
+	for i in lista.size():
+		var forma: Array = d.botones[lista[i][0]]
+		var dentro := false
+		match forma[0]:
+			"c": dentro = p.distance_to(forma[1]) <= forma[2] + 6
+			"p": dentro = Rect2(forma[1] - Vector2(forma[2], forma[3]) / 2, Vector2(forma[2], forma[3])).grow(8).has_point(p)
+			"h": dentro = forma[1].grow(4).has_point(p)
+		if dentro:
+			pulsado.emit(i)
+			accept_event()
+			return

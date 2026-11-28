@@ -57,10 +57,14 @@ ficha del juego ofrece «Seguir donde lo dejé» (carga el estado automático). 
 el reloj. Los `.zip` se descomprimen al vuelo. Se puede desactivar en Ajustes → «Emulación integrada»;
 sin extensión o sin núcleo, Plaii usa el emulador externo configurado.
 
-Botones (Ajustes → «Botones en el juego integrado»): **por letra** (A del mando = A de la consola; por
-defecto) o **por posición** (el botón de abajo = el de abajo, como RetroArch). En Mega Drive, X/A/B del
-mando son A/B/C. Teclado: flechas, Z = B, X = A, A = Y, S = X, Q / W = L / R, Intro = Start,
-Retroceso = Select.
+**Mandos.** Plaii reconoce el tipo de mando (Xbox, PlayStation, Nintendo, Steam Deck o genérico) y
+rotula las pistas como tu mando (A, ✕, B…). En Ajustes → «Mandos: botones de cada consola» hay un
+esquema dibujado del mando de cada consola (Game Boy / Color, GBA, NES, Super Nintendo, Mega Drive) con
+el botón de tu mando asignado a cada uno: LB / RB cambia de consola, ▲▼◀▶ elige botón, **A y luego el
+botón de tu mando** lo reasigna (se intercambian, ninguno queda sin uso), Y restaura. Hay un perfil por
+consola **y por tipo de mando**. Sin perfil propio se usa «Botones por defecto»: por letra (A = A) o por
+posición (como RetroArch); en mandos Nintendo, «por letra» respeta su A a la derecha. Teclado: flechas,
+Z = B, X = A, A = Y, S = X, Q / W = L / R, Intro = Start, Retroceso = Select.
 
 Piezas: `addons/plaii_libretro` (GDExtension propia en C++, con su código en `fuente/`) y el núcleo
 `nucleos/mgba_libretro.(dll|so)` junto al ejecutable (MPL-2.0, ver `LEEME-nucleos.txt`). Plaii no
@@ -203,6 +207,10 @@ scripts/actividad.gd            # registro de partidas, «seguir jugando» y est
 scripts/integrado.gd            # emulación integrada: núcleos, rutas de BIOS y partidas
 scripts/juego_integrado.gd      # pantalla de juego con el núcleo libretro
 addons/plaii_libretro/          # GDExtension (C++) que carga núcleos libretro
+scripts/mandos.gd               # tipos de mando, rótulos y perfiles de botones por consola
+scripts/config_mandos.gd        # Ajustes → Mandos (con scripts/esquema_mando.gd, el dibujo)
+scripts/sonidos.gd              # sonidos y música de menú (herramientas/generar_sonidos.py)
+scripts/intro.gd                # intro con el logo
 scripts/selector_carpetas.gd    # elegir carpetas y archivos con mando (y crear carpetas)
 scripts/organizador.gd          # crear la biblioteca y ordenar la bandeja «Soltar aquí»
 scripts/biblioteca.gd           # escaneo en hilo y nombres limpios («Golden_Sun (USA) [!]» → «Golden Sun»)
