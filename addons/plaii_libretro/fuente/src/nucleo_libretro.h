@@ -17,6 +17,10 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <functional>
 #include <vector>
 
 #include "libretro.h"
@@ -81,7 +85,12 @@ public:
 	bool cargar_estado(const PackedByteArray &datos);
 	Ref<Image> imagen();
 	Ref<Image> imagen_reducida(int ancho, int alto);
-	Dictionary tiempos() const;   // ms por frame: núcleo, cambio de contexto y total (media)
+	Dictionary tiempos() const;
+	// Hilo propio (núcleos 3D): pedir_frames no espera; esperar recoge la tanda (imagen y valla).
+	void arrancar_hilo();
+	void pedir_frames(int n);
+	void esperar();
+	bool con_hilo() const { return hilo_activo; }   // ms por frame: núcleo, cambio de contexto y total (media)
 	// Textura de OpenGL compartida con Godot del último frame: (id, ancho, alto) o (0, 0, 0).
 	Vector3i textura_gl() const { return gl.compartido() && tex_gl ? Vector3i(tex_gl, tex_gl_w, tex_gl_h) : Vector3i(); }
 
@@ -152,6 +161,16 @@ private:
 	unsigned tex_gl = 0, tex_gl_w = 0, tex_gl_h = 0;
 	bool hay_valla = false;
 	double ms_nucleo = 0, ms_cambio = 0, ms_total = 0;
+	std::thread hilo;
+	std::thread::id id_hilo;
+	std::mutex m_hilo, m_audio;
+	std::condition_variable cv_hilo, cv_hecho;
+	int pedidos = 0;
+	bool parar_hilo = false, hilo_activo = false, presentar_pendiente = false;
+	const std::function<void()> *tarea = nullptr;
+	void bucle_hilo();
+	void detener_hilo();
+	void en_hilo(const std::function<void()> &f);
 	// La textura de Godot se actualiza después, con el contexto de Godot activo (no dentro de retro_run).
 	bool imagen_pendiente = false;
 	unsigned pend_w = 0, pend_h = 0;

@@ -679,3 +679,14 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 - **Select + R1 = Captura** en cualquier mando: en Windows el botón Compartir del mando de Xbox se lo queda
   el sistema (Xbox Game Bar) y no llega a ningún programa.
 - **Mando de GameCube** dibuja el stick de control y el stick C.
+
+## Versión 25
+
+- **Núcleos 3D en su propio hilo**: el núcleo (PS2, PSP, GameCube…) corre en un hilo aparte con su contexto
+  de OpenGL siempre activo. Plaii le pide una tanda de frames y, mientras el núcleo la emula, Godot dibuja
+  la anterior; en la vuelta siguiente se recogen imagen (textura compartida), sonido y logros. No hay cambio
+  de contexto por frame en el hilo de Godot. Guardar/cargar estado, reiniciar, opciones, discos y capturas
+  se ejecutan en el hilo del núcleo. Se puede volver al modo anterior en Ajustes → Juego → «Núcleos 3D en su
+  propio hilo».
+- El contador de «Mostrar fps y tiempos» dice cuánto tarda el núcleo por frame en su hilo y cuánto espera
+  Godot por él.

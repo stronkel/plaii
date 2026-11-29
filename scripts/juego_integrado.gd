@@ -54,6 +54,9 @@ var reproductor: AudioStreamPlayer
 var salida: AudioStreamGeneratorPlayback
 var ritmo_por_audio := true
 var _gpu := false                 # el núcleo da la imagen como textura compartida (sin CPU)
+var _hilo := false                # el núcleo corre en su propio hilo
+var _pedidos := 0
+var _ultima_tanda := 0
 var _texturas_gpu := {}
 var acumulado := 0.0
 var desde_guardado := 0.0
@@ -195,6 +198,10 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		return e
 	pantalla.texture = nucleo.textura()
 	_gpu = nucleo.has_method("textura_gl") and nucleo.render_hw()
+	# Núcleos 3D con imagen compartida: en su propio hilo (Ajustes → Juego → «Núcleo 3D en su hilo»).
+	if _gpu and nucleo.has_method("arrancar_hilo") and str(Config.obtener(["interfaz", "hilo_nucleo"], "si")) == "si":
+		nucleo.arrancar_hilo()
+		_hilo = nucleo.con_hilo()
 	_tamano_salida()
 	get_viewport().size_changed.connect(_tamano_salida)
 	if _tactil:
@@ -284,8 +291,11 @@ func _pintar_fps(delta: float) -> void:
 	_fps_frames = _cuenta_frames
 	_fps_t = 0.0
 	var t: Dictionary = nucleo.tiempos() if nucleo.has_method("tiempos") else {}
-	_fps_etiqueta.text = "%d fps del juego · %d de pantalla%s" % [roundi(juego_fps), Engine.get_frames_per_second(),
-		(" · núcleo %.1f ms · cambio %.1f ms · total %.1f ms" % [t.nucleo_ms, t.cambio_ms, t.total_ms]) if not t.is_empty() else ""]
+	var detalle := ""
+	if not t.is_empty():
+		detalle = (" · núcleo (en su hilo) %.1f ms · espera %.1f ms" % [t.nucleo_ms, t.cambio_ms]) if _hilo \
+			else (" · núcleo %.1f ms · cambio %.1f ms · total %.1f ms" % [t.nucleo_ms, t.cambio_ms, t.total_ms])
+	_fps_etiqueta.text = "%d fps del juego · %d de pantalla%s" % [roundi(juego_fps), Engine.get_frames_per_second(), detalle]
 
 
 ## La imagen de los núcleos 3D no pasa del tamaño de la ventana: con resolución interna ×4 u ×8 se
@@ -321,6 +331,39 @@ func _comprobar_negro(delta: float) -> void:
 func _process(delta: float) -> void:
 	if nucleo == null or saliendo:
 		return
+	if _hilo and not pausado:
+		_recoger()
+	_procesar(delta)
+	if _hilo and _pedidos > 0 and not pausado and not saliendo:
+		nucleo.pedir_frames(_pedidos)
+		_pedidos = 0
+
+
+## Núcleo en su hilo: recoge la tanda pedida en la vuelta anterior (que se emuló mientras Godot
+## dibujaba): imagen, sonido, logros y vídeo.
+func _recoger() -> void:
+	nucleo.esperar()
+	_textura_gpu()
+	if _con_logros():
+		logros.cliente.frame()
+	var audio: PackedVector2Array = nucleo.leer_audio()
+	if grabadora:
+		grabadora.audio(audio)
+		_rec_acumulado += float(Grabadora.FPS) / maxf(nucleo.fps(), 1.0) * _ultima_tanda
+		if _rec_acumulado >= 1.0:
+			_rec_acumulado = fmod(_rec_acumulado, 1.0)
+			grabadora.frame(nucleo.imagen_reducida(Grabadora.MAX_ANCHO, Grabadora.MAX_ALTO))
+	_ultima_tanda = 0
+	if salida and audio.size() > 0:
+		if salida.can_push_buffer(audio.size()):
+			salida.push_buffer(audio)
+		else:
+			var cabe := salida.get_frames_available()
+			if cabe > 0:
+				salida.push_buffer(audio.slice(0, cabe))
+
+
+func _procesar(delta: float) -> void:
 	if pausado:
 		if _con_logros():
 			logros.cliente.inactivo()
@@ -390,7 +433,9 @@ func _process(delta: float) -> void:
 		var capacidad: int = int(nucleo.frecuencia_audio() * BUFER_AUDIO)
 		var objetivo: int = int(nucleo.frecuencia_audio() * OBJETIVO_AUDIO)
 		var hechos := 0
-		while capacidad - salida.get_frames_available() < objetivo and hechos < 4:
+		# Con el núcleo en su hilo, el sonido de lo pedido llega a la vuelta siguiente: se cuenta ya.
+		var por_frame: float = nucleo.frecuencia_audio() / maxf(nucleo.fps(), 1.0) if _hilo else 0.0
+		while capacidad - salida.get_frames_available() + hechos * por_frame < objetivo and hechos < 4:
 			_frame()
 			hechos += 1
 	else:
@@ -409,6 +454,11 @@ func _con_logros() -> bool:
 
 
 func _frame(con_sonido := true) -> void:
+	if _hilo:
+		_pedidos += 1
+		_ultima_tanda += 1
+		_cuenta_frames += 1
+		return
 	nucleo.ejecutar_frame()
 	if _gpu:
 		_textura_gpu()
@@ -774,6 +824,9 @@ func pausar() -> void:
 	if pausado or saliendo:
 		return
 	pausado = true
+	if _hilo:
+		_recoger()
+		_pedidos = 0
 	_poner_jugadores([])
 	if reproductor:
 		reproductor.stream_paused = true

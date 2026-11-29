@@ -55,6 +55,10 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("poner_tamano_salida", "ancho", "alto"), &NucleoLibretro::poner_tamano_salida);
 	ClassDB::bind_method(D_METHOD("textura_gl"), &NucleoLibretro::textura_gl);
 	ClassDB::bind_method(D_METHOD("tiempos"), &NucleoLibretro::tiempos);
+	ClassDB::bind_method(D_METHOD("arrancar_hilo"), &NucleoLibretro::arrancar_hilo);
+	ClassDB::bind_method(D_METHOD("pedir_frames", "n"), &NucleoLibretro::pedir_frames);
+	ClassDB::bind_method(D_METHOD("esperar"), &NucleoLibretro::esperar);
+	ClassDB::bind_method(D_METHOD("con_hilo"), &NucleoLibretro::con_hilo);
 	ClassDB::bind_method(D_METHOD("imagen_reducida", "ancho", "alto"), &NucleoLibretro::imagen_reducida);
 	ClassDB::bind_method(D_METHOD("registro"), &NucleoLibretro::registro);
 	ClassDB::bind_method(D_METHOD("guardar_sram"), &NucleoLibretro::guardar_sram);
@@ -263,6 +267,11 @@ bool NucleoLibretro::guardar_sram() {
 
 void NucleoLibretro::ejecutar_frame() {
 	if (!juego_cargado) return;
+	if (hilo_activo) {
+		pedir_frames(1);
+		esperar();
+		return;
+	}
 	auto t0 = std::chrono::steady_clock::now();
 	{
 		GuardaGL g(this);
@@ -320,7 +329,8 @@ String NucleoLibretro::info_render() const {
 	if (gl.compartido()) r += vformat(String::utf8(" · último frame %dx%d"), (int)ultimo_w, (int)ultimo_h);
 	else r += vformat(String::utf8(" · último frame %dx%d con imagen en el %d%%"), (int)ultimo_w, (int)ultimo_h, porcentaje_imagen);
 	r += gl.compartido() ? String::utf8(" · imagen compartida con Godot (sin copiar a la CPU)") : String::utf8(" · imagen copiada a la CPU");
-	r += vformat(String::utf8(" · por frame: núcleo %.1f ms, cambio de contexto %.1f ms, total %.1f ms"), ms_nucleo, ms_cambio, ms_total);
+	if (hilo_activo) r += vformat(String::utf8(" · núcleo en su hilo: %.1f ms por frame, espera de Godot %.1f ms"), ms_nucleo, ms_cambio);
+	else r += vformat(String::utf8(" · por frame: núcleo %.1f ms, cambio de contexto %.1f ms, total %.1f ms"), ms_nucleo, ms_cambio, ms_total);
 	if (salida_max_w) r += vformat(String::utf8(" · se reduce a %dx%d como máximo"), (int)salida_max_w, (int)salida_max_h);
 	if (frames_agrandados) r += vformat(String::utf8(" · framebuffer agrandado %d veces"), (int64_t)frames_agrandados);
 	return r;
@@ -344,27 +354,145 @@ retro_proc_address_t NucleoLibretro::cb_funcion_gl(const char *sym) {
 PackedByteArray NucleoLibretro::guardar_estado() {
 	PackedByteArray res;
 	if (!juego_cargado) return res;
-	GuardaGL g(this);
-	size_t tam = r_serialize_size();
-	if (!tam) return res;
-	res.resize(tam);
-	if (!r_serialize(res.ptrw(), tam)) res.clear();
+	en_hilo([&]() {
+		GuardaGL g(this);
+		size_t tam = r_serialize_size();
+		if (!tam) return;
+		res.resize(tam);
+		if (!r_serialize(res.ptrw(), tam)) res.clear();
+	});
 	return res;
 }
 
 bool NucleoLibretro::cargar_estado(const PackedByteArray &datos) {
 	if (!juego_cargado || datos.is_empty()) return false;
-	GuardaGL g(this);
-	return r_unserialize(datos.ptr(), datos.size());
+	bool ok = false;
+	en_hilo([&]() {
+		GuardaGL g(this);
+		ok = r_unserialize(datos.ptr(), datos.size());
+	});
+	return ok;
 }
 
 void NucleoLibretro::reiniciar() {
 	if (!juego_cargado) return;
-	GuardaGL g(this);
-	r_reset();
+	en_hilo([&]() {
+		GuardaGL g(this);
+		r_reset();
+	});
+}
+
+// ---------- Hilo del núcleo (núcleos 3D) ----------
+// El núcleo corre en su propio hilo con su contexto siempre activo: no se cambia de contexto en cada
+// frame y emula mientras Godot dibuja. Godot pide tandas de frames y las recoge al siguiente vuelta.
+
+void NucleoLibretro::arrancar_hilo() {
+	if (hilo_activo || !hw_activo || !juego_cargado) return;
+	parar_hilo = false;
+	pedidos = 0;
+	tarea = nullptr;
+	hilo_activo = true;
+	hilo = std::thread([this]() { bucle_hilo(); });
+}
+
+void NucleoLibretro::detener_hilo() {
+	if (!hilo_activo) return;
+	{
+		std::lock_guard<std::mutex> lk(m_hilo);
+		parar_hilo = true;
+	}
+	cv_hilo.notify_all();
+	hilo.join();
+	hilo_activo = false;
+}
+
+void NucleoLibretro::bucle_hilo() {
+	id_hilo = std::this_thread::get_id();
+	gl.activar();   // el contexto se queda activo en este hilo
+	std::unique_lock<std::mutex> lk(m_hilo);
+	while (true) {
+		cv_hilo.wait(lk, [this]() { return parar_hilo || tarea != nullptr || pedidos > 0; });
+		if (tarea) {
+			const std::function<void()> *f = tarea;
+			lk.unlock();
+			(*f)();
+			lk.lock();
+			tarea = nullptr;
+			cv_hecho.notify_all();
+			continue;
+		}
+		if (parar_hilo) break;
+		int n = pedidos;
+		lk.unlock();
+		for (int i = 0; i < n; i++) {
+			auto t1 = std::chrono::steady_clock::now();
+			r_run();
+			ms_nucleo = ms_nucleo * 0.95 + std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count() * 0.05;
+		}
+		if (presentar_pendiente) {
+			presentar_pendiente = false;
+			unsigned t = 0, ow = 0, oh = 0;
+			if (gl.presentar(ultimo_w, ultimo_h, hw.bottom_left_origin, salida_max_w, salida_max_h, t, ow, oh)) {
+				tex_gl = t;
+				tex_gl_w = ow;
+				tex_gl_h = oh;
+				hay_valla = true;
+			}
+		}
+		lk.lock();
+		pedidos -= n;
+		if (pedidos <= 0) {
+			pedidos = 0;
+			cv_hecho.notify_all();
+		}
+	}
+	lk.unlock();
+	gl.restaurar();
+	id_hilo = std::thread::id();
+}
+
+void NucleoLibretro::en_hilo(const std::function<void()> &f) {
+	if (!hilo_activo || std::this_thread::get_id() == id_hilo) {
+		f();
+		return;
+	}
+	std::unique_lock<std::mutex> lk(m_hilo);
+	cv_hecho.wait(lk, [this]() { return pedidos == 0 && tarea == nullptr; });
+	tarea = &f;
+	cv_hilo.notify_all();
+	cv_hecho.wait(lk, [this]() { return tarea == nullptr; });
+}
+
+void NucleoLibretro::pedir_frames(int n) {
+	if (!juego_cargado || n <= 0) return;
+	if (!hilo_activo) {
+		for (int i = 0; i < n; i++) ejecutar_frame();
+		return;
+	}
+	{
+		std::lock_guard<std::mutex> lk(m_hilo);
+		pedidos += n;
+	}
+	cv_hilo.notify_all();
+}
+
+void NucleoLibretro::esperar() {
+	if (!hilo_activo) return;
+	auto t0 = std::chrono::steady_clock::now();
+	{
+		std::unique_lock<std::mutex> lk(m_hilo);
+		cv_hecho.wait(lk, [this]() { return pedidos == 0 && tarea == nullptr; });
+	}
+	ms_cambio = ms_cambio * 0.95 + std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() * 0.05;
+	if (hay_valla) {
+		gl.esperar_en_godot();
+		hay_valla = false;
+	}
+	if (imagen_pendiente) subir_imagen();
 }
 
 void NucleoLibretro::descargar() {
+	detener_hilo();
 	if (juego_cargado) {
 		guardar_sram();
 		GuardaGL g(this);
@@ -461,8 +589,11 @@ Array NucleoLibretro::opciones() const {
 void NucleoLibretro::poner_opcion(const String &clave, const String &valor) {
 	auto it = opciones_nucleo.find(clave.utf8().get_data());
 	if (it == opciones_nucleo.end()) return;
-	it->second.actual = valor.utf8().get_data();
-	opciones_cambiadas = true;
+	std::string v = valor.utf8().get_data();
+	en_hilo([&]() {
+		it->second.actual = v;
+		opciones_cambiadas = true;
+	});
 }
 
 // ---------- Discos ----------
@@ -478,9 +609,12 @@ int NucleoLibretro::disco_actual() const {
 bool NucleoLibretro::cambiar_disco(int indice) {
 	if (!hay_disco || !disco.set_eject_state || !disco.set_image_index) return false;
 	if (indice < 0 || indice >= discos()) return false;
-	disco.set_eject_state(true);
-	bool ok = disco.set_image_index((unsigned)indice);
-	disco.set_eject_state(false);
+	bool ok = false;
+	en_hilo([&]() {
+		disco.set_eject_state(true);
+		ok = disco.set_image_index((unsigned)indice);
+		disco.set_eject_state(false);
+	});
 	return ok;
 }
 
@@ -504,6 +638,7 @@ double NucleoLibretro::proporcion() const {
 }
 
 PackedVector2Array NucleoLibretro::leer_audio() {
+	std::lock_guard<std::mutex> g(m_audio);
 	PackedVector2Array res;
 	size_t n = audio.size() / 2;
 	res.resize(n);
@@ -734,6 +869,10 @@ void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t p
 		n->ultimo_h = h;
 		unsigned ow = 0, oh = 0;
 		// Con el contexto compartido con Godot, la imagen no pasa por la CPU.
+		if (n->gl.compartido() && n->hilo_activo) {
+			n->presentar_pendiente = true;   // el hilo la copia una vez, al final de la tanda
+			return;
+		}
 		if (n->gl.compartido()) {
 			unsigned t = 0;
 			if (n->gl.presentar(w, h, n->hw.bottom_left_origin, n->salida_max_w, n->salida_max_h, t, ow, oh)) {
@@ -793,12 +932,14 @@ void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t p
 
 void NucleoLibretro::cb_audio(int16_t l, int16_t r) {
 	if (!activo) return;
+	std::lock_guard<std::mutex> g(activo->m_audio);
 	activo->audio.push_back(l / 32768.0f);
 	activo->audio.push_back(r / 32768.0f);
 }
 
 size_t NucleoLibretro::cb_audio_lote(const int16_t *data, size_t frames) {
 	if (!activo) return frames;
+	std::lock_guard<std::mutex> g(activo->m_audio);
 	auto &a = activo->audio;
 	if (a.size() > 48000 * 2) a.clear();   // no acumular si nadie lo consume
 	for (size_t i = 0; i < frames * 2; i++) a.push_back(data[i] / 32768.0f);
@@ -841,7 +982,9 @@ int16_t NucleoLibretro::cb_estado(unsigned port, unsigned device, unsigned index
 Ref<Image> NucleoLibretro::imagen() {
 	if (hw_activo && gl.compartido() && tex_gl) {
 		unsigned w = 0, h = 0;
-		if (gl.leer_presentada(lectura, w, h) && w && h) {
+		bool ok = false;
+		en_hilo([&]() { ok = gl.leer_presentada(lectura, w, h); });
+		if (ok && w && h) {
 			PackedByteArray d;
 			d.resize(w * h * 4);
 			memcpy(d.ptrw(), lectura.data(), (size_t)w * h * 4);
@@ -855,7 +998,9 @@ Ref<Image> NucleoLibretro::imagen() {
 Ref<Image> NucleoLibretro::imagen_reducida(int ancho, int alto) {
 	if (hw_activo && gl.compartido() && tex_gl) {
 		unsigned w = 0, h = 0;
-		if (gl.leer_presentada(lectura, w, h, ancho, alto) && w && h) {
+		bool ok = false;
+		en_hilo([&]() { ok = gl.leer_presentada(lectura, w, h, ancho, alto); });
+		if (ok && w && h) {
 			PackedByteArray d;
 			d.resize(w * h * 4);
 			memcpy(d.ptrw(), lectura.data(), (size_t)w * h * 4);

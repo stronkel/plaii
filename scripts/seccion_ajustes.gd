@@ -226,6 +226,8 @@ func _definiciones() -> Array:
 		defs.append({"tipo": "opciones", "etiqueta": "Formato de imagen", "ruta": ["interfaz", "formato"],
 			"opciones": JuegoIntegrado.FORMATOS, "nombres": JuegoIntegrado.NOMBRES_FORMATO, "por_defecto": "original"})
 		defs.append({"tipo": "accion", "etiqueta": "BIOS: ver cuáles faltan, buscarlas en este equipo o elegirlas", "accion": "bios"})
+		defs.append({"tipo": "opciones", "etiqueta": "Núcleos 3D (PS2, PSP, GameCube…) en su propio hilo", "ruta": ["interfaz", "hilo_nucleo"],
+			"opciones": ["si", "no"], "nombres": {"si": "Sí (más rápido)", "no": "No (como antes, por si algo falla)"}, "por_defecto": "si"})
 		defs.append({"tipo": "opciones", "etiqueta": "Escala entera (píxeles iguales)", "ruta": ["interfaz", "escala_entera"],
 			"opciones": ["no", "si"], "nombres": {"no": "No, llenar la pantalla", "si": "Sí (puede dejar bordes)"}, "por_defecto": "no"})
 		defs.append({"tipo": "opciones", "etiqueta": "Rebobinar (stick derecho ◀)", "ruta": ["interfaz", "rebobinar"],
