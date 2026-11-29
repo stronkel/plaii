@@ -208,6 +208,10 @@ func _definiciones() -> Array:
 		defs.append({"tipo": "accion", "etiqueta": "Núcleos descargables (N64, DS, 3DS, GC/Wii, Saturn, Dreamcast, arcade, PS2, PSP…): %s" % ("listos" if faltan == 0 else "faltan %d" % faltan), "accion": "nucleos_3d"})
 		defs.append({"tipo": "opciones", "etiqueta": "Consolas con núcleo descargable", "ruta": ["interfaz", "modo_3d"],
 			"opciones": ["integrado", "externo"], "nombres": {"integrado": "Dentro de Plaii (si está el núcleo)", "externo": "Con su emulador instalado"}, "por_defecto": "integrado"})
+		var propios = Config.obtener(["interfaz", "modo_3d_sistema"], {})
+		if typeof(propios) == TYPE_DICTIONARY and not propios.is_empty():
+			var nombres: Array = propios.keys().map(func(k): return str(Config.sistemas.get(k, {}).get("nombre", k)))
+			defs.append({"tipo": "accion", "etiqueta": "Con su emulador siempre: %s (A: volver al núcleo integrado)" % ", ".join(nombres), "accion": "modo_3d_reset"})
 		defs.append({"tipo": "opciones", "etiqueta": "Imagen en el juego", "ruta": ["interfaz", "filtro_imagen"],
 			"opciones": JuegoIntegrado.FILTROS, "nombres": JuegoIntegrado.NOMBRES_FILTRO, "por_defecto": "nitido"})
 		defs.append({"tipo": "opciones", "etiqueta": "Formato de imagen", "ruta": ["interfaz", "formato"],
@@ -632,6 +636,11 @@ func _ejecutar(accion: String) -> void:
 			var a := Asistente.new(app)
 			app.abrir_modal(a)
 			a.tree_exited.connect(_construir)
+		"modo_3d_reset":
+			Config.poner(["interfaz", "modo_3d_sistema"], {})
+			Config.guardar()
+			app.mostrar_estado("Todas las consolas vuelven a usar su núcleo integrado (si está descargado).")
+			_construir()
 		"nucleos_3d":
 			var v := VentanaNucleos.new(app)
 			app.abrir_modal(v)

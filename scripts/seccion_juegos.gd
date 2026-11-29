@@ -4,14 +4,14 @@ extends Seccion
 ## (vertical, estilo XMB) o «cuadrícula». View/Select alterna la vista (se recuerda).
 ## Cambiar de sistema: ◀▶ en la lista; en la cuadrícula, ▲ desde la primera fila sube a la barra
 ## y ahí ◀▶; también LT/RT o clic en la barra. Se recuerda el último sistema.
-## A: jugar · X: favorito · Y: ficha · Start: filtro · B: Inicio
+## A: jugar · X: favorito · Y: ficha · Start: opciones del juego · B: Inicio
 
 const SEP := 26
 const ALTO_BARRA := 58
 const VISTAS := ["lista", "carrusel", "cuadricula"]
 const NOMBRES_VISTA := {"lista": "Columna (XMB)", "carrusel": "Carrusel (portátil)", "cuadricula": "Cuadrícula (sobremesa)"}
-const FILTROS := ["todos", "favoritos", "jugados", "sin_jugar"]
-const NOMBRES_FILTRO := {"todos": "Todos", "favoritos": "Favoritos", "jugados": "Jugados", "sin_jugar": "Sin jugar"}
+const FILTROS := ["todos", "favoritos", "jugados", "sin_jugar", "ocultos"]
+const NOMBRES_FILTRO := {"todos": "Todos", "favoritos": "Favoritos", "jugados": "Jugados", "sin_jugar": "Sin jugar", "ocultos": "Ocultos"}
 
 var ids_sistemas: Array = []
 var indice_sistema := 0
@@ -172,9 +172,14 @@ func _filtrar(lista: Array) -> Array:
 
 func _filtrar_base(lista: Array) -> Array:
 	var f := filtro()
+	var id := _sistema_actual()
+	# Nombres propios y ocultos (Opciones del juego).
+	lista = AjustesJuego.aplicar(id, lista)
+	if f == "ocultos":
+		return lista.filter(func(j): return AjustesJuego.oculto(id, j))
+	lista = lista.filter(func(j): return not AjustesJuego.oculto(id, j))
 	if f == "todos":
 		return lista
-	var id := _sistema_actual()
 	var jugados := {}
 	if f != "favoritos":
 		for r in Actividad.cargar():
@@ -252,10 +257,10 @@ func ayuda() -> Array:
 	if vista() == "carrusel" and not en_barra:
 		sistema = ["▲", "Sistemas"]
 	if _es_saga(seleccion) and not en_barra:
-		return [["B", "Inicio"], sistema, ["View", "Vista"], ["Start", "Filtro"], ["A", "Abrir saga"]]
+		return [["B", "Inicio"], sistema, ["View", "Vista"], ["Start", "Opciones"], ["A", "Abrir saga"]]
 	var volver := ["B", saga_abierta] if saga_abierta != "" else ["B", "Inicio"]
 	var a := ["A", "Instalar"] if seleccion < juegos.size() and juegos[seleccion].get("instalado", true) == false else ["A", "Jugar"]
-	return [volver, sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Filtro"], a]
+	return [volver, sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Opciones"], a]
 
 
 # ---------- Entrada ----------
@@ -285,11 +290,8 @@ func entrada(event: InputEvent) -> bool:
 				_refiltrar()
 		return true
 	if event.is_action_pressed("filtro"):
-		var nuevo: String = FILTROS[(FILTROS.find(filtro()) + 1) % FILTROS.size()]
-		Config.poner(["interfaz", "filtro_juegos"], nuevo)
-		Config.guardar()
-		_refiltrar()
-		app.mostrar_estado("Filtro: %s (%d de %d)" % [NOMBRES_FILTRO[nuevo], juegos.size(), juegos_todos.size()])
+		# Start: opciones del juego elegido (nombre, carátula, identificar, ocultar, qué se muestra…).
+		app.abrir_modal(MenuJuego.new(app, self, _sistema_actual(), juegos[seleccion] if seleccion < juegos.size() else {}))
 		return true
 	if event.is_action_pressed("accion_y"):
 		if seleccion < juegos.size():
@@ -461,7 +463,7 @@ func _construir_juegos() -> void:
 	if not Config.configurado():
 		vacio.text = "Configura la carpeta de ROMs en Ajustes."
 	elif juegos.is_empty() and not juegos_todos.is_empty():
-		vacio.text = "Ningún juego de %s con el filtro «%s».\nPulsa Start para cambiarlo." % [Config.sistemas[id].nombre, NOMBRES_FILTRO[filtro()]]
+		vacio.text = "Ningún juego de %s con el filtro «%s».\nStart → «Mostrar» para cambiarlo." % [Config.sistemas[id].nombre, NOMBRES_FILTRO[filtro()]]
 	else:
 		vacio.text = "No hay juegos de %s.\nPonlos en %s\no sueltos en %s." % [
 			Config.sistemas[id].nombre, Config.ruta_roms(id), Config.raiz_roms()]

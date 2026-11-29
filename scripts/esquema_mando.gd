@@ -173,7 +173,7 @@ const DISENOS := {
 
 var esquema := "snes"
 var tipo := "xbox"
-var seleccion := 0          # índice en Mandos.BOTONES[esquema]
+var seleccion := 0          # índice en Mandos.botones_esquema(esquema)
 var escuchando := false
 
 
@@ -226,7 +226,7 @@ func _texto(centro: Vector2, texto: String, tam: int, color: Color) -> void:
 
 func _draw() -> void:
 	var d: Dictionary = DISENOS[esquema]
-	var lista: Array = Mandos.BOTONES[esquema]
+	var lista: Array = Mandos.botones_esquema(esquema)
 	var sel_retro: int = lista[seleccion][0] if seleccion < lista.size() else -1
 	# Hombros (detrás del cuerpo)
 	for retro in d.get("hombros", {}):
@@ -254,7 +254,7 @@ func _draw() -> void:
 	for i in lista.size():
 		var retro: int = lista[i][0]
 		var nombre: String = lista[i][1]
-		var forma: Array = d.botones[retro]
+		var forma: Array = _forma(d, retro)
 		var activo: bool = i == seleccion
 		var fondo := Tema.ACENTO if activo else GRIS
 		var centro: Vector2
@@ -273,6 +273,13 @@ func _draw() -> void:
 				centro = forma[1].get_center()
 				_texto(centro, nombre, 12, Color.WHITE if activo else Tema.TEXTO)
 		_chip(centro, forma, retro, activo)
+
+
+## Forma de un botón; «Captura» no está en la consola: botoncito propio en la esquina inferior derecha.
+static func _forma(d: Dictionary, retro: int) -> Array:
+	if d.botones.has(retro):
+		return d.botones[retro]
+	return ["c", Vector2(414, 226), 11]
 
 
 ## Etiqueta con el botón del mando del usuario asignado (o «—»), encima del botón.
@@ -306,9 +313,9 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var p: Vector2 = (event.position - _origen()) / _escala()
 	var d: Dictionary = DISENOS[esquema]
-	var lista: Array = Mandos.BOTONES[esquema]
+	var lista: Array = Mandos.botones_esquema(esquema)
 	for i in lista.size():
-		var forma: Array = d.botones[lista[i][0]]
+		var forma: Array = _forma(d, lista[i][0])
 		var dentro := false
 		match forma[0]:
 			"c": dentro = p.distance_to(forma[1]) <= forma[2] + 6

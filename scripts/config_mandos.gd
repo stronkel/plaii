@@ -89,7 +89,7 @@ func _pintar() -> void:
 		chip.add_child(l)
 		Tema.clicable(chip, func(): _ir_a_esquema(i))
 		_pestanas.add_child(chip)
-	var lista: Array = Mandos.BOTONES[_esquema()]
+	var lista: Array = Mandos.botones_esquema(_esquema())
 	seleccion = clampi(seleccion, 0, lista.size() - 1)
 	_dibujo.poner(_esquema(), _tipo(), seleccion, escuchando)
 	var nombre: String = lista[seleccion][1]
@@ -160,7 +160,7 @@ func rueda(paso: int) -> void:
 func mover(d: Vector2i) -> void:
 	if escuchando:
 		return
-	var n: int = Mandos.BOTONES[_esquema()].size()
+	var n: int = Mandos.botones_esquema(_esquema()).size()
 	seleccion = wrapi(seleccion + d.x + d.y, 0, n)
 	_pintar()
 
@@ -169,7 +169,7 @@ func entrada(event: InputEvent) -> void:
 	if escuchando:
 		# Los gatillos son ejes: cuentan como botón al pasar de la mitad.
 		if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and event.axis_value > 0.6:
-			var retro_g: int = Mandos.BOTONES[_esquema()][seleccion][0]
+			var retro_g: int = Mandos.botones_esquema(_esquema())[seleccion][0]
 			Mandos.asignar(_esquema(), Mandos.tipo_activo, retro_g,
 				Mandos.GATILLO_IZQ if event.axis == JOY_AXIS_TRIGGER_LEFT else Mandos.GATILLO_DER)
 			escuchando = false
@@ -178,7 +178,7 @@ func entrada(event: InputEvent) -> void:
 		if event is InputEventJoypadButton and event.pressed:
 			if event.button_index in Mandos.CRUCETA or event.button_index == JOY_BUTTON_GUIDE:
 				return
-			var retro: int = Mandos.BOTONES[_esquema()][seleccion][0]
+			var retro: int = Mandos.botones_esquema(_esquema())[seleccion][0]
 			if not forzar_mando:
 				Mandos.notar_uso(event.device)
 			Mandos.asignar(_esquema(), Mandos.tipo_activo, retro, event.button_index)

@@ -51,6 +51,8 @@ public:
 	// Pantalla táctil (DS, 3DS): x, y de -1 a 1 sobre la imagen del juego.
 	void poner_puntero(double x, double y, bool pulsado);
 	String info_render() const;
+	// Diagnóstico: últimos mensajes del núcleo (también los informativos) y contadores de vídeo.
+	PackedStringArray registro() const;
 	bool guardar_sram();
 	String nombre_nucleo() const { return String::utf8(info.library_name ? info.library_name : ""); }
 	String error() const { return err; }
@@ -134,6 +136,7 @@ private:
 	ContextoGL gl;
 	retro_hw_render_callback hw{};
 	bool hw_activo = false;
+	uint64_t frames_hw = 0, frames_sw = 0, frames_repetidos = 0, llamadas_fbo = 0;
 	// La textura de Godot se actualiza después, con el contexto de Godot activo (no dentro de retro_run).
 	bool imagen_pendiente = false;
 	unsigned pend_w = 0, pend_h = 0;

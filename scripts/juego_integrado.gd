@@ -83,6 +83,7 @@ var ds: PantallasDS             # DS y 3DS: las dos pantallas por separado
 var _toque_ext := {}            # toque que llega de la segunda pantalla {cursor, pulsado}
 var _menu_rapido: Control       # resto de juegos con segunda pantalla
 var tactiles: ControlesTactiles # mando en pantalla (móvil sin mando)
+var _captura_previa := false
 # Avance rápido y rebobinado (stick derecho → / ←; teclado Tab / R)
 var _rebobinado: Array[PackedByteArray] = []
 var _cada := 6                  # frames entre estados guardados para rebobinar
@@ -160,6 +161,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		return "No se pudo abrir %s." % juego.ruta.get_file()
 	if not nucleo.cargar_juego(rom, Integrado.dir_bios(sistema_id), Integrado.dir_guardado(sistema_id)):
 		var e: String = nucleo.error()
+		_guardar_diagnostico(e)
 		nucleo.descargar()
 		return e
 	pantalla.texture = nucleo.textura()
@@ -204,6 +206,33 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 
 # ---------- Bucle ----------
 
+## Núcleos 3D: si tras unos segundos la imagen sigue completamente negra, se avisa de la salida.
+var _negro_t := 0.0
+var _negro_comprobado := false
+
+
+func _comprobar_negro(delta: float) -> void:
+	if _negro_comprobado or not Nucleos3D.NUCLEOS.has(sistema_id):
+		return
+	_negro_t += delta
+	if _negro_t < 12.0 or fmod(_negro_t, 1.0) > delta:
+		return
+	var img: Image = nucleo.imagen()
+	if img == null or img.is_empty():
+		return
+	var claro := false
+	for k in 64:
+		var c := img.get_pixel(int(img.get_width() * ((k % 8) + 0.5) / 8.0), int(img.get_height() * ((k / 8) + 0.5) / 8.0))
+		if c.v > 0.04:
+			claro = true
+			break
+	if claro or _negro_t > 25.0:
+		_negro_comprobado = true
+		if not claro:
+			var hay_externo := not Lanzador.elegir_comando(sistema_id).is_empty()
+			_avisar("La imagen sigue en negro con el núcleo integrado." + (" Menú (Guía) → «Abrir con el emulador»." if hay_externo else " Mira Ajustes → Diagnóstico."))
+
+
 func _process(delta: float) -> void:
 	if nucleo == null or saliendo:
 		return
@@ -214,8 +243,14 @@ func _process(delta: float) -> void:
 	var por := _botones_jugadores()
 	por[0] |= botones_extra | (tactiles.botones if tactiles else 0)
 	var combo := false
-	for m in por:
-		combo = combo or (bool(m & (1 << SELECT)) and bool(m & (1 << START)))
+	var captura := false
+	for k in por.size():
+		combo = combo or (bool(por[k] & (1 << SELECT)) and bool(por[k] & (1 << START)))
+		captura = captura or bool(por[k] & (1 << Mandos.CAPTURA))
+		por[k] &= ~(1 << Mandos.CAPTURA)   # no es un botón de la consola
+	if captura and not _captura_previa:
+		capturar()
+	_captura_previa = captura
 	if combo and not _combo_previo:
 		_combo_previo = true
 		pausar()
@@ -230,6 +265,7 @@ func _process(delta: float) -> void:
 		if ds.valida() != antes:
 			_preparar_segunda()
 			_ajustar_pantalla()
+	_comprobar_negro(delta)
 	if _tactil:
 		_puntero(delta)
 	if not is_equal_approx(marco.ratio, _proporcion()):
@@ -373,6 +409,19 @@ func _puntero_ds(delta: float) -> void:
 	if donde != null:
 		_cursor_visual.position = donde
 	_cursor_visual.queue_redraw()
+
+
+## Para Ajustes → Diagnóstico: cómo fue la última partida integrada (render, frames, lo que dijo el núcleo).
+static var ultimo_diagnostico := {}
+
+
+func _guardar_diagnostico(error: String) -> void:
+	if nucleo == null:
+		return
+	ultimo_diagnostico = {"sistema": sistema_id, "juego": str(juego.get("nombre", "")), "error": error,
+		"nucleo": str(nucleo.nombre_nucleo()) if nucleo.has_method("nombre_nucleo") else "",
+		"render": str(nucleo.info_render()) if nucleo.has_method("info_render") else "",
+		"registro": Array(nucleo.registro()) if nucleo.has_method("registro") else []}
 
 
 ## Segunda pantalla: en DS/3DS, la pantalla del juego que le toca; en el resto, un menú rápido.
@@ -690,6 +739,7 @@ func salir(error := "") -> void:
 		return
 	saliendo = true
 	_soltar_segunda()
+	_guardar_diagnostico(error)
 	if reproductor:
 		reproductor.stop()
 	if nucleo:
@@ -827,6 +877,11 @@ func _pintar_menu() -> void:
 		]
 		if nucleo.discos() > 1:
 			_menu_acciones.append({"texto": "Cambiar disco (%s)" % nucleo.nombre_disco(nucleo.disco_actual()), "accion": "discos", "activo": true, "icono": "disco"})
+		# Si el núcleo da problemas (imagen negra…), abrir el mismo juego con el emulador instalado.
+		var externo := Lanzador.elegir_comando(sistema_id)
+		if not externo.is_empty() and Nucleos3D.NUCLEOS.has(sistema_id):
+			_menu_acciones.append({"texto": "Abrir con %s (y usarlo siempre para %s)" % [str(externo.get("etiqueta", "el emulador")),
+				Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)], "accion": "externo", "activo": true, "icono": "juegos"})
 		_menu_acciones += [
 			{"texto": "Imagen y formato", "accion": "imagen", "activo": true, "icono": "lista"},
 			{"texto": "Mandos y jugadores" + ((" (%d)" % Jugadores.cuantos()) if Jugadores.multijugador() else ""), "accion": "jugadores", "activo": true, "icono": "mando"},
@@ -1034,6 +1089,14 @@ func _elegir_item() -> void:
 			"captura":
 				continuar()
 				capturar()
+			"externo":
+				var app_ref := get_parent()
+				var j := juego
+				var s_id := sistema_id
+				Nucleos3D.poner_modo(s_id, "externo")
+				salir()
+				if app_ref and app_ref.has_method("_jugar_externo"):
+					app_ref._jugar_externo.call_deferred(s_id, j, "Desde ahora %s se abre con el emulador instalado (se cambia en Ajustes → Juego)." % Config.sistemas.get(s_id, {}).get("nombre", s_id))
 			"jugadores":
 				var v := VentanaJugadores.new(null)
 				add_child(v)

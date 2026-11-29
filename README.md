@@ -559,3 +559,20 @@ nombres raros. Se puede apagar en Ajustes → Biblioteca.
 - **Leyenda de botones mínima** por defecto: abajo solo A y B (aceptar y volver) y el nombre de la sección.
   Lo demás sigue funcionando igual (Y ficha, X favorito, View vista, Start filtro, LB/RB sección). Ajustes →
   Pantalla → «Leyenda de botones» → «Todas» para verlas.
+
+## Versión 19: arreglos tras la prueba de Antonio
+
+- **PS2**: si no hay BIOS en `bios/ps2`, se buscan las de PCSX2 (Documentos/PCSX2/bios, ~/.config/PCSX2/bios,
+  Flatpak, EmuDeck/RetroDECK) y se copian para el núcleo. El error al no arrancar ahora dice lo último que
+  explicó el núcleo.
+- **PSP y demás núcleos 3D**: si la imagen sigue en negro tras unos segundos, Plaii lo avisa. En el menú de
+  pausa, «Abrir con <emulador> (y usarlo siempre para <consola>)»; se deshace en Ajustes → Juego. El informe
+  de diagnóstico incluye cómo fue la última partida integrada (contexto OpenGL, frames por GPU, mensajes del
+  núcleo), para encontrar la causa.
+- **Captura en el mando**: «Captura» es un botón más en los botones de cada consola (Mandos → Botones de cada
+  consola). Por defecto: Share (Xbox), Captura (Switch), panel táctil (PlayStation).
+- **Start en Juegos = Opciones del juego**: jugar, ficha, favorito, cambiar nombre (también para buscar su
+  carátula), elegir otra carátula, volver a identificar, ocultar el juego y qué se muestra (todos,
+  favoritos, jugados, sin jugar, ocultos). Nombres y ocultos se guardan en `<biblioteca>/juegos.json`.
+- **Home (Guía del mando, o tecla Inicio) fuera del juego**: ir a Inicio, reposo de Plaii (negro, 2 fps, sin
+  música; cualquier botón vuelve), suspender, reiniciar o apagar el equipo (piden confirmar) y cerrar Plaii.

@@ -80,6 +80,16 @@ func lineas(bb: bool) -> Array:
 	res.append("RetroAchievements: %s" % ("conectado como " + str(app.logros.usuario.get("nombre", "")) if app.logros.conectado else "sin conectar"))
 	res.append("Nube del perfil: %s" % app.nube.descripcion())
 	res.append("Perfil: %s · paquete de música %s · tema %s" % [Perfiles.actual.get("nombre", ""), Sonidos.paquete(), Tema.paleta])
+	var d: Dictionary = JuegoIntegrado.ultimo_diagnostico
+	if not d.is_empty():
+		res.append("")
+		res.append("Última partida integrada: %s (%s) con %s" % [d.juego, d.sistema, d.nucleo])
+		res.append("  Vídeo: %s" % d.render)
+		if str(d.error) != "":
+			res.append("  Error: %s" % d.error)
+		res.append("  Lo que dijo el núcleo:")
+		for l in (d.registro as Array).slice(maxi(0, d.registro.size() - (12 if bb else 60))):
+			res.append("    " + str(l))
 	return res
 
 

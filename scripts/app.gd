@@ -468,6 +468,15 @@ func aplicar_pantalla() -> void:
 ## Ratón (antes que la interfaz, para que funcione sobre cualquier tarjeta o lista):
 ## rueda = arriba/abajo (izquierda/derecha en carruseles) y clic derecho = B.
 func _input(event: InputEvent) -> void:
+	# Home (Guía del mando o tecla Inicio) fuera del juego: menú de encendido, como en una consola.
+	if not _jugando() and ((event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_GUIDE)
+			or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_HOME)):
+		get_viewport().set_input_as_handled()
+		if not modales.is_empty() and modales[-1] is MenuEncendido:
+			modales[-1].cerrar()
+		elif not modales.any(func(m): return m.has_method("ocupado") and m.ocupado()):
+			abrir_modal(MenuEncendido.new(self))
+		return
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.6):
 		usando_mando = true
 	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
@@ -732,7 +741,7 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 		_:
 			r = Lanzador.lanzar(sistema_id, juego.merged({"ruta_local": SinConexion.ruta_para_jugar(sistema_id, juego)}))
 	if not r.ok:
-		if Nucleos3D.lista().has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo():
+		if Nucleos3D.lista().has(sistema_id) and not Nucleos3D.instalado(sistema_id) and not Nucleos3D.modo_externo(sistema_id):
 			mostrar_estado("%s: descarga su núcleo en Ajustes → «Núcleos 3D» o instala su emulador." % Config.sistemas[sistema_id].nombre, true)
 		else:
 			mostrar_estado(r.error, true)

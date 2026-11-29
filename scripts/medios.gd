@@ -437,6 +437,30 @@ func elegir(sistema_id: String, juego: Dictionary, tipo: String, url: String) ->
 	return true
 
 
+## «Volver a identificar»: borra lo descargado de este juego y lo busca otra vez (con su nombre
+## actual, que puede ser el que puso el usuario).
+func reidentificar(sistema_id: String, juego: Dictionary) -> void:
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		for tipo in ["icon", "cover", "hero"]:
+			for ext in EXTENSIONES:
+				var vieja := carpeta.path_join("%s.%s" % [tipo, ext])
+				if FileAccess.file_exists(vieja):
+					DirAccess.remove_absolute(vieja)
+		if FileAccess.file_exists(carpeta.path_join("info.json")):
+			DirAccess.remove_absolute(carpeta.path_join("info.json"))
+	var base := _base_de(sistema_id, juego)
+	_sin_caratula.erase(base)
+	for tipo in ["icon", "cover", "hero"]:
+		var clave := clave_de(sistema_id, juego, tipo)
+		_texturas.erase(clave)
+		_pedidas.erase(clave)
+		_sin_caratula.erase(base + "#" + tipo)
+	_info.erase(base)
+	_guardar_sin_caratula()
+	pedir(sistema_id, juego, "icon")
+	pedir(sistema_id, juego, "cover")
+
+
 ## Reparte las peticiones a iiDB a un máximo de una por segundo, aunque haya varias descargas en curso.
 func _esperar_turno_iidb() -> void:
 	var ahora := Time.get_ticks_msec()

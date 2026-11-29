@@ -45,8 +45,43 @@ const EXPERIMENTALES := ["wiiu", "ps3"]
 var ocupado := false
 
 
-static func modo_externo() -> bool:
+## Usar el emulador instalado en vez del núcleo: para todos (Ajustes) o para un sistema concreto
+## (se elige desde el menú de pausa: «Usar siempre el emulador instalado»).
+static func modo_externo(sistema_id := "") -> bool:
+	if sistema_id != "":
+		var propio := str(Config.obtener(["interfaz", "modo_3d_sistema", sistema_id], ""))
+		if propio in ["integrado", "externo"]:
+			return propio == "externo"
 	return str(Config.obtener(["interfaz", "modo_3d"], "integrado")) == "externo"
+
+
+static func poner_modo(sistema_id: String, modo: String) -> void:
+	var m = Config.obtener(["interfaz", "modo_3d_sistema"], {})
+	if typeof(m) != TYPE_DICTIONARY:
+		m = {}
+	if modo == "":
+		m.erase(sistema_id)
+	else:
+		m[sistema_id] = modo
+	Config.poner(["interfaz", "modo_3d_sistema"], m)
+	Config.guardar()
+
+
+## Carpetas donde suelen estar las BIOS de PS2 del propio PCSX2 (o de EmuDeck / RetroDECK).
+static func carpetas_bios_pcsx2() -> Array:
+	var casa := OS.get_environment("USERPROFILE") if OS.get_name() == "Windows" else OS.get_environment("HOME")
+	var r := []
+	if OS.get_name() == "Windows":
+		r = [casa.path_join("Documents/PCSX2/bios"), casa.path_join("OneDrive/Documents/PCSX2/bios"),
+			casa.path_join("OneDrive/Documentos/PCSX2/bios"), casa.path_join("Documentos/PCSX2/bios"),
+			OS.get_environment("APPDATA").path_join("PCSX2/bios")]
+	else:
+		r = [casa.path_join(".config/PCSX2/bios"), casa.path_join(".var/app/net.pcsx2.PCSX2/config/PCSX2/bios"),
+			casa.path_join("Emulation/bios"), casa.path_join("retrodeck/bios")]
+	var emu := Lanzador.emulador("pcsx2")
+	if str(emu.get("ejecutable", "")) != "":
+		r.append(str(emu.ejecutable).get_base_dir().path_join("bios"))
+	return r.filter(func(d): return d != "" and DirAccess.dir_exists_absolute(d))
 
 
 static func plataforma() -> String:
@@ -197,6 +232,15 @@ static func preparar(sistema_id: String) -> String:
 		for f in DirAccess.get_files_at(dentro):
 			if f.get_extension().to_lower() == "bin":
 				hay = true
+		# Si no hay en Plaii, se aprovechan las que ya tenga PCSX2 (sin moverlas: se copian).
+		if not hay:
+			for otra in carpetas_bios_pcsx2():
+				for f in DirAccess.get_files_at(otra):
+					if f.get_extension().to_lower() in ["bin", "rom0", "rom1", "rom2", "erom", "mec", "nvm"]:
+						DirAccess.copy_absolute(otra.path_join(f), dentro.path_join(f))
+						hay = hay or f.get_extension().to_lower() == "bin"
+				if hay:
+					break
 		if not hay:
 			return "Falta la BIOS de PS2: pon tu archivo (p. ej. SCPH-70012.bin) en %s." % dir
 	return ""

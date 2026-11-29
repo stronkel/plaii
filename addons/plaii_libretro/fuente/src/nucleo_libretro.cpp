@@ -7,6 +7,15 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <deque>
+#include <string>
+
+// Registro de los últimos mensajes de los núcleos (para el informe de diagnóstico).
+static std::deque<std::string> g_registro;
+static void anotar(const std::string &linea) {
+	g_registro.push_back(linea);
+	while (g_registro.size() > 300) g_registro.pop_front();
+}
 
 #ifdef _WIN32
 #include <windows.h>
@@ -41,6 +50,7 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("render_hw"), &NucleoLibretro::render_hw);
 	ClassDB::bind_method(D_METHOD("poner_puntero", "x", "y", "pulsado"), &NucleoLibretro::poner_puntero);
 	ClassDB::bind_method(D_METHOD("info_render"), &NucleoLibretro::info_render);
+	ClassDB::bind_method(D_METHOD("registro"), &NucleoLibretro::registro);
 	ClassDB::bind_method(D_METHOD("guardar_sram"), &NucleoLibretro::guardar_sram);
 	ClassDB::bind_method(D_METHOD("nombre_nucleo"), &NucleoLibretro::nombre_nucleo);
 	ClassDB::bind_method(D_METHOD("error"), &NucleoLibretro::error);
@@ -162,8 +172,19 @@ bool NucleoLibretro::cargar_juego(const String &rom, const String &sistema, cons
 	r_set_audio_sample_batch(cb_audio_lote);
 	r_set_input_poll(cb_sondeo);
 	r_set_input_state(cb_estado);
+	anotar("[plaii] cargando " + ruta_rom + " · sistema: " + dir_sistema);
+	const size_t antes = g_registro.size();
 	if (!r_load_game(&juego)) {
 		err = err_hw.empty() ? "El núcleo no pudo abrir el juego." : String::utf8(err_hw.c_str());
+		// Lo último que dijo el núcleo suele explicar por qué (BIOS, formato, OpenGL…).
+		for (size_t i = g_registro.size(); i-- > 0 && i + 1 > antes - (antes > 0 ? 1 : 0);) {
+			const std::string &l = g_registro[i];
+			if (l.rfind("[error]", 0) == 0 || l.rfind("[aviso]", 0) == 0) {
+				err += String(" (") + String::utf8(l.substr(l.find(']') + 2).c_str()) + ")";
+				break;
+			}
+			if (i == 0) break;
+		}
 		if (hw_activo) gl.destruir();
 		hw_activo = false;
 		return false;
@@ -253,10 +274,19 @@ String NucleoLibretro::info_render() const {
 	if (!hw_activo) return "software";
 	const char *tipos[] = {"ninguno", "OpenGL", "OpenGL ES 2", "OpenGL", "OpenGL ES 3", "OpenGL ES", "Vulkan", "D3D11"};
 	int t = (int)hw.context_type;
-	return vformat("%s %d.%d (framebuffer propio)", t >= 0 && t < 8 ? tipos[t] : "?", (int)hw.version_major, (int)hw.version_minor);
+	return vformat("%s %d.%d (framebuffer propio) · frames: %d por GPU, %d por CPU, %d repetidos · framebuffer pedido %d veces",
+		t >= 0 && t < 8 ? tipos[t] : "?", (int)hw.version_major, (int)hw.version_minor,
+		(int64_t)frames_hw, (int64_t)frames_sw, (int64_t)frames_repetidos, (int64_t)llamadas_fbo);
+}
+
+PackedStringArray NucleoLibretro::registro() const {
+	PackedStringArray r;
+	for (const std::string &l : g_registro) r.push_back(String::utf8(l.c_str()));
+	return r;
 }
 
 uintptr_t NucleoLibretro::cb_fbo_actual() {
+	if (activo) activo->llamadas_fbo++;
 	return activo ? activo->gl.fbo() : 0;
 }
 
@@ -439,13 +469,17 @@ PackedVector2Array NucleoLibretro::leer_audio() {
 // ---------- Llamadas de libretro ----------
 
 void NucleoLibretro::cb_log(enum retro_log_level level, const char *fmt, ...) {
-	if (level < RETRO_LOG_WARN) return;
+	if (level < RETRO_LOG_INFO) return;
 	char buf[1024];
 	va_list va;
 	va_start(va, fmt);
 	vsnprintf(buf, sizeof(buf), fmt, va);
 	va_end(va);
-	UtilityFunctions::print("[núcleo] ", String::utf8(buf).strip_edges());
+	static const char *niveles[] = {"debug", "info", "aviso", "error"};
+	std::string linea = std::string("[") + niveles[level < 4 ? level : 3] + "] " + buf;
+	while (!linea.empty() && (linea.back() == '\n' || linea.back() == '\r')) linea.pop_back();
+	anotar(linea);
+	if (level >= RETRO_LOG_WARN) UtilityFunctions::print("[núcleo] ", String::utf8(buf).strip_edges());
 }
 
 bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
@@ -582,6 +616,9 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 		case RETRO_ENVIRONMENT_SET_HW_RENDER: {
 			if (!n || !data) return false;
 			retro_hw_render_callback *cb = (retro_hw_render_callback *)data;
+			anotar("[plaii] el núcleo pide render por hardware: tipo " + std::to_string((int)cb->context_type) + " versión " +
+				std::to_string(cb->version_major) + "." + std::to_string(cb->version_minor) +
+				(cb->depth ? " +profundidad" : "") + (cb->stencil ? " +stencil" : "") + (cb->bottom_left_origin ? " origen abajo" : " origen arriba"));
 			bool es = false, core = false;
 			int mayor = 2, menor = 1;
 			switch (cb->context_type) {
@@ -601,8 +638,10 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 			}
 			if (!n->gl.crear(mayor, menor, core, es, cb->debug_context, n->err_hw)) {
 				cb_log(RETRO_LOG_ERROR, "%s", n->err_hw.c_str());
+				anotar("[plaii] no se pudo crear el contexto OpenGL " + std::to_string(mayor) + "." + std::to_string(menor) + ": " + n->err_hw);
 				return false;
 			}
+			anotar("[plaii] contexto OpenGL " + std::to_string(mayor) + "." + std::to_string(menor) + (core ? " core" : "") + (es ? " ES" : "") + " creado");
 			cb->get_current_framebuffer = cb_fbo_actual;
 			cb->get_proc_address = cb_funcion_gl;
 			n->hw = *cb;
@@ -616,9 +655,11 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 
 void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t pitch) {
 	NucleoLibretro *n = activo;
+	if (n && (!data || w == 0 || h == 0)) n->frames_repetidos++;
 	if (!n || !data || w == 0 || h == 0) return;   // frame repetido
 	if (data == RETRO_HW_FRAME_BUFFER_VALID) {
 		if (!n->hw_activo) return;
+		if (n->frames_hw++ == 0) anotar("[plaii] primer frame por GPU: " + std::to_string(w) + "x" + std::to_string(h));
 		n->pixeles.resize(w * h * 4);
 		n->gl.leer(w, h, n->hw.bottom_left_origin, n->pixeles.ptrw());
 		n->pend_w = w;
@@ -626,6 +667,7 @@ void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t p
 		n->imagen_pendiente = true;
 		return;
 	}
+	n->frames_sw++;
 	n->pixeles.resize(w * h * 4);
 	uint8_t *dst = n->pixeles.ptrw();
 	const uint8_t *src = (const uint8_t *)data;

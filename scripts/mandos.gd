@@ -21,6 +21,8 @@ const R2 := 13
 const L3 := 14
 const R3 := 15
 # Gatillos del mando (son ejes en Godot): se guardan en los perfiles con estos números.
+## Acción de Plaii (no es un botón de la consola): hacer captura. Se asigna como los demás.
+const CAPTURA := 30
 const GATILLO_IZQ := 100
 const GATILLO_DER := 101
 
@@ -34,17 +36,17 @@ const LOGICO := {
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
 	JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Start",
 	JOY_BUTTON_LEFT_STICK: "LS", JOY_BUTTON_RIGHT_STICK: "RS",
-	JOY_BUTTON_MISC1: "M1", JOY_BUTTON_PADDLE1: "P1", JOY_BUTTON_PADDLE2: "P2",
+	JOY_BUTTON_MISC1: "Share", JOY_BUTTON_TOUCHPAD: "Panel", JOY_BUTTON_PADDLE1: "P1", JOY_BUTTON_PADDLE2: "P2",
 	JOY_BUTTON_PADDLE3: "P3", JOY_BUTTON_PADDLE4: "P4",
 	GATILLO_IZQ: "LT", GATILLO_DER: "RT",
 }
 ## Lo que pone en cada mando el botón lógico (A = el de abajo).
 const ETIQUETAS := {
 	"playstation": {"A": "✕", "B": "○", "X": "□", "Y": "△", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2",
-		"View": "Create", "Start": "Options", "LS": "L3", "RS": "R3"},
+		"View": "Create", "Start": "Options", "LS": "L3", "RS": "R3", "Share": "Mic", "Panel": "Panel táctil"},
 	"nintendo": {"A": "B", "B": "A", "X": "Y", "Y": "X", "LB": "L", "RB": "R", "LT": "ZL", "RT": "ZR",
-		"View": "−", "Start": "+"},
-	"deck": {"View": "View", "Start": "Menu", "M1": "…", "P1": "L4", "P2": "R4", "P3": "L5", "P4": "R5"},
+		"View": "−", "Start": "+", "Share": "Captura"},
+	"deck": {"View": "View", "Start": "Menu", "Share": "…", "P1": "L4", "P2": "R4", "P3": "L5", "P4": "R5"},
 }
 const COLORES_XBOX := {"A": Color("#2fa36b"), "B": Color("#e5484d"), "X": Color("#2f7fe0"), "Y": Color("#e0a42f")}
 
@@ -87,6 +89,17 @@ const BOTONES := {
 	"neogeo": [[B, "A"], [A, "B"], [Y, "C"], [X, "D"], [SELECT, "Moneda"], [START, "Start"]],
 	"arcade": [[B, "1"], [A, "2"], [Y, "3"], [X, "4"], [L, "5"], [R, "6"], [SELECT, "Moneda"], [START, "Start"]],
 }
+## Botones editables de un esquema: los de la consola y, al final, «Captura».
+static func botones_esquema(esquema: String) -> Array:
+	return BOTONES.get(esquema, BOTONES.snes) + [[CAPTURA, "Captura"]]
+
+
+## Botón de captura por defecto según el mando: Share (Xbox), Capture (Switch) y el panel táctil
+## en PlayStation (su Create hace de Select en los juegos de PS1/PS2).
+static func boton_captura(tipo: String) -> int:
+	return JOY_BUTTON_TOUCHPAD if tipo == "playstation" else JOY_BUTTON_MISC1
+
+
 ## Sistemas con sticks analógicos: el stick derecho va al juego (no a avance rápido / rebobinar).
 const ANALOGICOS := ["ps2", "gc", "wii", "psp", "n64", "3ds", "dc", "wiiu", "ps3"]
 ## Pantalla táctil (DS, 3DS): ratón, o stick derecho para el cursor y clic del stick derecho para tocar.
@@ -231,6 +244,7 @@ static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
 	if esquema not in ["md", "ms", "gg", "n64", "dc", "saturn"]:
 		m[JOY_BUTTON_BACK] = SELECT
 	m[JOY_BUTTON_START] = START
+	m[boton_captura(tipo)] = CAPTURA
 	return m
 
 
@@ -242,6 +256,9 @@ static func perfil(esquema: String, tipo: String) -> Dictionary:
 	var m := {}
 	for k in guardado:
 		m[int(k)] = int(guardado[k])
+	# Perfiles guardados antes de existir «Captura»: se le pone la de por defecto si está libre.
+	if not CAPTURA in m.values() and not m.has(boton_captura(tipo)):
+		m[boton_captura(tipo)] = CAPTURA
 	return m
 
 
