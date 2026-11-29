@@ -136,7 +136,10 @@ private:
 	ContextoGL gl;
 	retro_hw_render_callback hw{};
 	bool hw_activo = false;
-	uint64_t frames_hw = 0, frames_sw = 0, frames_repetidos = 0, llamadas_fbo = 0;
+	uint64_t frames_hw = 0, frames_sw = 0, frames_repetidos = 0, llamadas_fbo = 0, frames_agrandados = 0;
+	unsigned ultimo_w = 0, ultimo_h = 0;
+	int porcentaje_imagen = 0;
+	uint64_t frames_leidos = 0;
 	// La textura de Godot se actualiza después, con el contexto de Godot activo (no dentro de retro_run).
 	bool imagen_pendiente = false;
 	unsigned pend_w = 0, pend_h = 0;

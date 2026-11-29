@@ -68,6 +68,9 @@ func _construir() -> void:
 		if especial in ["", "windows"]:
 			_fila("identificar", "Volver a identificar (carátula y datos)", "volver")
 		_fila("ocultar", "Mostrar en la biblioteca" if AjustesJuego.oculto(sistema_id, juego) else "Ocultar este juego", "ajustes")
+		if Bios.CONOCIDAS.has(sistema_id):
+			var e := Bios.estado(sistema_id)
+			_fila("bios", "BIOS de %s%s" % [Bios.CONOCIDAS[sistema_id].nombre, " (falta)" if e.estado == "falta" else ""], "disco")
 	elif juego.has("miembros"):
 		_fila("abrir", "Abrir la saga «%s»" % juego.get("saga", ""), "juegos")
 	_fila("filtro", "Mostrar: ◀ %s ▶" % SeccionJuegos.NOMBRES_FILTRO[seccion.filtro()], "lista")
@@ -121,18 +124,10 @@ func _hacer(id: String) -> void:
 				seccion._refiltrar()
 			_construir()
 		"nombre":
-			var j := juego
-			var s := sistema_id
-			app.escribir("Nombre del juego", str(juego.nombre)).aceptado.connect(func(t: String):
-				var nuevo := t.strip_edges()
-				var original := str(j.get("nombre_original", j.nombre))
-				AjustesJuego.poner(s, j, "nombre", "" if nuevo == original else nuevo)
-				# Con el nombre bueno, se busca otra vez la carátula si no la tenía o era otra.
-				var con_nombre: Dictionary = j.duplicate()
-				con_nombre["nombre"] = nuevo if nuevo != "" else original
-				app.medios.reidentificar(s, con_nombre)
-				seccion._refiltrar()
-				app.mostrar_estado("Ahora se llama «%s»; buscando su carátula…" % con_nombre.nombre))
+			# El menú se cierra ya; lo que haga falta al aceptar va en una función estática (si fuera
+			# una lambda de este menú, al liberarse el menú no se llamaría y el nombre no cambiaba).
+			app.escribir("Nombre del juego", str(juego.nombre)).aceptado.connect(
+				MenuJuego._renombrar.bind(app, seccion, sistema_id, juego))
 			cerrar()
 		"caratula":
 			cerrar()
@@ -149,6 +144,24 @@ func _hacer(id: String) -> void:
 			seccion._refiltrar()
 		"filtro":
 			_filtro(1)
+		"bios":
+			cerrar()
+			app.abrir_modal(VentanaBios.new(app, sistema_id))
+
+
+static func _renombrar(t: String, p_app: Node, p_seccion: Node, s: String, j: Dictionary) -> void:
+	var nuevo := t.strip_edges()
+	var original := str(j.get("nombre_original", j.nombre))
+	AjustesJuego.poner(s, j, "nombre", "" if nuevo == original else nuevo)
+	# Con el nombre bueno se busca otra vez la carátula (y los datos).
+	var con_nombre: Dictionary = j.duplicate()
+	con_nombre["nombre"] = nuevo if nuevo != "" else original
+	p_app.medios.reidentificar(s, con_nombre)
+	if is_instance_valid(p_seccion):
+		p_seccion._refiltrar()
+	if p_app.secciones[p_app.INICIO].has_method("refrescar"):
+		p_app.secciones[p_app.INICIO].refrescar()
+	p_app.mostrar_estado("Ahora se llama «%s»; buscando su carátula…" % con_nombre.nombre)
 
 
 func _filtro(paso: int) -> void:

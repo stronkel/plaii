@@ -22,6 +22,8 @@ public:
 	// Framebuffer donde dibuja el núcleo; se rehace si cambia el tamaño.
 	bool preparar_fbo(unsigned ancho, unsigned alto, bool profundidad, bool plantilla);
 	unsigned fbo() const { return fbo_id; }
+	unsigned ancho() const { return fbo_w; }
+	unsigned alto() const { return fbo_h; }
 	// Lee w×h (desde abajo si abajo_izquierda) a RGBA8 de arriba abajo.
 	void leer(unsigned w, unsigned h, bool abajo_izquierda, uint8_t *destino);
 

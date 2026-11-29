@@ -242,5 +242,9 @@ static func preparar(sistema_id: String) -> String:
 				if hay:
 					break
 		if not hay:
-			return "Falta la BIOS de PS2: pon tu archivo (p. ej. SCPH-70012.bin) en %s." % dir
+			# Antes de rendirse, se busca en este equipo (Descargas, PCSX2, RetroArch…).
+			for e in Bios.buscar():
+				if e.sistema == "ps2" and Bios.instalar(e.ruta, "ps2") == "":
+					return preparar(sistema_id)
+			return "Falta la BIOS de PS2: Start en el juego → «BIOS» (o Ajustes → Juego) la busca o la eliges con el mando"
 	return ""

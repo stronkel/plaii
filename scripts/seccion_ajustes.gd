@@ -46,7 +46,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "perfil"
 	if r0 == "claves" or r0 == "steam" or accion in ["ra", "media_restaurar"] or r1 in ["ra_hardcore", "jellyfin"]:
 		return "cuentas"
-	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas"]:
+	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas"]:
 		return "pantalla"
 	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
 		return "sonido"
@@ -169,6 +169,8 @@ func _definiciones() -> Array:
 		{"tipo": "opciones", "etiqueta": "Leyenda de botones", "ruta": ["interfaz", "pistas"], "opciones": ["minimas", "todas"],
 			"nombres": {"minimas": "Solo lo imprescindible (A y B)", "todas": "Todas (Y ficha, X favorito, View vista…)"},
 			"por_defecto": "minimas", "al_cambiar": "pistas_cambiadas"},
+		{"tipo": "opciones", "etiqueta": "Medalla de la consola en cada juego", "ruta": ["interfaz", "medallas"], "opciones": ["si", "no"],
+			"nombres": {"si": "Sí (dibujo y sigla en la esquina)", "no": "No"}, "por_defecto": "si", "al_cambiar": "medallas_cambiadas"},
 		{"tipo": "opciones", "etiqueta": "Doble pantalla", "ruta": ["interfaz", "doble_pantalla"], "opciones": ["auto", "si", "no"],
 			"nombres": {"auto": "Automática (portátiles de dos pantallas)", "si": "Usar la segunda pantalla", "no": "Solo una"},
 			"por_defecto": "auto", "al_cambiar": "pantallas_cambiadas"},
@@ -223,6 +225,7 @@ func _definiciones() -> Array:
 			"opciones": JuegoIntegrado.FILTROS, "nombres": JuegoIntegrado.NOMBRES_FILTRO, "por_defecto": "nitido"})
 		defs.append({"tipo": "opciones", "etiqueta": "Formato de imagen", "ruta": ["interfaz", "formato"],
 			"opciones": JuegoIntegrado.FORMATOS, "nombres": JuegoIntegrado.NOMBRES_FORMATO, "por_defecto": "original"})
+		defs.append({"tipo": "accion", "etiqueta": "BIOS: ver cuáles faltan, buscarlas en este equipo o elegirlas", "accion": "bios"})
 		defs.append({"tipo": "opciones", "etiqueta": "Escala entera (píxeles iguales)", "ruta": ["interfaz", "escala_entera"],
 			"opciones": ["no", "si"], "nombres": {"no": "No, llenar la pantalla", "si": "Sí (puede dejar bordes)"}, "por_defecto": "no"})
 		defs.append({"tipo": "opciones", "etiqueta": "Rebobinar (stick derecho ◀)", "ruta": ["interfaz", "rebobinar"],
@@ -639,6 +642,8 @@ func _ejecutar(accion: String) -> void:
 					app.secciones[app.JUEGOS].recargar()
 					app.mostrar_estado("%s añadido a Windows clásico. En su ficha (Y) → «Compatibilidad»." % nombre.strip_edges())),
 				"archivo", PackedStringArray(["exe"]))
+		"bios":
+			app.abrir_modal(VentanaBios.new(app))
 		"asistente":
 			var a := Asistente.new(app)
 			app.abrir_modal(a)

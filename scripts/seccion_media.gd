@@ -111,18 +111,31 @@ func _tarjeta(it: Dictionary) -> PanelContainer:
 			texto = str(it.disco.etiqueta)
 			sub = LectorDiscos.nombre_tipo(it.disco.tipo) + ("  ·  A: jugar" if LectorDiscos.es_juego(it.disco) else "  ·  A: reproducir")
 		"jellyfin":
-			icono = "streaming"
+			icono = "app_servidor"
 			texto = "Jellyfin"
 			sub = "Tus pelis y series del NAS (A: poner su dirección)"
 		"app":
-			icono = "streaming"
+			icono = AppsMedia.icono(str(it.app.id))
 			texto = str(it.app.nombre)
 			sub = str(it.app.url).replace("https://", "").replace("http://", "").get_slice("/", 0)
 		"anadir":
-			icono = "archivo"
+			icono = "mas"
 			texto = "Añadir web"
 			sub = "Cualquier web como app"
-	var ic := Tema.icono(icono, 44 if it.tipo == "disco" else 34, Color.WHITE)
+	# Dibujo grande y medio transparente en la esquina, como fondo de la tarjeta.
+	if it.tipo != "disco":
+		var marca := Control.new()
+		marca.set_anchors_preset(PRESET_FULL_RECT)
+		marca.mouse_filter = MOUSE_FILTER_IGNORE
+		marca.clip_contents = true
+		var grande := Tema.icono(icono, 0, Color(1, 1, 1, 0.13))
+		grande.custom_minimum_size = Vector2.ZERO
+		grande.position = Vector2(TAM.x * 0.52, TAM.y * 0.22)
+		grande.size = Vector2(TAM.y, TAM.y)
+		marca.add_child(grande)
+		p.add_child(marca)
+		p.move_child(marca, 0)
+	var ic := Tema.icono(icono, 44 if it.tipo == "disco" else 40, Color.WHITE)
 	ic.size_flags_horizontal = SIZE_SHRINK_CENTER
 	ic.mouse_filter = MOUSE_FILTER_IGNORE
 	v.add_child(ic)

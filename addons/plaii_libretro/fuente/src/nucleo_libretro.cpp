@@ -274,9 +274,12 @@ String NucleoLibretro::info_render() const {
 	if (!hw_activo) return "software";
 	const char *tipos[] = {"ninguno", "OpenGL", "OpenGL ES 2", "OpenGL", "OpenGL ES 3", "OpenGL ES", "Vulkan", "D3D11"};
 	int t = (int)hw.context_type;
-	return vformat("%s %d.%d (framebuffer propio) · frames: %d por GPU, %d por CPU, %d repetidos · framebuffer pedido %d veces",
-		t >= 0 && t < 8 ? tipos[t] : "?", (int)hw.version_major, (int)hw.version_minor,
+	String r = vformat(String::utf8("%s %d.%d (framebuffer propio %dx%d) · frames: %d por GPU, %d por CPU, %d repetidos · framebuffer pedido %d veces"),
+		t >= 0 && t < 8 ? tipos[t] : "?", (int)hw.version_major, (int)hw.version_minor, (int)gl.ancho(), (int)gl.alto(),
 		(int64_t)frames_hw, (int64_t)frames_sw, (int64_t)frames_repetidos, (int64_t)llamadas_fbo);
+	r += vformat(String::utf8(" · último frame %dx%d con imagen en el %d%%"), (int)ultimo_w, (int)ultimo_h, porcentaje_imagen);
+	if (frames_agrandados) r += vformat(String::utf8(" · framebuffer agrandado %d veces"), (int64_t)frames_agrandados);
+	return r;
 }
 
 PackedStringArray NucleoLibretro::registro() const {
@@ -659,9 +662,30 @@ void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t p
 	if (!n || !data || w == 0 || h == 0) return;   // frame repetido
 	if (data == RETRO_HW_FRAME_BUFFER_VALID) {
 		if (!n->hw_activo) return;
-		if (n->frames_hw++ == 0) anotar("[plaii] primer frame por GPU: " + std::to_string(w) + "x" + std::to_string(h));
+		if (n->frames_hw++ == 0) anotar("[plaii] primer frame por GPU: " + std::to_string(w) + "x" + std::to_string(h) +
+				" (framebuffer " + std::to_string(n->gl.ancho()) + "x" + std::to_string(n->gl.alto()) + ")");
+		// El núcleo dibuja más grande de lo que anunció (p. ej. PPSSPP con resolución interna ×4):
+		// se agranda el framebuffer y este frame se descarta (se dibujó fuera).
+		if (w > n->gl.ancho() || h > n->gl.alto()) {
+			unsigned nw = w > n->gl.ancho() ? w : n->gl.ancho(), nh = h > n->gl.alto() ? h : n->gl.alto();
+			anotar("[plaii] el núcleo dibuja a " + std::to_string(w) + "x" + std::to_string(h) + " y el framebuffer era de " +
+				std::to_string(n->gl.ancho()) + "x" + std::to_string(n->gl.alto()) + ": se agranda");
+			n->gl.preparar_fbo(nw, nh, n->hw.depth, n->hw.stencil);
+			n->frames_agrandados++;
+			return;
+		}
+		n->ultimo_w = w;
+		n->ultimo_h = h;
 		n->pixeles.resize(w * h * 4);
 		n->gl.leer(w, h, n->hw.bottom_left_origin, n->pixeles.ptrw());
+		// Cada segundo, cuánta imagen tiene el frame (para el diagnóstico de «pantalla negra»).
+		if (n->frames_leidos++ % 60 == 0) {
+			const uint8_t *px = n->pixeles.ptr();
+			unsigned total = 0, con = 0;
+			for (unsigned i = 0; i < w * h; i += 97, total++)
+				if (px[i * 4] > 8 || px[i * 4 + 1] > 8 || px[i * 4 + 2] > 8) con++;
+			n->porcentaje_imagen = total ? (int)(con * 100 / total) : 0;
+		}
 		n->pend_w = w;
 		n->pend_h = h;
 		n->imagen_pendiente = true;

@@ -13,6 +13,8 @@
 
 #define GL_FRAMEBUFFER 0x8D40
 #define GL_READ_FRAMEBUFFER 0x8CA8
+#define GL_FRAMEBUFFER_BINDING 0x8CA6
+#define GL_RENDERBUFFER_BINDING 0x8CA7
 #define GL_READ_FRAMEBUFFER_BINDING 0x8CAA
 #define GL_RENDERBUFFER 0x8D41
 #define GL_COLOR_ATTACHMENT0 0x8CE0
@@ -432,25 +434,26 @@ bool ContextoGL::preparar_fbo(unsigned ancho, unsigned alto, bool profundidad, b
 	if (!ctx) return false;
 	if (fbo_id && ancho == fbo_w && alto == fbo_h) return true;
 	activar();
-	if (fbo_id) gDeleteFramebuffers(1, &fbo_id);
-	if (color_id) gDeleteRenderbuffers(1, &color_id);
-	if (prof_id) gDeleteRenderbuffers(1, &prof_id);
-	fbo_id = color_id = prof_id = 0;
-	gGenFramebuffers(1, &fbo_id);
+	// Se reutilizan los mismos objetos (solo cambia su tamaño): algunos núcleos guardan el número
+	// del framebuffer y no lo vuelven a pedir.
+	int fb_prev = 0, rb_prev = 0;
+	gGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb_prev);
+	gGetIntegerv(GL_RENDERBUFFER_BINDING, &rb_prev);
+	if (!fbo_id) gGenFramebuffers(1, &fbo_id);
+	if (!color_id) gGenRenderbuffers(1, &color_id);
 	gBindFramebuffer(GL_FRAMEBUFFER, fbo_id);
-	gGenRenderbuffers(1, &color_id);
 	gBindRenderbuffer(GL_RENDERBUFFER, color_id);
 	gRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, ancho, alto);
 	gFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, color_id);
 	if (profundidad || plantilla) {
-		gGenRenderbuffers(1, &prof_id);
+		if (!prof_id) gGenRenderbuffers(1, &prof_id);
 		gBindRenderbuffer(GL_RENDERBUFFER, prof_id);
 		gRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, ancho, alto);
 		gFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, prof_id);
 	}
 	bool ok = gCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
-	gBindRenderbuffer(GL_RENDERBUFFER, 0);
-	gBindFramebuffer(GL_FRAMEBUFFER, 0);
+	gBindRenderbuffer(GL_RENDERBUFFER, rb_prev);
+	gBindFramebuffer(GL_FRAMEBUFFER, fb_prev);
 	fbo_w = ancho;
 	fbo_h = alto;
 	restaurar();

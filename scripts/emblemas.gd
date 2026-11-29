@@ -1,0 +1,138 @@
+class_name Emblemas
+## Emblemas propios de cada consola (dibujos genéricos de Plaii: portátil, de dos pantallas, mando,
+## disco, recreativa, PC) y la «medalla» que se pone en la esquina de cada carátula para saber de
+## qué consola es sin depender del logo de la caja. Sin logos de marcas.
+## Cada perfil puede usar sus propias imágenes: <biblioteca>/temas/sistemas/<id>.png (o .jpg/.webp).
+
+const GLIFO := {
+	"gb": "sis_portatil_v", "gbc": "sis_portatil_v",
+	"gba": "sis_portatil_h", "gg": "sis_portatil_h", "psp": "sis_portatil_h",
+	"nds": "sis_doble", "3ds": "sis_doble",
+	"nes": "sis_mando_clasico", "snes": "sis_mando_clasico", "md": "sis_mando_clasico",
+	"ms": "sis_mando_clasico", "pce": "sis_mando_clasico",
+	"n64": "sis_mando_moderno", "gc": "sis_mando_moderno", "wiiu": "sis_mando_moderno", "switch": "sis_mando_moderno",
+	"wii": "sis_mando_vertical",
+	"ps1": "sis_cd", "psx": "sis_cd", "ps2": "sis_cd", "ps3": "sis_cd", "pcecd": "sis_cd", "saturn": "sis_cd", "dc": "sis_cd",
+	"arcade": "sis_arcade", "neogeo": "sis_arcade",
+	"windows": "sis_pc", "steam": "sis_pc", "epic": "sis_pc", "gog": "sis_pc",
+}
+
+static var _propias := {}   # id → Texture2D o null (ya buscada)
+
+
+static func glifo(id: String) -> String:
+	return GLIFO.get(id, "juegos")
+
+
+## ¿Se ponen medallas en las carátulas? Ajustes → Pantalla.
+static func con_medalla() -> bool:
+	return str(Config.obtener(["interfaz", "medallas"], "si")) == "si"
+
+
+## Imagen propia del usuario para ese sistema, o null.
+static func imagen_propia(id: String) -> Texture2D:
+	if _propias.has(id):
+		return _propias[id]
+	var t: Texture2D = null
+	var base := str(Config.obtener(["rutas", "biblioteca"], ""))
+	if base != "":
+		for ext in ["png", "jpg", "webp"]:
+			var r := base.path_join("temas/sistemas/%s.%s" % [id, ext])
+			if FileAccess.file_exists(r):
+				var img := Image.load_from_file(r)
+				if img:
+					t = ImageTexture.create_from_image(img)
+					break
+	_propias[id] = t
+	return t
+
+
+static func olvidar_propias() -> void:
+	_propias.clear()
+
+
+## Degradado del color del sistema (más claro arriba a la izquierda), para el fondo del emblema.
+static func degradado(id: String) -> GradientTexture2D:
+	var c := Tema.color_sistema(id)
+	var g := Gradient.new()
+	g.set_color(0, c.lightened(0.22))
+	g.set_color(1, c.darkened(0.25))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill_from = Vector2(0, 0)
+	t.fill_to = Vector2(1, 1)
+	t.width = 64
+	t.height = 64
+	return t
+
+
+## Emblema a pantalla completa de un control (tarjeta de sistema): degradado, el dibujo grande y
+## medio transparente a la derecha y la sigla. Si hay imagen propia, solo la imagen.
+static func llenar(dentro: Control, id: String, lado: float, subtitulo := "") -> void:
+	var propia := imagen_propia(id)
+	if propia:
+		var tr := TextureRect.new()
+		tr.texture = propia
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dentro.add_child(tr)
+		return
+	var fondo := TextureRect.new()
+	fondo.texture = degradado(id)
+	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fondo.stretch_mode = TextureRect.STRETCH_SCALE
+	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dentro.add_child(fondo)
+	var dibujo := Tema.icono(glifo(id), 0, Color(1, 1, 1, 0.22))
+	dibujo.custom_minimum_size = Vector2.ZERO
+	dibujo.position = Vector2(lado * 0.38, lado * 0.3)
+	dibujo.size = Vector2(lado * 0.8, lado * 0.8)
+	dentro.add_child(dibujo)
+	var chico := Tema.icono(glifo(id), 0, Color.WHITE)
+	chico.custom_minimum_size = Vector2.ZERO
+	chico.position = Vector2(lado * 0.1, lado * 0.1)
+	chico.size = Vector2(lado * 0.24, lado * 0.24)
+	dentro.add_child(chico)
+	var l := Tema.etiqueta(int(lado * (0.2 if Tema.sigla_sistema(id).length() <= 4 else 0.15)), Color.WHITE, true)
+	l.text = Tema.sigla_sistema(id)
+	l.position = Vector2(lado * 0.1, lado * 0.5)
+	l.size = Vector2(lado * 0.85, lado * 0.3)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dentro.add_child(l)
+	if subtitulo != "":
+		var s := Tema.etiqueta(int(maxf(11, lado * 0.075)), Color(1, 1, 1, 0.85))
+		s.text = subtitulo
+		s.position = Vector2(lado * 0.1, lado * 0.76)
+		s.size = Vector2(lado * 0.85, lado * 0.15)
+		s.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dentro.add_child(s)
+
+
+## Medalla pequeña (color del sistema, dibujo y sigla) para la esquina de una carátula.
+static func medalla(id: String, alto := 24.0) -> PanelContainer:
+	var p := PanelContainer.new()
+	var st := Tema.caja(Tema.color_sistema(id), int(alto / 2), 3)
+	st.content_margin_left = alto * 0.28
+	st.content_margin_right = alto * 0.36
+	st.content_margin_top = 2
+	st.content_margin_bottom = 2
+	st.border_color = Color(1, 1, 1, 0.9)
+	st.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(h)
+	var ic := Tema.icono(glifo(id), int(alto * 0.62), Color.WHITE)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	var l := Tema.etiqueta(int(alto * 0.5), Color.WHITE, true)
+	l.text = Tema.sigla_sistema(id)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(l)
+	return p

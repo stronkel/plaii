@@ -7,7 +7,7 @@ config_version=5
 config/icon="res://iconos/icono_app.svg"
 
 config/name="Plaii"
-config/version="20"
+config/version="21"
 run/main_scene="res://escenas/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/use_custom_user_dir=true
@@ -39,3 +39,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/plaii_pantallas/plugin.cfg")
+
+[input_devices]
+
+joypads/ignore_joypad_on_unfocused_application=false

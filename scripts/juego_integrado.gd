@@ -145,7 +145,12 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		return "Esta versión de Plaii no trae la emulación integrada."
 	var falta := Integrado.bios_que_falta(sistema_id)
 	if falta != "":
-		return "Falta la BIOS %s. Ponla en %s." % [falta, Integrado.dir_bios(sistema_id)]
+		for e in Bios.buscar():
+			if e.sistema == sistema_id:
+				Bios.instalar(e.ruta, sistema_id)
+		falta = Integrado.bios_que_falta(sistema_id)
+		if falta != "":
+			return "Falta la BIOS %s: Start en el juego → «BIOS» la busca en este equipo o la eliges con el mando" % falta
 	var problema := Nucleos3D.preparar(sistema_id)
 	if problema != "":
 		return problema

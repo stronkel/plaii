@@ -507,6 +507,7 @@ func _crear_tarjeta(i: int, es_lista: bool) -> Tarjeta:
 			if tex_m:
 				t.poner_textura_mosaico(k, tex_m)
 	else:
+		t.poner_sistema(id)
 		var tex: Texture2D = app.medios.textura(Medios.clave_de(id, juegos[i]))
 		if tex:
 			t.poner_textura(tex)

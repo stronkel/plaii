@@ -78,3 +78,14 @@ static func aplicar(sistema_id: String, lista: Array) -> Array:
 	if cambio:
 		res.sort_custom(func(a, b): return str(a.nombre).naturalnocasecmp_to(str(b.nombre)) < 0)
 	return res
+
+
+## El juego con su nombre propio, si se lo cambiaron (copia); si no, el mismo.
+static func con_nombre(sistema_id: String, juego: Dictionary) -> Dictionary:
+	var d := de(sistema_id, juego)
+	if not d.has("nombre") or juego.has("nombre_original"):
+		return juego
+	var c: Dictionary = juego.duplicate()
+	c["nombre_original"] = juego.get("nombre", "")
+	c["nombre"] = str(d.nombre)
+	return c

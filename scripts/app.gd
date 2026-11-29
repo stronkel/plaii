@@ -52,6 +52,7 @@ var amigos: Amigos           # Social (RetroAchievements y Steam)
 var discord: Discord         # «Jugando a … en Plaii» en Discord
 var lector: LectorDiscos     # disco metido en el lector (juego, película, música)
 var medio_activo := false    # lo abierto es un reproductor o una app de Media (Home lo cierra)
+var mando_teclado: MandoTeclado   # el mando como teclado y ratón dentro de las apps de Media
 var _copia_disco: CopiaDisco
 var nucleos_3d: Nucleos3D
 var fondo_juego: FondoJuego
@@ -91,6 +92,11 @@ func _ready() -> void:
 	add_child(amigos)
 	discord = Discord.new()
 	add_child(discord)
+	mando_teclado = MandoTeclado.new()
+	add_child(mando_teclado)
+	mando_teclado.cerrar_pedido.connect(func():
+		if medio_activo and pid_activo > 0:
+			OS.kill(pid_activo))
 	lector = LectorDiscos.new()
 	add_child(lector)
 	lector.cambiado.connect(_disco_cambiado)
@@ -408,6 +414,8 @@ func _bandeja_terminada() -> void:
 		secciones[JUEGOS].recargar()
 		if actual == INICIO:
 			secciones[INICIO].refrescar()
+	if r.get("bios", 0) > 0:
+		frases.append("BIOS puesta en su sitio (%d)." % r.bios)
 	if r.repetidos > 0:
 		frases.append("%d ya %s en la biblioteca." % [r.repetidos, "estaba" if r.repetidos == 1 else "estaban"])
 	if not r.sin_clasificar.is_empty():
@@ -875,7 +883,10 @@ func copiar_disco(disco: Dictionary) -> void:
 func abrir_app_media(a: Dictionary) -> void:
 	if _jugando():
 		return
-	_lanzar_medio(AppsMedia.abrir(str(a.url)), str(a.nombre), "En " + str(a.nombre))
+	var r := AppsMedia.abrir_app(a)
+	_lanzar_medio(r, str(a.nombre), "En " + str(a.nombre))
+	if r.ok:
+		_mando_en_medio("escape" if r.get("tele", false) else "atras", str(a.nombre))
 
 
 func _lanzar_medio(r: Dictionary, titulo: String, que: String) -> void:
@@ -890,6 +901,15 @@ func _lanzar_medio(r: Dictionary, titulo: String, que: String) -> void:
 	inicio_partida = Time.get_ticks_msec()
 	discord.jugando("", {"nombre": titulo}, que)
 	mostrar_estado("%s · Home (Guía) cierra y vuelve a Plaii." % titulo)
+	# VLC no entiende el mando: se le pasa como teclado (mpv ya lo maneja él solo).
+	if r.get("etiqueta", "") == "VLC":
+		_mando_en_medio("escape", titulo)
+
+
+## El mando pasa a mover el teclado y el ratón del sistema mientras dure la app o la película.
+func _mando_en_medio(atras: String, titulo: String) -> void:
+	if mando_teclado.empezar(atras):
+		mostrar_estado("%s · cruceta y A para moverte, B atrás, stick izquierdo ratón y RT clic · Home o View+Start vuelve a Plaii." % titulo)
 
 
 ## Aviso al conectar o desconectar un mando (con su número de jugador si hay multijugador).
@@ -906,6 +926,14 @@ func _mando_conectado(d: int, conectado: bool) -> void:
 func pistas_cambiadas() -> void:
 	actualizar_ayuda()
 	barra.marcar(actual)
+
+
+## Ajustes → Pantalla → medallas: se rehacen las tarjetas de Inicio y Juegos.
+func medallas_cambiadas() -> void:
+	Emblemas.olvidar_propias()
+	secciones[INICIO].refrescar()
+	if secciones[JUEGOS].cargado:
+		secciones[JUEGOS]._refiltrar()
 
 
 ## Ajustes → Pantalla: doble pantalla o su posición.
@@ -947,6 +975,7 @@ func _partida_terminada() -> void:
 	pid_activo = -1
 	juego_activo = {}
 	medio_activo = false
+	mando_teclado.parar()
 	discord.limpiar()
 	dir_repeticion = Vector2i.ZERO
 	DisplayServer.window_move_to_foreground()

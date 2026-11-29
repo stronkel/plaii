@@ -68,6 +68,13 @@ static func ordenar_bandeja(bandeja: String, raiz_roms: String, sistemas: Dictio
 			continue
 		if ahora - FileAccess.get_modified_time(ruta) < espera:
 			continue   # aún se está copiando o descargando
+		# Una BIOS dejada en «Soltar aquí» va a bios/<sistema>.
+		var de_bios := Bios.es_bios_de(ruta)
+		if de_bios != "":
+			if Bios.instalar(ruta, de_bios) == "":
+				DirAccess.remove_absolute(ruta)
+				res["bios"] = res.get("bios", 0) + 1
+			continue
 		var id := identificar(ruta, sistemas)
 		var destino_dir: String
 		if id != "":

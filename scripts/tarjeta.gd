@@ -85,6 +85,32 @@ func _init(nombre: String, p_tam: Vector2 = TAM) -> void:
 	add_child(_favorito)
 
 
+## Juego sin carátula todavía: fondo con el emblema de su consola (no una tarjeta en blanco) y,
+## si está activado, la medalla de la consola en la esquina (también con carátula).
+func poner_sistema(id: String, con_medalla := true) -> void:
+	var fondo := TextureRect.new()
+	fondo.texture = Emblemas.degradado(id)
+	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fondo.stretch_mode = TextureRect.STRETCH_SCALE
+	fondo.set_anchors_preset(PRESET_FULL_RECT)
+	fondo.mouse_filter = MOUSE_FILTER_IGNORE
+	_mascara.add_child(fondo)
+	_mascara.move_child(fondo, 0)
+	var dibujo := Tema.icono(Emblemas.glifo(id), 0, Color(1, 1, 1, 0.16))
+	dibujo.custom_minimum_size = Vector2.ZERO
+	dibujo.position = tam * Vector2(0.42, 0.36)
+	dibujo.size = tam * 0.78
+	_mascara.add_child(dibujo)
+	_mascara.move_child(dibujo, 1)
+	_etiqueta.add_theme_color_override("font_color", Color.WHITE)
+	if con_medalla and Emblemas.con_medalla():
+		var alto := clampf(tam.y * 0.15, 20.0, 30.0)
+		var m := Emblemas.medalla(id, alto)
+		m.position = Vector2(8, tam.y - alto - 12)
+		add_child(m)
+		move_child(m, _marco.get_index())
+
+
 func poner_texto(texto: String) -> void:
 	_etiqueta.text = texto
 

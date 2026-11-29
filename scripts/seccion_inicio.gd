@@ -146,7 +146,7 @@ func refrescar() -> void:
 	accesos.clear()
 	for id in Config.ids_con_juegos():
 		accesos.append({"tipo": "sistema", "id": id})
-		iconos.agregar(Tema.color_sistema(id), Tema.sigla_sistema(id))
+		iconos.agregar(Tema.color_sistema(id), Tema.sigla_sistema(id), "", Emblemas.glifo(id))
 	for id in Streaming.configuradas():
 		accesos.append({"tipo": "streaming", "id": id})
 		iconos.agregar(COLOR_STREAMING, "", str(Config.streaming[id].get("icono", "streaming")))
@@ -221,7 +221,9 @@ func _tarjeta_biblioteca(vistos: Dictionary) -> Tarjeta:
 
 
 func _agregar_juego(sistema_id: String, juego: Dictionary, total: int, reciente: bool) -> void:
+	juego = AjustesJuego.con_nombre(sistema_id, juego)
 	var t := Tarjeta.new(juego.nombre, Carrusel.TAM)
+	t.poner_sistema(sistema_id)
 	t.poner_favorito(Favoritos.es_favorito(sistema_id, juego.ruta))
 	var clave := Medios.clave_de(sistema_id, juego)
 	if not claves_tarjetas.has(clave):

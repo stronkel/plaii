@@ -350,7 +350,7 @@ En la ficha del juego (Y), «Carátula…» enseña las cajas de iiDB y SteamGri
 
 ## Teclado en pantalla
 
-Si estás usando el mando, al escribir (rutas, claves, nombres, cuenta de Steam o de RetroAchievements, carpeta nueva) se abre el teclado de Plaii: A escribe, B borra, Y espacio, X mayúsculas, LB/RB mueven el cursor, Start acepta y View cancela. Con teclado o ratón se escribe como siempre.
+Si estás usando el mando, al escribir (rutas, claves, nombres, cuenta de Steam o de RetroAchievements, carpeta nueva) se abre el teclado de Plaii: A escribe, X o B borran, Y espacio, LB/RB mueven el cursor, LT mayúsculas, RT símbolos, Start acepta y View cancela. Con teclado o ratón se escribe como siempre.
 
 ## Fondo con la imagen del juego
 
@@ -604,3 +604,33 @@ conexión local de la app de Discord abierta en el mismo equipo (clase `DiscordI
 servidores. Hace falta el **Application ID** de una aplicación creada en discord.com/developers (gratis; su
 nombre es lo que sale tras «Jugando a»): Ajustes → Cuentas y claves. Se apaga por perfil. Discord como chat se
 abre como una app más en Media (un cliente propio no lo permiten sus condiciones).
+
+## Versión 21: tras la segunda prueba
+
+- **PSP en negro con el núcleo**: PPSSPP dibuja a más resolución (p. ej. ×4, 1920×1088) que la que anuncia
+  al arrancar, y el framebuffer de Plaii se quedaba pequeño: se leía una esquina vacía. Ahora el framebuffer
+  crece al tamaño que use el núcleo (sin cambiar su número, por si el núcleo lo guarda). El diagnóstico dice
+  el tamaño del framebuffer, el del último frame y qué parte tiene imagen.
+- **BIOS sin salir de Plaii**: Ajustes → Juego y núcleos → «BIOS», o Start en un juego de una consola que la
+  necesita → «BIOS de …». Lista qué hay y qué falta; «Buscar en este equipo» mira Descargas, Escritorio,
+  Documentos, PCSX2, RetroArch, DuckStation, EmuDeck, la biblioteca y «Soltar aquí», y las copia a
+  `bios/<sistema>`; o eliges el archivo con el mando. La de PS2 se reconoce por su contenido (cualquier nombre).
+  Al lanzar un juego al que le falta, se busca sola antes de rendirse. Una BIOS dejada en «Soltar aquí» va
+  a su carpeta.
+- **Emblemas y medallas propios**: cada consola tiene un dibujo genérico de Plaii (portátil vertical u
+  horizontal, dos pantallas, mando clásico o moderno, mando vertical, disco, recreativa, PC) con su color en
+  degradado. Los juegos sin carátula ya no son una tarjeta blanca: llevan el emblema. Cada juego lleva una
+  medalla en la esquina con el dibujo y la sigla de su consola (Ajustes → Pantalla → «Medalla de la consola»).
+  Si quieres otras imágenes para las consolas: `<biblioteca>/temas/sistemas/<id>.png` (gba.png, ps2.png…).
+  No se usan logos ni dibujos de iiSU ni de las marcas.
+- **Apps de Media con mando**: mientras una app está abierta, Plaii sigue leyendo el mando y lo convierte en
+  teclado y ratón del sistema (Windows: SendInput; Linux: XTest): cruceta = flechas, A = Intro, B = Atrás,
+  X = pausa, Y = pantalla completa, LB/RB = anterior/siguiente, stick izquierdo = ratón, RT = clic, LT = clic
+  derecho, stick derecho = desplazar. Home o View+Start (1 s) cierra y vuelve. YouTube se abre con su
+  interfaz de tele (youtube.com/tv), que se maneja entera con la cruceta. VLC también recibe el mando así.
+  Cada app tiene su dibujo (tele, claqueta, directo, música, chat, servidor) y su color; sin logos.
+- **Cambiar nombre** no hacía nada: el menú se cerraba antes de que se aceptara el teclado y la respuesta
+  se perdía. Arreglado; el nombre nuevo también se ve en Inicio.
+- **Teclado en pantalla**: X (□ en PlayStation) borra, B borra y con el texto vacío cancela, Y espacio,
+  LB/RB o el stick derecho mueven el cursor, LT o L3 mayúsculas, RT símbolos, Start acepta. El pie dice los
+  botones del mando que usas.

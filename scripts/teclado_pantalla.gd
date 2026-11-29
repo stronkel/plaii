@@ -1,7 +1,8 @@
 class_name TecladoPantalla
 extends Control
 ## Teclado en pantalla para escribir con el mando (nombres, claves, rutas, usuario de RetroAchievements).
-## Cruceta o stick: moverse · A: pulsar · B: borrar · Y: espacio · X: mayúsculas · LB/RB: cursor ·
+## Cruceta o stick: moverse · A: pulsar · X o B: borrar (B con el texto vacío cancela) · Y: espacio ·
+## LB/RB (o stick derecho): mover el cursor · LT: mayúsculas · RT: símbolos · L3: mayúsculas ·
 ## Start: aceptar · View: cancelar. También vale el teclado de verdad y el ratón.
 
 signal aceptado(texto: String)
@@ -26,6 +27,7 @@ var _campo: Label
 var _rejilla: VBoxContainer
 var _teclas: Array = []   # [fila] → [PanelContainer]
 var _parpadeo := 0.0
+var _ejes := {}   # último valor de gatillos y stick derecho (para detectar cuándo se pulsan)
 
 
 func _init(p_app: Node, titulo_texto: String, inicial := "", p_secreto := false) -> void:
@@ -65,9 +67,16 @@ func _init(p_app: Node, titulo_texto: String, inicial := "", p_secreto := false)
 	_rejilla.add_theme_constant_override("separation", SEP)
 	col.add_child(_rejilla)
 	var pie := Tema.etiqueta(14, Tema.TEXTO_SUAVE, true)
-	pie.text = "A escribir · B borrar · Y espacio · X mayúsculas · LB/RB mover el cursor · Start aceptar"
+	pie.text = _texto_pie()
 	col.add_child(pie)
 	_construir()
+
+
+## Pie con los botones del mando que se está usando (A/✕/B…).
+func _texto_pie() -> String:
+	var e := func(l: String) -> String: return Mandos.etiqueta(l)
+	return "%s escribir · %s borrar · %s espacio · %s/%s mover el cursor · %s mayúsculas · %s símbolos · %s aceptar" % [
+		e.call("A"), e.call("X"), e.call("Y"), e.call("LB"), e.call("RB"), e.call("LT"), e.call("RT"), e.call("Start")]
 
 
 func _construir() -> void:
@@ -147,7 +156,7 @@ func titulo() -> String:
 
 
 func ayuda() -> Array:
-	return [["View", "Cancelar"], ["B", "Borrar"], ["Y", "Espacio"], ["Start", "Aceptar"], ["A", "Escribir"]]
+	return [["View", "Cancelar"], ["X", "Borrar"], ["Y", "Espacio"], ["Start", "Aceptar"], ["A", "Escribir"]]
 
 
 func ocupado() -> bool:
@@ -193,24 +202,59 @@ func entrada(event: InputEvent) -> void:
 				if event.unicode >= 32:
 					_insertar(char(event.unicode))
 		return
+	# Botones del mando directamente (no dependen de cómo estén las acciones de la interfaz).
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_LEFT_SHOULDER:
+				_mover_cursor(-1)
+				return
+			JOY_BUTTON_RIGHT_SHOULDER:
+				_mover_cursor(1)
+				return
+			JOY_BUTTON_X:   # □ en PlayStation, Y en Nintendo (el de la izquierda)
+				_borrar()
+				return
+			JOY_BUTTON_LEFT_STICK:
+				_alternar_mayus()
+				return
+	if event is InputEventJoypadMotion:
+		var eje: int = event.axis
+		var v: float = event.axis_value
+		var antes: float = _ejes.get(eje, 0.0)
+		_ejes[eje] = v
+		if eje == JOY_AXIS_TRIGGER_LEFT and v > 0.6 and antes <= 0.6:
+			_alternar_mayus()
+		elif eje == JOY_AXIS_TRIGGER_RIGHT and v > 0.6 and antes <= 0.6:
+			simbolos = not simbolos
+			_construir()
+		elif eje == JOY_AXIS_RIGHT_X and absf(v) > 0.6 and absf(antes) <= 0.6:
+			_mover_cursor(1 if v > 0 else -1)
+		if eje in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT, JOY_AXIS_RIGHT_X]:
+			return
 	if event.is_action_pressed("ui_accept"):
 		_pulsar()
 	elif event.is_action_pressed("ui_cancel"):
-		_borrar()
+		if texto == "":
+			_cancelar()
+		else:
+			_borrar()
 	elif event.is_action_pressed("accion_y"):
 		_insertar(" ")
-	elif event.is_action_pressed("accion_x"):
-		mayus = not mayus
-		_construir()
 	elif event.is_action_pressed("filtro"):   # Start
 		_aceptar()
 	elif event.is_action_pressed("reescanear"):   # View / Select
 		_cancelar()
-	elif event is InputEventJoypadButton and event.pressed:
-		if event.button_index == JOY_BUTTON_LEFT_SHOULDER:
-			cursor = maxi(cursor - 1, 0)
-		elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
-			cursor = mini(cursor + 1, texto.length())
+
+
+func _mover_cursor(paso: int) -> void:
+	cursor = clampi(cursor + paso, 0, texto.length())
+	_parpadeo = 0.0
+	_pintar_campo()
+
+
+func _alternar_mayus() -> void:
+	mayus = not mayus
+	_construir()
 
 
 func _pulsar() -> void:
