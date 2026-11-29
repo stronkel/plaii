@@ -651,3 +651,16 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
   búferes (PBO), sin que la CPU espere a la tarjeta. Un frame de retraso en estos sistemas.
 - **Contexto de OpenGL**: con perfil core se pide la versión más alta que dé el controlador (como RetroArch;
   PPSSPP pedía 3.1). El diagnóstico dice qué versión y tarjeta dio el controlador.
+
+## Versión 23
+
+- **Núcleos 3D sin copiar la imagen a la CPU**: el contexto de OpenGL del núcleo comparte objetos con el de
+  Godot (WGL en Windows; GLX o EGL en Linux). Cada frame se copia en la GPU, reducido al tamaño de la ventana
+  y al derecho, a una de tres texturas que Godot dibuja tal cual; una valla (glFenceSync/glWaitSync) ordena
+  los dos contextos sin parar la CPU. Si el sistema no lo permite (p. ej. Godot sobre ANGLE), se usa la copia
+  anterior. El diagnóstico dice cuál se está usando.
+- **GameCube con mando**: Plaii no decía a los núcleos qué mando hay en cada puerto y Dolphin no lee nada
+  hasta saberlo; ahora se le dice (como RetroArch), eligiendo el mando que el núcleo ofrece. Las variantes
+  de mando (de GameCube, Wiimote…) se leen como su tipo base.
+- **Botones de GameCube con sus nombres**: esquema propio (A grande, B, X, Y, Z, L, R, Start) en Mandos; Wii
+  y Wii U siguen por posición, ahora con nombres que no se confunden con la cruceta.

@@ -53,6 +53,8 @@ var aviso: Label
 var reproductor: AudioStreamPlayer
 var salida: AudioStreamGeneratorPlayback
 var ritmo_por_audio := true
+var _gpu := false                 # el núcleo da la imagen como textura compartida (sin CPU)
+var _texturas_gpu := {}
 var acumulado := 0.0
 var desde_guardado := 0.0
 var botones_extra := 0          # para pruebas: botones forzados desde fuera
@@ -170,6 +172,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		nucleo.descargar()
 		return e
 	pantalla.texture = nucleo.textura()
+	_gpu = nucleo.has_method("textura_gl") and nucleo.render_hw()
 	_tamano_salida()
 	get_viewport().size_changed.connect(_tamano_salida)
 	if _tactil:
@@ -216,6 +219,27 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 ## Núcleos 3D: si tras unos segundos la imagen sigue completamente negra, se avisa de la salida.
 var _negro_t := 0.0
 var _negro_comprobado := false
+
+
+## Núcleos 3D con el contexto compartido: la imagen es una textura de OpenGL que Godot dibuja tal
+## cual (sin copiarla a la CPU). Hay tres que se van turnando; cada una se envuelve una vez.
+func _textura_gpu() -> void:
+	var t: Vector3i = nucleo.textura_gl()
+	if t.x == 0:
+		return
+	var clave := "%d:%d:%d" % [t.x, t.y, t.z]
+	var tx: Texture2D = _texturas_gpu.get(clave)
+	if tx == null:
+		var rid := RenderingServer.texture_create_from_native_handle(RenderingServer.TEXTURE_TYPE_2D, Image.FORMAT_RGBA8, t.x, t.y, t.z, 1)
+		if not rid.is_valid():
+			_gpu = false
+			return
+		var it := ImageTexture.create_from_image(Image.create(t.y, t.z, false, Image.FORMAT_RGBA8))
+		RenderingServer.texture_replace(it.get_rid(), rid)
+		tx = it
+		_texturas_gpu[clave] = tx
+	if pantalla.texture != tx:
+		pantalla.texture = tx
 
 
 ## La imagen de los núcleos 3D no pasa del tamaño de la ventana: con resolución interna ×4 u ×8 se
@@ -324,6 +348,8 @@ func _con_logros() -> bool:
 
 func _frame(con_sonido := true) -> void:
 	nucleo.ejecutar_frame()
+	if _gpu:
+		_textura_gpu()
 	if _con_logros():
 		logros.cliente.frame()
 	_cuenta_frames += 1

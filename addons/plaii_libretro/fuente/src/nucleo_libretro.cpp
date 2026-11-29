@@ -51,6 +51,7 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("poner_puntero", "x", "y", "pulsado"), &NucleoLibretro::poner_puntero);
 	ClassDB::bind_method(D_METHOD("info_render"), &NucleoLibretro::info_render);
 	ClassDB::bind_method(D_METHOD("poner_tamano_salida", "ancho", "alto"), &NucleoLibretro::poner_tamano_salida);
+	ClassDB::bind_method(D_METHOD("textura_gl"), &NucleoLibretro::textura_gl);
 	ClassDB::bind_method(D_METHOD("registro"), &NucleoLibretro::registro);
 	ClassDB::bind_method(D_METHOD("guardar_sram"), &NucleoLibretro::guardar_sram);
 	ClassDB::bind_method(D_METHOD("nombre_nucleo"), &NucleoLibretro::nombre_nucleo);
@@ -138,6 +139,8 @@ bool NucleoLibretro::cargar_nucleo(const String &ruta) {
 	CARGAR(r_serialize, "retro_serialize");
 	CARGAR(r_unserialize, "retro_unserialize");
 #undef CARGAR
+	*(void **)&r_set_controller_port_device = simbolo("retro_set_controller_port_device");
+	tipos_mando.clear();
 	activo = this;
 	r_set_environment(cb_entorno);
 	r_init();
@@ -205,6 +208,27 @@ bool NucleoLibretro::cargar_juego(const String &rom, const String &sistema, cons
 		if (hw.context_reset) hw.context_reset();
 	}
 
+	// Mando en cada puerto: como hace RetroArch. Algunos núcleos (Dolphin) no leen nada hasta que
+	// el frontend dice qué hay conectado. Se elige el mando normal o su primera variante.
+	if (r_set_controller_port_device) {
+		for (unsigned p = 0; p < 4; p++) {
+			unsigned tipo = RETRO_DEVICE_JOYPAD;
+			if (p < tipos_mando.size() && !tipos_mando[p].empty()) {
+				bool hay_normal = false;
+				unsigned primero = 0;
+				for (auto &t : tipos_mando[p]) {
+					if (t.first == RETRO_DEVICE_JOYPAD) hay_normal = true;
+					if (!primero && (t.first & RETRO_DEVICE_MASK) == RETRO_DEVICE_JOYPAD) primero = t.first;
+				}
+				if (!hay_normal && primero) tipo = primero;
+				for (auto &t : tipos_mando[p])
+					if (t.first == tipo && p == 0) anotar("[plaii] mando en el puerto 1: " + t.second);
+			}
+			GuardaGL g(this);
+			r_set_controller_port_device(p, tipo);
+		}
+	}
+
 	// SRAM: <guardado>/<nombre del juego>.srm
 	std::string base = ruta_rom.substr(ruta_rom.find_last_of("/\\") + 1);
 	base = base.substr(0, base.find_last_of('.'));
@@ -238,6 +262,11 @@ void NucleoLibretro::ejecutar_frame() {
 	{
 		GuardaGL g(this);
 		r_run();
+	}
+	// Ya con el contexto de Godot: que espere (en la GPU) a la copia del frame.
+	if (hay_valla) {
+		gl.esperar_en_godot();
+		hay_valla = false;
 	}
 	if (imagen_pendiente) subir_imagen();
 }
@@ -278,7 +307,9 @@ String NucleoLibretro::info_render() const {
 	String r = vformat(String::utf8("%s %d.%d (contexto ") + String::utf8(gl.version_real.c_str()) + " [" + String::utf8(gl.descripcion.c_str()) + String::utf8("], framebuffer propio %dx%d) · frames: %d por GPU, %d por CPU, %d repetidos · framebuffer pedido %d veces"),
 		t >= 0 && t < 8 ? tipos[t] : "?", (int)hw.version_major, (int)hw.version_minor, (int)gl.ancho(), (int)gl.alto(),
 		(int64_t)frames_hw, (int64_t)frames_sw, (int64_t)frames_repetidos, (int64_t)llamadas_fbo);
-	r += vformat(String::utf8(" · último frame %dx%d con imagen en el %d%%"), (int)ultimo_w, (int)ultimo_h, porcentaje_imagen);
+	if (gl.compartido()) r += vformat(String::utf8(" · último frame %dx%d"), (int)ultimo_w, (int)ultimo_h);
+	else r += vformat(String::utf8(" · último frame %dx%d con imagen en el %d%%"), (int)ultimo_w, (int)ultimo_h, porcentaje_imagen);
+	r += gl.compartido() ? String::utf8(" · imagen compartida con Godot (sin copiar a la CPU)") : String::utf8(" · imagen copiada a la CPU");
 	if (salida_max_w) r += vformat(String::utf8(" · se reduce a %dx%d como máximo"), (int)salida_max_w, (int)salida_max_h);
 	if (frames_agrandados) r += vformat(String::utf8(" · framebuffer agrandado %d veces"), (int64_t)frames_agrandados);
 	return r;
@@ -510,6 +541,18 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 			return n && !n->dir_guardado.empty();
 		case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
 			return true;
+		case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
+			if (n && data) {
+				n->tipos_mando.clear();
+				for (const retro_controller_info *ci = (const retro_controller_info *)data; ci->types || ci->num_types; ci++) {
+					std::vector<std::pair<unsigned, std::string>> v;
+					for (unsigned k = 0; k < ci->num_types; k++)
+						v.push_back({ci->types[k].id, ci->types[k].desc ? ci->types[k].desc : ""});
+					n->tipos_mando.push_back(v);
+					if (n->tipos_mando.size() >= 8) break;
+				}
+			}
+			return true;
 		case RETRO_ENVIRONMENT_SET_GEOMETRY:
 			if (n) n->av.geometry = *(const retro_game_geometry *)data;
 			return true;
@@ -679,6 +722,17 @@ void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t p
 		n->ultimo_w = w;
 		n->ultimo_h = h;
 		unsigned ow = 0, oh = 0;
+		// Con el contexto compartido con Godot, la imagen no pasa por la CPU.
+		if (n->gl.compartido()) {
+			unsigned t = 0;
+			if (n->gl.presentar(w, h, n->hw.bottom_left_origin, n->salida_max_w, n->salida_max_h, t, ow, oh)) {
+				n->tex_gl = t;
+				n->tex_gl_w = ow;
+				n->tex_gl_h = oh;
+				n->hay_valla = true;
+				return;
+			}
+		}
 		if (!n->gl.leer(w, h, n->hw.bottom_left_origin, n->salida_max_w, n->salida_max_h, n->lectura, ow, oh))
 			return;   // el primer frame (lectura asíncrona): aún no hay imagen
 		n->pixeles.resize(ow * oh * 4);
@@ -744,6 +798,7 @@ int16_t NucleoLibretro::cb_estado(unsigned port, unsigned device, unsigned index
 	if (!activo || port >= (unsigned)MAX_JUGADORES) return 0;
 	const int b = activo->botones[port];
 	const int16_t *e = activo->ejes[port];
+	device &= RETRO_DEVICE_MASK;   // las variantes (mando de GameCube, Wiimote…) cuentan como su tipo base
 	if (device == RETRO_DEVICE_ANALOG) {
 		if (index == RETRO_DEVICE_INDEX_ANALOG_LEFT || index == RETRO_DEVICE_INDEX_ANALOG_RIGHT)
 			return e[index * 2 + (id == RETRO_DEVICE_ID_ANALOG_Y ? 1 : 0)];
@@ -768,4 +823,19 @@ int16_t NucleoLibretro::cb_estado(unsigned port, unsigned device, unsigned index
 	if (device != RETRO_DEVICE_JOYPAD) return 0;
 	if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)b;
 	return (b >> id) & 1;
+}
+
+// Imagen del último frame (capturas, miniaturas de los estados): con la imagen compartida se lee
+// entonces de la GPU, una vez.
+Ref<Image> NucleoLibretro::imagen() {
+	if (hw_activo && gl.compartido() && tex_gl) {
+		unsigned w = 0, h = 0;
+		if (gl.leer_presentada(lectura, w, h) && w && h) {
+			PackedByteArray d;
+			d.resize(w * h * 4);
+			memcpy(d.ptrw(), lectura.data(), (size_t)w * h * 4);
+			return Image::create_from_data(w, h, false, Image::FORMAT_RGBA8, d);
+		}
+	}
+	return img.is_valid() ? (Ref<Image>)img->duplicate() : Ref<Image>();
 }

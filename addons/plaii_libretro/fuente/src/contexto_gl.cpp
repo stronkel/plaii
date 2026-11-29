@@ -36,6 +36,19 @@
 #define GL_LINEAR 0x2601
 #define GL_STREAM_READ 0x88E1
 #define GL_MAP_READ_BIT 0x0001
+#define GL_TEXTURE_2D 0x0DE1
+#define GL_TEXTURE_BINDING_2D 0x8069
+#define GL_TEXTURE_MIN_FILTER 0x2801
+#define GL_TEXTURE_MAG_FILTER 0x2800
+#define GL_TEXTURE_WRAP_S 0x2802
+#define GL_TEXTURE_WRAP_T 0x2803
+#define GL_CLAMP_TO_EDGE 0x812F
+#define GL_COLOR_CLEAR_VALUE 0x0C22
+#define GL_COLOR_WRITEMASK 0x0C23
+#define GL_SYNC_GPU_COMMANDS_COMPLETE 0x9117
+#define GL_TIMEOUT_IGNORED 0xFFFFFFFFFFFFFFFFull
+#define GL_UNPACK_BUFFER_BINDING 0x88EF
+#define GL_PIXEL_UNPACK_BUFFER 0x88EC
 
 #ifdef _WIN32
 #define GLAPI __stdcall
@@ -87,6 +100,34 @@ static PUnmapBuffer gUnmapBuffer;
 static PBlitFramebuffer gBlitFramebuffer;
 static PIsEnabled gIsEnabled;
 static PEnableDisable gEnable, gDisable;
+typedef void(GLAPI *PGenTex)(int, unsigned *);
+typedef void(GLAPI *PBindTex)(unsigned, unsigned);
+typedef void(GLAPI *PTexImage2D)(unsigned, int, int, int, int, int, unsigned, unsigned, const void *);
+typedef void(GLAPI *PTexParami)(unsigned, unsigned, int);
+typedef void(GLAPI *PFbTex2D)(unsigned, unsigned, unsigned, unsigned, int);
+typedef void(GLAPI *PColorMask)(unsigned char, unsigned char, unsigned char, unsigned char);
+typedef void(GLAPI *PClearColor)(float, float, float, float);
+typedef void(GLAPI *PClear)(unsigned);
+typedef void(GLAPI *PGetFloatv)(unsigned, float *);
+typedef void(GLAPI *PGetBooleanv)(unsigned, unsigned char *);
+typedef void *(GLAPI *PFenceSync)(unsigned, unsigned);
+typedef void(GLAPI *PWaitSync)(void *, unsigned, unsigned long long);
+typedef void(GLAPI *PDeleteSync)(void *);
+typedef void(GLAPI *PFlush)();
+static PGenTex gGenTextures, gDeleteTextures_;
+static PBindTex gBindTexture;
+static PTexImage2D gTexImage2D;
+static PTexParami gTexParameteri;
+static PFbTex2D gFramebufferTexture2D;
+static PColorMask gColorMask;
+static PClearColor gClearColor;
+static PClear gClear;
+static PGetFloatv gGetFloatv;
+static PGetBooleanv gGetBooleanv;
+static PFenceSync gFenceSync;
+static PWaitSync gWaitSync;
+static PDeleteSync gDeleteSync;
+static PFlush gFlush;
 
 bool ContextoGL::cargar_gl() {
 #define F(var, tipo, nombre) var = (tipo)funcion(nombre); if (!var) return false;
@@ -113,6 +154,25 @@ bool ContextoGL::cargar_gl() {
 	gIsEnabled = (PIsEnabled)funcion("glIsEnabled");
 	gEnable = (PEnableDisable)funcion("glEnable");
 	gDisable = (PEnableDisable)funcion("glDisable");
+	gGenTextures = (PGenTex)funcion("glGenTextures");
+	gDeleteTextures_ = (PGenTex)funcion("glDeleteTextures");
+	gBindTexture = (PBindTex)funcion("glBindTexture");
+	gTexImage2D = (PTexImage2D)funcion("glTexImage2D");
+	gTexParameteri = (PTexParami)funcion("glTexParameteri");
+	gFramebufferTexture2D = (PFbTex2D)funcion("glFramebufferTexture2D");
+	gColorMask = (PColorMask)funcion("glColorMask");
+	gClearColor = (PClearColor)funcion("glClearColor");
+	gClear = (PClear)funcion("glClear");
+	gGetFloatv = (PGetFloatv)funcion("glGetFloatv");
+	gGetBooleanv = (PGetBooleanv)funcion("glGetBooleanv");
+	gFenceSync = (PFenceSync)funcion("glFenceSync");
+	gWaitSync = (PWaitSync)funcion("glWaitSync");
+	gDeleteSync = (PDeleteSync)funcion("glDeleteSync");
+	gFlush = (PFlush)funcion("glFlush");
+	if (compartir && !(gGenTextures && gBindTexture && gTexImage2D && gTexParameteri && gFramebufferTexture2D &&
+			gColorMask && gClearColor && gClear && gGetFloatv && gGetBooleanv && gFenceSync && gWaitSync &&
+			gDeleteSync && gFlush && gBlitFramebuffer))
+		compartir = false;
 	// Qué contexto dio de verdad el controlador (para el diagnóstico).
 	typedef const unsigned char *(GLAPI *PGetString)(unsigned);
 	PGetString gs = (PGetString)funcion("glGetString");
@@ -171,7 +231,11 @@ bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion
 	pfd.cColorBits = 32;
 	pfd.cDepthBits = 24;
 	pfd.cStencilBits = 8;
-	int pf = ChoosePixelFormat(hdc, &pfd);
+	// El mismo formato que la ventana de Godot: así los dos contextos pueden compartir texturas.
+	HDC dc_godot = wglGetCurrentDC();
+	int pf = dc_godot ? GetPixelFormat(dc_godot) : 0;
+	if (pf > 0) DescribePixelFormat(dc_godot, pf, sizeof(pfd), &pfd);
+	else pf = ChoosePixelFormat(hdc, &pfd);
 	if (!pf || !SetPixelFormat(hdc, pf, &pfd)) {
 		ReleaseDC(w, hdc);
 		DestroyWindow(w);
@@ -203,7 +267,10 @@ bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion
 			int attr[] = {WGL_CONTEXT_MAJOR_VERSION_ARB, v[0], WGL_CONTEXT_MINOR_VERSION_ARB, v[1],
 					WGL_CONTEXT_PROFILE_MASK_ARB, core ? WGL_CONTEXT_CORE_PROFILE_BIT_ARB : WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
 					WGL_CONTEXT_FLAGS_ARB, depuracion ? WGL_CONTEXT_DEBUG_BIT_ARB : 0, 0};
-			moderno = crear_attr(hdc, nullptr, attr);
+			// Compartiendo objetos con el contexto de Godot (la imagen pasa sin copiarla a la CPU).
+			moderno = pctx ? crear_attr(hdc, pctx, attr) : nullptr;
+			compartir = moderno != nullptr;
+			if (!moderno) moderno = crear_attr(hdc, nullptr, attr);
 			if (moderno) {
 				version_real = std::to_string(v[0]) + "." + std::to_string(v[1]);
 			}
@@ -220,6 +287,7 @@ bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion
 			return false;
 		}
 	}
+	if (final_ctx == basico && pctx) compartir = wglShareLists(pctx, basico) == TRUE;
 	ctx = final_ctx;
 	bool ok = cargar_gl();
 	wglMakeCurrent(pdc, pctx);
@@ -238,6 +306,7 @@ void ContextoGL::destruir() {
 		if (color_id) gDeleteRenderbuffers(1, &color_id);
 		if (prof_id) gDeleteRenderbuffers(1, &prof_id);
 		liberar_auxiliares(true);
+		liberar_salidas();
 		restaurar();
 		wglDeleteContext((HGLRC)ctx);
 		ctx = nullptr;
@@ -367,48 +436,175 @@ static bool cargar_egl(std::string &error) {
 	return true;
 }
 
+// GLX (Godot en X11 usa GLX): para compartir texturas, el contexto propio también es GLX.
+#define GLX_FBCONFIG_ID 0x8013
+#define GLX_CONTEXT_MAJOR_VERSION_ARB 0x2091
+#define GLX_CONTEXT_MINOR_VERSION_ARB 0x2092
+#define GLX_CONTEXT_FLAGS_ARB 0x2094
+#define GLX_CONTEXT_PROFILE_MASK_ARB 0x9126
+#define GLX_CONTEXT_CORE_PROFILE_BIT_ARB 0x0001
+#define GLX_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB 0x0002
+#define GLX_CONTEXT_DEBUG_BIT_ARB 0x0001
+#define EGL_CONFIG_ID 0x3028
+#define EGL_CONTEXT_CLIENT_TYPE 0x3097
+static int (*xQueryContext)(void *, void *, int, int *);
+static void **(*xChooseFBConfig)(void *, int, const int *, int *);
+static void *(*xGetProcAddress)(const unsigned char *);
+static void (*xDestroyContext)(void *, void *);
+static int (*xFree)(void *);
+typedef int (*PManejadorX)(void *, void *);
+static PManejadorX (*xSetErrorHandler)(PManejadorX);
+static int (*xSync)(void *, int);
+static int silencio_x(void *, void *) { return 0; }   // probar versiones que no hay no es un error
+static EGLBoolean (*eQueryContext)(EGLDisplay, EGLContext, EGLint, EGLint *);
+typedef void *(*PCrearContextoGLX)(void *, void *, void *, int, const int *);
+
+static void cargar_glx_extra() {
+	if (!libglx) {
+		libglx = dlopen("libGLX.so.0", RTLD_NOW | RTLD_GLOBAL);
+		if (!libglx) libglx = dlopen("libGL.so.1", RTLD_NOW | RTLD_GLOBAL);
+		if (!libglx) return;
+		*(void **)(&xGetCurrentContext) = dlsym(libglx, "glXGetCurrentContext");
+		*(void **)(&xGetCurrentDisplay) = dlsym(libglx, "glXGetCurrentDisplay");
+		*(void **)(&xGetCurrentDrawable) = dlsym(libglx, "glXGetCurrentDrawable");
+		*(void **)(&xGetCurrentReadDrawable) = dlsym(libglx, "glXGetCurrentReadDrawable");
+		*(void **)(&xMakeContextCurrent) = dlsym(libglx, "glXMakeContextCurrent");
+	}
+	*(void **)(&xQueryContext) = dlsym(libglx, "glXQueryContext");
+	*(void **)(&xChooseFBConfig) = dlsym(libglx, "glXChooseFBConfig");
+	*(void **)(&xGetProcAddress) = dlsym(libglx, "glXGetProcAddressARB");
+	*(void **)(&xDestroyContext) = dlsym(libglx, "glXDestroyContext");
+	void *x11 = dlopen("libX11.so.6", RTLD_NOW | RTLD_GLOBAL);
+	if (x11) {
+		*(void **)(&xFree) = dlsym(x11, "XFree");
+		*(void **)(&xSetErrorHandler) = dlsym(x11, "XSetErrorHandler");
+		*(void **)(&xSync) = dlsym(x11, "XSync");
+	}
+	if (libegl) *(void **)(&eQueryContext) = dlsym(libegl, "eglQueryContext");
+}
+
+// Versiones a probar: con perfil core, la más alta primero (como RetroArch); si no, la pedida.
+static std::vector<std::pair<int, int>> versiones_a_probar(int mayor, int menor, bool core, bool es) {
+	std::vector<std::pair<int, int>> r;
+	int v[][2] = {{4, 6}, {4, 5}, {4, 3}, {4, 1}, {3, 3}, {3, 2}};
+	if (core && !es)
+		for (auto &x : v)
+			if (x[0] > mayor || (x[0] == mayor && x[1] >= menor)) r.push_back({x[0], x[1]});
+	r.push_back({mayor, menor});
+	return r;
+}
+
+bool ContextoGL::crear_glx(int mayor, int menor, bool core, bool depuracion) {
+	void *godot = xGetCurrentContext ? xGetCurrentContext() : nullptr;
+	if (!godot || !xQueryContext || !xChooseFBConfig || !xGetProcAddress || !xMakeContextCurrent) return false;
+	void *d = xGetCurrentDisplay();
+	unsigned long dib = xGetCurrentDrawable();
+	int id = 0;
+	if (xQueryContext(d, godot, GLX_FBCONFIG_ID, &id) != 0) return false;
+	int filtro[] = {GLX_FBCONFIG_ID, id, 0};
+	int n = 0;
+	void **cfgs = xChooseFBConfig(d, 0, filtro, &n);
+	if (!cfgs || n < 1) return false;
+	void *cfg = cfgs[0];
+	if (xFree) xFree(cfgs);
+	auto crear_attr = (PCrearContextoGLX)xGetProcAddress((const unsigned char *)"glXCreateContextAttribsARB");
+	if (!crear_attr) return false;
+	void *nuevo = nullptr;
+	PManejadorX antes = xSetErrorHandler ? xSetErrorHandler(silencio_x) : nullptr;
+	for (auto &v : versiones_a_probar(mayor, menor, core, false)) {
+		int attr[] = {GLX_CONTEXT_MAJOR_VERSION_ARB, v.first, GLX_CONTEXT_MINOR_VERSION_ARB, v.second,
+				GLX_CONTEXT_PROFILE_MASK_ARB, core ? GLX_CONTEXT_CORE_PROFILE_BIT_ARB : GLX_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
+				GLX_CONTEXT_FLAGS_ARB, depuracion ? GLX_CONTEXT_DEBUG_BIT_ARB : 0, 0};
+		nuevo = crear_attr(d, cfg, godot, 1, attr);
+		if (xSync) xSync(d, 0);
+		if (nuevo) {
+			version_real = std::to_string(v.first) + "." + std::to_string(v.second);
+			break;
+		}
+	}
+	if (xSetErrorHandler) xSetErrorHandler(antes);
+	if (!nuevo) return false;
+	modo = 2;
+	glx_dpy = d;
+	glx_dib = dib;
+	ctx = nuevo;
+	compartir = true;
+	return true;
+}
+
 bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion, std::string &error) {
 	destruir();
-	if (!cargar_egl(error)) return false;
-	EGLDisplay d = eGetDisplay(EGL_DEFAULT_DISPLAY);
+	std::string err_egl;
+	bool hay_egl = cargar_egl(err_egl);
+	cargar_glx_extra();
+	modo = 0;
+	compartir = false;
+	// 1) Godot con GLX (X11): contexto GLX que comparte con el suyo.
+	if (!es && crear_glx(mayor, menor, core, depuracion)) {
+		activar();
+		bool ok = cargar_gl();
+		restaurar();
+		if (ok) return true;
+		destruir();
+	}
+	if (!hay_egl) {
+		error = err_egl;
+		return false;
+	}
+	// 2) EGL: compartido con Godot si también usa EGL con la misma API; si no, aparte.
+	EGLContext godot = eGetCurrentContext();
+	EGLDisplay d = godot ? eGetCurrentDisplay() : eGetDisplay(EGL_DEFAULT_DISPLAY);
 	if (d == EGL_NO_DISPLAY || !eInitialize(d, nullptr, nullptr)) {
 		error = "No se pudo iniciar EGL.";
 		return false;
 	}
 	dpy = d;
-	EGLenum api_prev = eQueryAPI();
-	eBindAPI(es ? EGL_OPENGL_ES_API : EGL_OPENGL_API);
-	EGLint attr[] = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE,
-			es ? (mayor >= 3 ? EGL_OPENGL_ES3_BIT : EGL_OPENGL_ES2_BIT) : EGL_OPENGL_BIT,
-			EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-			EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE};
 	EGLConfig cfg = nullptr;
 	EGLint n = 0;
-	if (!eChooseConfig(d, attr, &cfg, 1, &n) || n < 1) {
-		eBindAPI(api_prev);
-		error = "EGL no ofrece una configuración de OpenGL adecuada.";
-		return false;
+	bool con_godot = false;
+	if (godot && eQueryContext) {
+		EGLint tipo = 0, id_cfg = 0;
+		eQueryContext(d, godot, EGL_CONTEXT_CLIENT_TYPE, &tipo);
+		if ((tipo == EGL_OPENGL_ES_API) == es && eQueryContext(d, godot, EGL_CONFIG_ID, &id_cfg)) {
+			EGLint f[] = {EGL_CONFIG_ID, id_cfg, EGL_NONE};
+			con_godot = eChooseConfig(d, f, &cfg, 1, &n) && n > 0;
+		}
+	}
+	EGLenum api_prev = eQueryAPI();
+	eBindAPI(es ? EGL_OPENGL_ES_API : EGL_OPENGL_API);
+	if (!con_godot) {
+		EGLint attr[] = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE,
+				es ? (mayor >= 3 ? EGL_OPENGL_ES3_BIT : EGL_OPENGL_ES2_BIT) : EGL_OPENGL_BIT,
+				EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+				EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE};
+		if (!eChooseConfig(d, attr, &cfg, 1, &n) || n < 1) {
+			eBindAPI(api_prev);
+			error = "EGL no ofrece una configuración de OpenGL adecuada.";
+			return false;
+		}
 	}
 	EGLint psup[] = {EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE};
-	superficie = eCreatePbufferSurface(d, cfg, psup);
-	// Con perfil core se prueba primero la versión más alta (como RetroArch); si no, la pedida.
-	int versiones[][2] = {{4, 6}, {4, 5}, {4, 3}, {4, 1}, {3, 3}, {3, 2}, {mayor, menor}};
-	for (auto &v : versiones) {
-		if (ctx) break;
-		if ((es || !core) && !(v[0] == mayor && v[1] == menor)) continue;
-		if (v[0] < mayor || (v[0] == mayor && v[1] < menor)) continue;
-		std::vector<EGLint> cattr = {EGL_CONTEXT_MAJOR_VERSION, v[0], EGL_CONTEXT_MINOR_VERSION, v[1]};
-		if (!es && v[0] >= 3) {
-			cattr.push_back(EGL_CONTEXT_OPENGL_PROFILE_MASK);
-			cattr.push_back(core ? EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT : EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT);
+	superficie = eCreatePbufferSurface(d, cfg, psup);   // puede ser nula (sin superficie): vale con FBO
+	for (int intento = con_godot ? 0 : 1; intento < 2 && !ctx; intento++) {
+		for (auto &v : versiones_a_probar(mayor, menor, core, es)) {
+			std::vector<EGLint> cattr = {EGL_CONTEXT_MAJOR_VERSION, v.first, EGL_CONTEXT_MINOR_VERSION, v.second};
+			if (!es && v.first >= 3) {
+				cattr.push_back(EGL_CONTEXT_OPENGL_PROFILE_MASK);
+				cattr.push_back(core ? EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT : EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT);
+			}
+			if (depuracion) {
+				cattr.push_back(EGL_CONTEXT_OPENGL_DEBUG);
+				cattr.push_back(EGL_TRUE);
+			}
+			cattr.push_back(EGL_NONE);
+			ctx = eCreateContext(d, cfg, intento == 0 ? godot : EGL_NO_CONTEXT, cattr.data());
+			if (ctx) {
+				version_real = std::to_string(v.first) + "." + std::to_string(v.second);
+				compartir = intento == 0;
+				modo = compartir ? 1 : 0;
+				break;
+			}
 		}
-		if (depuracion) {
-			cattr.push_back(EGL_CONTEXT_OPENGL_DEBUG);
-			cattr.push_back(EGL_TRUE);
-		}
-		cattr.push_back(EGL_NONE);
-		ctx = eCreateContext(d, cfg, EGL_NO_CONTEXT, cattr.data());
-		if (ctx) version_real = std::to_string(v[0]) + "." + std::to_string(v[1]);
 	}
 	eBindAPI(api_prev);
 	if (!ctx) {
@@ -435,9 +631,14 @@ void ContextoGL::destruir() {
 			if (color_id) gDeleteRenderbuffers(1, &color_id);
 			if (prof_id) gDeleteRenderbuffers(1, &prof_id);
 			liberar_auxiliares(true);
+			liberar_salidas();
 		}
 		restaurar();
-		eDestroyContext(dpy, ctx);
+		if (modo == 2) {
+			if (xDestroyContext) xDestroyContext(glx_dpy, ctx);
+		} else {
+			eDestroyContext(dpy, ctx);
+		}
 		ctx = nullptr;
 	}
 	if (superficie) eDestroySurface(dpy, superficie);
@@ -448,29 +649,41 @@ void ContextoGL::destruir() {
 	pbo_cap[0] = pbo_cap[1] = 0;
 	pbo_lleno[0] = pbo_lleno[1] = false;
 	activaciones = 0;
+	modo = 0;
+	compartir = false;
 }
 
 void ContextoGL::activar() {
 	if (!ctx) return;
 	if (activaciones++ > 0) return;
-	prev_egl_ctx = eGetCurrentContext();
-	prev_egl_dpy = eGetCurrentDisplay();
-	prev_egl_draw = eGetCurrentSurface(EGL_DRAW);
-	prev_egl_read = eGetCurrentSurface(EGL_READ);
 	prev_glx_ctx = xGetCurrentContext ? xGetCurrentContext() : nullptr;
 	if (prev_glx_ctx) {
 		prev_glx_dpy = xGetCurrentDisplay();
 		prev_glx_draw = xGetCurrentDrawable();
 		prev_glx_read = xGetCurrentReadDrawable ? xGetCurrentReadDrawable() : prev_glx_draw;
-		// Con libglvnd un hilo solo puede tener un contexto (GLX o EGL): se suelta el de Godot.
-		if (xMakeContextCurrent) xMakeContextCurrent(prev_glx_dpy, 0, 0, nullptr);
 	}
+	if (modo == 2) {
+		// Mismo «drawable» que Godot (la ventana): el núcleo solo dibuja en framebuffers propios.
+		xMakeContextCurrent(glx_dpy, prev_glx_ctx ? prev_glx_draw : glx_dib, prev_glx_ctx ? prev_glx_read : glx_dib, ctx);
+		return;
+	}
+	prev_egl_ctx = eGetCurrentContext();
+	prev_egl_dpy = eGetCurrentDisplay();
+	prev_egl_draw = eGetCurrentSurface(EGL_DRAW);
+	prev_egl_read = eGetCurrentSurface(EGL_READ);
+	// Con libglvnd un hilo solo puede tener un contexto (GLX o EGL): se suelta el de Godot.
+	if (prev_glx_ctx && xMakeContextCurrent) xMakeContextCurrent(prev_glx_dpy, 0, 0, nullptr);
 	eMakeCurrent(dpy, superficie, superficie, ctx);
 }
 
 void ContextoGL::restaurar() {
 	if (!ctx || activaciones == 0) return;
 	if (--activaciones > 0) return;
+	if (modo == 2) {
+		if (prev_glx_ctx) xMakeContextCurrent(prev_glx_dpy, prev_glx_draw, prev_glx_read, prev_glx_ctx);
+		else xMakeContextCurrent(glx_dpy, 0, 0, nullptr);
+		return;
+	}
 	if (prev_egl_ctx) {
 		eMakeCurrent(prev_egl_dpy, prev_egl_draw, prev_egl_read, prev_egl_ctx);
 	} else {
@@ -481,6 +694,10 @@ void ContextoGL::restaurar() {
 }
 
 void *ContextoGL::funcion(const char *nombre) {
+	if (modo == 2 && xGetProcAddress) {
+		void *g = xGetProcAddress((const unsigned char *)nombre);
+		if (g) return g;
+	}
 	void *f = eGetProcAddress ? eGetProcAddress(nombre) : nullptr;
 	if (f) return f;
 	// Android (EGL 1.4): eglGetProcAddress no da las funciones básicas de GLES; están en la biblioteca.
@@ -653,5 +870,131 @@ bool ContextoGL::leer(unsigned w, unsigned h, bool abajo_izquierda, unsigned max
 		}
 	}
 	for (size_t k = 0; k < (size_t)ow * oh; k++) destino[k * 4 + 3] = 255;
+	return true;
+}
+
+
+// ---------- Imagen compartida con Godot ----------
+
+void ContextoGL::liberar_salidas() {
+	for (Salida &o : salidas) {
+		if (o.fbo) gDeleteFramebuffers(1, &o.fbo);
+		// La textura la puede estar usando Godot (y la libera él al soltarla): no se borra aquí.
+		o = Salida();
+	}
+	if (valla && gDeleteSync) gDeleteSync(valla);
+	valla = nullptr;
+	ultima = -1;
+}
+
+bool ContextoGL::presentar(unsigned w, unsigned h, bool abajo_izquierda, unsigned max_w, unsigned max_h,
+		unsigned &textura, unsigned &ow, unsigned &oh) {
+	if (!ctx || !fbo_id || !compartir) return false;
+	if (w > fbo_w) w = fbo_w;
+	if (h > fbo_h) h = fbo_h;
+	unsigned tw = w, th = h;
+	if (max_w && max_h && (w > max_w || h > max_h)) {
+		double esc = (double)max_w / w < (double)max_h / h ? (double)max_w / w : (double)max_h / h;
+		tw = (unsigned)(w * esc + 0.5);
+		th = (unsigned)(h * esc + 0.5);
+		if (tw < 1) tw = 1;
+		if (th < 1) th = 1;
+	}
+	activar();
+	int lectura_prev = 0, dibujo_prev = 0, tex_prev = 0, desempaque_prev = 0;
+	float color_prev[4] = {0, 0, 0, 0};
+	unsigned char mascara_prev[4] = {1, 1, 1, 1};
+	gGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &lectura_prev);
+	gGetIntegerv(GL_FRAMEBUFFER_BINDING, &dibujo_prev);
+	gGetFloatv(GL_COLOR_CLEAR_VALUE, color_prev);
+	gGetBooleanv(GL_COLOR_WRITEMASK, mascara_prev);
+	bool tijera = gIsEnabled && gIsEnabled(GL_SCISSOR_TEST);
+	if (tijera && gDisable) gDisable(GL_SCISSOR_TEST);
+	Salida &o = salidas[salida_i];
+	if (o.w != tw || o.h != th || !o.tex) {
+		// Textura nueva (la vieja se queda para Godot hasta que la suelte).
+		gGetIntegerv(GL_TEXTURE_BINDING_2D, &tex_prev);
+		gGetIntegerv(GL_UNPACK_BUFFER_BINDING, &desempaque_prev);
+		gBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+		gGenTextures(1, &o.tex);
+		gBindTexture(GL_TEXTURE_2D, o.tex);
+		gTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, tw, th, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		gTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		gTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		gTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		gTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		gBindTexture(GL_TEXTURE_2D, tex_prev);
+		gBindBuffer(GL_PIXEL_UNPACK_BUFFER, desempaque_prev);
+		if (!o.fbo) gGenFramebuffers(1, &o.fbo);
+		gBindFramebuffer(GL_DRAW_FRAMEBUFFER, o.fbo);
+		gFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, o.tex, 0);
+		o.w = tw;
+		o.h = th;
+	}
+	// Reducción por mitades hasta el doble del destino; el último paso, al derecho, a la textura.
+	unsigned origen = fbo_id, sw = w, sh = h;
+	while (sw > tw * 2 || sh > th * 2) {
+		unsigned nw = sw / 2 > tw ? sw / 2 : tw, nh = sh / 2 > th ? sh / 2 : th;
+		Aux &a = aux_de(nw, nh);
+		gBindFramebuffer(GL_READ_FRAMEBUFFER, origen);
+		gBindFramebuffer(GL_DRAW_FRAMEBUFFER, a.fbo);
+		gBlitFramebuffer(0, 0, sw, sh, 0, 0, nw, nh, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+		origen = a.fbo;
+		sw = nw;
+		sh = nh;
+	}
+	gBindFramebuffer(GL_READ_FRAMEBUFFER, origen);
+	gBindFramebuffer(GL_DRAW_FRAMEBUFFER, o.fbo);
+	// Godot pone la primera fila de la imagen arriba (fila 0 de la textura): si el núcleo dibuja
+	// desde abajo, se da la vuelta al copiar.
+	if (abajo_izquierda) gBlitFramebuffer(0, 0, sw, sh, 0, th, tw, 0, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+	else gBlitFramebuffer(0, 0, sw, sh, 0, 0, tw, th, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+	// Opaca (algunos núcleos dejan el alfa a 0).
+	gColorMask(0, 0, 0, 1);
+	gClearColor(0, 0, 0, 1);
+	gClear(GL_COLOR_BUFFER_BIT);
+	gColorMask(mascara_prev[0], mascara_prev[1], mascara_prev[2], mascara_prev[3]);
+	gClearColor(color_prev[0], color_prev[1], color_prev[2], color_prev[3]);
+	if (tijera && gEnable) gEnable(GL_SCISSOR_TEST);
+	gBindFramebuffer(GL_DRAW_FRAMEBUFFER, dibujo_prev);
+	gBindFramebuffer(GL_READ_FRAMEBUFFER, lectura_prev);
+	if (valla) gDeleteSync(valla);
+	valla = gFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+	gFlush();
+	restaurar();
+	textura = o.tex;
+	ow = tw;
+	oh = th;
+	ultima = salida_i;
+	salida_i = (salida_i + 1) % 3;
+	return true;
+}
+
+void ContextoGL::esperar_en_godot() {
+	if (!valla || !gWaitSync) return;
+	gWaitSync(valla, 0, GL_TIMEOUT_IGNORED);
+	gDeleteSync(valla);
+	valla = nullptr;
+}
+
+bool ContextoGL::leer_presentada(std::vector<uint8_t> &salida, unsigned &ow, unsigned &oh) {
+	if (!ctx || ultima < 0 || !salidas[ultima].fbo) return false;
+	Salida &o = salidas[ultima];
+	activar();
+	int lectura_prev = 0, pack_prev = 0, alin_prev = 4;
+	gGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &lectura_prev);
+	gGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &pack_prev);
+	gGetIntegerv(GL_PACK_ALIGNMENT, &alin_prev);
+	gBindFramebuffer(GL_READ_FRAMEBUFFER, o.fbo);
+	gBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+	gPixelStorei(GL_PACK_ALIGNMENT, 1);
+	salida.resize((size_t)o.w * o.h * 4);
+	gReadPixels(0, 0, o.w, o.h, GL_RGBA, GL_UNSIGNED_BYTE, salida.data());
+	gPixelStorei(GL_PACK_ALIGNMENT, alin_prev);
+	gBindBuffer(GL_PIXEL_PACK_BUFFER, pack_prev);
+	gBindFramebuffer(GL_READ_FRAMEBUFFER, lectura_prev);
+	restaurar();
+	ow = o.w;
+	oh = o.h;
 	return true;
 }

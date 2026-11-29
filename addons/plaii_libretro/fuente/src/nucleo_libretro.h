@@ -8,6 +8,7 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 
@@ -15,6 +16,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "libretro.h"
@@ -77,7 +79,9 @@ public:
 	void reiniciar();
 	PackedByteArray guardar_estado();
 	bool cargar_estado(const PackedByteArray &datos);
-	Ref<Image> imagen() const { return img.is_valid() ? (Ref<Image>)img->duplicate() : Ref<Image>(); }
+	Ref<Image> imagen();
+	// Textura de OpenGL compartida con Godot del último frame: (id, ancho, alto) o (0, 0, 0).
+	Vector3i textura_gl() const { return gl.compartido() && tex_gl ? Vector3i(tex_gl, tex_gl_w, tex_gl_h) : Vector3i(); }
 
 	// Llamadas de libretro (estáticas: libretro no pasa contexto).
 	static bool cb_entorno(unsigned cmd, void *data);
@@ -143,6 +147,8 @@ private:
 	uint64_t frames_leidos = 0;
 	unsigned salida_max_w = 0, salida_max_h = 0;   // la imagen no pasa de aquí (tamaño de la pantalla)
 	std::vector<uint8_t> lectura;
+	unsigned tex_gl = 0, tex_gl_w = 0, tex_gl_h = 0;
+	bool hay_valla = false;
 	// La textura de Godot se actualiza después, con el contexto de Godot activo (no dentro de retro_run).
 	bool imagen_pendiente = false;
 	unsigned pend_w = 0, pend_h = 0;
@@ -166,6 +172,8 @@ private:
 	void (*r_set_input_poll)(retro_input_poll_t) = nullptr;
 	void (*r_set_input_state)(retro_input_state_t) = nullptr;
 	bool (*r_load_game)(const retro_game_info *) = nullptr;
+	void (*r_set_controller_port_device)(unsigned, unsigned) = nullptr;
+	std::vector<std::vector<std::pair<unsigned, std::string>>> tipos_mando;   // SET_CONTROLLER_INFO
 	void (*r_unload_game)() = nullptr;
 	void (*r_run)() = nullptr;
 	void (*r_reset)() = nullptr;

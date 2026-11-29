@@ -29,6 +29,13 @@ public:
 	// si pasa de max_w×max_h (0 = sin límite). Asíncrono: devuelve el frame anterior (false el primero).
 	bool leer(unsigned w, unsigned h, bool abajo_izquierda, unsigned max_w, unsigned max_h,
 			std::vector<uint8_t> &salida, unsigned &ow, unsigned &oh);
+	// Imagen compartida con Godot (sin pasar por la CPU): el frame se copia, reducido y al derecho,
+	// a una de tres texturas del grupo de objetos compartido con el contexto de Godot.
+	bool compartido() const { return compartir; }
+	bool presentar(unsigned w, unsigned h, bool abajo_izquierda, unsigned max_w, unsigned max_h,
+			unsigned &textura, unsigned &ow, unsigned &oh);
+	void esperar_en_godot();   // con el contexto de Godot activo: espera (en la GPU) a la copia
+	bool leer_presentada(std::vector<uint8_t> &salida, unsigned &ow, unsigned &oh);   // capturas
 	std::string version_real;   // versión de OpenGL pedida que aceptó el controlador
 	std::string descripcion;    // GL_VERSION · GL_RENDERER
 
@@ -42,6 +49,10 @@ private:
 	void *prev_dc = nullptr, *prev_ctx = nullptr;
 #else
 	void *dpy = nullptr, *superficie = nullptr;
+	int modo = 0;                      // 0 EGL aparte · 1 EGL compartido · 2 GLX compartido
+	void *glx_dpy = nullptr;
+	unsigned long glx_dib = 0;
+	bool crear_glx(int mayor, int menor, bool core, bool depuracion);
 	void *prev_egl_dpy = nullptr, *prev_egl_ctx = nullptr, *prev_egl_draw = nullptr, *prev_egl_read = nullptr;
 	void *prev_glx_dpy = nullptr, *prev_glx_ctx = nullptr;
 	unsigned long prev_glx_draw = 0, prev_glx_read = 0;
@@ -54,5 +65,11 @@ private:
 	bool pbo_lleno[2] = {false, false};
 	int pbo_i = 0;
 	Aux &aux_de(unsigned w, unsigned h);
+	struct Salida { unsigned tex = 0, fbo = 0, w = 0, h = 0; };
+	Salida salidas[3];
+	int salida_i = 0, ultima = -1;
+	void *valla = nullptr;
+	bool compartir = false;
+	void liberar_salidas();
 	void liberar_auxiliares(bool tambien_pbo);
 };

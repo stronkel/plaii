@@ -53,14 +53,14 @@ const COLORES_XBOX := {"A": Color("#2fa36b"), "B": Color("#e5484d"), "X": Color(
 ## Consola → esquema de mando.
 const ESQUEMA_DE := {"gb": "gb", "gbc": "gb", "gba": "gba", "nes": "nes", "snes": "snes", "md": "md",
 	"ms": "ms", "gg": "gg", "pce": "pce", "pcecd": "pce", "ps1": "ps1",
-	"ps2": "ps2", "psp": "psp", "gc": "moderno", "wii": "moderno",
+	"ps2": "ps2", "psp": "psp", "gc": "gc", "wii": "moderno",
 	"n64": "n64", "nds": "nds", "3ds": "3ds", "dc": "dc", "saturn": "saturn", "neogeo": "neogeo", "arcade": "arcade",
 	"wiiu": "moderno", "ps3": "ps2"}
-const ESQUEMAS := ["gb", "gba", "nes", "snes", "ms", "gg", "md", "pce", "ps1", "ps2", "psp", "moderno",
+const ESQUEMAS := ["gb", "gba", "nes", "snes", "ms", "gg", "md", "pce", "ps1", "ps2", "psp", "gc", "moderno",
 	"n64", "nds", "3ds", "dc", "saturn", "neogeo", "arcade"]
 const NOMBRES_ESQUEMA := {"gb": "GB / GBC", "gba": "GBA", "nes": "NES", "snes": "SNES",
 	"ms": "Master System", "gg": "Game Gear", "md": "Mega Drive", "pce": "PC Engine", "ps1": "PlayStation",
-	"ps2": "PlayStation 2", "psp": "PSP", "moderno": "GameCube / Wii / Wii U",
+	"ps2": "PlayStation 2", "psp": "PSP", "gc": "GameCube", "moderno": "Wii / Wii U",
 	"n64": "Nintendo 64", "nds": "Nintendo DS", "3ds": "Nintendo 3DS", "dc": "Dreamcast", "saturn": "Saturn",
 	"neogeo": "Neo Geo", "arcade": "Arcade"}
 ## Botones que se pueden reasignar en cada esquema: [botón libretro, nombre en la consola].
@@ -78,8 +78,10 @@ const BOTONES := {
 	"ps2": [[B, "✕"], [A, "○"], [Y, "□"], [X, "△"], [L, "L1"], [R, "R1"], [L2, "L2"], [R2, "R2"],
 		[L3, "L3"], [R3, "R3"], [SELECT, "Select"], [START, "Start"]],
 	"psp": [[B, "✕"], [A, "○"], [Y, "□"], [X, "△"], [L, "L"], [R, "R"], [SELECT, "Select"], [START, "Start"]],
-	# GameCube y Wii (mando clásico) por posición: cada núcleo coloca ahí los botones de su consola.
-	"moderno": [[B, "Abajo"], [A, "Derecha"], [Y, "Izquierda"], [X, "Arriba"], [L, "L1"], [R, "R1"],
+	# GameCube con los nombres de su mando (así los coloca Dolphin: A abajo, B a la izquierda, Z en R1).
+	"gc": [[B, "A"], [Y, "B"], [A, "X"], [X, "Y"], [R, "Z"], [L2, "L"], [R2, "R"], [START, "Start"]],
+	# Wii y Wii U (mando clásico) por posición: cada núcleo coloca ahí los botones de su consola.
+	"moderno": [[B, "Botón inferior"], [A, "Botón derecho"], [Y, "Botón izquierdo"], [X, "Botón superior"], [L, "L1"], [R, "R1"],
 		[L2, "L2"], [R2, "R2"], [L3, "L3"], [R3, "R3"], [SELECT, "Select"], [START, "Start"]],
 	"n64": [[B, "A"], [Y, "B"], [L2, "Z"], [L, "L"], [R, "R"], [START, "Start"]],
 	"nds": [[A, "A"], [B, "B"], [X, "X"], [Y, "Y"], [L, "L"], [R, "R"], [SELECT, "Select"], [START, "Start"]],
@@ -222,7 +224,7 @@ static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
 			m[GATILLO_DER] = R2
 	elif esquema == "saturn":
 		m = {JOY_BUTTON_X: Y, JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_Y: X, GATILLO_IZQ: L2, GATILLO_DER: R2}
-	elif esquema in ["ps1", "ps2", "psp", "moderno"]:
+	elif esquema in ["ps1", "ps2", "psp", "moderno", "gc"]:
 		m = {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: Y, JOY_BUTTON_Y: X}
 		if esquema != "psp":
 			m[GATILLO_IZQ] = L2
@@ -238,10 +240,10 @@ static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
 	else:
 		m = {JOY_BUTTON_A: A, JOY_BUTTON_B: B, JOY_BUTTON_X: B, JOY_BUTTON_Y: A} if estilo == "letra" \
 			else {JOY_BUTTON_A: B, JOY_BUTTON_B: A, JOY_BUTTON_X: B, JOY_BUTTON_Y: A}
-	if esquema in ["gba", "snes", "ps1", "ps2", "psp", "moderno", "n64", "nds", "3ds", "saturn", "arcade"]:
+	if esquema in ["gba", "snes", "ps1", "ps2", "psp", "moderno", "gc", "n64", "nds", "3ds", "saturn", "arcade"]:
 		m[JOY_BUTTON_LEFT_SHOULDER] = L
 		m[JOY_BUTTON_RIGHT_SHOULDER] = R
-	if esquema not in ["md", "ms", "gg", "n64", "dc", "saturn"]:
+	if esquema not in ["md", "ms", "gg", "n64", "dc", "saturn", "gc"]:
 		m[JOY_BUTTON_BACK] = SELECT
 	m[JOY_BUTTON_START] = START
 	m[boton_captura(tipo)] = CAPTURA

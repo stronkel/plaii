@@ -81,6 +81,16 @@ const DISENOS := {
 			Mandos.L: ["h", Rect2(56, 38, 104, 24)], Mandos.R: ["h", Rect2(280, 38, 104, 24)],
 			Mandos.L2: ["h", Rect2(60, 14, 96, 22)], Mandos.R2: ["h", Rect2(284, 14, 96, 22)]},
 	},
+	"gc": {
+		"hombros": {Mandos.L2: Rect2(56, 26, 104, 24), Mandos.R2: Rect2(280, 26, 104, 24), Mandos.R: Rect2(300, 52, 70, 14)},
+		"cuerpo": [["circulo", Vector2(112, 146), 80], ["circulo", Vector2(328, 146), 80], ["rect", Rect2(112, 62, 216, 150), 0]],
+		"cruceta": Vector2(170, 186),
+		"botones": {Mandos.B: ["c", Vector2(336, 136), 23], Mandos.Y: ["c", Vector2(296, 170), 13],
+			Mandos.A: ["c", Vector2(376, 118), 14], Mandos.X: ["c", Vector2(326, 94), 14],
+			Mandos.START: ["c", Vector2(220, 130), 10],
+			Mandos.L2: ["h", Rect2(56, 26, 104, 24)], Mandos.R2: ["h", Rect2(280, 26, 104, 24)],
+			Mandos.R: ["h", Rect2(300, 52, 70, 14)]},
+	},
 	"moderno": {
 		"hombros": {Mandos.L2: Rect2(60, 14, 96, 22), Mandos.L: Rect2(56, 38, 104, 24),
 			Mandos.R2: Rect2(284, 14, 96, 22), Mandos.R: Rect2(280, 38, 104, 24)},
