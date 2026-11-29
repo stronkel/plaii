@@ -1,5 +1,7 @@
 #include "nucleo_libretro.h"
 
+#include <chrono>
+
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -52,6 +54,8 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("info_render"), &NucleoLibretro::info_render);
 	ClassDB::bind_method(D_METHOD("poner_tamano_salida", "ancho", "alto"), &NucleoLibretro::poner_tamano_salida);
 	ClassDB::bind_method(D_METHOD("textura_gl"), &NucleoLibretro::textura_gl);
+	ClassDB::bind_method(D_METHOD("tiempos"), &NucleoLibretro::tiempos);
+	ClassDB::bind_method(D_METHOD("imagen_reducida", "ancho", "alto"), &NucleoLibretro::imagen_reducida);
 	ClassDB::bind_method(D_METHOD("registro"), &NucleoLibretro::registro);
 	ClassDB::bind_method(D_METHOD("guardar_sram"), &NucleoLibretro::guardar_sram);
 	ClassDB::bind_method(D_METHOD("nombre_nucleo"), &NucleoLibretro::nombre_nucleo);
@@ -259,9 +263,14 @@ bool NucleoLibretro::guardar_sram() {
 
 void NucleoLibretro::ejecutar_frame() {
 	if (!juego_cargado) return;
+	auto t0 = std::chrono::steady_clock::now();
 	{
 		GuardaGL g(this);
+		auto t1 = std::chrono::steady_clock::now();
 		r_run();
+		auto t2 = std::chrono::steady_clock::now();
+		ms_nucleo = ms_nucleo * 0.95 + std::chrono::duration<double, std::milli>(t2 - t1).count() * 0.05;
+		ms_cambio = ms_cambio * 0.95 + std::chrono::duration<double, std::milli>(t1 - t0).count() * 0.05;
 	}
 	// Ya con el contexto de Godot: que espere (en la GPU) a la copia del frame.
 	if (hay_valla) {
@@ -269,6 +278,7 @@ void NucleoLibretro::ejecutar_frame() {
 		hay_valla = false;
 	}
 	if (imagen_pendiente) subir_imagen();
+	ms_total = ms_total * 0.95 + std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() * 0.05;
 }
 
 void NucleoLibretro::subir_imagen() {
@@ -310,6 +320,7 @@ String NucleoLibretro::info_render() const {
 	if (gl.compartido()) r += vformat(String::utf8(" · último frame %dx%d"), (int)ultimo_w, (int)ultimo_h);
 	else r += vformat(String::utf8(" · último frame %dx%d con imagen en el %d%%"), (int)ultimo_w, (int)ultimo_h, porcentaje_imagen);
 	r += gl.compartido() ? String::utf8(" · imagen compartida con Godot (sin copiar a la CPU)") : String::utf8(" · imagen copiada a la CPU");
+	r += vformat(String::utf8(" · por frame: núcleo %.1f ms, cambio de contexto %.1f ms, total %.1f ms"), ms_nucleo, ms_cambio, ms_total);
 	if (salida_max_w) r += vformat(String::utf8(" · se reduce a %dx%d como máximo"), (int)salida_max_w, (int)salida_max_h);
 	if (frames_agrandados) r += vformat(String::utf8(" · framebuffer agrandado %d veces"), (int64_t)frames_agrandados);
 	return r;
@@ -838,4 +849,26 @@ Ref<Image> NucleoLibretro::imagen() {
 		}
 	}
 	return img.is_valid() ? (Ref<Image>)img->duplicate() : Ref<Image>();
+}
+
+// Imagen reducida a ancho×alto como máximo (vídeos): con la imagen compartida se reduce en la GPU.
+Ref<Image> NucleoLibretro::imagen_reducida(int ancho, int alto) {
+	if (hw_activo && gl.compartido() && tex_gl) {
+		unsigned w = 0, h = 0;
+		if (gl.leer_presentada(lectura, w, h, ancho, alto) && w && h) {
+			PackedByteArray d;
+			d.resize(w * h * 4);
+			memcpy(d.ptrw(), lectura.data(), (size_t)w * h * 4);
+			return Image::create_from_data(w, h, false, Image::FORMAT_RGBA8, d);
+		}
+	}
+	return imagen();
+}
+
+Dictionary NucleoLibretro::tiempos() const {
+	Dictionary d;
+	d["nucleo_ms"] = ms_nucleo;
+	d["cambio_ms"] = ms_cambio;
+	d["total_ms"] = ms_total;
+	return d;
 }

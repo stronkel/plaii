@@ -67,8 +67,13 @@ func recargar() -> void:
 				var dir := base.path_join(sis).path_join(jg)
 				for f in DirAccess.get_files_at(dir):
 					if f.get_extension().to_lower() == "png":
+						var video := ""
+						if f.ends_with(".video.png"):
+							video = dir.path_join(f.trim_suffix(".video.png") + ".mp4")
+							if not FileAccess.file_exists(video):
+								continue
 						lista.append({"ruta": dir.path_join(f), "sistema": sis, "juego": Biblioteca.limpiar_nombre(jg),
-							"fecha": FileAccess.get_modified_time(dir.path_join(f))})
+							"fecha": FileAccess.get_modified_time(dir.path_join(f)), "video": video})
 	lista.sort_custom(func(a, b): return a.fecha > b.fecha)
 	capturas = lista
 	seleccion = clampi(seleccion, 0, maxi(capturas.size() - 1, 0))
@@ -92,6 +97,11 @@ func _construir() -> void:
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		img.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		marco.add_child(img)
+		if c.get("video", "") != "":
+			var play := Tema.icono("play", 54, Color(1, 1, 1, 0.9))
+			play.size_flags_horizontal = SIZE_SHRINK_CENTER
+			play.size_flags_vertical = SIZE_SHRINK_CENTER
+			marco.add_child(play)
 		celda.add_child(marco)
 		var pie := Tema.etiqueta(14, Tema.TEXTO_SUAVE, true)
 		var f := Time.get_datetime_dict_from_unix_time(int(c.fecha) + int(Time.get_time_zone_from_system().bias) * 60)
@@ -158,6 +168,14 @@ func entrada(event: InputEvent) -> bool:
 
 
 func _abrir() -> void:
+	var video: String = capturas[seleccion].get("video", "")
+	if video != "":
+		# Vídeo: con mpv/VLC a pantalla completa (Home vuelve) o con el programa del sistema.
+		if not Reproductor.encontrar().is_empty():
+			app._lanzar_medio(Reproductor.abrir(video), "Vídeo", "Viendo un vídeo")
+		else:
+			OS.shell_open(video)
+		return
 	var v := VisorCaptura.new(app, self)
 	app.abrir_modal(v)
 

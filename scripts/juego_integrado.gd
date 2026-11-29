@@ -86,6 +86,13 @@ var _toque_ext := {}            # toque que llega de la segunda pantalla {cursor
 var _menu_rapido: Control       # resto de juegos con segunda pantalla
 var tactiles: ControlesTactiles # mando en pantalla (móvil sin mando)
 var _captura_previa := false
+var _captura_t := 0.0
+var _captura_larga := false
+var grabadora: Grabadora               # grabación de vídeo en curso (o null)
+var _grabadora_cerrando: Grabadora
+var _rec: Label
+var _rec_acumulado := 0.0
+var _fps_etiqueta: Label
 # Avance rápido y rebobinado (stick derecho → / ←; teclado Tab / R)
 var _rebobinado: Array[PackedByteArray] = []
 var _cada := 6                  # frames entre estados guardados para rebobinar
@@ -123,6 +130,21 @@ func _init() -> void:
 	_indicador.set_anchors_preset(PRESET_TOP_RIGHT)
 	_indicador.position = Vector2(-90, 18)
 	add_child(_indicador)
+	_rec = Tema.etiqueta(20, Color("#ff4d4d"), true)
+	_rec.text = "● REC"
+	_rec.add_theme_constant_override("outline_size", 6)
+	_rec.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_rec.set_anchors_preset(PRESET_TOP_LEFT)
+	_rec.position = Vector2(24, 18)
+	_rec.visible = false
+	add_child(_rec)
+	_fps_etiqueta = Tema.etiqueta(16, Color.WHITE, true)
+	_fps_etiqueta.add_theme_constant_override("outline_size", 6)
+	_fps_etiqueta.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_fps_etiqueta.set_anchors_preset(PRESET_BOTTOM_LEFT)
+	_fps_etiqueta.position = Vector2(20, -40)
+	_fps_etiqueta.visible = false
+	add_child(_fps_etiqueta)
 	resized.connect(_ajustar_pantalla)
 	_construir_menu()
 
@@ -242,6 +264,30 @@ func _textura_gpu() -> void:
 		pantalla.texture = tx
 
 
+func _ver_fps() -> bool:
+	return str(Config.obtener(["interfaz", "ver_fps"], "no")) == "si"
+
+
+var _fps_t := 0.0
+var _fps_frames := 0
+
+
+## Contador en pantalla: frames del juego por segundo, de Plaii y lo que tarda cada frame.
+func _pintar_fps(delta: float) -> void:
+	_fps_etiqueta.visible = _ver_fps()
+	if not _fps_etiqueta.visible:
+		return
+	_fps_t += delta
+	if _fps_t < 0.5:
+		return
+	var juego_fps := (_cuenta_frames - _fps_frames) / _fps_t
+	_fps_frames = _cuenta_frames
+	_fps_t = 0.0
+	var t: Dictionary = nucleo.tiempos() if nucleo.has_method("tiempos") else {}
+	_fps_etiqueta.text = "%d fps del juego · %d de pantalla%s" % [roundi(juego_fps), Engine.get_frames_per_second(),
+		(" · núcleo %.1f ms · cambio %.1f ms · total %.1f ms" % [t.nucleo_ms, t.cambio_ms, t.total_ms]) if not t.is_empty() else ""]
+
+
 ## La imagen de los núcleos 3D no pasa del tamaño de la ventana: con resolución interna ×4 u ×8 se
 ## reduce en la GPU (queda suavizada) y no se copian a la CPU megas que no se ven.
 func _tamano_salida() -> void:
@@ -287,7 +333,22 @@ func _process(delta: float) -> void:
 		combo = combo or (bool(por[k] & (1 << SELECT)) and bool(por[k] & (1 << START)))
 		captura = captura or bool(por[k] & (1 << Mandos.CAPTURA))
 		por[k] &= ~(1 << Mandos.CAPTURA)   # no es un botón de la consola
+		# Select + R1 también es Captura (en Windows el botón Compartir del mando de Xbox se lo queda
+		# el sistema y no llega a Plaii).
+		var sel_r := (1 << SELECT) | (1 << Mandos.R)
+		if por[k] & sel_r == sel_r:
+			captura = true
+			por[k] &= ~sel_r
+	# Captura: pulsar = foto; mantener (0,6 s) = empezar o parar la grabación de vídeo.
 	if captura and not _captura_previa:
+		_captura_t = 0.0
+		_captura_larga = false
+	elif captura:
+		_captura_t += delta
+		if _captura_t >= 0.6 and not _captura_larga:
+			_captura_larga = true
+			alternar_grabacion()
+	elif _captura_previa and not _captura_larga:
 		capturar()
 	_captura_previa = captura
 	if combo and not _combo_previo:
@@ -305,6 +366,7 @@ func _process(delta: float) -> void:
 			_preparar_segunda()
 			_ajustar_pantalla()
 	_comprobar_negro(delta)
+	_pintar_fps(delta)
 	if _tactil:
 		_puntero(delta)
 	if not is_equal_approx(marco.ratio, _proporcion()):
@@ -359,6 +421,12 @@ func _frame(con_sonido := true) -> void:
 		while _rebobinado.size() > maximo:
 			_rebobinado.pop_front()
 	var audio: PackedVector2Array = nucleo.leer_audio()
+	if grabadora:
+		grabadora.audio(audio)
+		_rec_acumulado += float(Grabadora.FPS) / maxf(nucleo.fps(), 1.0)
+		if _rec_acumulado >= 1.0:
+			_rec_acumulado -= 1.0
+			grabadora.frame(nucleo.imagen_reducida(Grabadora.MAX_ANCHO, Grabadora.MAX_ALTO) if nucleo.has_method("imagen_reducida") else nucleo.imagen())
 	if not con_sonido:
 		return
 	if salida and audio.size() > 0:
@@ -763,6 +831,31 @@ func cargar_estado(ranura: String) -> bool:
 
 
 ## Captura de la imagen del juego (a su resolución original) para la Galería.
+## Empieza o para la grabación de vídeo (pulsación larga de Captura, o el menú).
+func alternar_grabacion() -> void:
+	if grabadora:
+		var g := grabadora
+		grabadora = null
+		_grabadora_cerrando = g
+		_rec.visible = false
+		_avisar("Guardando el vídeo…")
+		g.terminar(func(ruta: String, ok: bool):
+			_grabadora_cerrando = null
+			if is_inside_tree():
+				_avisar("Vídeo guardado en la Galería" if ok else "Vídeo guardado sin sonido en la Galería"))
+		return
+	var base := Integrado.guardar_captura(sistema_id, juego, null, true)
+	var g2 := Grabadora.new()
+	var err := g2.empezar(base, nucleo.imagen_reducida(Grabadora.MAX_ANCHO, Grabadora.MAX_ALTO) if nucleo.has_method("imagen_reducida") else nucleo.imagen(), int(nucleo.frecuencia_audio()))
+	if err != "":
+		_avisar(err)
+		return
+	grabadora = g2
+	_rec_acumulado = 0.0
+	_rec.visible = true
+	_avisar("Grabando vídeo · mantén Captura otra vez para parar")
+
+
 func capturar() -> void:
 	var ruta := Integrado.guardar_captura(sistema_id, juego, nucleo.imagen())
 	_avisar("Captura guardada en la Galería" if ruta != "" else "No se pudo guardar la captura")
@@ -779,6 +872,13 @@ func salir(error := "") -> void:
 	if saliendo:
 		return
 	saliendo = true
+	if grabadora:
+		var g := grabadora
+		grabadora = null
+		var app_ref := get_parent()
+		g.terminar(func(_r: String, ok: bool):
+			if is_instance_valid(app_ref) and app_ref.has_method("mostrar_estado"):
+				app_ref.mostrar_estado("Vídeo guardado en la Galería" if ok else "Vídeo guardado sin sonido en la Galería"))
 	_soltar_segunda()
 	_guardar_diagnostico(error)
 	if reproductor:
@@ -915,6 +1015,7 @@ func _pintar_menu() -> void:
 			{"texto": "Cargar estado" + (" (no en hardcore)" if _con_logros() and Logros.hardcore() else ""),
 				"accion": "cargar", "activo": hay_estados and not (_con_logros() and Logros.hardcore()), "icono": "reloj"},
 			{"texto": "Hacer captura", "accion": "captura", "activo": true, "icono": "camara"},
+			{"texto": "Parar la grabación de vídeo" if grabadora else "Grabar vídeo", "accion": "grabar", "activo": true, "icono": "play"},
 		]
 		if nucleo.discos() > 1:
 			_menu_acciones.append({"texto": "Cambiar disco (%s)" % nucleo.nombre_disco(nucleo.disco_actual()), "accion": "discos", "activo": true, "icono": "disco"})
@@ -947,6 +1048,7 @@ func _pintar_menu() -> void:
 			{"texto": "Formato: %s" % NOMBRES_FORMATO[formato()], "accion": "formato", "activo": true, "icono": "juegos"},
 			{"texto": "Escala entera: %s" % ("sí" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "no"),
 				"accion": "escala", "activo": true, "icono": "juegos"},
+			{"texto": "Mostrar fps y tiempos: %s" % ("sí" if _ver_fps() else "no"), "accion": "fps", "activo": true, "icono": "reloj"},
 		]
 		if ds and ds.valida():
 			_menu_acciones.append({"texto": "Pantallas: %s" % PantallasDS.NOMBRES[PantallasDS.distribucion_elegida()],
@@ -1124,6 +1226,8 @@ func _cambiar_valor(paso: int) -> void:
 			Config.poner(["interfaz", "pantallas_ds"], lista[wrapi(lista.find(PantallasDS.distribucion_elegida()) + paso, 0, lista.size())])
 		"escala":
 			Config.poner(["interfaz", "escala_entera"], "no" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "si")
+		"fps":
+			Config.poner(["interfaz", "ver_fps"], "no" if _ver_fps() else "si")
 		"opcion":
 			var o: Dictionary = a.opcion
 			var vals: Array = Array(o.valores)
@@ -1169,6 +1273,9 @@ func _elegir_item() -> void:
 			"captura":
 				continuar()
 				capturar()
+			"grabar":
+				continuar()
+				alternar_grabacion()
 			"externo":
 				var app_ref := get_parent()
 				var j := juego

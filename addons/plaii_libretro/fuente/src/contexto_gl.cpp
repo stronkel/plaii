@@ -236,6 +236,7 @@ bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion
 	int pf = dc_godot ? GetPixelFormat(dc_godot) : 0;
 	if (pf > 0) DescribePixelFormat(dc_godot, pf, sizeof(pfd), &pfd);
 	else pf = ChoosePixelFormat(hdc, &pfd);
+	mismo_formato = dc_godot && pf == GetPixelFormat(dc_godot);
 	if (!pf || !SetPixelFormat(hdc, pf, &pfd)) {
 		ReleaseDC(w, hdc);
 		DestroyWindow(w);
@@ -323,7 +324,9 @@ void ContextoGL::activar() {
 	if (activaciones++ > 0) return;
 	prev_dc = wglGetCurrentDC();
 	prev_ctx = wglGetCurrentContext();
-	wglMakeCurrent((HDC)dc, (HGLRC)ctx);
+	// Sobre el mismo DC que Godot (mismo formato de píxel): cambiar de DC obliga al controlador a
+	// esperar al «swap» pendiente de la ventana y deja el juego a 30 fps.
+	wglMakeCurrent(prev_dc && mismo_formato ? (HDC)prev_dc : (HDC)dc, (HGLRC)ctx);
 }
 
 void ContextoGL::restaurar() {
@@ -977,24 +980,43 @@ void ContextoGL::esperar_en_godot() {
 	valla = nullptr;
 }
 
-bool ContextoGL::leer_presentada(std::vector<uint8_t> &salida, unsigned &ow, unsigned &oh) {
+bool ContextoGL::leer_presentada(std::vector<uint8_t> &salida, unsigned &ow, unsigned &oh, unsigned max_w, unsigned max_h) {
 	if (!ctx || ultima < 0 || !salidas[ultima].fbo) return false;
 	Salida &o = salidas[ultima];
 	activar();
-	int lectura_prev = 0, pack_prev = 0, alin_prev = 4;
+	int lectura_prev = 0, dibujo_prev = 0, pack_prev = 0, alin_prev = 4;
 	gGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &lectura_prev);
+	gGetIntegerv(GL_FRAMEBUFFER_BINDING, &dibujo_prev);
 	gGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &pack_prev);
 	gGetIntegerv(GL_PACK_ALIGNMENT, &alin_prev);
-	gBindFramebuffer(GL_READ_FRAMEBUFFER, o.fbo);
+	unsigned origen = o.fbo, w = o.w, h = o.h;
+	if (max_w && max_h && (w > max_w || h > max_h)) {
+		double esc = (double)max_w / w < (double)max_h / h ? (double)max_w / w : (double)max_h / h;
+		unsigned tw = (unsigned)(w * esc) & ~1u, th = (unsigned)(h * esc) & ~1u;
+		if (tw < 2) tw = 2;
+		if (th < 2) th = 2;
+		bool tijera = gIsEnabled && gIsEnabled(GL_SCISSOR_TEST);
+		if (tijera && gDisable) gDisable(GL_SCISSOR_TEST);
+		Aux &a = aux_de(tw, th);
+		gBindFramebuffer(GL_READ_FRAMEBUFFER, o.fbo);
+		gBindFramebuffer(GL_DRAW_FRAMEBUFFER, a.fbo);
+		gBlitFramebuffer(0, 0, w, h, 0, 0, tw, th, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+		if (tijera && gEnable) gEnable(GL_SCISSOR_TEST);
+		origen = a.fbo;
+		w = tw;
+		h = th;
+	}
+	gBindFramebuffer(GL_READ_FRAMEBUFFER, origen);
 	gBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
 	gPixelStorei(GL_PACK_ALIGNMENT, 1);
-	salida.resize((size_t)o.w * o.h * 4);
-	gReadPixels(0, 0, o.w, o.h, GL_RGBA, GL_UNSIGNED_BYTE, salida.data());
+	salida.resize((size_t)w * h * 4);
+	gReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, salida.data());
 	gPixelStorei(GL_PACK_ALIGNMENT, alin_prev);
 	gBindBuffer(GL_PIXEL_PACK_BUFFER, pack_prev);
+	gBindFramebuffer(GL_DRAW_FRAMEBUFFER, dibujo_prev);
 	gBindFramebuffer(GL_READ_FRAMEBUFFER, lectura_prev);
 	restaurar();
-	ow = o.w;
-	oh = o.h;
+	ow = w;
+	oh = h;
 	return true;
 }

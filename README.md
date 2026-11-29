@@ -664,3 +664,18 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
   de mando (de GameCube, Wiimote…) se leen como su tipo base.
 - **Botones de GameCube con sus nombres**: esquema propio (A grande, B, X, Y, Z, L, R, Start) en Mandos; Wii
   y Wii U siguen por posición, ahora con nombres que no se confunden con la cruceta.
+
+## Versión 24
+
+- **Núcleos 3D a 30 fps (Windows)**: el contexto del núcleo se activaba sobre su propia ventana oculta;
+  cambiar de ventana obliga al controlador a esperar al «swap» de la de Godot y cada frame perdía un
+  refresco. Ahora se activa sobre la misma ventana que Godot (mismo formato de píxel), como en el hilo
+  principal de RetroArch.
+- **Rendimiento en pantalla**: pausa → Imagen y formato → «Mostrar fps y tiempos» (fps del juego, de la
+  pantalla y milisegundos del núcleo, del cambio de contexto y del frame entero). También en Diagnóstico.
+- **Captura y vídeo**: pulsar Captura = foto; mantenerla (0,6 s) = empezar o parar la grabación de vídeo
+  (H.264 con sonido, hasta 1280×720 a 30 fps; hace falta ffmpeg: `winget install ffmpeg`). También en el
+  menú de pausa. Los vídeos salen en la Galería con ▶ y se abren con mpv/VLC.
+- **Select + R1 = Captura** en cualquier mando: en Windows el botón Compartir del mando de Xbox se lo queda
+  el sistema (Xbox Game Bar) y no llega a ningún programa.
+- **Mando de GameCube** dibuja el stick de control y el stick C.

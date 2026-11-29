@@ -143,10 +143,13 @@ static func dir_capturas() -> String:
 
 
 ## Guarda una captura de `img` para el juego y devuelve su ruta ("" si falla).
-static func guardar_captura(sistema_id: String, juego: Dictionary, img: Image) -> String:
-	if img == null:
+## Con solo_ruta, devuelve dónde iría (para el vídeo) sin guardar nada.
+static func guardar_captura(sistema_id: String, juego: Dictionary, img: Image, solo_ruta := false) -> String:
+	if img == null and not solo_ruta:
 		return ""
 	var dir := dir_capturas().path_join(sistema_id).path_join(str(juego.ruta).get_file().get_basename())
 	DirAccess.make_dir_recursive_absolute(dir)
 	var ruta := dir.path_join(Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_") + ".png")
+	if solo_ruta:
+		return ruta
 	return ruta if img.save_png(ruta) == OK else ""

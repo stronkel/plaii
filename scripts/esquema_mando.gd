@@ -85,6 +85,8 @@ const DISENOS := {
 		"hombros": {Mandos.L2: Rect2(56, 26, 104, 24), Mandos.R2: Rect2(280, 26, 104, 24), Mandos.R: Rect2(300, 52, 70, 14)},
 		"cuerpo": [["circulo", Vector2(112, 146), 80], ["circulo", Vector2(328, 146), 80], ["rect", Rect2(112, 62, 216, 150), 0]],
 		"cruceta": Vector2(170, 186),
+		# Stick de control (izquierdo del mando) y stick C (derecho).
+		"palancas": [[Vector2(100, 128), 24, GRIS, "Stick"], [Vector2(270, 188), 18, Color("#e0b02f"), "C"]],
 		"botones": {Mandos.B: ["c", Vector2(336, 136), 23], Mandos.Y: ["c", Vector2(296, 170), 13],
 			Mandos.A: ["c", Vector2(376, 118), 14], Mandos.X: ["c", Vector2(326, 94), 14],
 			Mandos.START: ["c", Vector2(220, 130), 10],
@@ -256,6 +258,11 @@ func _draw() -> void:
 	if d.has("pantalla"):
 		_caja(d.pantalla, Color("#2b3140"), 8)
 		_caja(d.pantalla.grow(-10), Color("#9aa6c4"), 4)
+	# Palancas analógicas (dibujo: no se reasignan; van a los sticks del mando del usuario).
+	for pal in d.get("palancas", []):
+		draw_circle(_p(pal[0]), (pal[1] + 4) * _escala(), Color("#d9dde8"))
+		draw_circle(_p(pal[0]), pal[1] * _escala(), pal[2])
+		_texto(pal[0], pal[3], 10, Color.WHITE)
 	# Cruceta
 	var c: Vector2 = d.cruceta
 	_caja(Rect2(c - Vector2(30, 10), Vector2(60, 20)), GRIS, 4)
