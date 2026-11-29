@@ -170,6 +170,8 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		nucleo.descargar()
 		return e
 	pantalla.texture = nucleo.textura()
+	_tamano_salida()
+	get_viewport().size_changed.connect(_tamano_salida)
 	if _tactil:
 		ds = PantallasDS.new()
 		add_child(ds)
@@ -214,6 +216,14 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 ## Núcleos 3D: si tras unos segundos la imagen sigue completamente negra, se avisa de la salida.
 var _negro_t := 0.0
 var _negro_comprobado := false
+
+
+## La imagen de los núcleos 3D no pasa del tamaño de la ventana: con resolución interna ×4 u ×8 se
+## reduce en la GPU (queda suavizada) y no se copian a la CPU megas que no se ven.
+func _tamano_salida() -> void:
+	if nucleo and nucleo.has_method("poner_tamano_salida"):
+		var t := DisplayServer.window_get_size()
+		nucleo.poner_tamano_salida(maxi(t.x, 640), maxi(t.y, 480))
 
 
 func _comprobar_negro(delta: float) -> void:
@@ -887,6 +897,9 @@ func _pintar_menu() -> void:
 		if not externo.is_empty() and Nucleos3D.NUCLEOS.has(sistema_id):
 			_menu_acciones.append({"texto": "Abrir con %s (y usarlo siempre para %s)" % [str(externo.get("etiqueta", "el emulador")),
 				Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)], "accion": "externo", "activo": true, "icono": "juegos"})
+		var res := _opcion_resolucion()
+		if not res.is_empty():
+			_menu_acciones.append(_accion_opcion(res, "Resolución interna"))
 		_menu_acciones += [
 			{"texto": "Imagen y formato", "accion": "imagen", "activo": true, "icono": "lista"},
 			{"texto": "Mandos y jugadores" + ((" (%d)" % Jugadores.cuantos()) if Jugadores.multijugador() else ""), "accion": "jugadores", "activo": true, "icono": "mando"},
@@ -901,7 +914,9 @@ func _pintar_menu() -> void:
 				"accion": "disco", "indice": i, "activo": true, "icono": "disco"})
 	elif menu_nivel == "imagen":
 		_menu_titulo.text = "Imagen y formato  (◀▶ cambia)"
-		_menu_acciones = [
+		var res_i := _opcion_resolucion()
+		_menu_acciones = [_accion_opcion(res_i, "Resolución interna")] if not res_i.is_empty() else []
+		_menu_acciones += [
 			{"texto": "Filtro: %s" % NOMBRES_FILTRO[filtro()], "accion": "filtro", "activo": true, "icono": "lista"},
 			{"texto": "Formato: %s" % NOMBRES_FORMATO[formato()], "accion": "formato", "activo": true, "icono": "juegos"},
 			{"texto": "Escala entera: %s" % ("sí" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "no"),
@@ -913,9 +928,7 @@ func _pintar_menu() -> void:
 	elif menu_nivel == "opciones":
 		_menu_titulo.text = "Opciones de %s  (◀▶ cambia)" % nucleo.nombre_nucleo()
 		for o in nucleo.opciones():
-			var i_val: int = maxi(Array(o.valores).find(o.actual), 0)
-			var etq: String = o.etiquetas[i_val] if i_val < o.etiquetas.size() else o.actual
-			_menu_acciones.append({"texto": "%s: %s" % [o.nombre, etq], "accion": "opcion", "opcion": o, "activo": true, "icono": "ajustes"})
+			_menu_acciones.append(_accion_opcion(o))
 	if menu_nivel in SUBMENUS_LISTA:
 		for a in _menu_acciones:
 			var fila := PanelContainer.new()
@@ -935,7 +948,11 @@ func _pintar_menu() -> void:
 			_menu_items.append(fila)
 	else:
 		_menu_titulo.text = "Guardar estado en…" if menu_nivel == "guardar" else "Cargar estado"
-		_scroll_menu.custom_minimum_size.y = 0
+		# Las ranuras van en fila: el desplazable tiene que dejar sitio a las tarjetas (antes medía 0
+		# y no se veía ninguna).
+		var n_ranuras := RANURAS.size() + (1 if menu_nivel == "cargar" else 0)
+		_scroll_menu.custom_minimum_size = Vector2(n_ranuras * 226, 236)
+		_scroll_menu.scroll_vertical = 0
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 14)
 		_menu_caja.add_child(fila)
@@ -1013,7 +1030,8 @@ func _clic_item(i: int) -> void:
 
 func _entrada_menu(event: InputEvent) -> void:
 	var horizontal := menu_nivel not in SUBMENUS_LISTA
-	if menu_nivel in ["imagen", "opciones"] and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+	var con_valor: bool = menu_nivel in ["imagen", "opciones"] or (menu_nivel == "principal" and menu_sel < _menu_acciones.size() and _menu_acciones[menu_sel].accion == "opcion")
+	if con_valor and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
 		_cambiar_valor(1 if event.is_action_pressed("ui_right") else -1)
 		return
 	if event.is_action_pressed("ui_down" if not horizontal else "ui_right"):
@@ -1036,6 +1054,33 @@ func _entrada_menu(event: InputEvent) -> void:
 				if _menu_acciones[i].accion == volver.get(_nivel_anterior, ""):
 					menu_sel = i
 			_marcar_menu()
+
+
+## La opción del núcleo que cambia la resolución interna (PS2, PSP, GameCube…), o {}.
+const CLAVES_RESOLUCION := ["pcsx2_upscale_multiplier", "ppsspp_internal_resolution", "dolphin_efb_scale",
+	"reicast_internal_resolution", "citra_resolution_factor", "melonds_opengl_resolution",
+	"beetle_psx_hw_internal_resolution", "duckstation_GPU.ResolutionScale", "mupen64plus-43screensize",
+	"parallel-n64-screensize", "cemu_resolution"]
+
+
+func _opcion_resolucion() -> Dictionary:
+	var ops: Array = nucleo.opciones()
+	for clave in CLAVES_RESOLUCION:
+		for o in ops:
+			if o.clave == clave:
+				return o
+	for o in ops:
+		var c := str(o.clave).to_lower()
+		if ("resolution" in c or "upscale" in c or "render_scale" in c) and not "texture" in c and not "aspect" in c:
+			return o
+	return {}
+
+
+func _accion_opcion(o: Dictionary, nombre := "") -> Dictionary:
+	var i_val: int = maxi(Array(o.valores).find(o.actual), 0)
+	var etq: String = o.etiquetas[i_val] if i_val < o.etiquetas.size() else o.actual
+	return {"texto": "%s: ◀ %s ▶" % [nombre if nombre != "" else o.nombre, etq], "accion": "opcion", "opcion": o,
+		"activo": true, "icono": "galeria" if nombre != "" else "ajustes", "resolucion": nombre != ""}
 
 
 ## ◀▶ (o A) en «Imagen y formato» y en «Opciones del emulador».
@@ -1061,6 +1106,8 @@ func _cambiar_valor(paso: int) -> void:
 			var nuevo: String = vals[wrapi(vals.find(o.actual) + paso, 0, vals.size())]
 			nucleo.poner_opcion(o.clave, nuevo)
 			Config.poner(["nucleos", Integrado.nombre_nucleo(sistema_id), o.clave], nuevo)
+			if a.get("resolucion", false) or o.clave in CLAVES_RESOLUCION:
+				_avisar("Resolución interna: %s. Si no cambia, «Reiniciar» (el juego se reinicia)." % nuevo)
 	Config.guardar()
 	aplicar_imagen()
 	var sel := menu_sel
@@ -1091,6 +1138,8 @@ func _elegir_item() -> void:
 				menu_nivel = a.accion
 				menu_sel = nucleo.disco_actual() if a.accion == "discos" else 0
 				_pintar_menu()
+			"opcion":
+				_cambiar_valor(1)
 			"captura":
 				continuar()
 				capturar()

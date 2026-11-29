@@ -634,3 +634,20 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 - **Teclado en pantalla**: X (□ en PlayStation) borra, B borra y con el texto vacío cancela, Y espacio,
   LB/RB o el stick derecho mueven el cursor, LT o L3 mayúsculas, RT símbolos, Start acepta. El pie dice los
   botones del mando que usas.
+
+## Versión 22
+
+- **Ranuras de estado visibles**: el menú «Guardar estado en…» / «Cargar estado» medía cero de alto y no se
+  veía ninguna tarjeta. Ahora salen las ranuras con su imagen y su fecha.
+- **Jugar desde un estado**: Start en un juego → «Jugar desde un estado guardado…» enseña las ranuras
+  (automático y 1–4) y arranca el juego cargando la elegida.
+- **Ventanas encima de ventanas**: el selector de archivos (p. ej. al elegir la BIOS) se abría detrás de la
+  ventana de BIOS; ahora cada ventana nueva va por encima de las abiertas.
+- **Resolución interna a mano**: en la pausa de los núcleos 3D, «Resolución interna ◀▶» (PS2, PSP,
+  GameCube/Wii, Dreamcast, 3DS…) y también arriba en «Imagen y formato». Algunos núcleos la aplican al
+  «Reiniciar».
+- **Rendimiento de los núcleos 3D**: la imagen ya no se copia entera a la CPU. Si el núcleo dibuja más grande
+  que la ventana (×4, ×8), se reduce en la GPU por mitades (queda suavizada) y se lee asíncrono con dos
+  búferes (PBO), sin que la CPU espere a la tarjeta. Un frame de retraso en estos sistemas.
+- **Contexto de OpenGL**: con perfil core se pide la versión más alta que dé el controlador (como RetroArch;
+  PPSSPP pedía 3.1). El diagnóstico dice qué versión y tarjeta dio el controlador.

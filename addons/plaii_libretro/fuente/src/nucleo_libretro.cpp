@@ -50,6 +50,7 @@ void NucleoLibretro::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("render_hw"), &NucleoLibretro::render_hw);
 	ClassDB::bind_method(D_METHOD("poner_puntero", "x", "y", "pulsado"), &NucleoLibretro::poner_puntero);
 	ClassDB::bind_method(D_METHOD("info_render"), &NucleoLibretro::info_render);
+	ClassDB::bind_method(D_METHOD("poner_tamano_salida", "ancho", "alto"), &NucleoLibretro::poner_tamano_salida);
 	ClassDB::bind_method(D_METHOD("registro"), &NucleoLibretro::registro);
 	ClassDB::bind_method(D_METHOD("guardar_sram"), &NucleoLibretro::guardar_sram);
 	ClassDB::bind_method(D_METHOD("nombre_nucleo"), &NucleoLibretro::nombre_nucleo);
@@ -274,10 +275,11 @@ String NucleoLibretro::info_render() const {
 	if (!hw_activo) return "software";
 	const char *tipos[] = {"ninguno", "OpenGL", "OpenGL ES 2", "OpenGL", "OpenGL ES 3", "OpenGL ES", "Vulkan", "D3D11"};
 	int t = (int)hw.context_type;
-	String r = vformat(String::utf8("%s %d.%d (framebuffer propio %dx%d) · frames: %d por GPU, %d por CPU, %d repetidos · framebuffer pedido %d veces"),
+	String r = vformat(String::utf8("%s %d.%d (contexto ") + String::utf8(gl.version_real.c_str()) + " [" + String::utf8(gl.descripcion.c_str()) + String::utf8("], framebuffer propio %dx%d) · frames: %d por GPU, %d por CPU, %d repetidos · framebuffer pedido %d veces"),
 		t >= 0 && t < 8 ? tipos[t] : "?", (int)hw.version_major, (int)hw.version_minor, (int)gl.ancho(), (int)gl.alto(),
 		(int64_t)frames_hw, (int64_t)frames_sw, (int64_t)frames_repetidos, (int64_t)llamadas_fbo);
 	r += vformat(String::utf8(" · último frame %dx%d con imagen en el %d%%"), (int)ultimo_w, (int)ultimo_h, porcentaje_imagen);
+	if (salida_max_w) r += vformat(String::utf8(" · se reduce a %dx%d como máximo"), (int)salida_max_w, (int)salida_max_h);
 	if (frames_agrandados) r += vformat(String::utf8(" · framebuffer agrandado %d veces"), (int64_t)frames_agrandados);
 	return r;
 }
@@ -676,8 +678,13 @@ void NucleoLibretro::cb_video(const void *data, unsigned w, unsigned h, size_t p
 		}
 		n->ultimo_w = w;
 		n->ultimo_h = h;
-		n->pixeles.resize(w * h * 4);
-		n->gl.leer(w, h, n->hw.bottom_left_origin, n->pixeles.ptrw());
+		unsigned ow = 0, oh = 0;
+		if (!n->gl.leer(w, h, n->hw.bottom_left_origin, n->salida_max_w, n->salida_max_h, n->lectura, ow, oh))
+			return;   // el primer frame (lectura asíncrona): aún no hay imagen
+		n->pixeles.resize(ow * oh * 4);
+		memcpy(n->pixeles.ptrw(), n->lectura.data(), (size_t)ow * oh * 4);
+		w = ow;
+		h = oh;
 		// Cada segundo, cuánta imagen tiene el frame (para el diagnóstico de «pantalla negra»).
 		if (n->frames_leidos++ % 60 == 0) {
 			const uint8_t *px = n->pixeles.ptr();

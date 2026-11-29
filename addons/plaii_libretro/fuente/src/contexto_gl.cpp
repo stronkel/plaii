@@ -30,6 +30,12 @@
 #define GL_PIXEL_PACK_BUFFER 0x88EB
 #define GL_PIXEL_PACK_BUFFER_BINDING 0x88ED
 #define GL_FRAMEBUFFER_COMPLETE 0x8CD5
+#define GL_DRAW_FRAMEBUFFER 0x8CA9
+#define GL_SCISSOR_TEST 0x0C11
+#define GL_COLOR_BUFFER_BIT 0x4000
+#define GL_LINEAR 0x2601
+#define GL_STREAM_READ 0x88E1
+#define GL_MAP_READ_BIT 0x0001
 
 #ifdef _WIN32
 #define GLAPI __stdcall
@@ -50,6 +56,14 @@ typedef void(GLAPI *PReadPixels)(int, int, int, int, unsigned, unsigned, void *)
 typedef void(GLAPI *PPixelStorei)(unsigned, int);
 typedef void(GLAPI *PGetIntegerv)(unsigned, int *);
 typedef void(GLAPI *PBindBuffer)(unsigned, unsigned);
+typedef void(GLAPI *PGenBuffers)(int, unsigned *);
+typedef void(GLAPI *PDeleteBuffers)(int, const unsigned *);
+typedef void(GLAPI *PBufferData)(unsigned, ptrdiff_t, const void *, unsigned);
+typedef void *(GLAPI *PMapBufferRange)(unsigned, ptrdiff_t, ptrdiff_t, unsigned);
+typedef unsigned char(GLAPI *PUnmapBuffer)(unsigned);
+typedef void(GLAPI *PBlitFramebuffer)(int, int, int, int, int, int, int, int, unsigned, unsigned);
+typedef unsigned char(GLAPI *PIsEnabled)(unsigned);
+typedef void(GLAPI *PEnableDisable)(unsigned);
 
 static PGenFramebuffers gGenFramebuffers;
 static PDeleteFramebuffers gDeleteFramebuffers;
@@ -64,6 +78,15 @@ static PReadPixels gReadPixels;
 static PPixelStorei gPixelStorei;
 static PGetIntegerv gGetIntegerv;
 static PBindBuffer gBindBuffer;
+// Opcionales: lectura asíncrona (PBO) y reducción en la GPU. Sin ellas se lee como antes.
+static PGenBuffers gGenBuffers;
+static PDeleteBuffers gDeleteBuffers;
+static PBufferData gBufferData;
+static PMapBufferRange gMapBufferRange;
+static PUnmapBuffer gUnmapBuffer;
+static PBlitFramebuffer gBlitFramebuffer;
+static PIsEnabled gIsEnabled;
+static PEnableDisable gEnable, gDisable;
 
 bool ContextoGL::cargar_gl() {
 #define F(var, tipo, nombre) var = (tipo)funcion(nombre); if (!var) return false;
@@ -81,6 +104,22 @@ bool ContextoGL::cargar_gl() {
 	F(gGetIntegerv, PGetIntegerv, "glGetIntegerv");
 	F(gBindBuffer, PBindBuffer, "glBindBuffer");
 #undef F
+	gGenBuffers = (PGenBuffers)funcion("glGenBuffers");
+	gDeleteBuffers = (PDeleteBuffers)funcion("glDeleteBuffers");
+	gBufferData = (PBufferData)funcion("glBufferData");
+	gMapBufferRange = (PMapBufferRange)funcion("glMapBufferRange");
+	gUnmapBuffer = (PUnmapBuffer)funcion("glUnmapBuffer");
+	gBlitFramebuffer = (PBlitFramebuffer)funcion("glBlitFramebuffer");
+	gIsEnabled = (PIsEnabled)funcion("glIsEnabled");
+	gEnable = (PEnableDisable)funcion("glEnable");
+	gDisable = (PEnableDisable)funcion("glDisable");
+	// Qué contexto dio de verdad el controlador (para el diagnóstico).
+	typedef const unsigned char *(GLAPI *PGetString)(unsigned);
+	PGetString gs = (PGetString)funcion("glGetString");
+	if (gs) {
+		const unsigned char *v = gs(0x1F02), *r = gs(0x1F01);
+		descripcion = std::string(v ? (const char *)v : "?") + " · " + (r ? (const char *)r : "?");
+	}
 	return true;
 }
 
@@ -153,10 +192,22 @@ bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion
 	auto crear_attr = (PCrearContextoAtributos)wglGetProcAddress("wglCreateContextAttribsARB");
 	HGLRC final_ctx = basico;
 	if (crear_attr && (mayor >= 3 || core)) {
-		int attr[] = {WGL_CONTEXT_MAJOR_VERSION_ARB, mayor, WGL_CONTEXT_MINOR_VERSION_ARB, menor,
-				WGL_CONTEXT_PROFILE_MASK_ARB, core ? WGL_CONTEXT_CORE_PROFILE_BIT_ARB : WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
-				WGL_CONTEXT_FLAGS_ARB, depuracion ? WGL_CONTEXT_DEBUG_BIT_ARB : 0, 0};
-		HGLRC moderno = crear_attr(hdc, nullptr, attr);
+		// Como RetroArch: con perfil core se pide la versión más alta que dé el controlador (un núcleo
+		// que pide 3.1 recibe 4.6 core); si no, la pedida.
+		HGLRC moderno = nullptr;
+		int versiones[][2] = {{4, 6}, {4, 5}, {4, 3}, {4, 1}, {3, 3}, {3, 2}, {mayor, menor}};
+		for (auto &v : versiones) {
+			if (moderno) break;
+			if (!core && !(v[0] == mayor && v[1] == menor)) continue;
+			if (v[0] < mayor || (v[0] == mayor && v[1] < menor)) continue;
+			int attr[] = {WGL_CONTEXT_MAJOR_VERSION_ARB, v[0], WGL_CONTEXT_MINOR_VERSION_ARB, v[1],
+					WGL_CONTEXT_PROFILE_MASK_ARB, core ? WGL_CONTEXT_CORE_PROFILE_BIT_ARB : WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
+					WGL_CONTEXT_FLAGS_ARB, depuracion ? WGL_CONTEXT_DEBUG_BIT_ARB : 0, 0};
+			moderno = crear_attr(hdc, nullptr, attr);
+			if (moderno) {
+				version_real = std::to_string(v[0]) + "." + std::to_string(v[1]);
+			}
+		}
 		if (moderno) {
 			wglMakeCurrent(hdc, moderno);
 			wglDeleteContext(basico);
@@ -186,6 +237,7 @@ void ContextoGL::destruir() {
 		if (fbo_id) gDeleteFramebuffers(1, &fbo_id);
 		if (color_id) gDeleteRenderbuffers(1, &color_id);
 		if (prof_id) gDeleteRenderbuffers(1, &prof_id);
+		liberar_auxiliares(true);
 		restaurar();
 		wglDeleteContext((HGLRC)ctx);
 		ctx = nullptr;
@@ -339,17 +391,25 @@ bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion
 	}
 	EGLint psup[] = {EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE};
 	superficie = eCreatePbufferSurface(d, cfg, psup);
-	std::vector<EGLint> cattr = {EGL_CONTEXT_MAJOR_VERSION, mayor, EGL_CONTEXT_MINOR_VERSION, menor};
-	if (!es && mayor >= 3) {
-		cattr.push_back(EGL_CONTEXT_OPENGL_PROFILE_MASK);
-		cattr.push_back(core ? EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT : EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT);
+	// Con perfil core se prueba primero la versión más alta (como RetroArch); si no, la pedida.
+	int versiones[][2] = {{4, 6}, {4, 5}, {4, 3}, {4, 1}, {3, 3}, {3, 2}, {mayor, menor}};
+	for (auto &v : versiones) {
+		if (ctx) break;
+		if ((es || !core) && !(v[0] == mayor && v[1] == menor)) continue;
+		if (v[0] < mayor || (v[0] == mayor && v[1] < menor)) continue;
+		std::vector<EGLint> cattr = {EGL_CONTEXT_MAJOR_VERSION, v[0], EGL_CONTEXT_MINOR_VERSION, v[1]};
+		if (!es && v[0] >= 3) {
+			cattr.push_back(EGL_CONTEXT_OPENGL_PROFILE_MASK);
+			cattr.push_back(core ? EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT : EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT);
+		}
+		if (depuracion) {
+			cattr.push_back(EGL_CONTEXT_OPENGL_DEBUG);
+			cattr.push_back(EGL_TRUE);
+		}
+		cattr.push_back(EGL_NONE);
+		ctx = eCreateContext(d, cfg, EGL_NO_CONTEXT, cattr.data());
+		if (ctx) version_real = std::to_string(v[0]) + "." + std::to_string(v[1]);
 	}
-	if (depuracion) {
-		cattr.push_back(EGL_CONTEXT_OPENGL_DEBUG);
-		cattr.push_back(EGL_TRUE);
-	}
-	cattr.push_back(EGL_NONE);
-	ctx = eCreateContext(d, cfg, EGL_NO_CONTEXT, cattr.data());
 	eBindAPI(api_prev);
 	if (!ctx) {
 		error = "La tarjeta gráfica no admite OpenGL " + std::to_string(mayor) + "." + std::to_string(menor) + (es ? " ES." : ".");
@@ -374,6 +434,7 @@ void ContextoGL::destruir() {
 			if (fbo_id) gDeleteFramebuffers(1, &fbo_id);
 			if (color_id) gDeleteRenderbuffers(1, &color_id);
 			if (prof_id) gDeleteRenderbuffers(1, &prof_id);
+			liberar_auxiliares(true);
 		}
 		restaurar();
 		eDestroyContext(dpy, ctx);
@@ -382,6 +443,10 @@ void ContextoGL::destruir() {
 	if (superficie) eDestroySurface(dpy, superficie);
 	superficie = nullptr;
 	fbo_id = color_id = prof_id = fbo_w = fbo_h = 0;
+	aux.clear();
+	pbo[0] = pbo[1] = 0;
+	pbo_cap[0] = pbo_cap[1] = 0;
+	pbo_lleno[0] = pbo_lleno[1] = false;
 	activaciones = 0;
 }
 
@@ -460,35 +525,133 @@ bool ContextoGL::preparar_fbo(unsigned ancho, unsigned alto, bool profundidad, b
 	return ok;
 }
 
-void ContextoGL::leer(unsigned w, unsigned h, bool abajo_izquierda, uint8_t *destino) {
-	if (!ctx || !fbo_id) return;
+ContextoGL::Aux &ContextoGL::aux_de(unsigned w, unsigned h) {
+	for (Aux &a : aux)
+		if (a.w == w && a.h == h) return a;
+	if (aux.size() >= 8) liberar_auxiliares(false);
+	Aux a;
+	a.w = w;
+	a.h = h;
+	gGenFramebuffers(1, &a.fbo);
+	gGenRenderbuffers(1, &a.rb);
+	int rb_prev = 0;
+	gGetIntegerv(GL_RENDERBUFFER_BINDING, &rb_prev);
+	gBindRenderbuffer(GL_RENDERBUFFER, a.rb);
+	gRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, w, h);
+	gBindRenderbuffer(GL_RENDERBUFFER, rb_prev);
+	gBindFramebuffer(GL_DRAW_FRAMEBUFFER, a.fbo);
+	gFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, a.rb);
+	aux.push_back(a);
+	return aux.back();
+}
+
+void ContextoGL::liberar_auxiliares(bool tambien_pbo) {
+	for (Aux &a : aux) {
+		gDeleteFramebuffers(1, &a.fbo);
+		gDeleteRenderbuffers(1, &a.rb);
+	}
+	aux.clear();
+	if (tambien_pbo && pbo[0] && gDeleteBuffers) gDeleteBuffers(2, pbo);
+	if (tambien_pbo) {
+		pbo[0] = pbo[1] = 0;
+		pbo_cap[0] = pbo_cap[1] = 0;
+		pbo_lleno[0] = pbo_lleno[1] = false;
+	}
+}
+
+bool ContextoGL::leer(unsigned w, unsigned h, bool abajo_izquierda, unsigned max_w, unsigned max_h,
+		std::vector<uint8_t> &salida, unsigned &ow, unsigned &oh) {
+	if (!ctx || !fbo_id) return false;
 	if (w > fbo_w) w = fbo_w;
 	if (h > fbo_h) h = fbo_h;
 	activar();
-	int lectura_prev = 0, pack_prev = 0, alin_prev = 4, fila_prev = 0;
+	int lectura_prev = 0, dibujo_prev = 0, pack_prev = 0, alin_prev = 4, fila_prev = 0;
 	gGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &lectura_prev);
+	gGetIntegerv(GL_FRAMEBUFFER_BINDING, &dibujo_prev);
 	gGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &pack_prev);
 	gGetIntegerv(GL_PACK_ALIGNMENT, &alin_prev);
 	gGetIntegerv(GL_PACK_ROW_LENGTH, &fila_prev);
-	gBindFramebuffer(GL_READ_FRAMEBUFFER, fbo_id);
-	gBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+	unsigned origen = fbo_id, sw = w, sh = h;
+	// Más grande que la pantalla (resolución interna ×4, ×8…): se reduce en la GPU, por mitades
+	// (suavizado de verdad) y solo se pasa a la CPU lo que se va a ver.
+	if (max_w && max_h && gBlitFramebuffer && (w > max_w || h > max_h)) {
+		double esc = (double)max_w / w < (double)max_h / h ? (double)max_w / w : (double)max_h / h;
+		unsigned tw = (unsigned)(w * esc + 0.5), th = (unsigned)(h * esc + 0.5);
+		if (tw < 1) tw = 1;
+		if (th < 1) th = 1;
+		bool tijera = gIsEnabled && gIsEnabled(GL_SCISSOR_TEST);
+		if (tijera && gDisable) gDisable(GL_SCISSOR_TEST);
+		while (sw != tw || sh != th) {
+			unsigned nw = sw / 2 > tw ? sw / 2 : tw, nh = sh / 2 > th ? sh / 2 : th;
+			Aux &a = aux_de(nw, nh);
+			gBindFramebuffer(GL_READ_FRAMEBUFFER, origen);
+			gBindFramebuffer(GL_DRAW_FRAMEBUFFER, a.fbo);
+			gBlitFramebuffer(0, 0, sw, sh, 0, 0, nw, nh, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+			origen = a.fbo;
+			sw = nw;
+			sh = nh;
+		}
+		if (tijera && gEnable) gEnable(GL_SCISSOR_TEST);
+	}
+	gBindFramebuffer(GL_READ_FRAMEBUFFER, origen);
 	gPixelStorei(GL_PACK_ALIGNMENT, 1);
 	gPixelStorei(GL_PACK_ROW_LENGTH, 0);
-	gReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, destino);
+	bool hay = false;
+	if (gGenBuffers && gBufferData && gMapBufferRange && gUnmapBuffer) {
+		// Lectura asíncrona con dos búferes: se pide este frame y se recoge el anterior (ya listo),
+		// así la CPU no espera a la GPU. Un frame de retraso.
+		if (!pbo[0]) gGenBuffers(2, pbo);
+		int i = pbo_i, j = 1 - pbo_i;
+		size_t bytes = (size_t)sw * sh * 4;
+		gBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[i]);
+		if (pbo_cap[i] < bytes) {
+			gBufferData(GL_PIXEL_PACK_BUFFER, (ptrdiff_t)bytes, nullptr, GL_STREAM_READ);
+			pbo_cap[i] = bytes;
+		}
+		gReadPixels(0, 0, sw, sh, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		pbo_w[i] = sw;
+		pbo_h[i] = sh;
+		pbo_lleno[i] = true;
+		if (pbo_lleno[j]) {
+			gBindBuffer(GL_PIXEL_PACK_BUFFER, pbo[j]);
+			size_t b2 = (size_t)pbo_w[j] * pbo_h[j] * 4;
+			void *m = gMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, (ptrdiff_t)b2, GL_MAP_READ_BIT);
+			if (m) {
+				salida.resize(b2);
+				memcpy(salida.data(), m, b2);
+				gUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+				ow = pbo_w[j];
+				oh = pbo_h[j];
+				hay = true;
+			}
+		}
+		pbo_i = j;
+	} else {
+		gBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+		salida.resize((size_t)sw * sh * 4);
+		gReadPixels(0, 0, sw, sh, GL_RGBA, GL_UNSIGNED_BYTE, salida.data());
+		ow = sw;
+		oh = sh;
+		hay = true;
+	}
 	gPixelStorei(GL_PACK_ALIGNMENT, alin_prev);
 	gPixelStorei(GL_PACK_ROW_LENGTH, fila_prev);
 	gBindBuffer(GL_PIXEL_PACK_BUFFER, pack_prev);
+	gBindFramebuffer(GL_DRAW_FRAMEBUFFER, dibujo_prev);
 	gBindFramebuffer(GL_READ_FRAMEBUFFER, lectura_prev);
 	restaurar();
+	if (!hay) return false;
 	// OpenGL lee de abajo arriba; Godot quiere la primera fila arriba.
+	uint8_t *destino = salida.data();
 	if (abajo_izquierda) {
-		std::vector<uint8_t> tmp(w * 4);
-		for (unsigned y = 0; y < h / 2; y++) {
-			uint8_t *a = destino + y * w * 4, *b = destino + (h - 1 - y) * w * 4;
-			memcpy(tmp.data(), a, w * 4);
-			memcpy(a, b, w * 4);
-			memcpy(b, tmp.data(), w * 4);
+		std::vector<uint8_t> tmp(ow * 4);
+		for (unsigned y = 0; y < oh / 2; y++) {
+			uint8_t *a = destino + (size_t)y * ow * 4, *b = destino + (size_t)(oh - 1 - y) * ow * 4;
+			memcpy(tmp.data(), a, ow * 4);
+			memcpy(a, b, ow * 4);
+			memcpy(b, tmp.data(), ow * 4);
 		}
 	}
-	for (unsigned i = 0; i < w * h; i++) destino[i * 4 + 3] = 255;
+	for (size_t k = 0; k < (size_t)ow * oh; k++) destino[k * 4 + 3] = 255;
+	return true;
 }

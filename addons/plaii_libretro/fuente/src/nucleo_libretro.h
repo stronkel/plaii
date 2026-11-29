@@ -51,6 +51,7 @@ public:
 	// Pantalla táctil (DS, 3DS): x, y de -1 a 1 sobre la imagen del juego.
 	void poner_puntero(double x, double y, bool pulsado);
 	String info_render() const;
+	void poner_tamano_salida(int ancho, int alto) { salida_max_w = ancho > 0 ? ancho : 0; salida_max_h = alto > 0 ? alto : 0; }
 	// Diagnóstico: últimos mensajes del núcleo (también los informativos) y contadores de vídeo.
 	PackedStringArray registro() const;
 	bool guardar_sram();
@@ -140,6 +141,8 @@ private:
 	unsigned ultimo_w = 0, ultimo_h = 0;
 	int porcentaje_imagen = 0;
 	uint64_t frames_leidos = 0;
+	unsigned salida_max_w = 0, salida_max_h = 0;   // la imagen no pasa de aquí (tamaño de la pantalla)
+	std::vector<uint8_t> lectura;
 	// La textura de Godot se actualiza después, con el contexto de Godot activo (no dentro de retro_run).
 	bool imagen_pendiente = false;
 	unsigned pend_w = 0, pend_h = 0;

@@ -693,6 +693,13 @@ func _destino() -> Node:
 
 
 func abrir_modal(m: Control) -> void:
+	# Siempre por encima de las ventanas que ya hay abiertas (p. ej. el selector de archivos sobre BIOS).
+	var tope := 0
+	for x in modales:
+		if is_instance_valid(x):
+			tope = maxi(tope, x.z_index)
+	if m.z_index <= tope:
+		m.z_index = tope + 1
 	add_child(m)
 	modales.append(m)
 	actualizar_ayuda()
@@ -730,8 +737,9 @@ func _jugando() -> bool:
 	return pid_activo > 0 or integrado != null
 
 
-## `seguir`: en el integrado, carga el estado automático (donde se dejó la última vez).
-func jugar(sistema_id: String, juego: Dictionary, seguir := false) -> void:
+## `seguir`: en el integrado, true carga el estado automático (donde se dejó la última vez) y un
+## texto carga esa ranura ("1"…"4", "auto").
+func jugar(sistema_id: String, juego: Dictionary, seguir: Variant = false) -> void:
 	if _jugando():
 		return
 	if Integrado.puede(sistema_id):
@@ -780,7 +788,7 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 		mostrar_estado(("%s Se abre %s." % [motivo, r.etiqueta]) if motivo != "" else "Jugando a %s con %s…" % [juego.nombre, r.etiqueta])
 
 
-func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) -> void:
+func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir: Variant = false) -> void:
 	var j := JuegoIntegrado.new()
 	add_child(j)
 	var error := j.iniciar(sistema_id, juego)
@@ -792,7 +800,10 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) ->
 			return
 		mostrar_estado(error, true)
 		return
-	if seguir and j.cargar_estado("auto"):
+	if seguir is String and seguir != "":
+		if j.cargar_estado(seguir):
+			j._avisar("Estado cargado (%s)" % ("automático" if seguir == "auto" else "ranura " + seguir))
+	elif seguir is bool and seguir and j.cargar_estado("auto"):
 		j._avisar("Sigues donde lo dejaste")
 	integrado = j
 	sonidos.actualizar_musica(true)

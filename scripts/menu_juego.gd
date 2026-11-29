@@ -61,6 +61,8 @@ func _construir() -> void:
 	if _es_juego():
 		var especial: String = Config.sistemas.get(sistema_id, {}).get("especial", "")
 		_fila("jugar", "Instalar" if juego.get("instalado", true) == false else "Jugar", "play")
+		if Integrado.puede(sistema_id) and _hay_estados():
+			_fila("estado", "Jugar desde un estado guardado…", "reloj")
 		_fila("ficha", "Ficha del juego", "lista")
 		_fila("favorito", "Quitar de favoritos" if Favoritos.es_favorito(sistema_id, juego.ruta) else "Añadir a favoritos", "estrella")
 		_fila("nombre", "Cambiar nombre…", "lista")
@@ -76,6 +78,13 @@ func _construir() -> void:
 	_fila("filtro", "Mostrar: ◀ %s ▶" % SeccionJuegos.NOMBRES_FILTRO[seccion.filtro()], "lista")
 	sel = clampi(sel, 0, filas.size() - 1)
 	_pintar()
+
+
+func _hay_estados() -> bool:
+	for r in ["auto", "1", "2", "3", "4"]:
+		if Integrado.info_ranura(sistema_id, juego, r).existe:
+			return true
+	return false
 
 
 func _fila(id: String, texto: String, icono: String) -> void:
@@ -113,6 +122,9 @@ func _hacer(id: String) -> void:
 		"abrir":
 			cerrar()
 			seccion.entrada(_accion("ui_accept"))
+		"estado":
+			cerrar()
+			app.abrir_modal(SelectorEstado.new(app, sistema_id, juego))
 		"ficha":
 			cerrar()
 			app.abrir_ficha(sistema_id, juego)
