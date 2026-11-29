@@ -1,0 +1,2765 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plaii · Mandos</title>
+  <!-- Fuente Open Sans fiel al prototipo original -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS para layout responsivo y utilidades limpias -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --plaii-accent: #6d6af5;
+      --plaii-accent-soft: #f0efff;
+      --plaii-text: #2b3140;
+      --plaii-muted: #5b6275;
+      --plaii-bg: #eef1f8;
+      --plaii-dot: #d6dbe8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Open Sans', system-ui, -apple-system, sans-serif;
+      color: var(--plaii-text);
+      background-color: var(--plaii-bg);
+      background-image: radial-gradient(var(--plaii-dot) 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+      min-height: 100vh;
+    }
+
+    /* Sombras estilo Plaii */
+    .plaii-card {
+      background: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 10px 30px rgba(60, 60, 120, 0.12);
+    }
+
+    .plaii-stage {
+      background: linear-gradient(160deg, #ffffff 0%, #f1f3fa 100%);
+      border-radius: 28px;
+      box-shadow: 0 10px 30px rgba(60, 60, 120, 0.12);
+    }
+
+    .plaii-pill {
+      background: #ffffff;
+      border-radius: 26px;
+      box-shadow: 0 6px 16px rgba(60, 60, 120, 0.10);
+    }
+
+    /* Pestañas de consola */
+    .console-tab {
+      flex: 0 0 auto;
+      padding: 9px 18px;
+      border-radius: 22px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--plaii-text);
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(60, 60, 120, 0.10);
+      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+      cursor: pointer;
+      white-space: nowrap;
+      border: none;
+      outline: none;
+    }
+
+    .console-tab:hover {
+      transform: translateY(-1px);
+      background: #f7f7ff;
+    }
+
+    .console-tab.active {
+      background: var(--plaii-accent);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(109, 106, 245, 0.38);
+    }
+
+    /* Filas de la lista de botones */
+    .fila {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      min-height: 52px;
+      border-radius: 16px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      text-align: left;
+      transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    }
+
+    .fila:hover {
+      background: #f4f5fb;
+    }
+
+    .fila.activa {
+      background: var(--plaii-accent-soft);
+      box-shadow: inset 0 0 0 3px var(--plaii-accent);
+    }
+
+    .fila.live-pulse {
+      background: #e5e4ff;
+      box-shadow: inset 0 0 0 3px #4b47d8;
+    }
+
+    .chip {
+      min-width: 48px;
+      padding: 5px 12px;
+      border-radius: 14px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 800;
+      background: #eceef5;
+      color: var(--plaii-text);
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .fila.activa .chip {
+      background: var(--plaii-accent);
+      color: #ffffff;
+    }
+
+    /* Halos y animaciones SVG */
+    .ctrl-hit {
+      cursor: pointer;
+    }
+
+    .ctrl-hit:hover .hover-ring {
+      opacity: 0.35;
+    }
+
+    .brillo {
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      pointer-events: none;
+    }
+
+    @keyframes latido {
+      0%, 100% {
+        opacity: 0.55;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+
+    .brillo.activo {
+      opacity: 0.95;
+      animation: latido 1.1s ease-in-out infinite;
+    }
+
+    .brillo.live {
+      opacity: 1 !important;
+      animation: none;
+    }
+
+    /* Scrollbar sutil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #d6dbe8;
+      border-radius: 999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: #b8c0d6;
+    }
+
+    /* Filtro de categoría */
+    .cat-btn {
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--plaii-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .cat-btn.active {
+      background: var(--plaii-accent);
+      color: #ffffff;
+    }
+
+    /* Toast */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: fadeUp 0.22s ease forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Contenedor principal centrado tipo Plaii (optimizado 1280x800, adaptable a cualquier viewport) -->
+  <div class="w-full max-w-[1360px] mx-auto px-4 sm:px-7 lg:px-10 py-4 sm:py-6 flex-1 flex flex-col gap-4">
+
+    <!-- CABECERA SUPERIOR -->
+    <header class="flex flex-wrap items-center gap-3 sm:gap-4">
+      <!-- Badge circular Plaii -->
+      <div class="w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full bg-[#6d6af5] text-white font-extrabold text-2xl flex items-center justify-center shrink-0 select-none" style="box-shadow: 0 6px 16px rgba(60,60,120,.22);" title="Plaii">
+        P
+      </div>
+
+      <!-- Barra blanca título -->
+      <div class="plaii-pill flex-1 min-w-[220px] h-12 sm:h-[52px] px-5 flex items-center justify-center sm:justify-between gap-3">
+        <h1 class="font-bold text-lg sm:text-[21px] text-[#2b3140] truncate">
+          Mandos · botones de la consola
+        </h1>
+        <span class="hidden md:inline-flex items-center gap-2 text-xs font-bold px-3 py-1 rounded-full bg-[#f0efff] text-[#6d6af5]">
+          20 consolas clásicas
+        </span>
+      </div>
+
+      <!-- Indicador de mando físico (Web Gamepad API) -->
+      <div id="gamepadBadge" class="plaii-pill h-12 sm:h-[52px] px-4 flex items-center gap-2.5 text-[13.5px] font-semibold text-[#5b6275] shrink-0">
+        <span id="gamepadDot" class="w-2.5 h-2.5 rounded-full bg-[#9aa3b8] inline-block transition-colors"></span>
+        <span id="gamepadLabel" class="truncate max-w-[210px] sm:max-w-[260px]">Tu mando: Estándar · jugador 1</span>
+      </div>
+    </header>
+
+    <!-- SELECTOR DE CONSOLAS + FILTROS -->
+    <section class="flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Filtro por categoría -->
+        <div class="plaii-pill p-1 flex items-center gap-1 shrink-0" role="tablist" aria-label="Filtrar consolas por tipo">
+          <button class="cat-btn active" data-cat="todas">Todas (20)</button>
+          <button class="cat-btn" data-cat="sobremesa">Sobremesa</button>
+          <button class="cat-btn" data-cat="portatil">Portátiles</button>
+        </div>
+
+        <!-- Buscador compacto -->
+        <div class="plaii-pill px-3.5 py-1.5 flex items-center gap-2 w-full sm:w-56">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#858da3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Buscar consola..." class="w-full bg-transparent border-none outline-none text-[13.5px] font-semibold text-[#2b3140] placeholder-[#8f97ad]" />
+        </div>
+
+        <div class="hidden lg:block flex-1"></div>
+
+        <!-- Controles de desplazamiento horizontal -->
+        <div class="hidden sm:flex items-center gap-1.5 shrink-0">
+          <button id="scrollLeftBtn" class="w-9 h-9 rounded-full bg-white text-[#2b3140] hover:bg-[#f0efff] hover:text-[#6d6af5] flex items-center justify-center transition-colors cursor-pointer border-none" style="box-shadow: 0 4px 12px rgba(60,60,120,.10);" aria-label="Desplazar consolas a la izquierda">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <button id="scrollRightBtn" class="w-9 h-9 rounded-full bg-white text-[#2b3140] hover:bg-[#f0efff] hover:text-[#6d6af5] flex items-center justify-center transition-colors cursor-pointer border-none" style="box-shadow: 0 4px 12px rgba(60,60,120,.10);" aria-label="Desplazar consolas a la derecha">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra desplazable de píldoras de consolas -->
+      <div id="consoleTabs" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1.5 px-0.5 scroll-smooth" role="tablist" aria-label="Listado de consolas">
+        <!-- Rellenado dinámicamente -->
+      </div>
+    </section>
+
+    <!-- ÁREA PRINCIPAL EN 2 COLUMNAS -->
+    <main class="flex-1 flex flex-col lg:flex-row gap-5 min-h-0">
+
+      <!-- COLUMNA IZQUIERDA: Escenario SVG del mando -->
+      <div class="plaii-stage flex-1 min-w-0 flex flex-col items-center justify-center p-4 sm:p-6 relative min-h-[340px] lg:min-h-[500px]">
+        <!-- Etiqueta superior izquierda con nombre y año -->
+        <div class="absolute left-5 top-4 sm:left-6 sm:top-5 flex items-center gap-2.5 pointer-events-none select-none z-10">
+          <span id="stageConsoleName" class="text-sm sm:text-base font-extrabold text-[#2b3140]">GameCube</span>
+          <span id="stageConsoleMeta" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/90 text-[#5b6275] shadow-sm">2001 · Sobremesa</span>
+        </div>
+
+        <!-- Indicador superior derecho cuando se pulsa mando físico -->
+        <div id="liveInputPill" class="hidden absolute right-5 top-4 sm:right-6 sm:top-5 items-center gap-2 px-3 py-1 rounded-full bg-[#6d6af5] text-white text-xs font-bold shadow-md z-10">
+          <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+          <span id="liveInputText">Pulsado</span>
+        </div>
+
+        <!-- Contenedor SVG -->
+        <div id="svgContainer" class="w-full max-w-[700px] flex items-center justify-center my-6 sm:my-4 select-none">
+          <!-- SVG dinámico viewBox="0 0 700 440" -->
+        </div>
+
+        <!-- Pie inferior izquierdo con correspondencia -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div id="stageFooter" class="text-[13.5px] text-[#5b6275] font-semibold">
+            A → A de tu mando
+          </div>
+          <div class="text-[12px] text-[#838ba1] font-semibold">
+            Ilustración vectorial original · sin marcas registradas
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: Lista interactiva de botones -->
+      <aside class="plaii-card w-full lg:w-[420px] xl:w-[430px] shrink-0 p-4 sm:p-[18px] flex flex-col max-h-[460px] lg:max-h-[580px]">
+        <div class="flex items-center px-3 pt-1 pb-2.5 text-[12.5px] font-bold text-[#5b6275] uppercase tracking-wider border-b border-[#f0f2f8] mb-1.5">
+          <div class="flex-1">En la consola</div>
+          <div>Tu mando</div>
+        </div>
+
+        <div id="buttonList" class="flex-1 overflow-y-auto thin-scroll flex flex-col gap-1 pr-1">
+          <!-- Filas interactivas generadas por JS -->
+        </div>
+      </aside>
+    </main>
+
+    <!-- BARRA INFERIOR DE ACCIONES -->
+    <footer class="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <!-- Botón B: Resetear mapa -->
+      <button id="resetBtn" class="plaii-pill px-4 py-2.5 flex items-center gap-2.5 font-bold text-[14.5px] text-[#2b3140] hover:bg-[#fff5f5] transition-colors cursor-pointer border-none">
+        <span class="w-[26px] h-[26px] rounded-full bg-[#e5484d] text-white flex items-center justify-center text-[13px] font-extrabold shrink-0">B</span>
+        <span>Resetear mapa</span>
+      </button>
+
+      <!-- Texto central de ayuda -->
+      <div class="text-[13.5px] text-[#5b6275] font-semibold text-center order-last sm:order-none w-full sm:w-auto">
+        Pulsa en la lista, en el dibujo o en tu mando físico para iluminar el botón
+      </div>
+
+      <!-- Botón A: Cambiar botón -->
+      <button id="remapBtn" class="plaii-pill px-4 py-2.5 flex items-center gap-2.5 font-bold text-[14.5px] text-[#2b3140] hover:bg-[#effaf4] transition-colors cursor-pointer border-none">
+        <span class="w-[26px] h-[26px] rounded-full bg-[#2fa36b] text-white flex items-center justify-center text-[13px] font-extrabold shrink-0">A</span>
+        <span>Cambiar botón</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- MODAL / AVISO DE REMAPEO -->
+  <div id="remapOverlay" class="fixed inset-0 bg-[#1c1f33]/40 backdrop-blur-[2px] hidden items-center justify-center p-4 z-50">
+    <div class="plaii-card max-w-md w-full p-6 flex flex-col items-center text-center gap-4">
+      <div class="w-14 h-14 rounded-full bg-[#f0efff] text-[#6d6af5] flex items-center justify-center">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+          <path d="M6 12h4"></path>
+          <path d="M8 10v4"></path>
+          <circle cx="15" cy="11" r="1"></circle>
+          <circle cx="17" cy="13" r="1"></circle>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-lg font-extrabold text-[#2b3140]">Cambiar asignación</h2>
+        <p class="text-sm font-semibold text-[#5b6275] mt-1">
+          Pulsa cualquier <span class="text-[#6d6af5]">botón de tu mando físico</span> o una <span class="text-[#6d6af5]">tecla del teclado</span> para asignarlo a:
+        </p>
+      </div>
+      <div id="remapTargetChip" class="px-4 py-2 rounded-2xl bg-[#f0efff] text-[#6d6af5] font-extrabold text-base border-2 border-[#6d6af5]/30">
+        Botón A
+      </div>
+      <button id="cancelRemapBtn" class="mt-1 px-5 py-2 rounded-2xl bg-[#eceef5] hover:bg-[#dfe3ee] text-[#2b3140] font-bold text-sm cursor-pointer border-none transition-colors">
+        Cancelar (Esc)
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST DE CONFIRMACIÓN -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#2b3140] text-white text-sm font-bold px-5 py-2.5 rounded-full shadow-lg hidden z-50">
+    Mensaje
+  </div>
+
+  <script>
+    /* =========================================================================
+     * PLAII · MANDOS CLÁSICOS (ATARI 2600 HASTA NINTENDO SWITCH)
+     * 20 mandos vectoriales propios sin marcas ni logos registrados.
+     * ========================================================================= */
+
+    // Definiciones SVG compartidas (sombras multicapa, biseles, plásticos satinados y cristal)
+    const SHARED_DEFS = `
+      <defs>
+        <!-- Sombra realista en dos capas: contacto cercano + ambiente difuso -->
+        <filter id="sombra" x="-22%" y="-22%" width="144%" height="165%">
+          <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#141726" flood-opacity=".28"></feDropShadow>
+          <feDropShadow dx="0" dy="18" stdDeviation="15" flood-color="#1c1f33" flood-opacity=".26"></feDropShadow>
+        </filter>
+        <filter id="sombraSuave" x="-20%" y="-20%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#1c1f33" flood-opacity=".24"></feDropShadow>
+        </filter>
+        <!-- Relieve realista para botones y piezas -->
+        <filter id="hundido" x="-35%" y="-35%" width="170%" height="170%">
+          <feDropShadow dx="0" dy="2.8" stdDeviation="2" flood-color="#0a0c14" flood-opacity=".55"></feDropShadow>
+          <feDropShadow dx="0" dy="-0.8" stdDeviation="0.6" flood-color="#ffffff" flood-opacity=".18"></feDropShadow>
+        </filter>
+        <filter id="halo" x="-90%" y="-90%" width="280%" height="280%">
+          <feGaussianBlur stdDeviation="10"></feGaussianBlur>
+        </filter>
+        <pattern id="grano" width="6" height="6" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="0.9" fill="#000" fill-opacity=".18"></circle>
+          <circle cx="5" cy="5" r="0.7" fill="#fff" fill-opacity=".05"></circle>
+        </pattern>
+        <radialGradient id="reflejoTop" cx="0.38" cy="0.16" r="0.82">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".34"></stop>
+          <stop offset="0.55" stop-color="#ffffff" stop-opacity=".08"></stop>
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+        </radialGradient>
+        <!-- Reflejo acrílico superior para botones realistas -->
+        <linearGradient id="btnGloss" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".55"></stop>
+          <stop offset="0.55" stop-color="#ffffff" stop-opacity=".08"></stop>
+          <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+        </linearGradient>
+        <!-- Borde metálico cromado (PS Vita / detalles) -->
+        <linearGradient id="chromeTrim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f2f5fa"></stop>
+          <stop offset="0.3" stop-color="#b8c0d4"></stop>
+          <stop offset="0.55" stop-color="#eef2f9"></stop>
+          <stop offset="0.82" stop-color="#7c8499"></stop>
+          <stop offset="1" stop-color="#cfd5e3"></stop>
+        </linearGradient>
+        <!-- Degradados de cuerpos con acabado satinado multicapa -->
+        <linearGradient id="bodyDark" x1="0" y1="60" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#53596e"></stop>
+          <stop offset="0.18" stop-color="#3c4152"></stop>
+          <stop offset="0.65" stop-color="#282c38"></stop>
+          <stop offset="1" stop-color="#171922"></stop>
+        </linearGradient>
+        <linearGradient id="bodyJet" x1="0" y1="60" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#454a59"></stop>
+          <stop offset="0.16" stop-color="#2d313d"></stop>
+          <stop offset="0.65" stop-color="#1c1f27"></stop>
+          <stop offset="1" stop-color="#0f1117"></stop>
+        </linearGradient>
+        <linearGradient id="bodyPianoBlack" x1="0" y1="80" x2="0" y2="380" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#3f4554"></stop>
+          <stop offset="0.12" stop-color="#20242e"></stop>
+          <stop offset="0.52" stop-color="#14171f"></stop>
+          <stop offset="0.88" stop-color="#1e222c"></stop>
+          <stop offset="1" stop-color="#0d0f14"></stop>
+        </linearGradient>
+        <linearGradient id="bodyLight" x1="0" y1="90" x2="0" y2="380" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#fafbfe"></stop>
+          <stop offset="0.2" stop-color="#eaedf5"></stop>
+          <stop offset="0.72" stop-color="#d2d6e2"></stop>
+          <stop offset="1" stop-color="#b1b7c9"></stop>
+        </linearGradient>
+        <linearGradient id="bodyWarmGrey" x1="0" y1="100" x2="0" y2="350" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#f3f1ea"></stop>
+          <stop offset="0.22" stop-color="#e4e1d8"></stop>
+          <stop offset="0.72" stop-color="#cbc7bc"></stop>
+          <stop offset="1" stop-color="#aea99c"></stop>
+        </linearGradient>
+        <linearGradient id="bodyIndigo" x1="0" y1="60" x2="0" y2="410" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#8a8eb8"></stop>
+          <stop offset="0.22" stop-color="#6b6f9c"></stop>
+          <stop offset="0.68" stop-color="#4e527a"></stop>
+          <stop offset="1" stop-color="#323657"></stop>
+        </linearGradient>
+        <!-- Degradado índigo clásico de GameCube -->
+        <linearGradient id="bodyGC" x1="0" y1="70" x2="0" y2="415" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#766be0"></stop>
+          <stop offset="0.18" stop-color="#5d52c2"></stop>
+          <stop offset="0.65" stop-color="#453a9e"></stop>
+          <stop offset="1" stop-color="#2c2470"></stop>
+        </linearGradient>
+        <!-- Degradado SNES retro -->
+        <linearGradient id="bodySNES" x1="0" y1="110" x2="0" y2="345" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#ece9e1"></stop>
+          <stop offset="0.22" stop-color="#dcd9d0"></stop>
+          <stop offset="0.72" stop-color="#c9c5ba"></stop>
+          <stop offset="1" stop-color="#aba699"></stop>
+        </linearGradient>
+        <!-- Degradados PlayStation PS1-PS3 y PS4 -->
+        <linearGradient id="bodyPSClassic" x1="0" y1="90" x2="0" y2="405" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#545a6e"></stop>
+          <stop offset="0.2" stop-color="#3c4050"></stop>
+          <stop offset="0.68" stop-color="#2a2e3b"></stop>
+          <stop offset="1" stop-color="#191c25"></stop>
+        </linearGradient>
+        <linearGradient id="bodyPS4" x1="0" y1="80" x2="0" y2="410" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#434859"></stop>
+          <stop offset="0.2" stop-color="#2e3240"></stop>
+          <stop offset="0.7" stop-color="#1f232d"></stop>
+          <stop offset="1" stop-color="#12141b"></stop>
+        </linearGradient>
+        <linearGradient id="ps4LedBar" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2580ff"></stop>
+          <stop offset="0.5" stop-color="#7cd4ff"></stop>
+          <stop offset="1" stop-color="#2580ff"></stop>
+        </linearGradient>
+        <pattern id="touchDots" width="8" height="8" patternUnits="userSpaceOnUse">
+          <circle cx="4" cy="4" r="1" fill="#ffffff" fill-opacity=".14"></circle>
+        </pattern>
+        <radialGradient id="btnGCA" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#6ef2cb"></stop>
+          <stop offset="0.4" stop-color="#2ed3a2"></stop>
+          <stop offset="0.85" stop-color="#168f6a"></stop>
+          <stop offset="1" stop-color="#0f6b4f"></stop>
+        </radialGradient>
+        <radialGradient id="btnGCB" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#ff8a8a"></stop>
+          <stop offset="0.4" stop-color="#ef4747"></stop>
+          <stop offset="0.85" stop-color="#b52222"></stop>
+          <stop offset="1" stop-color="#871616"></stop>
+        </radialGradient>
+        <radialGradient id="btnGCC" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#ffeb85"></stop>
+          <stop offset="0.45" stop-color="#f5c526"></stop>
+          <stop offset="0.85" stop-color="#bf8a08"></stop>
+          <stop offset="1" stop-color="#8f6404"></stop>
+        </radialGradient>
+        <linearGradient id="bodyWhite" x1="0" y1="60" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#ffffff"></stop>
+          <stop offset="0.25" stop-color="#f4f6fb"></stop>
+          <stop offset="0.72" stop-color="#dfe3ef"></stop>
+          <stop offset="1" stop-color="#c0c6d8"></stop>
+        </linearGradient>
+        <!-- Degradados de botones con profundidad realista -->
+        <radialGradient id="btnRed" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#ffa191"></stop>
+          <stop offset="0.42" stop-color="#e34a39"></stop>
+          <stop offset="1" stop-color="#9e1f16"></stop>
+        </radialGradient>
+        <radialGradient id="btnMagenta" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#d96fa0"></stop>
+          <stop offset="0.45" stop-color="#a83268"></stop>
+          <stop offset="1" stop-color="#611438"></stop>
+        </radialGradient>
+        <radialGradient id="btnBlue" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#9cc0ff"></stop>
+          <stop offset="0.45" stop-color="#3c72e6"></stop>
+          <stop offset="1" stop-color="#1b419e"></stop>
+        </radialGradient>
+        <radialGradient id="btnPurple" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#b3b0ff"></stop>
+          <stop offset="0.45" stop-color="#625ee8"></stop>
+          <stop offset="1" stop-color="#3632a6"></stop>
+        </radialGradient>
+        <radialGradient id="btnGreen" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#92ebb7"></stop>
+          <stop offset="0.45" stop-color="#2bb367"></stop>
+          <stop offset="1" stop-color="#136e3b"></stop>
+        </radialGradient>
+        <radialGradient id="btnYellow" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#ffea94"></stop>
+          <stop offset="0.45" stop-color="#ebb428"></stop>
+          <stop offset="1" stop-color="#a36f0a"></stop>
+        </radialGradient>
+        <radialGradient id="btnGrey" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#ffffff"></stop>
+          <stop offset="0.45" stop-color="#dfe2ec"></stop>
+          <stop offset="1" stop-color="#9fa6ba"></stop>
+        </radialGradient>
+        <radialGradient id="btnDark" cx="0.35" cy="0.28" r="0.78">
+          <stop offset="0" stop-color="#6d738a"></stop>
+          <stop offset="0.45" stop-color="#3b3f4f"></stop>
+          <stop offset="1" stop-color="#1b1e28"></stop>
+        </radialGradient>
+        <radialGradient id="stickCap" cx="0.38" cy="0.3" r="0.75">
+          <stop offset="0" stop-color="#6c7287"></stop>
+          <stop offset="0.38" stop-color="#3e4252"></stop>
+          <stop offset="0.82" stop-color="#232632"></stop>
+          <stop offset="1" stop-color="#14161e"></stop>
+        </radialGradient>
+        <radialGradient id="stickConcave" cx="0.55" cy="0.6" r="0.65">
+          <stop offset="0" stop-color="#454a5c"></stop>
+          <stop offset="0.65" stop-color="#252834"></stop>
+          <stop offset="1" stop-color="#161821"></stop>
+        </radialGradient>
+        <radialGradient id="wellWarm" cx="0.5" cy="0.4" r="0.7">
+          <stop offset="0" stop-color="#cfccc2"></stop>
+          <stop offset="1" stop-color="#ada99c"></stop>
+        </radialGradient>
+        <linearGradient id="screenGlass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#2c3242"></stop>
+          <stop offset="0.42" stop-color="#161a24"></stop>
+          <stop offset="0.44" stop-color="#222736"></stop>
+          <stop offset="1" stop-color="#12151e"></stop>
+        </linearGradient>
+        <linearGradient id="screenOled" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#252c40"></stop>
+          <stop offset="0.38" stop-color="#10131c"></stop>
+          <stop offset="0.4" stop-color="#1d2334"></stop>
+          <stop offset="1" stop-color="#0b0d14"></stop>
+        </linearGradient>
+        <linearGradient id="neonBlue" x1="0" y1="60" x2="0" y2="380" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#54d1ff"></stop>
+          <stop offset="0.25" stop-color="#1cb5f5"></stop>
+          <stop offset="1" stop-color="#007bc2"></stop>
+        </linearGradient>
+        <linearGradient id="neonRed" x1="0" y1="60" x2="0" y2="380" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#ff8080"></stop>
+          <stop offset="0.25" stop-color="#f54952"></stop>
+          <stop offset="1" stop-color="#c21d2b"></stop>
+        </linearGradient>
+      </defs>
+    `;
+
+    // Helper para generar un grupo interactivo con halo
+    function hit(id, content) {
+      return `<g class="ctrl-hit" data-btn="${id}">${content}</g>`;
+    }
+
+    // Helper para cruceta clásica realista (con bisel, depresión central y flechas en relieve)
+    function dpad(cx, cy, size, id = 'cruceta', haloColor = '#7d7aff', fill = '#2b2e3b') {
+      const arm = size;
+      const thick = Math.round(size * 0.36);
+      const halfArm = arm / 2;
+      const halfThick = thick / 2;
+      const arrowOffset = Math.round(halfArm * 0.68);
+      const a = Math.max(3.2, Math.round(thick * 0.16));
+      return hit(id, `
+        <circle cx="${cx}" cy="${cy}" r="${halfArm + 14}" fill="${haloColor}" class="brillo" data-halo="${id}" filter="url(#halo)"></circle>
+        <!-- Rebaje sutil en carcasa -->
+        <rect x="${cx - halfArm - 2}" y="${cy - halfThick - 2}" width="${arm + 4}" height="${thick + 4}" rx="6" fill="#000" fill-opacity=".22"></rect>
+        <rect x="${cx - halfThick - 2}" y="${cy - halfArm - 2}" width="${thick + 4}" height="${arm + 4}" rx="6" fill="#000" fill-opacity=".22"></rect>
+        <!-- Brazos de la cruceta con sombra -->
+        <g filter="url(#hundido)">
+          <rect x="${cx - halfArm}" y="${cy - halfThick}" width="${arm}" height="${thick}" rx="4.5" fill="${fill}" stroke="#ffffff" stroke-opacity=".12" stroke-width="1"></rect>
+          <rect x="${cx - halfThick}" y="${cy - halfArm}" width="${thick}" height="${arm}" rx="4.5" fill="${fill}" stroke="#ffffff" stroke-opacity=".12" stroke-width="1"></rect>
+          <rect x="${cx - halfThick + 1}" y="${cy - halfThick + 1}" width="${thick - 2}" height="${thick - 2}" fill="${fill}"></rect>
+        </g>
+        <!-- Flechas grabadas en relieve -->
+        <g fill="#000" fill-opacity=".28" stroke="#fff" stroke-opacity=".12" stroke-width="0.6">
+          <polygon points="${cx},${cy - arrowOffset - a} ${cx - a},${cy - arrowOffset + a * 0.7} ${cx + a},${cy - arrowOffset + a * 0.7}"></polygon>
+          <polygon points="${cx},${cy + arrowOffset + a} ${cx - a},${cy + arrowOffset - a * 0.7} ${cx + a},${cy + arrowOffset - a * 0.7}"></polygon>
+          <polygon points="${cx - arrowOffset - a},${cy} ${cx - arrowOffset + a * 0.7},${cy - a} ${cx - arrowOffset + a * 0.7},${cy + a}"></polygon>
+          <polygon points="${cx + arrowOffset + a},${cy} ${cx + arrowOffset - a * 0.7},${cy - a} ${cx + arrowOffset - a * 0.7},${cy + a}"></polygon>
+        </g>
+        <!-- Depresión cóncava central -->
+        <circle cx="${cx}" cy="${cy}" r="${Math.round(thick * 0.3)}" fill="#000" fill-opacity=".26"></circle>
+        <circle cx="${cx}" cy="${cy + 0.8}" r="${Math.round(thick * 0.24)}" fill="#ffffff" fill-opacity=".07"></circle>
+      `);
+    }
+
+    // Helper para stick analógico realista (pozo profundo, anillo de goma y centro cóncavo)
+    function stick(cx, cy, r, id, haloColor = '#9c9aff', capGrad = 'url(#stickCap)') {
+      const innerR = Math.round(r * 0.7);
+      return hit(id, `
+        <circle cx="${cx}" cy="${cy}" r="${r + 16}" fill="${haloColor}" class="brillo" data-halo="${id}" filter="url(#halo)"></circle>
+        <!-- Pozo empotrado en la carcasa -->
+        <circle cx="${cx}" cy="${cy}" r="${r + 7}" fill="#141620" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.2"></circle>
+        <circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="#0c0e15"></circle>
+        <!-- Capuchón del stick con sombra y borde gomoso -->
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${capGrad}" filter="url(#hundido)"></circle>
+        <circle cx="${cx}" cy="${cy}" r="${r - 0.8}" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="1.2"></circle>
+        <!-- Aro exterior texturizado -->
+        <circle cx="${cx}" cy="${cy}" r="${Math.round(r * 0.84)}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="2" stroke-dasharray="2.5 2"></circle>
+        <!-- Zona central cóncava -->
+        <circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${capGrad === 'url(#stickCap)' ? 'url(#stickConcave)' : capGrad}" stroke="#000" stroke-opacity=".24" stroke-width="1.5"></circle>
+        <ellipse cx="${cx}" cy="${cy - Math.round(r * 0.36)}" rx="${Math.round(r * 0.48)}" ry="${Math.round(r * 0.22)}" fill="url(#btnGloss)" opacity=".45" style="pointer-events:none"></ellipse>
+      `);
+    }
+
+    // Helper para botón redondo realista (rebaje de carcasa, cúpula 3D y reflejo acrílico)
+    function roundBtn(cx, cy, r, id, label, grad = 'url(#btnDark)', haloColor = '#9c9aff', textColor = '#fff', fontSize = 15) {
+      return hit(id, `
+        <circle cx="${cx}" cy="${cy}" r="${r + 14}" fill="${haloColor}" class="brillo" data-halo="${id}" filter="url(#halo)"></circle>
+        <!-- Rebaje en carcasa -->
+        <circle cx="${cx}" cy="${cy}" r="${r + 2.2}" fill="#000" fill-opacity=".28"></circle>
+        <!-- Cuerpo del botón -->
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${grad}" filter="url(#hundido)"></circle>
+        <!-- Borde biselado sutil -->
+        <circle cx="${cx}" cy="${cy}" r="${r - 0.6}" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1"></circle>
+        <!-- Reflejo especular superior tipo resina/plástico -->
+        <ellipse cx="${cx}" cy="${cy - r * 0.34}" rx="${r * 0.62}" ry="${r * 0.32}" fill="url(#btnGloss)" style="pointer-events:none"></ellipse>
+        ${label ? `<text x="${cx}" y="${cy + Math.round(fontSize * 0.36)}" text-anchor="middle" font-size="${fontSize}" font-weight="800" fill="${textColor}" style="pointer-events:none; text-shadow: 0 1px 1.5px rgba(0,0,0,.35)">${label}</text>` : ''}
+      `);
+    }
+
+    // =========================================================================
+    // CATÁLOGO COMPLETO DE LAS 20 CONSOLAS CLÁSICAS HASTA SWITCH
+    // =========================================================================
+    const CONSOLES = [
+      // 1. ATARI 2600
+      {
+        id: 'atari2600',
+        name: 'Atari 2600',
+        year: 1977,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'stick', nombre: 'Joystick', uso: 'Movimiento 8 direcciones', fisico: 'Stick izq.' },
+          { id: 'fire', nombre: 'Botón de disparo', uso: 'Acción principal / Fuego', fisico: 'A' },
+        ],
+        svg: () => `
+          <!-- Base cuadrada clásica con bisel y marco naranja sutil -->
+          <g filter="url(#sombra)">
+            <rect x="200" y="66" width="300" height="308" rx="28" fill="url(#bodyJet)"></rect>
+            <rect x="216" y="82" width="268" height="276" rx="18" fill="none" stroke="#d96b27" stroke-width="4" opacity=".88"></rect>
+            <rect x="224" y="90" width="252" height="260" rx="14" fill="#1b1e28"></rect>
+            <rect x="224" y="90" width="252" height="260" rx="14" fill="url(#grano)" opacity=".7"></rect>
+          </g>
+          <!-- Botón rojo superior izquierdo -->
+          ${hit('fire', `
+            <circle cx="266" cy="132" r="36" fill="#ff7d6b" class="brillo" data-halo="fire" filter="url(#halo)"></circle>
+            <circle cx="266" cy="132" r="22" fill="#14161e"></circle>
+            <circle cx="266" cy="132" r="18" fill="url(#btnRed)" filter="url(#hundido)"></circle>
+            <text x="266" y="137" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">FIRE</text>
+          `)}
+          <!-- Fuelle hexagonal y palanca central -->
+          ${hit('stick', `
+            <circle cx="350" cy="224" r="96" fill="#9c9aff" class="brillo" data-halo="stick" filter="url(#halo)"></circle>
+            <polygon points="350,136 426,180 426,268 350,312 274,268 274,180" fill="#2c303e" stroke="#454a5e" stroke-width="3" filter="url(#hundido)"></polygon>
+            <circle cx="350" cy="224" r="54" fill="#1e212b" stroke="#3c4152" stroke-width="3"></circle>
+            <circle cx="350" cy="224" r="38" fill="#2b2f3d" stroke="#14161d" stroke-width="3"></circle>
+            <!-- Palanca vista superior inclinada -->
+            <line x1="350" y1="224" x2="350" y2="188" stroke="#181a22" stroke-width="20" stroke-linecap="round"></line>
+            <circle cx="350" cy="184" r="24" fill="url(#stickCap)" filter="url(#hundido)"></circle>
+            <circle cx="350" cy="184" r="14" fill="none" stroke="#d96b27" stroke-width="2.5" opacity=".75"></circle>
+          `)}
+          <text x="350" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#6f768c" letter-spacing="2">JOYSTICK CLÁSICO</text>
+        `
+      },
+
+      // 2. NES
+      {
+        id: 'nes',
+        name: 'NES',
+        year: 1983,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Movimiento 4 direcciones', fisico: 'Cruceta' },
+          { id: 'select', nombre: 'Select', uso: 'Seleccionar opción', fisico: 'View' },
+          { id: 'start', nombre: 'Start', uso: 'Iniciar / Pausa', fisico: 'Menu' },
+          { id: 'b', nombre: 'B', uso: 'Correr / Cancelar', fisico: 'X' },
+          { id: 'a', nombre: 'A', uso: 'Saltar / Aceptar', fisico: 'A' },
+        ],
+        svg: () => `
+          <g filter="url(#sombra)">
+            <rect x="74" y="106" width="552" height="232" rx="16" fill="url(#bodyLight)"></rect>
+            <rect x="92" y="124" width="516" height="196" rx="10" fill="#2c303d"></rect>
+          </g>
+          <!-- Bandas grises centrales decorativas -->
+          <rect x="272" y="124" width="144" height="28" rx="4" fill="#6d7385"></rect>
+          <rect x="272" y="162" width="144" height="22" rx="4" fill="#6d7385"></rect>
+          <rect x="272" y="194" width="144" height="22" rx="4" fill="#6d7385"></rect>
+          <rect x="272" y="294" width="144" height="26" rx="4" fill="#6d7385"></rect>
+          <!-- Base blanca para Select/Start -->
+          <rect x="272" y="226" width="144" height="58" rx="8" fill="#d5d8e2"></rect>
+
+          <!-- Cruceta izquierda -->
+          ${dpad(182, 224, 96, 'cruceta', '#9c9aff', '#1c1f29')}
+
+          <!-- Select y Start -->
+          ${hit('select', `
+            <rect x="280" y="236" width="58" height="36" rx="16" fill="#9c9aff" class="brillo" data-halo="select" filter="url(#halo)"></rect>
+            <rect x="288" y="247" width="42" height="14" rx="7" fill="#323645" filter="url(#hundido)"></rect>
+            <text x="309" y="241" text-anchor="middle" font-size="10" font-weight="800" fill="#b8423a">SELECT</text>
+          `)}
+          ${hit('start', `
+            <rect x="350" y="236" width="58" height="36" rx="16" fill="#9c9aff" class="brillo" data-halo="start" filter="url(#halo)"></rect>
+            <rect x="358" y="247" width="42" height="14" rx="7" fill="#323645" filter="url(#hundido)"></rect>
+            <text x="379" y="241" text-anchor="middle" font-size="10" font-weight="800" fill="#b8423a">START</text>
+          `)}
+
+          <!-- Cuencos cuadrados blancos para B y A -->
+          <rect x="444" y="206" width="60" height="60" rx="8" fill="#e5e8f0"></rect>
+          <rect x="520" y="206" width="60" height="60" rx="8" fill="#e5e8f0"></rect>
+          ${roundBtn(474, 236, 22, 'b', '', 'url(#btnRed)', '#ff8c7a')}
+          ${roundBtn(550, 236, 22, 'a', '', 'url(#btnRed)', '#ff8c7a')}
+          <text x="488" y="286" text-anchor="middle" font-size="16" font-weight="800" fill="#d94438">B</text>
+          <text x="564" y="286" text-anchor="middle" font-size="16" font-weight="800" fill="#d94438">A</text>
+        `
+      },
+
+      // 3. MASTER SYSTEM
+      {
+        id: 'mastersystem',
+        name: 'Master System',
+        year: 1985,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'cruceta', nombre: 'Pad direccional', uso: 'Movimiento 8 direcciones', fisico: 'Cruceta' },
+          { id: 'b1', nombre: 'Botón 1 / Start', uso: 'Iniciar / Acción 1', fisico: 'A' },
+          { id: 'b2', nombre: 'Botón 2', uso: 'Acción 2 / Salto', fisico: 'B' },
+        ],
+        svg: () => `
+          <g filter="url(#sombra)">
+            <rect x="76" y="106" width="548" height="232" rx="14" fill="url(#bodyJet)"></rect>
+            <rect x="92" y="122" width="516" height="200" rx="8" fill="#181b24" stroke="#3e4354" stroke-width="2"></rect>
+          </g>
+          <!-- Rejilla roja/gris característica sin logos -->
+          <line x1="92" y1="168" x2="608" y2="168" stroke="#c93636" stroke-width="3"></line>
+          <line x1="348" y1="122" x2="348" y2="322" stroke="#3e4354" stroke-width="1.5" opacity=".7"></line>
+          <rect x="364" y="134" width="224" height="22" rx="4" fill="#2c3140"></rect>
+          <rect x="112" y="134" width="140" height="22" rx="4" fill="#2c3140"></rect>
+
+          <!-- Cruceta cuadrada característica -->
+          ${hit('cruceta', `
+            <rect x="128" y="182" width="136" height="136" rx="18" fill="#9c9aff" class="brillo" data-halo="cruceta" filter="url(#halo)"></rect>
+            <rect x="144" y="198" width="104" height="104" rx="12" fill="#2b2f3d" stroke="#53596e" stroke-width="3" filter="url(#hundido)"></rect>
+            <path d="M196 208 L206 226 L186 226 Z M196 292 L206 274 L186 274 Z M154 250 L172 240 L172 260 Z M238 250 L220 240 L220 260 Z" fill="#6b728a"></path>
+            <circle cx="196" cy="250" r="14" fill="#1e212b"></circle>
+          `)}
+
+          <!-- Botones 1 y 2 -->
+          ${hit('b1', `
+            <circle cx="430" cy="252" r="42" fill="#9c9aff" class="brillo" data-halo="b1" filter="url(#halo)"></circle>
+            <rect x="396" y="218" width="68" height="68" rx="12" fill="#272b38" stroke="#454b5e" stroke-width="2"></rect>
+            <circle cx="430" cy="252" r="24" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <text x="430" y="258" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">1</text>
+            <text x="430" y="305" text-anchor="middle" font-size="11" font-weight="700" fill="#9ea5ba">1 · START</text>
+          `)}
+          ${hit('b2', `
+            <circle cx="534" cy="252" r="42" fill="#9c9aff" class="brillo" data-halo="b2" filter="url(#halo)"></circle>
+            <rect x="500" y="218" width="68" height="68" rx="12" fill="#272b38" stroke="#454b5e" stroke-width="2"></rect>
+            <circle cx="534" cy="252" r="24" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <text x="534" y="258" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">2</text>
+            <text x="534" y="305" text-anchor="middle" font-size="11" font-weight="700" fill="#9ea5ba">2</text>
+          `)}
+        `
+      },
+
+      // 4. GAME BOY
+      {
+        id: 'gameboy',
+        name: 'Game Boy',
+        year: 1989,
+        categoryLabel: 'Portátil',
+        categories: ['portatil'],
+        buttons: [
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Movimiento', fisico: 'Cruceta' },
+          { id: 'select', nombre: 'Select', uso: 'Opciones', fisico: 'View' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa / Iniciar', fisico: 'Menu' },
+          { id: 'b', nombre: 'B', uso: 'Atrás / Acción', fisico: 'X' },
+          { id: 'a', nombre: 'A', uso: 'Aceptar / Salto', fisico: 'A' },
+        ],
+        svg: () => `
+          <!-- Silueta portátil clásica con esquina inferior derecha redondeada -->
+          <g filter="url(#sombra)">
+            <path d="M180 34 H504 Q524 34 524 54 V332 Q524 406 450 406 H196 Q176 406 176 386 V54 Q176 34 180 34 Z" fill="url(#bodyWarmGrey)"></path>
+            <!-- Marco de pantalla superior -->
+            <rect x="206" y="54" width="288" height="156" rx="12" fill="#6b6f7a"></rect>
+            <rect x="242" y="70" width="216" height="124" rx="6" fill="#8b9c63" stroke="#535c40" stroke-width="2"></rect>
+            <circle cx="222" cy="112" r="5" fill="#d94438"></circle>
+          </g>
+          <!-- Ranuras de altavoz abajo derecha -->
+          <g transform="rotate(-28 468 358)" opacity=".45">
+            <rect x="444" y="346" width="46" height="5" rx="2.5" fill="#6e6a5e"></rect>
+            <rect x="444" y="356" width="46" height="5" rx="2.5" fill="#6e6a5e"></rect>
+            <rect x="444" y="366" width="46" height="5" rx="2.5" fill="#6e6a5e"></rect>
+            <rect x="444" y="376" width="46" height="5" rx="2.5" fill="#6e6a5e"></rect>
+          </g>
+
+          <!-- Cruceta -->
+          ${dpad(248, 286, 84, 'cruceta', '#7b78ff', '#282a33')}
+
+          <!-- Botones B y A en diagonal magenta -->
+          <g transform="rotate(-24 442 282)">
+            <rect x="380" y="256" width="124" height="54" rx="27" fill="url(#wellWarm)"></rect>
+          </g>
+          ${roundBtn(412, 296, 20, 'b', '', 'url(#btnMagenta)', '#e072a4')}
+          ${roundBtn(472, 268, 20, 'a', '', 'url(#btnMagenta)', '#e072a4')}
+          <text x="418" y="332" text-anchor="middle" font-size="14" font-weight="800" fill="#46447a">B</text>
+          <text x="478" y="304" text-anchor="middle" font-size="14" font-weight="800" fill="#46447a">A</text>
+
+          <!-- Select y Start inclinados -->
+          ${hit('select', `
+            <ellipse cx="320" cy="364" rx="30" ry="18" fill="#7b78ff" class="brillo" data-halo="select" filter="url(#halo)"></ellipse>
+            <rect x="298" y="357" width="42" height="12" rx="6" fill="#767367" transform="rotate(-26 319 363)" filter="url(#hundido)"></rect>
+            <text x="324" y="388" text-anchor="middle" font-size="9.5" font-weight="800" fill="#46447a">SELECT</text>
+          `)}
+          ${hit('start', `
+            <ellipse cx="378" cy="364" rx="30" ry="18" fill="#7b78ff" class="brillo" data-halo="start" filter="url(#halo)"></ellipse>
+            <rect x="356" y="357" width="42" height="12" rx="6" fill="#767367" transform="rotate(-26 377 363)" filter="url(#hundido)"></rect>
+            <text x="382" y="388" text-anchor="middle" font-size="9.5" font-weight="800" fill="#46447a">START</text>
+          `)}
+        `
+      },
+
+      // 5. MEGA DRIVE / GENESIS 6 BOTONES
+      {
+        id: 'megadrive',
+        name: 'Mega Drive 6B',
+        year: 1988,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'cruceta', nombre: 'Cruceta 8 dir.', uso: 'Movimiento preciso', fisico: 'Cruceta' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa / Menú', fisico: 'Menu' },
+          { id: 'mode', nombre: 'Mode', uso: 'Compatibilidad / Extra', fisico: 'RB' },
+          { id: 'a', nombre: 'A', uso: 'Acción inferior izq.', fisico: 'X' },
+          { id: 'b', nombre: 'B', uso: 'Acción principal', fisico: 'A' },
+          { id: 'c', nombre: 'C', uso: 'Acción inferior der.', fisico: 'B' },
+          { id: 'x', nombre: 'X', uso: 'Acción superior izq.', fisico: 'LB' },
+          { id: 'y', nombre: 'Y', uso: 'Acción superior cen.', fisico: 'Y' },
+          { id: 'z', nombre: 'Z', uso: 'Acción superior der.', fisico: 'RT' },
+        ],
+        svg: () => `
+          <!-- Botón Mode en el hombro derecho -->
+          ${hit('mode', `
+            <rect x="462" y="88" width="96" height="30" rx="14" fill="#3a3f50" filter="url(#hundido)"></rect>
+            <rect x="462" y="88" width="96" height="30" rx="14" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="mode"></rect>
+            <text x="510" y="108" text-anchor="middle" font-size="11" font-weight="800" fill="#dfe3f2">MODE</text>
+          `)}
+          <!-- Cuerpo curvo ergonómico clásico -->
+          <g filter="url(#sombra)">
+            <path d="M188 112 C110 112 68 186 78 272 C86 338 148 370 218 336 C264 314 298 294 350 294 C402 294 436 314 482 336 C552 370 614 338 622 272 C632 186 590 112 512 112 Z" fill="url(#bodyJet)"></path>
+            <ellipse cx="350" cy="166" rx="220" ry="44" fill="url(#reflejoTop)"></ellipse>
+          </g>
+          <!-- Cruceta circular de 8 direcciones -->
+          ${hit('cruceta', `
+            <circle cx="188" cy="236" r="68" fill="#9c9aff" class="brillo" data-halo="cruceta" filter="url(#halo)"></circle>
+            <circle cx="188" cy="236" r="52" fill="#171922" stroke="#3c4154" stroke-width="3" filter="url(#hundido)"></circle>
+            <rect x="150" y="224" width="76" height="24" rx="6" fill="#313647"></rect>
+            <rect x="176" y="198" width="24" height="76" rx="6" fill="#313647"></rect>
+            <circle cx="188" cy="236" r="10" fill="#1b1e29"></circle>
+          `)}
+          <!-- Start central -->
+          ${hit('start', `
+            <ellipse cx="350" cy="196" rx="34" ry="20" fill="#9c9aff" class="brillo" data-halo="start" filter="url(#halo)"></ellipse>
+            <rect x="324" y="187" width="52" height="18" rx="9" fill="#5b627a" filter="url(#hundido)"></rect>
+            <text x="350" y="177" text-anchor="middle" font-size="11" font-weight="800" fill="#b4bcd4">START</text>
+          `)}
+          <!-- Fila superior X, Y, Z -->
+          ${roundBtn(440, 206, 15, 'x', 'X', 'url(#btnDark)', '#9c9aff', '#dfe3f2', 13)}
+          ${roundBtn(494, 188, 15, 'y', 'Y', 'url(#btnDark)', '#9c9aff', '#dfe3f2', 13)}
+          ${roundBtn(548, 174, 15, 'z', 'Z', 'url(#btnDark)', '#9c9aff', '#dfe3f2', 13)}
+          <!-- Fila inferior A, B, C -->
+          ${roundBtn(452, 268, 22, 'a', 'A', 'url(#btnDark)', '#9c9aff', '#ffffff', 16)}
+          ${roundBtn(508, 248, 22, 'b', 'B', 'url(#btnDark)', '#9c9aff', '#ffffff', 16)}
+          ${roundBtn(564, 232, 22, 'c', 'C', 'url(#btnDark)', '#9c9aff', '#ffffff', 16)}
+        `
+      },
+
+      // 6. SUPER NINTENDO
+      {
+        id: 'snes',
+        name: 'Super Nintendo',
+        year: 1990,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'a', nombre: 'A', uso: 'Acción derecha', fisico: 'B' },
+          { id: 'b', nombre: 'B', uso: 'Salto / Confirmar', fisico: 'A' },
+          { id: 'x', nombre: 'X', uso: 'Acción superior', fisico: 'Y' },
+          { id: 'y', nombre: 'Y', uso: 'Correr / Ataque', fisico: 'X' },
+          { id: 'l', nombre: 'L', uso: 'Botón de hombro izq.', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Botón de hombro der.', fisico: 'RB' },
+          { id: 'select', nombre: 'Select', uso: 'Opciones', fisico: 'View' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa del juego', fisico: 'Menu' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones', fisico: 'Cruceta' },
+        ],
+        svg: () => `
+          <!-- Gatillos L y R integrados en la curva superior -->
+          ${hit('l', `
+            <path d="M114 146 Q150 104 238 110" fill="none" stroke="#a6a297" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M114 146 Q150 104 238 110" fill="none" stroke="#6d6af5" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="l"></path>
+            <text x="174" y="96" text-anchor="middle" font-size="13" font-weight="800" fill="#6b675c">L</text>
+          `)}
+          ${hit('r', `
+            <path d="M462 110 Q550 104 586 146" fill="none" stroke="#a6a297" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M462 110 Q550 104 586 146" fill="none" stroke="#6d6af5" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="r"></path>
+            <text x="526" y="96" text-anchor="middle" font-size="13" font-weight="800" fill="#6b675c">R</text>
+          `)}
+
+          <!-- Silueta clásica tipo "hueso": dos discos unidos por un puente central más estrecho -->
+          <g filter="url(#sombra)">
+            <path d="M196 116 C236 116 266 130 296 132 H404 C434 130 464 116 504 116 C568 116 618 166 618 230 C618 294 568 344 504 344 C458 344 424 318 398 308 H302 C276 318 242 344 196 344 C132 344 82 294 82 230 C82 166 132 116 196 116 Z" fill="url(#bodySNES)"></path>
+            <!-- Brillo superior sutil -->
+            <path d="M126 168 C160 128 246 134 298 140 H402 C454 134 540 128 574 168" fill="none" stroke="#ffffff" stroke-opacity=".42" stroke-width="10" stroke-linecap="round"></path>
+          </g>
+
+          <!-- Rebaje izquierdo de cruceta -->
+          <circle cx="196" cy="230" r="64" fill="#c7c3b8" stroke="#b5b1a6" stroke-width="2"></circle>
+
+          <!-- Disco derecho gris medio con dos cápsulas inclinadas a -45° -->
+          <circle cx="504" cy="230" r="84" fill="#a8a49a" stroke="#969288" stroke-width="2"></circle>
+          <rect x="434" y="182" width="96" height="44" rx="22" transform="rotate(-45 482 204)" fill="#dcd9d0" stroke="#b8b4aa" stroke-width="1.5"></rect>
+          <rect x="480" y="232" width="96" height="44" rx="22" transform="rotate(-45 528 254)" fill="#dcd9d0" stroke="#b8b4aa" stroke-width="1.5"></rect>
+
+          <!-- Cruceta negra clásica -->
+          ${dpad(196, 230, 82, 'cruceta', '#6d6af5', '#272930')}
+
+          <!-- Select y Start inclinados en goma gris oscuro -->
+          ${hit('select', `
+            <ellipse cx="318" cy="242" rx="30" ry="18" fill="#6d6af5" class="brillo" data-halo="select" filter="url(#halo)"></ellipse>
+            <rect x="296" y="235" width="44" height="14" rx="7" fill="#59564f" transform="rotate(-28 318 242)" filter="url(#hundido)"></rect>
+            <text x="322" y="276" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6b675c">SELECT</text>
+          `)}
+          ${hit('start', `
+            <ellipse cx="382" cy="242" rx="30" ry="18" fill="#6d6af5" class="brillo" data-halo="start" filter="url(#halo)"></ellipse>
+            <rect x="360" y="235" width="44" height="14" rx="7" fill="#59564f" transform="rotate(-28 382 242)" filter="url(#hundido)"></rect>
+            <text x="386" y="276" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6b675c">START</text>
+          `)}
+
+          <!-- 4 botones icónicos europeos/japoneses: X azul, Y verde, A rojo, B amarillo -->
+          ${roundBtn(504, 182, 18.5, 'x', 'X', 'url(#btnBlue)', '#87b2ff', '#fff', 14)}
+          ${roundBtn(456, 230, 18.5, 'y', 'Y', 'url(#btnGreen)', '#78e0a4', '#fff', 14)}
+          ${roundBtn(552, 230, 18.5, 'a', 'A', 'url(#btnRed)', '#ff8c7a', '#fff', 14)}
+          ${roundBtn(504, 278, 18.5, 'b', 'B', 'url(#btnYellow)', '#ffe27a', '#593d04', 14)}
+        `
+      },
+
+      // 7. PLAYSTATION (PS1–PS3)
+      {
+        id: 'ps1',
+        name: 'PlayStation (PS1–PS3)',
+        year: 1997,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'cruz', nombre: 'Cruz (✕)', uso: 'Confirmar / Acción', fisico: 'A' },
+          { id: 'circulo', nombre: 'Círculo (○)', uso: 'Atrás / Cancelar', fisico: 'B' },
+          { id: 'cuadrado', nombre: 'Cuadrado (□)', uso: 'Acción secundaria', fisico: 'X' },
+          { id: 'triangulo', nombre: 'Triángulo (△)', uso: 'Menú / Cámara', fisico: 'Y' },
+          { id: 'l1', nombre: 'L1', uso: 'Hombro superior izq.', fisico: 'LB' },
+          { id: 'r1', nombre: 'R1', uso: 'Hombro superior der.', fisico: 'RB' },
+          { id: 'l2', nombre: 'L2', uso: 'Gatillo trasero izq.', fisico: 'LT' },
+          { id: 'r2', nombre: 'R2', uso: 'Gatillo trasero der.', fisico: 'RT' },
+          { id: 'select', nombre: 'Select', uso: 'Opciones / Mapa', fisico: 'View' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa', fisico: 'Menu' },
+          { id: 'home', nombre: 'Home / Analog', uso: 'Menú / Modo analógico', fisico: 'Home' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones', fisico: 'Cruceta' },
+          { id: 'lstick', nombre: 'Stick izquierdo', uso: 'Movimiento analógico', fisico: 'Stick izq.' },
+          { id: 'rstick', nombre: 'Stick derecho', uso: 'Cámara analógica', fisico: 'Stick der.' },
+        ],
+        svg: () => `
+          <!-- L2 / R2 traseros y L1 / R1 superiores -->
+          ${hit('l2', `
+            <rect x="132" y="50" width="114" height="24" rx="10" fill="#2d3140" filter="url(#hundido)"></rect>
+            <rect x="132" y="50" width="114" height="24" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="l2"></rect>
+            <text x="189" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#dfe3f2">L2</text>
+          `)}
+          ${hit('r2', `
+            <rect x="454" y="50" width="114" height="24" rx="10" fill="#2d3140" filter="url(#hundido)"></rect>
+            <rect x="454" y="50" width="114" height="24" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="r2"></rect>
+            <text x="511" y="66" text-anchor="middle" font-size="11" font-weight="800" fill="#dfe3f2">R2</text>
+          `)}
+          ${hit('l1', `
+            <rect x="140" y="80" width="102" height="24" rx="10" fill="#464b5e" filter="url(#hundido)"></rect>
+            <rect x="140" y="80" width="102" height="24" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="l1"></rect>
+            <text x="191" y="96" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">L1</text>
+          `)}
+          ${hit('r1', `
+            <rect x="458" y="80" width="102" height="24" rx="10" fill="#464b5e" filter="url(#hundido)"></rect>
+            <rect x="458" y="80" width="102" height="24" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="r1"></rect>
+            <text x="509" y="96" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">R1</text>
+          `)}
+
+          <!-- Cuerpo DualShock clásico gris grafito oscuro con cuernos rectos ligeramente abiertos -->
+          <g filter="url(#sombra)">
+            <path d="M188 104 C128 104 106 154 100 220 L80 344 C74 394 126 410 156 372 L214 294 H486 L544 372 C574 410 626 394 620 344 L600 220 C594 154 572 104 512 104 Z" fill="url(#bodyPSClassic)"></path>
+            <ellipse cx="350" cy="146" rx="220" ry="44" fill="url(#reflejoTop)"></ellipse>
+            <circle cx="192" cy="196" r="76" fill="#292d3a" stroke="#474d61" stroke-width="2"></circle>
+            <circle cx="508" cy="196" r="76" fill="#292d3a" stroke="#474d61" stroke-width="2"></circle>
+            <!-- Bases de sticks -->
+            <ellipse cx="272" cy="276" rx="52" ry="48" fill="#262a36" stroke="#444a5d" stroke-width="2"></ellipse>
+            <ellipse cx="428" cy="276" rx="52" ry="48" fill="#262a36" stroke="#444a5d" stroke-width="2"></ellipse>
+          </g>
+
+          <!-- Cruceta segmentada en 4 flechas separadas -->
+          ${hit('cruceta', `
+            <circle cx="192" cy="196" r="56" fill="#9c9aff" class="brillo" data-halo="cruceta" filter="url(#halo)"></circle>
+            <g filter="url(#hundido)">
+              <polygon points="192,150 205,164 205,183 192,190 179,183 179,164" fill="#4f5569"></polygon>
+              <polygon points="192,242 205,228 205,209 192,202 179,209 179,228" fill="#4f5569"></polygon>
+              <polygon points="146,196 160,183 179,183 186,196 179,209 160,209" fill="#4f5569"></polygon>
+              <polygon points="238,196 224,183 205,183 198,196 205,209 224,209" fill="#4f5569"></polygon>
+            </g>
+          `)}
+
+          <!-- Select (rectángulo) y Start (triángulo horizontal) -->
+          ${hit('select', `
+            <rect x="288" y="180" width="44" height="24" rx="10" fill="#9c9aff" class="brillo" data-halo="select" filter="url(#halo)"></rect>
+            <rect x="296" y="186" width="28" height="12" rx="3" fill="#5e6478" filter="url(#hundido)"></rect>
+            <text x="310" y="174" text-anchor="middle" font-size="9.5" font-weight="800" fill="#aeb5cc">SELECT</text>
+          `)}
+          ${hit('start', `
+            <rect x="368" y="180" width="44" height="24" rx="10" fill="#9c9aff" class="brillo" data-halo="start" filter="url(#halo)"></rect>
+            <polygon points="376,185 404,192 376,199" fill="#5e6478" filter="url(#hundido)"></polygon>
+            <text x="390" y="174" text-anchor="middle" font-size="9.5" font-weight="800" fill="#aeb5cc">START</text>
+          `)}
+
+          <!-- Botón central Home / Analog circular pequeño -->
+          ${hit('home', `
+            <circle cx="350" cy="236" r="24" fill="#9c9aff" class="brillo" data-halo="home" filter="url(#halo)"></circle>
+            <circle cx="350" cy="236" r="13" fill="#3f4557" stroke="#666e87" stroke-width="2" filter="url(#hundido)"></circle>
+            <circle cx="350" cy="236" r="4.5" fill="#9ea6bf"></circle>
+          `)}
+
+          <!-- 4 Botones geométricos -->
+          ${hit('triangulo', `
+            <circle cx="508" cy="148" r="32" fill="#46c99b" class="brillo" data-halo="triangulo" filter="url(#halo)"></circle>
+            <circle cx="508" cy="148" r="20" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <polygon points="508,138 518,155 498,155" fill="none" stroke="#4be0ad" stroke-width="2.6" stroke-linejoin="round"></polygon>
+          `)}
+          ${hit('circulo', `
+            <circle cx="554" cy="196" r="32" fill="#ff7474" class="brillo" data-halo="circulo" filter="url(#halo)"></circle>
+            <circle cx="554" cy="196" r="20" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <circle cx="554" cy="196" r="9" fill="none" stroke="#ff7a7a" stroke-width="2.6"></circle>
+          `)}
+          ${hit('cruz', `
+            <circle cx="508" cy="244" r="32" fill="#7aa6ff" class="brillo" data-halo="cruz" filter="url(#halo)"></circle>
+            <circle cx="508" cy="244" r="20" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <path d="M500 236 L516 252 M516 236 L500 252" stroke="#7fb0ff" stroke-width="2.8" stroke-linecap="round"></path>
+          `)}
+          ${hit('cuadrado', `
+            <circle cx="462" cy="196" r="32" fill="#f082c7" class="brillo" data-halo="cuadrado" filter="url(#halo)"></circle>
+            <circle cx="462" cy="196" r="20" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <rect x="454" y="188" width="16" height="16" rx="1.5" fill="none" stroke="#f58ad0" stroke-width="2.6"></rect>
+          `)}
+
+          <!-- Dos sticks analógicos simétricos -->
+          ${stick(272, 276, 29, 'lstick', '#9c9aff')}
+          ${stick(428, 276, 29, 'rstick', '#9c9aff')}
+        `
+      },
+
+      // 8. SEGA SATURN
+      {
+        id: 'saturn',
+        name: 'Sega Saturn',
+        year: 1994,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'cruceta', nombre: 'Cruceta circular', uso: 'Movimiento 8 direcciones', fisico: 'Cruceta' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa / Menú', fisico: 'Menu' },
+          { id: 'l', nombre: 'L', uso: 'Gatillo izquierdo', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Gatillo derecho', fisico: 'RB' },
+          { id: 'a', nombre: 'A', uso: 'Acción inferior izq.', fisico: 'X' },
+          { id: 'b', nombre: 'B', uso: 'Acción principal', fisico: 'A' },
+          { id: 'c', nombre: 'C', uso: 'Acción inferior der.', fisico: 'B' },
+          { id: 'x', nombre: 'X', uso: 'Acción superior izq.', fisico: 'LT' },
+          { id: 'y', nombre: 'Y', uso: 'Acción superior cen.', fisico: 'Y' },
+          { id: 'z', nombre: 'Z', uso: 'Acción superior der.', fisico: 'RT' },
+        ],
+        svg: () => `
+          <!-- Gatillos L y R -->
+          ${hit('l', `
+            <path d="M126 126 Q172 88 260 98" fill="none" stroke="#454a5c" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M126 126 Q172 88 260 98" fill="none" stroke="#9c9aff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="l"></path>
+            <text x="190" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">L</text>
+          `)}
+          ${hit('r', `
+            <path d="M440 98 Q528 88 574 126" fill="none" stroke="#454a5c" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M440 98 Q528 88 574 126" fill="none" stroke="#9c9aff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="r"></path>
+            <text x="510" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">R</text>
+          `)}
+          <!-- Silueta ergonómica redondeada negra -->
+          <g filter="url(#sombra)">
+            <path d="M196 106 C112 106 72 178 82 268 C90 342 152 372 214 338 C260 312 294 292 350 292 C406 292 440 312 486 338 C548 372 610 342 618 268 C628 178 588 106 504 106 Z" fill="url(#bodyDark)"></path>
+            <ellipse cx="350" cy="176" rx="236" ry="56" fill="url(#reflejoTop)"></ellipse>
+          </g>
+          <!-- Cruceta circular -->
+          ${hit('cruceta', `
+            <circle cx="186" cy="230" r="68" fill="#9c9aff" class="brillo" data-halo="cruceta" filter="url(#halo)"></circle>
+            <circle cx="186" cy="230" r="52" fill="#181a24" stroke="#464b5e" stroke-width="3" filter="url(#hundido)"></circle>
+            <path d="M186 184 L200 214 L232 230 L200 246 L186 276 L172 246 L140 230 L172 214 Z" fill="#323747"></path>
+            <circle cx="186" cy="230" r="14" fill="#1f222e"></circle>
+          `)}
+          <!-- Start -->
+          ${hit('start', `
+            <ellipse cx="350" cy="240" rx="34" ry="20" fill="#9c9aff" class="brillo" data-halo="start" filter="url(#halo)"></ellipse>
+            <rect x="326" y="232" width="48" height="16" rx="8" fill="#5b627a" filter="url(#hundido)"></rect>
+            <text x="350" y="266" text-anchor="middle" font-size="11" font-weight="800" fill="#b4bcd4">START</text>
+          `)}
+          <!-- 6 botones frontales -->
+          ${roundBtn(444, 198, 15, 'x', 'X', 'url(#btnDark)', '#9c9aff', '#dfe3f2', 13)}
+          ${roundBtn(498, 180, 15, 'y', 'Y', 'url(#btnDark)', '#9c9aff', '#dfe3f2', 13)}
+          ${roundBtn(552, 168, 15, 'z', 'Z', 'url(#btnDark)', '#9c9aff', '#dfe3f2', 13)}
+          ${roundBtn(456, 260, 21, 'a', 'A', 'url(#btnDark)', '#9c9aff', '#ffffff', 16)}
+          ${roundBtn(512, 240, 21, 'b', 'B', 'url(#btnDark)', '#9c9aff', '#ffffff', 16)}
+          ${roundBtn(566, 224, 21, 'c', 'C', 'url(#btnDark)', '#9c9aff', '#ffffff', 16)}
+        `
+      },
+
+      // 9. NINTENDO 64
+      {
+        id: 'n64',
+        name: 'Nintendo 64',
+        year: 1996,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'stick', nombre: 'Stick analógico', uso: 'Movimiento 3D', fisico: 'Stick izq.' },
+          { id: 'a', nombre: 'A', uso: 'Acción principal', fisico: 'A' },
+          { id: 'b', nombre: 'B', uso: 'Ataque / Cancelar', fisico: 'X' },
+          { id: 'z', nombre: 'Z (trasero)', uso: 'Gatillo central trasero', fisico: 'LT' },
+          { id: 'l', nombre: 'L', uso: 'Hombro izquierdo', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Hombro derecho', fisico: 'RB' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa', fisico: 'Menu' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones', fisico: 'Cruceta' },
+          { id: 'cup', nombre: 'C Arriba', uso: 'Cámara / Vista', fisico: 'Stick der. ↑' },
+          { id: 'cdown', nombre: 'C Abajo', uso: 'Cámara / Alejar', fisico: 'Stick der. ↓' },
+          { id: 'cleft', nombre: 'C Izquierda', uso: 'Girar cámara izq.', fisico: 'Stick der. ←' },
+          { id: 'cright', nombre: 'C Derecha', uso: 'Girar cámara der.', fisico: 'Stick der. →' },
+        ],
+        svg: () => `
+          <!-- Gatillos L y R -->
+          ${hit('l', `
+            <path d="M138 92 Q180 56 266 64" fill="none" stroke="#9aa0b2" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M138 92 Q180 56 266 64" fill="none" stroke="#6d6af5" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="l"></path>
+            <text x="196" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">L</text>
+          `)}
+          ${hit('r', `
+            <path d="M434 64 Q520 56 562 92" fill="none" stroke="#9aa0b2" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M434 64 Q520 56 562 92" fill="none" stroke="#6d6af5" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="r"></path>
+            <text x="504" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">R</text>
+          `)}
+
+          <!-- Forma icónica de tridente de 3 agarres -->
+          <g filter="url(#sombra)">
+            <path d="M210 68 H490 C556 68 594 118 594 186 L584 316 C580 358 532 364 518 320 L482 222 C466 226 420 236 404 264 L394 374 C390 412 310 412 306 374 L296 264 C280 236 234 226 218 222 L182 320 C168 364 120 358 116 316 L106 186 C106 118 144 68 210 68 Z" fill="url(#bodyLight)"></path>
+            <ellipse cx="350" cy="126" rx="190" ry="38" fill="url(#reflejoTop)"></ellipse>
+          </g>
+
+          <!-- Cruceta izquierda -->
+          ${dpad(192, 166, 74, 'cruceta', '#6d6af5', '#424757')}
+
+          <!-- Start rojo central -->
+          ${roundBtn(350, 174, 15, 'start', 'S', 'url(#btnRed)', '#ff8c7a', '#fff', 12)}
+
+          <!-- Stick central octogonal -->
+          ${hit('stick', `
+            <circle cx="350" cy="264" r="46" fill="#6d6af5" class="brillo" data-halo="stick" filter="url(#halo)"></circle>
+            <polygon points="350,232 373,241 382,264 373,287 350,296 327,287 318,264 327,241" fill="#aeb4c4" stroke="#808699" stroke-width="2" filter="url(#hundido)"></polygon>
+            <circle cx="350" cy="264" r="18" fill="url(#btnGrey)" stroke="#8b91a3" stroke-width="2"></circle>
+          `)}
+
+          <!-- Indicador visual del gatillo trasero Z en la base del agarre central -->
+          ${hit('z', `
+            <rect x="314" y="330" width="72" height="32" rx="14" fill="#6d6af5" class="brillo" data-halo="z" filter="url(#halo)"></rect>
+            <rect x="320" y="334" width="60" height="24" rx="11" fill="#4f5468" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 2"></rect>
+            <text x="350" y="350" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">Z (atrás)</text>
+          `)}
+
+          <!-- Botones B (verde) y A (azul) -->
+          ${roundBtn(448, 178, 18, 'b', 'B', 'url(#btnGreen)', '#78e0a4')}
+          ${roundBtn(474, 214, 19, 'a', 'A', 'url(#btnBlue)', '#87b2ff')}
+
+          <!-- 4 Botones C amarillos en cruz -->
+          ${roundBtn(526, 118, 13, 'cup', '▲', 'url(#btnYellow)', '#ffe27a', '#5c3f05', 10)}
+          ${roundBtn(526, 174, 13, 'cdown', '▼', 'url(#btnYellow)', '#ffe27a', '#5c3f05', 10)}
+          ${roundBtn(498, 146, 13, 'cleft', '◀', 'url(#btnYellow)', '#ffe27a', '#5c3f05', 10)}
+          ${roundBtn(554, 146, 13, 'cright', '▶', 'url(#btnYellow)', '#ffe27a', '#5c3f05', 10)}
+        `
+      },
+
+      // 10. DREAMCAST
+      {
+        id: 'dreamcast',
+        name: 'Dreamcast',
+        year: 1998,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'stick', nombre: 'Stick analógico', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones / Menús', fisico: 'Cruceta' },
+          { id: 'a', nombre: 'A', uso: 'Confirmar / Acción', fisico: 'A' },
+          { id: 'b', nombre: 'B', uso: 'Cancelar / Acción', fisico: 'B' },
+          { id: 'x', nombre: 'X', uso: 'Acción izquierda', fisico: 'X' },
+          { id: 'y', nombre: 'Y', uso: 'Acción superior', fisico: 'Y' },
+          { id: 'l', nombre: 'Gatillo L', uso: 'Gatillo analógico izq.', fisico: 'LT' },
+          { id: 'r', nombre: 'Gatillo R', uso: 'Gatillo analógico der.', fisico: 'RT' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa', fisico: 'Menu' },
+        ],
+        svg: () => `
+          <!-- Gatillos traseros L y R -->
+          ${hit('l', `
+            <rect x="136" y="64" width="110" height="32" rx="14" fill="#b7bdcc" filter="url(#hundido)"></rect>
+            <rect x="136" y="64" width="110" height="32" rx="14" fill="none" stroke="#6d6af5" stroke-width="5" class="brillo" data-halo="l"></rect>
+            <text x="191" y="85" text-anchor="middle" font-size="13" font-weight="800" fill="#2b3140">L</text>
+          `)}
+          ${hit('r', `
+            <rect x="454" y="64" width="110" height="32" rx="14" fill="#b7bdcc" filter="url(#hundido)"></rect>
+            <rect x="454" y="64" width="110" height="32" rx="14" fill="none" stroke="#6d6af5" stroke-width="5" class="brillo" data-halo="r"></rect>
+            <text x="509" y="85" text-anchor="middle" font-size="13" font-weight="800" fill="#2b3140">R</text>
+          `)}
+
+          <!-- Cuerpo ancho blanco/gris con ventana de tarjeta de memoria -->
+          <g filter="url(#sombra)">
+            <path d="M180 86 H520 C576 86 604 142 598 228 L586 352 C580 392 522 394 504 354 L478 298 H222 L196 354 C178 394 120 392 114 352 L102 228 C96 142 124 86 180 86 Z" fill="url(#bodyWhite)"></path>
+            <!-- Ventana de pantalla auxiliar (sin logo) -->
+            <rect x="284" y="102" width="132" height="84" rx="10" fill="#d3d8e6" stroke="#b5bccf" stroke-width="2"></rect>
+            <rect x="300" y="116" width="100" height="56" rx="5" fill="#7c8f7a" stroke="#5b6b59" stroke-width="2"></rect>
+          </g>
+
+          <!-- Stick analógico izquierda -->
+          ${stick(192, 166, 26, 'stick', '#6d6af5', 'url(#btnGrey)')}
+
+          <!-- Cruceta debajo -->
+          ${dpad(208, 256, 66, 'cruceta', '#6d6af5', '#c5cad8')}
+
+          <!-- Start triangular abajo centro -->
+          ${hit('start', `
+            <circle cx="350" cy="256" r="28" fill="#6d6af5" class="brillo" data-halo="start" filter="url(#halo)"></circle>
+            <polygon points="334,244 366,244 350,270" fill="#c5cad8" stroke="#9ea5b8" stroke-width="2" filter="url(#hundido)"></polygon>
+            <text x="350" y="286" text-anchor="middle" font-size="10" font-weight="800" fill="#5b6275">START</text>
+          `)}
+
+          <!-- Botones Y, X, B, A de colores -->
+          ${roundBtn(506, 152, 18, 'y', 'Y', 'url(#btnGreen)', '#78e0a4')}
+          ${roundBtn(462, 196, 18, 'x', 'X', 'url(#btnYellow)', '#ffe27a', '#593d04')}
+          ${roundBtn(550, 196, 18, 'b', 'B', 'url(#btnBlue)', '#87b2ff')}
+          ${roundBtn(506, 240, 18, 'a', 'A', 'url(#btnRed)', '#ff8c7a')}
+        `
+      },
+
+      // 11. GAME BOY ADVANCE
+      {
+        id: 'gba',
+        name: 'Game Boy Advance',
+        year: 2001,
+        categoryLabel: 'Portátil',
+        categories: ['portatil'],
+        buttons: [
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Movimiento', fisico: 'Cruceta' },
+          { id: 'a', nombre: 'A', uso: 'Aceptar / Salto', fisico: 'B' },
+          { id: 'b', nombre: 'B', uso: 'Atrás / Acción', fisico: 'A' },
+          { id: 'l', nombre: 'L', uso: 'Hombro izquierdo', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Hombro derecho', fisico: 'RB' },
+          { id: 'select', nombre: 'Select', uso: 'Opciones', fisico: 'View' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa', fisico: 'Menu' },
+        ],
+        svg: () => `
+          <!-- Gatillos L y R grises en las esquinas superiores -->
+          ${hit('l', `
+            <path d="M84 150 C96 102 146 84 216 90" fill="none" stroke="#cfd4e2" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M84 150 C96 102 146 84 216 90" fill="none" stroke="#9c9aff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="l"></path>
+            <text x="142" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">L</text>
+          `)}
+          ${hit('r', `
+            <path d="M484 90 C554 84 604 102 616 150" fill="none" stroke="#cfd4e2" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M484 90 C554 84 604 102 616 150" fill="none" stroke="#9c9aff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="r"></path>
+            <text x="558" y="76" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">R</text>
+          `)}
+
+          <!-- Cuerpo horizontal ergonómico índigo -->
+          <g filter="url(#sombra)">
+            <path d="M188 94 H512 C588 94 636 146 636 224 C636 306 588 352 512 352 C464 352 442 338 350 338 C258 338 236 352 188 352 C112 352 64 306 64 224 C64 146 112 94 188 94 Z" fill="url(#bodyIndigo)"></path>
+            <ellipse cx="350" cy="144" rx="230" ry="44" fill="url(#reflejoTop)"></ellipse>
+            <!-- Marco oscuro de pantalla central -->
+            <rect x="218" y="114" width="264" height="202" rx="16" fill="#232632" stroke="#474d63" stroke-width="2.5"></rect>
+            <rect x="238" y="132" width="224" height="154" rx="6" fill="url(#screenGlass)"></rect>
+            <!-- LED de encendido -->
+            <circle cx="500" cy="126" r="4.5" fill="#46d983"></circle>
+            <!-- Rejilla de altavoz abajo derecha -->
+            <g fill="#2b2e47" opacity=".6">
+              <circle cx="518" cy="276" r="2.2"></circle><circle cx="528" cy="272" r="2.2"></circle><circle cx="538" cy="268" r="2.2"></circle>
+              <circle cx="522" cy="286" r="2.2"></circle><circle cx="532" cy="282" r="2.2"></circle><circle cx="542" cy="278" r="2.2"></circle>
+              <circle cx="526" cy="296" r="2.2"></circle><circle cx="536" cy="292" r="2.2"></circle><circle cx="546" cy="288" r="2.2"></circle>
+            </g>
+          </g>
+
+          <!-- Cruceta gris claro izquierda -->
+          ${dpad(146, 198, 70, 'cruceta', '#ffffff', '#cfd4e2')}
+
+          <!-- Start y Select debajo de la cruceta -->
+          ${hit('start', `
+            <circle cx="174" cy="276" r="20" fill="#ffffff" class="brillo" data-halo="start" filter="url(#halo)"></circle>
+            <rect x="160" y="270" width="28" height="11" rx="5.5" fill="#aeb5c9" filter="url(#hundido)"></rect>
+            <text x="174" y="294" text-anchor="middle" font-size="8.5" font-weight="800" fill="#dfe3f5">START</text>
+          `)}
+          ${hit('select', `
+            <circle cx="174" cy="312" r="20" fill="#ffffff" class="brillo" data-halo="select" filter="url(#halo)"></circle>
+            <rect x="160" y="306" width="28" height="11" rx="5.5" fill="#aeb5c9" filter="url(#hundido)"></rect>
+            <text x="174" y="330" text-anchor="middle" font-size="8.5" font-weight="800" fill="#dfe3f5">SELECT</text>
+          `)}
+
+          <!-- Botones B y A grises ligeramente en diagonal -->
+          ${roundBtn(528, 212, 18, 'b', 'B', 'url(#btnGrey)', '#ffffff', '#3c405a', 14)}
+          ${roundBtn(576, 190, 18, 'a', 'A', 'url(#btnGrey)', '#ffffff', '#3c405a', 14)}
+        `
+      },
+
+      // 12. GAMECUBE (silueta ergonómica real sin logos)
+      {
+        id: 'gamecube',
+        name: 'GameCube',
+        year: 2001,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'a', nombre: 'A', uso: 'Botón principal', fisico: 'A' },
+          { id: 'b', nombre: 'B', uso: 'Atrás, cancelar', fisico: 'X' },
+          { id: 'x', nombre: 'X', uso: 'Acción lateral', fisico: 'B' },
+          { id: 'y', nombre: 'Y', uso: 'Acción superior', fisico: 'Y' },
+          { id: 'z', nombre: 'Z', uso: 'Botón de hombro der.', fisico: 'RB' },
+          { id: 'l', nombre: 'L', uso: 'Gatillo analógico izq.', fisico: 'LT' },
+          { id: 'r', nombre: 'R', uso: 'Gatillo analógico der.', fisico: 'RT' },
+          { id: 'start', nombre: 'Start / Pause', uso: 'Pausa del juego', fisico: 'Menu' },
+          { id: 'stick', nombre: 'Stick de control', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'c', nombre: 'Stick C', uso: 'Cámara', fisico: 'Stick der.' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones', fisico: 'Cruceta' },
+        ],
+        svg: () => `
+          <!-- Gatillos L y R anchos, curvados y gris claro -->
+          ${hit('l', `
+            <path d="M118 118 C126 78 164 62 246 72 C256 73 262 84 258 96 L124 128 Z" fill="url(#btnGrey)" stroke="#aeb4c7" stroke-width="2" filter="url(#hundido)"></path>
+            <path d="M118 118 C126 78 164 62 246 72 C256 73 262 84 258 96" fill="none" stroke="#9c9aff" stroke-width="7" stroke-linecap="round" class="brillo" data-halo="l"></path>
+            <text x="184" y="88" text-anchor="middle" font-size="13" font-weight="800" fill="#3e4359">L</text>
+          `)}
+          ${hit('r', `
+            <path d="M582 118 C574 78 536 62 454 72 C444 73 438 84 442 96 L576 128 Z" fill="url(#btnGrey)" stroke="#aeb4c7" stroke-width="2" filter="url(#hundido)"></path>
+            <path d="M582 118 C574 78 536 62 454 72 C444 73 438 84 442 96" fill="none" stroke="#9c9aff" stroke-width="7" stroke-linecap="round" class="brillo" data-halo="r"></path>
+            <text x="516" y="88" text-anchor="middle" font-size="13" font-weight="800" fill="#3e4359">R</text>
+          `)}
+
+          <!-- Botón Z alargado morado/azul violáceo solo lado derecho -->
+          ${hit('z', `
+            <path d="M462 96 C498 92 536 96 566 112 C572 115 570 124 562 124 L464 114 C456 113 455 97 462 96 Z" fill="#7c6cf6" stroke="#a69bff" stroke-width="1.5" filter="url(#hundido)"></path>
+            <path d="M462 96 C498 92 536 96 566 112" fill="none" stroke="#d5d0ff" stroke-width="6" stroke-linecap="round" class="brillo" data-halo="z"></path>
+            <text x="515" y="111" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Z</text>
+          `)}
+
+          <!-- Silueta ergonómica real de GameCube en índigo clásico -->
+          <g filter="url(#sombra)">
+            <path d="
+              M 266 110
+              C 242 94, 218 88, 190 90
+              C 132 94, 96 138, 96 196
+              C 96 244, 106 318, 122 384
+              C 130 416, 174 422, 188 386
+              C 198 358, 206 334, 218 320
+              C 234 334, 250 342, 268 342
+              C 298 342, 314 316, 326 292
+              C 336 284, 364 284, 374 292
+              C 386 316, 402 342, 432 342
+              C 450 342, 466 334, 482 320
+              C 494 334, 502 358, 512 386
+              C 526 422, 570 416, 578 384
+              C 594 318, 604 244, 604 196
+              C 604 138, 568 94, 510 90
+              C 482 88, 458 94, 434 110
+              C 406 102, 294 102, 266 110 Z
+            " fill="url(#bodyGC)"></path>
+            <!-- Moldeado sutil de volumen en lóbulos y puente -->
+            <ellipse cx="350" cy="146" rx="220" ry="48" fill="url(#reflejoTop)"></ellipse>
+            <!-- Sombra interior suave en cuernos -->
+            <path d="M126 254 C124 304 134 358 148 394" fill="none" stroke="#241c63" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"></path>
+            <path d="M574 254 C576 304 566 358 552 394" fill="none" stroke="#241c63" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"></path>
+          </g>
+
+          <!-- STICK IZQUIERDO (Control Stick) con puerta OCTOGONAL empotrada y anillos concéntricos -->
+          ${hit('stick', `
+            <circle cx="192" cy="178" r="56" fill="#ffffff" class="brillo" data-halo="stick" filter="url(#halo)"></circle>
+            <!-- Puerta octogonal empotrada -->
+            <polygon points="192,134 223,147 236,178 223,209 192,222 161,209 148,178 161,147" fill="#2c2470" stroke="#756bd6" stroke-width="2.2" filter="url(#hundido)"></polygon>
+            <circle cx="192" cy="178" r="34" fill="#211a57"></circle>
+            <!-- Capuchón gris claro con anillos concéntricos -->
+            <circle cx="192" cy="178" r="28" fill="url(#btnGrey)" filter="url(#hundido)"></circle>
+            <circle cx="192" cy="178" r="22" fill="none" stroke="#9ea4b8" stroke-width="1.8"></circle>
+            <circle cx="192" cy="178" r="15" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="1.6"></circle>
+            <circle cx="192" cy="178" r="9" fill="none" stroke="#9ea4b8" stroke-width="1.5"></circle>
+          `)}
+
+          <!-- CRUCETA compacta gris claro en lóbulo inferior izquierdo -->
+          ${hit('cruceta', `
+            <circle cx="266" cy="288" r="40" fill="#ffffff" class="brillo" data-halo="cruceta" filter="url(#halo)"></circle>
+            <circle cx="266" cy="288" r="32" fill="#322a7c" opacity=".55"></circle>
+            <g filter="url(#hundido)">
+              <rect x="239" y="279" width="54" height="18" rx="4" fill="#d9dde8"></rect>
+              <rect x="257" y="261" width="18" height="54" rx="4" fill="#d9dde8"></rect>
+            </g>
+            <circle cx="266" cy="288" r="4.5" fill="#aeb5c9"></circle>
+          `)}
+
+          <!-- BOTÓN START/PAUSE pequeño circular gris claro centrado en el puente -->
+          ${hit('start', `
+            <circle cx="350" cy="196" r="24" fill="#ffffff" class="brillo" data-halo="start" filter="url(#halo)"></circle>
+            <circle cx="350" cy="196" r="11.5" fill="url(#btnGrey)" filter="url(#hundido)"></circle>
+            <text x="350" y="222" text-anchor="middle" font-size="9.5" font-weight="800" fill="#c7c3f5" letter-spacing="0.6">START</text>
+          `)}
+
+          <!-- STICK C en lóbulo inferior derecho con puerta OCTOGONAL y capuchón amarillo dorado -->
+          ${hit('c', `
+            <circle cx="434" cy="288" r="42" fill="#ffe266" class="brillo" data-halo="c" filter="url(#halo)"></circle>
+            <!-- Puerta octogonal empotrada -->
+            <polygon points="434,254 458,264 468,288 458,312 434,322 410,312 400,288 410,264" fill="#2c2470" stroke="#756bd6" stroke-width="2" filter="url(#hundido)"></polygon>
+            <circle cx="434" cy="288" r="24" fill="#211a57"></circle>
+            <circle cx="434" cy="288" r="18.5" fill="url(#btnGCC)" filter="url(#hundido)"></circle>
+            <text x="434" y="294" text-anchor="middle" font-size="14" font-weight="800" fill="#704d03" style="pointer-events:none">C</text>
+          `)}
+
+          <!-- CLÚSTER DE BOTONES DERECHO INCONFUNDIBLE -->
+          <!-- Botón A grande circular verde turquesa/menta -->
+          ${roundBtn(506, 186, 29, 'a', 'A', 'url(#btnGCA)', '#4be8b9', '#ffffff', 22)}
+
+          <!-- Botón B circular pequeño abajo a la izquierda de A, rojo coral -->
+          ${roundBtn(452, 224, 15.5, 'b', 'B', 'url(#btnGCB)', '#ff6e6e', '#ffffff', 13)}
+
+          <!-- Botón X con forma de judía/alubia curvada rodeando el lado derecho de A -->
+          ${hit('x', `
+            <path d="M548 152 C568 164 574 196 562 218 C556 228 544 226 544 214 C548 196 548 176 538 162 C533 154 540 147 548 152 Z" fill="#ffffff" class="brillo" data-halo="x" filter="url(#halo)" transform="scale(1.08) translate(-43, -14)"></path>
+            <path d="M548 150 C570 163 576 196 562 220 C556 230 542 228 543 215 C548 196 547 176 538 162 C532 153 540 145 548 150 Z" fill="url(#btnGrey)" filter="url(#hundido)"></path>
+            <text x="556" y="191" text-anchor="middle" font-size="13" font-weight="800" fill="#3c405a" style="pointer-events:none">X</text>
+          `)}
+
+          <!-- Botón Y con forma de judía/alubia curvada rodeando la parte superior de A -->
+          ${hit('y', `
+            <path d="M466 144 C482 124 514 118 536 130 C546 136 544 148 532 148 C514 144 494 145 480 155 C471 160 461 151 466 144 Z" fill="#ffffff" class="brillo" data-halo="y" filter="url(#halo)" transform="scale(1.08) translate(-38, -10)"></path>
+            <path d="M464 144 C480 122 514 116 538 130 C548 136 545 150 532 149 C514 144 494 145 480 155 C471 161 459 152 464 144 Z" fill="url(#btnGrey)" filter="url(#hundido)"></path>
+            <text x="502" y="142" text-anchor="middle" font-size="13" font-weight="800" fill="#3c405a" style="pointer-events:none">Y</text>
+          `)}
+        `
+      },
+
+      // 13. XBOX / XBOX 360
+      {
+        id: 'xbox360',
+        name: 'Xbox / 360',
+        year: 2005,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'a', nombre: 'A', uso: 'Confirmar / Salto', fisico: 'A' },
+          { id: 'b', nombre: 'B', uso: 'Atrás / Cancelar', fisico: 'B' },
+          { id: 'x', nombre: 'X', uso: 'Acción / Recargar', fisico: 'X' },
+          { id: 'y', nombre: 'Y', uso: 'Cambiar / Extra', fisico: 'Y' },
+          { id: 'lb', nombre: 'LB', uso: 'Hombro izquierdo', fisico: 'LB' },
+          { id: 'rb', nombre: 'RB', uso: 'Hombro derecho', fisico: 'RB' },
+          { id: 'lt', nombre: 'LT', uso: 'Gatillo izquierdo', fisico: 'LT' },
+          { id: 'rt', nombre: 'RT', uso: 'Gatillo derecho', fisico: 'RT' },
+          { id: 'back', nombre: 'Back / View', uso: 'Mapa / Vista', fisico: 'View' },
+          { id: 'start', nombre: 'Start / Menu', uso: 'Pausa', fisico: 'Menu' },
+          { id: 'lstick', nombre: 'Stick izquierdo', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'rstick', nombre: 'Stick derecho', uso: 'Cámara', fisico: 'Stick der.' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Accesos rápidos', fisico: 'Cruceta' },
+        ],
+        svg: () => `
+          <!-- Gatillos LT/RT y LB/RB -->
+          ${hit('lt', `
+            <rect x="148" y="48" width="94" height="24" rx="10" fill="#464b5e" filter="url(#hundido)"></rect>
+            <rect x="148" y="48" width="94" height="24" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="lt"></rect>
+            <text x="195" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">LT</text>
+          `)}
+          ${hit('rt', `
+            <rect x="458" y="48" width="94" height="24" rx="10" fill="#464b5e" filter="url(#hundido)"></rect>
+            <rect x="458" y="48" width="94" height="24" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="rt"></rect>
+            <text x="505" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">RT</text>
+          `)}
+          ${hit('lb', `
+            <path d="M138 98 Q186 72 254 84" fill="none" stroke="#5d6378" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M138 98 Q186 72 254 84" fill="none" stroke="#9c9aff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="lb"></path>
+            <text x="195" y="90" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">LB</text>
+          `)}
+          ${hit('rb', `
+            <path d="M446 84 Q514 72 562 98" fill="none" stroke="#5d6378" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M446 84 Q514 72 562 98" fill="none" stroke="#9c9aff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="rb"></path>
+            <text x="505" y="90" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">RB</text>
+          `)}
+
+          <!-- Cuerpo ergonómico oscuro asimétrico -->
+          <g filter="url(#sombra)">
+            <path d="M210 88 H490 C562 88 594 148 604 236 L614 342 C618 394 562 410 526 368 L472 308 H228 L174 368 C138 410 82 394 86 342 L96 236 C106 148 138 88 210 88 Z" fill="url(#bodyDark)"></path>
+            <ellipse cx="350" cy="150" rx="220" ry="52" fill="url(#reflejoTop)"></ellipse>
+            <!-- Botón guía central neutro sin logo -->
+            <circle cx="350" cy="154" r="20" fill="#3a3f50" stroke="#5a6178" stroke-width="2"></circle>
+            <circle cx="350" cy="154" r="9" fill="#5e657d"></circle>
+          </g>
+
+          <!-- Sticks asimétricos -->
+          ${stick(198, 186, 30, 'lstick', '#9c9aff')}
+          ${stick(428, 270, 30, 'rstick', '#9c9aff')}
+
+          <!-- Cruceta abajo izquierda -->
+          ${dpad(272, 270, 68, 'cruceta', '#9c9aff', '#1d202b')}
+
+          <!-- Back y Start -->
+          ${roundBtn(306, 198, 12, 'back', '◀', 'url(#btnGrey)', '#ffffff', '#2b3140', 9)}
+          ${roundBtn(394, 198, 12, 'start', '▶', 'url(#btnGrey)', '#ffffff', '#2b3140', 9)}
+
+          <!-- Botones Y, X, B, A de colores -->
+          ${roundBtn(504, 142, 18, 'y', 'Y', 'url(#btnYellow)', '#ffe27a', '#593d04')}
+          ${roundBtn(460, 186, 18, 'x', 'X', 'url(#btnBlue)', '#87b2ff')}
+          ${roundBtn(548, 186, 18, 'b', 'B', 'url(#btnRed)', '#ff8c7a')}
+          ${roundBtn(504, 230, 18, 'a', 'A', 'url(#btnGreen)', '#78e0a4')}
+        `
+      },
+
+      // 14. NINTENDO DS / 3DS
+      {
+        id: 'nds',
+        name: 'DS / 3DS',
+        year: 2004,
+        categoryLabel: 'Portátil',
+        categories: ['portatil'],
+        buttons: [
+          { id: 'stick', nombre: 'Botón deslizante', uso: 'Movimiento analógico', fisico: 'Stick izq.' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones / Menús', fisico: 'Cruceta' },
+          { id: 'a', nombre: 'A', uso: 'Aceptar', fisico: 'B' },
+          { id: 'b', nombre: 'B', uso: 'Atrás', fisico: 'A' },
+          { id: 'x', nombre: 'X', uso: 'Acción superior', fisico: 'Y' },
+          { id: 'y', nombre: 'Y', uso: 'Acción izquierda', fisico: 'X' },
+          { id: 'l', nombre: 'L', uso: 'Hombro izquierdo', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Hombro derecho', fisico: 'RB' },
+          { id: 'select', nombre: 'Select', uso: 'Opciones', fisico: 'View' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa', fisico: 'Menu' },
+        ],
+        svg: () => `
+          <!-- Gatillos L y R en la bisagra superior -->
+          ${hit('l', `
+            <rect x="86" y="76" width="116" height="26" rx="12" fill="#8f95a8" filter="url(#hundido)"></rect>
+            <rect x="86" y="76" width="116" height="26" rx="12" fill="none" stroke="#6d6af5" stroke-width="5" class="brillo" data-halo="l"></rect>
+            <text x="144" y="93" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">L</text>
+          `)}
+          ${hit('r', `
+            <rect x="498" y="76" width="116" height="26" rx="12" fill="#8f95a8" filter="url(#hundido)"></rect>
+            <rect x="498" y="76" width="116" height="26" rx="12" fill="none" stroke="#6d6af5" stroke-width="5" class="brillo" data-halo="r"></rect>
+            <text x="556" y="93" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">R</text>
+          `)}
+
+          <!-- Base inferior de portátil con pantalla táctil -->
+          <g filter="url(#sombra)">
+            <rect x="80" y="96" width="540" height="282" rx="26" fill="url(#bodyDark)"></rect>
+            <!-- Bisagra superior -->
+            <rect x="130" y="88" width="440" height="22" rx="11" fill="#3a3f50"></rect>
+            <!-- Pantalla táctil inferior -->
+            <rect x="228" y="132" width="244" height="190" rx="10" fill="#181b24" stroke="#4b5166" stroke-width="3"></rect>
+            <rect x="242" y="146" width="216" height="162" rx="4" fill="url(#screenGlass)"></rect>
+            <text x="350" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="#5e6782">PANTALLA TÁCTIL</text>
+          </g>
+
+          <!-- Botón deslizante (Circle Pad) -->
+          ${stick(154, 174, 24, 'stick', '#9c9aff', 'url(#btnGrey)')}
+
+          <!-- Cruceta debajo -->
+          ${dpad(154, 274, 62, 'cruceta', '#9c9aff', '#484d61')}
+
+          <!-- Botones X, A, B, Y derecha -->
+          ${roundBtn(546, 172, 16, 'x', 'X', 'url(#btnDark)', '#9c9aff', '#fff', 13)}
+          ${roundBtn(586, 212, 16, 'a', 'A', 'url(#btnDark)', '#9c9aff', '#fff', 13)}
+          ${roundBtn(546, 252, 16, 'b', 'B', 'url(#btnDark)', '#9c9aff', '#fff', 13)}
+          ${roundBtn(506, 212, 16, 'y', 'Y', 'url(#btnDark)', '#9c9aff', '#fff', 13)}
+
+          <!-- Select y Start debajo de la pantalla -->
+          ${hit('select', `
+            <rect x="260" y="336" width="76" height="28" rx="12" fill="#9c9aff" class="brillo" data-halo="select" filter="url(#halo)"></rect>
+            <rect x="266" y="341" width="64" height="18" rx="9" fill="#3f4457" filter="url(#hundido)"></rect>
+            <text x="298" y="353" text-anchor="middle" font-size="9.5" font-weight="800" fill="#dfe3f2">SELECT</text>
+          `)}
+          ${hit('start', `
+            <rect x="364" y="336" width="76" height="28" rx="12" fill="#9c9aff" class="brillo" data-halo="start" filter="url(#halo)"></rect>
+            <rect x="370" y="341" width="64" height="18" rx="9" fill="#3f4457" filter="url(#hundido)"></rect>
+            <text x="402" y="353" text-anchor="middle" font-size="9.5" font-weight="800" fill="#dfe3f2">START</text>
+          `)}
+        `
+      },
+
+      // 15. PSP
+      {
+        id: 'psp',
+        name: 'PSP',
+        year: 2004,
+        categoryLabel: 'Portátil',
+        categories: ['portatil'],
+        buttons: [
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones / Menús', fisico: 'Cruceta' },
+          { id: 'stick', nombre: 'Pad analógico', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'cruz', nombre: 'Cruz (✕)', uso: 'Confirmar', fisico: 'A' },
+          { id: 'circulo', nombre: 'Círculo (○)', uso: 'Atrás', fisico: 'B' },
+          { id: 'cuadrado', nombre: 'Cuadrado (□)', uso: 'Acción', fisico: 'X' },
+          { id: 'triangulo', nombre: 'Triángulo (△)', uso: 'Opciones', fisico: 'Y' },
+          { id: 'l', nombre: 'L', uso: 'Hombro izquierdo', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Hombro derecho', fisico: 'RB' },
+          { id: 'select', nombre: 'Select', uso: 'Selección', fisico: 'View' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa', fisico: 'Menu' },
+        ],
+        svg: () => `
+          <!-- Gatillos L y R traslúcidos gris claro -->
+          ${hit('l', `
+            <path d="M84 148 Q106 94 206 98" fill="none" stroke="#d5dae8" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M84 148 Q106 94 206 98" fill="none" stroke="#9c9aff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="l"></path>
+            <text x="136" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">L</text>
+          `)}
+          ${hit('r', `
+            <path d="M494 98 Q594 94 616 148" fill="none" stroke="#d5dae8" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M494 98 Q594 94 616 148" fill="none" stroke="#9c9aff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="r"></path>
+            <text x="564" y="84" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">R</text>
+          `)}
+
+          <!-- Silueta ovalada negra elegante -->
+          <g filter="url(#sombra)">
+            <rect x="52" y="102" width="596" height="240" rx="116" fill="url(#bodyJet)"></rect>
+            <rect x="64" y="112" width="572" height="220" rx="106" fill="none" stroke="#474d61" stroke-width="2"></rect>
+            <!-- Pantalla panorámica central -->
+            <rect x="206" y="124" width="288" height="168" rx="8" fill="url(#screenGlass)" stroke="#4c5369" stroke-width="2.5"></rect>
+          </g>
+
+          <!-- Cruceta izquierda -->
+          ${dpad(132, 186, 62, 'cruceta', '#9c9aff', '#3b4052')}
+
+          <!-- Pad analógico deslizante abajo izq -->
+          ${hit('stick', `
+            <circle cx="132" cy="272" r="30" fill="#9c9aff" class="brillo" data-halo="stick" filter="url(#halo)"></circle>
+            <circle cx="132" cy="272" r="18" fill="url(#btnDark)" stroke="#626880" stroke-width="2" filter="url(#hundido)"></circle>
+            <circle cx="132" cy="272" r="12" fill="url(#grano)"></circle>
+          `)}
+
+          <!-- Botones geométricos derecha -->
+          ${hit('triangulo', `
+            <circle cx="568" cy="158" r="28" fill="#46c99b" class="brillo" data-halo="triangulo" filter="url(#halo)"></circle>
+            <circle cx="568" cy="158" r="17" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <polygon points="568,149 576,164 560,164" fill="none" stroke="#4be0ad" stroke-width="2.2"></polygon>
+          `)}
+          ${hit('circulo', `
+            <circle cx="608" cy="198" r="28" fill="#ff7474" class="brillo" data-halo="circulo" filter="url(#halo)"></circle>
+            <circle cx="608" cy="198" r="17" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <circle cx="608" cy="198" r="7.5" fill="none" stroke="#ff7a7a" stroke-width="2.2"></circle>
+          `)}
+          ${hit('cruz', `
+            <circle cx="568" cy="238" r="28" fill="#7aa6ff" class="brillo" data-halo="cruz" filter="url(#halo)"></circle>
+            <circle cx="568" cy="238" r="17" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <path d="M561 231 L575 245 M575 231 L561 245" stroke="#7fb0ff" stroke-width="2.4" stroke-linecap="round"></path>
+          `)}
+          ${hit('cuadrado', `
+            <circle cx="528" cy="198" r="28" fill="#f082c7" class="brillo" data-halo="cuadrado" filter="url(#halo)"></circle>
+            <circle cx="528" cy="198" r="17" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <rect x="521" y="191" width="14" height="14" rx="1" fill="none" stroke="#f58ad0" stroke-width="2.2"></rect>
+          `)}
+
+          <!-- Select y Start en la barra inferior -->
+          ${hit('select', `
+            <rect x="380" y="302" width="54" height="24" rx="10" fill="#9c9aff" class="brillo" data-halo="select" filter="url(#halo)"></rect>
+            <rect x="386" y="308" width="42" height="12" rx="6" fill="#464c61" filter="url(#hundido)"></rect>
+            <text x="407" y="303" text-anchor="middle" font-size="8.5" font-weight="800" fill="#b4bcd4">SELECT</text>
+          `)}
+          ${hit('start', `
+            <rect x="444" y="302" width="54" height="24" rx="10" fill="#9c9aff" class="brillo" data-halo="start" filter="url(#halo)"></rect>
+            <rect x="450" y="308" width="42" height="12" rx="6" fill="#464c61" filter="url(#hundido)"></rect>
+            <text x="471" y="303" text-anchor="middle" font-size="8.5" font-weight="800" fill="#b4bcd4">START</text>
+          `)}
+        `
+      },
+
+      // 16. WII (MANDO + NUNCHUK)
+      {
+        id: 'wii',
+        name: 'Wii + Nunchuk',
+        year: 2006,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'a', nombre: 'A', uso: 'Botón principal', fisico: 'A' },
+          { id: 'b', nombre: 'B (gatillo)', uso: 'Gatillo trasero mando', fisico: 'RT' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones', fisico: 'Cruceta' },
+          { id: 'minus', nombre: 'Menos (-)', uso: 'Atrás / Opciones', fisico: 'View' },
+          { id: 'home', nombre: 'Home', uso: 'Menú del sistema', fisico: 'Home' },
+          { id: 'plus', nombre: 'Más (+)', uso: 'Pausa', fisico: 'Menu' },
+          { id: 'b1', nombre: '1', uso: 'Acción inferior 1', fisico: 'X' },
+          { id: 'b2', nombre: '2', uso: 'Acción inferior 2', fisico: 'B' },
+          { id: 'stick', nombre: 'Stick Nunchuk', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'c', nombre: 'C (Nunchuk)', uso: 'Botón frontal sup.', fisico: 'LB' },
+          { id: 'z', nombre: 'Z (Nunchuk)', uso: 'Gatillo frontal inf.', fisico: 'LT' },
+        ],
+        svg: () => `
+          <!-- Cable decorativo suave uniendo Nunchuk y Mando -->
+          <path d="M220 388 C220 426 460 426 460 398" fill="none" stroke="#cfd4e2" stroke-width="5" stroke-linecap="round"></path>
+
+          <!-- IZQUIERDA: NUNCHUK -->
+          <g filter="url(#sombra)">
+            <path d="M160 112 C160 72 280 72 280 112 L272 224 C268 278 258 326 248 370 C242 396 198 396 192 370 C182 326 172 278 168 224 Z" fill="url(#bodyWhite)"></path>
+          </g>
+          ${stick(220, 146, 26, 'stick', '#6d6af5', 'url(#btnGrey)')}
+          <!-- Botones C y Z del Nunchuk indicados en la parte superior -->
+          ${hit('c', `
+            <rect x="180" y="42" width="80" height="24" rx="12" fill="#e2e6f0" stroke="#c0c7d9" stroke-width="2" filter="url(#hundido)"></rect>
+            <rect x="180" y="42" width="80" height="24" rx="12" fill="none" stroke="#6d6af5" stroke-width="5" class="brillo" data-halo="c"></rect>
+            <text x="220" y="58" text-anchor="middle" font-size="11" font-weight="800" fill="#2b3140">C</text>
+          `)}
+          ${hit('z', `
+            <rect x="174" y="206" width="92" height="30" rx="12" fill="#e2e6f0" stroke="#b9c0d4" stroke-width="2" stroke-dasharray="4 2"></rect>
+            <rect x="174" y="206" width="92" height="30" rx="12" fill="none" stroke="#6d6af5" stroke-width="5" class="brillo" data-halo="z"></rect>
+            <text x="220" y="225" text-anchor="middle" font-size="11" font-weight="800" fill="#2b3140">Z (frontal)</text>
+          `)}
+
+          <!-- DERECHA: MANDO VERTICAL WII -->
+          <g filter="url(#sombra)">
+            <rect x="404" y="42" width="112" height="356" rx="18" fill="url(#bodyWhite)"></rect>
+            <!-- Emisor IR superior -->
+            <rect x="424" y="42" width="72" height="8" rx="4" fill="#2b3140"></rect>
+            <!-- Altavoz -->
+            <circle cx="460" cy="248" r="2.5" fill="#9ea5ba"></circle>
+            <circle cx="448" cy="256" r="2.5" fill="#9ea5ba"></circle>
+            <circle cx="460" cy="256" r="2.5" fill="#9ea5ba"></circle>
+            <circle cx="472" cy="256" r="2.5" fill="#9ea5ba"></circle>
+            <circle cx="460" cy="264" r="2.5" fill="#9ea5ba"></circle>
+          </g>
+
+          ${dpad(460, 102, 54, 'cruceta', '#6d6af5', '#dfe3f0')}
+          ${roundBtn(460, 166, 20, 'a', 'A', 'url(#btnGrey)', '#6d6af5', '#2b3140', 16)}
+
+          <!-- -, Home, + -->
+          ${roundBtn(428, 214, 11, 'minus', '−', 'url(#btnGrey)', '#6d6af5', '#2b3140', 13)}
+          ${roundBtn(460, 214, 11, 'home', '⌂', 'url(#btnBlue)', '#87b2ff', '#fff', 12)}
+          ${roundBtn(492, 214, 11, 'plus', '+', 'url(#btnGrey)', '#6d6af5', '#2b3140', 13)}
+
+          <!-- 1 y 2 -->
+          ${roundBtn(460, 302, 15, 'b1', '1', 'url(#btnGrey)', '#6d6af5', '#2b3140', 13)}
+          ${roundBtn(460, 344, 15, 'b2', '2', 'url(#btnGrey)', '#6d6af5', '#2b3140', 13)}
+
+          <!-- Indicador lateral para gatillo trasero B -->
+          ${hit('b', `
+            <rect x="530" y="136" width="76" height="44" rx="14" fill="#e7ebf5" stroke="#b9c0d4" stroke-width="2" stroke-dasharray="4 2"></rect>
+            <rect x="530" y="136" width="76" height="44" rx="14" fill="none" stroke="#6d6af5" stroke-width="5" class="brillo" data-halo="b"></rect>
+            <text x="568" y="156" text-anchor="middle" font-size="13" font-weight="800" fill="#2b3140">B</text>
+            <text x="568" y="170" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5b6275">trasero</text>
+          `)}
+        `
+      },
+
+      // 17. PLAYSTATION VITA (PS VITA sin logos)
+      {
+        id: 'psvita',
+        name: 'PS Vita',
+        year: 2011,
+        categoryLabel: 'Portátil',
+        categories: ['portatil'],
+        buttons: [
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones / Menús', fisico: 'Cruceta' },
+          { id: 'lstick', nombre: 'Stick izquierdo', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'rstick', nombre: 'Stick derecho', uso: 'Cámara', fisico: 'Stick der.' },
+          { id: 'cruz', nombre: 'Cruz (✕)', uso: 'Confirmar / Acción', fisico: 'A' },
+          { id: 'circulo', nombre: 'Círculo (○)', uso: 'Atrás / Cancelar', fisico: 'B' },
+          { id: 'cuadrado', nombre: 'Cuadrado (□)', uso: 'Acción secundaria', fisico: 'X' },
+          { id: 'triangulo', nombre: 'Triángulo (△)', uso: 'Opciones / Menú', fisico: 'Y' },
+          { id: 'l', nombre: 'L', uso: 'Gatillo superior izq.', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Gatillo superior der.', fisico: 'RB' },
+          { id: 'home', nombre: 'Home', uso: 'Menú del sistema', fisico: 'Home' },
+          { id: 'select', nombre: 'Select', uso: 'Opciones', fisico: 'View' },
+          { id: 'start', nombre: 'Start', uso: 'Pausa', fisico: 'Menu' },
+        ],
+        svg: () => `
+          <!-- Gatillos acrílicos transparentes L y R en los hombros -->
+          ${hit('l', `
+            <path d="M74 146 C92 94 146 80 226 88" fill="none" stroke="#cfd5e6" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M74 146 C92 94 146 80 226 88" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"></path>
+            <path d="M74 146 C92 94 146 80 226 88" fill="none" stroke="#66c7ff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="l"></path>
+            <text x="140" y="74" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">L</text>
+          `)}
+          ${hit('r', `
+            <path d="M474 88 C554 80 608 94 626 146" fill="none" stroke="#cfd5e6" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M474 88 C554 80 608 94 626 146" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"></path>
+            <path d="M474 88 C554 80 608 94 626 146" fill="none" stroke="#66c7ff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="r"></path>
+            <text x="560" y="74" text-anchor="middle" font-size="13" font-weight="800" fill="#5b6275">R</text>
+          `)}
+
+          <!-- Cuerpo ovalado negro piano con bisel metálico cromado característico -->
+          <g filter="url(#sombra)">
+            <!-- Aro cromado exterior -->
+            <rect x="44" y="92" width="612" height="258" rx="129" fill="url(#chromeTrim)"></rect>
+            <!-- Carcasa principal negro piano -->
+            <rect x="52" y="99" width="596" height="244" rx="122" fill="url(#bodyPianoBlack)"></rect>
+            <!-- Marco frontal de cristal brillante continuo -->
+            <rect x="64" y="109" width="572" height="224" rx="112" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1.5"></rect>
+            <!-- Reflejo curvo superior -->
+            <ellipse cx="350" cy="138" rx="250" ry="34" fill="url(#reflejoTop)"></ellipse>
+
+            <!-- Marco interior ovalado donde van los controles laterales (estética Vita 1000) -->
+            <rect x="74" y="122" width="114" height="198" rx="57" fill="#1b1f29" stroke="#363c4d" stroke-width="1.6"></rect>
+            <rect x="512" y="122" width="114" height="198" rx="57" fill="#1b1f29" stroke="#363c4d" stroke-width="1.6"></rect>
+
+            <!-- Gran pantalla OLED panorámica 16:9 -->
+            <rect x="200" y="124" width="300" height="174" rx="8" fill="#0c0e14" stroke="#3a4154" stroke-width="2"></rect>
+            <rect x="206" y="130" width="288" height="162" rx="5" fill="url(#screenOled)"></rect>
+            <!-- Destello sutil de cristal OLED -->
+            <path d="M210 134 L340 134 L250 288 L210 288 Z" fill="#ffffff" fill-opacity=".045"></path>
+
+            <!-- Altavoces perforados a ambos lados -->
+            <g fill="#0c0e14" stroke="#454c61" stroke-width="0.6">
+              <circle cx="176" cy="240" r="2"></circle><circle cx="184" cy="240" r="2"></circle>
+              <circle cx="176" cy="248" r="2"></circle><circle cx="184" cy="248" r="2"></circle>
+              <circle cx="176" cy="256" r="2"></circle><circle cx="184" cy="256" r="2"></circle>
+              <circle cx="516" cy="240" r="2"></circle><circle cx="524" cy="240" r="2"></circle>
+              <circle cx="516" cy="248" r="2"></circle><circle cx="524" cy="248" r="2"></circle>
+              <circle cx="516" cy="256" r="2"></circle><circle cx="524" cy="256" r="2"></circle>
+            </g>
+            <!-- Cámara frontal discreta arriba derecha -->
+            <circle cx="522" cy="140" r="5.5" fill="#0d1017" stroke="#454c61" stroke-width="1.4"></circle>
+            <circle cx="522" cy="140" r="2.2" fill="#2c4470"></circle>
+          </g>
+
+          <!-- Cruceta segmentada brillante arriba izquierda -->
+          ${hit('cruceta', `
+            <circle cx="128" cy="180" r="46" fill="#66c7ff" class="brillo" data-halo="cruceta" filter="url(#halo)"></circle>
+            <g filter="url(#hundido)">
+              <polygon points="128,144 139,156 139,172 128,177 117,172 117,156" fill="#41475a" stroke="#ffffff" stroke-opacity=".18" stroke-width="0.9"></polygon>
+              <polygon points="128,216 139,204 139,188 128,183 117,188 117,204" fill="#41475a" stroke="#ffffff" stroke-opacity=".18" stroke-width="0.9"></polygon>
+              <polygon points="92,180 104,169 120,169 125,180 120,191 104,191" fill="#41475a" stroke="#ffffff" stroke-opacity=".18" stroke-width="0.9"></polygon>
+              <polygon points="164,180 152,169 136,169 131,180 136,191 152,191" fill="#41475a" stroke="#ffffff" stroke-opacity=".18" stroke-width="0.9"></polygon>
+            </g>
+          `)}
+
+          <!-- Doble Stick Analógico compacto -->
+          ${stick(142, 268, 20, 'lstick', '#66c7ff')}
+          ${stick(558, 268, 20, 'rstick', '#66c7ff')}
+
+          <!-- Botón Home ovalado abajo a la izquierda (sin logo, con aro azul suave) -->
+          ${hit('home', `
+            <ellipse cx="176" cy="306" rx="24" ry="15" fill="#66c7ff" class="brillo" data-halo="home" filter="url(#halo)"></ellipse>
+            <rect x="158" y="298" width="36" height="16" rx="8" fill="#181c26" stroke="#4f88e8" stroke-width="1.8" filter="url(#hundido)"></rect>
+            <circle cx="176" cy="306" r="3.5" fill="#66c7ff"></circle>
+          `)}
+
+          <!-- 4 Botones geométricos derecha con reflejo acrílico -->
+          ${hit('triangulo', `
+            <circle cx="572" cy="146" r="25" fill="#46c99b" class="brillo" data-halo="triangulo" filter="url(#halo)"></circle>
+            <circle cx="572" cy="146" r="15" fill="url(#btnDark)" stroke="#ffffff" stroke-opacity=".18" stroke-width="1" filter="url(#hundido)"></circle>
+            <ellipse cx="572" cy="141" rx="9" ry="4.5" fill="url(#btnGloss)"></ellipse>
+            <polygon points="572,139 579,151 565,151" fill="none" stroke="#4be0ad" stroke-width="2"></polygon>
+          `)}
+          ${hit('circulo', `
+            <circle cx="606" cy="180" r="25" fill="#ff7474" class="brillo" data-halo="circulo" filter="url(#halo)"></circle>
+            <circle cx="606" cy="180" r="15" fill="url(#btnDark)" stroke="#ffffff" stroke-opacity=".18" stroke-width="1" filter="url(#hundido)"></circle>
+            <ellipse cx="606" cy="175" rx="9" ry="4.5" fill="url(#btnGloss)"></ellipse>
+            <circle cx="606" cy="180" r="6.5" fill="none" stroke="#ff7a7a" stroke-width="2"></circle>
+          `)}
+          ${hit('cruz', `
+            <circle cx="572" cy="214" r="25" fill="#7aa6ff" class="brillo" data-halo="cruz" filter="url(#halo)"></circle>
+            <circle cx="572" cy="214" r="15" fill="url(#btnDark)" stroke="#ffffff" stroke-opacity=".18" stroke-width="1" filter="url(#hundido)"></circle>
+            <ellipse cx="572" cy="209" rx="9" ry="4.5" fill="url(#btnGloss)"></ellipse>
+            <path d="M566 208 L578 220 M578 208 L566 220" stroke="#7fb0ff" stroke-width="2.2" stroke-linecap="round"></path>
+          `)}
+          ${hit('cuadrado', `
+            <circle cx="538" cy="180" r="25" fill="#f082c7" class="brillo" data-halo="cuadrado" filter="url(#halo)"></circle>
+            <circle cx="538" cy="180" r="15" fill="url(#btnDark)" stroke="#ffffff" stroke-opacity=".18" stroke-width="1" filter="url(#hundido)"></circle>
+            <ellipse cx="538" cy="175" rx="9" ry="4.5" fill="url(#btnGloss)"></ellipse>
+            <rect x="532" y="174" width="12" height="12" rx="1" fill="none" stroke="#f58ad0" stroke-width="2"></rect>
+          `)}
+
+          <!-- Select y Start ovalados abajo derecha -->
+          ${hit('select', `
+            <ellipse cx="508" cy="308" rx="24" ry="15" fill="#66c7ff" class="brillo" data-halo="select" filter="url(#halo)"></ellipse>
+            <rect x="490" y="301" width="36" height="14" rx="7" fill="#2b3040" stroke="#5b6278" stroke-width="1.3" filter="url(#hundido)"></rect>
+            <text x="508" y="328" text-anchor="middle" font-size="8.5" font-weight="800" fill="#9ea6bf">SELECT</text>
+          `)}
+          ${hit('start', `
+            <ellipse cx="556" cy="308" rx="24" ry="15" fill="#66c7ff" class="brillo" data-halo="start" filter="url(#halo)"></ellipse>
+            <rect x="538" y="301" width="36" height="14" rx="7" fill="#2b3040" stroke="#5b6278" stroke-width="1.3" filter="url(#hundido)"></rect>
+            <text x="556" y="328" text-anchor="middle" font-size="8.5" font-weight="800" fill="#9ea6bf">START</text>
+          `)}
+        `
+      },
+
+      // 18. WII U GAMEPAD
+      {
+        id: 'wiiu',
+        name: 'Wii U GamePad',
+        year: 2012,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'lstick', nombre: 'Stick izquierdo', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'rstick', nombre: 'Stick derecho', uso: 'Cámara', fisico: 'Stick der.' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones', fisico: 'Cruceta' },
+          { id: 'a', nombre: 'A', uso: 'Confirmar', fisico: 'B' },
+          { id: 'b', nombre: 'B', uso: 'Atrás', fisico: 'A' },
+          { id: 'x', nombre: 'X', uso: 'Acción superior', fisico: 'Y' },
+          { id: 'y', nombre: 'Y', uso: 'Acción izquierda', fisico: 'X' },
+          { id: 'l', nombre: 'L', uso: 'Hombro izquierdo', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Hombro derecho', fisico: 'RB' },
+          { id: 'zl', nombre: 'ZL', uso: 'Gatillo trasero izq.', fisico: 'LT' },
+          { id: 'zr', nombre: 'ZR', uso: 'Gatillo trasero der.', fisico: 'RT' },
+          { id: 'plus', nombre: 'Más (+)', uso: 'Pausa', fisico: 'Menu' },
+          { id: 'minus', nombre: 'Menos (-)', uso: 'Opciones', fisico: 'View' },
+        ],
+        svg: () => `
+          <!-- ZL/ZR y L/R -->
+          ${hit('zl', `
+            <rect x="84" y="54" width="96" height="22" rx="10" fill="#3a3f50" filter="url(#hundido)"></rect>
+            <rect x="84" y="54" width="96" height="22" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="zl"></rect>
+            <text x="132" y="69" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">ZL</text>
+          `)}
+          ${hit('zr', `
+            <rect x="520" y="54" width="96" height="22" rx="10" fill="#3a3f50" filter="url(#hundido)"></rect>
+            <rect x="520" y="54" width="96" height="22" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="zr"></rect>
+            <text x="568" y="69" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">ZR</text>
+          `)}
+          ${hit('l', `
+            <rect x="74" y="82" width="112" height="22" rx="10" fill="#4f556b" filter="url(#hundido)"></rect>
+            <rect x="74" y="82" width="112" height="22" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="l"></rect>
+            <text x="130" y="97" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">L</text>
+          `)}
+          ${hit('r', `
+            <rect x="514" y="82" width="112" height="22" rx="10" fill="#4f556b" filter="url(#hundido)"></rect>
+            <rect x="514" y="82" width="112" height="22" rx="10" fill="none" stroke="#9c9aff" stroke-width="5" class="brillo" data-halo="r"></rect>
+            <text x="570" y="97" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">R</text>
+          `)}
+
+          <!-- Cuerpo ancho oscuro con gran pantalla táctil central -->
+          <g filter="url(#sombra)">
+            <rect x="44" y="102" width="612" height="278" rx="42" fill="url(#bodyJet)"></rect>
+            <rect x="196" y="128" width="308" height="196" rx="10" fill="url(#screenGlass)" stroke="#495066" stroke-width="3"></rect>
+            <!-- Cámara superior -->
+            <circle cx="350" cy="115" r="4.5" fill="#464d63"></circle>
+          </g>
+
+          <!-- Sticks simétricos arriba -->
+          ${stick(120, 166, 26, 'lstick', '#9c9aff')}
+          ${stick(580, 166, 26, 'rstick', '#9c9aff')}
+
+          <!-- Cruceta abajo izquierda -->
+          ${dpad(120, 266, 66, 'cruceta', '#9c9aff', '#3a3f50')}
+
+          <!-- Botones X, A, B, Y abajo derecha -->
+          ${roundBtn(580, 226, 15, 'x', 'X', 'url(#btnDark)', '#9c9aff', '#fff', 12)}
+          ${roundBtn(616, 262, 15, 'a', 'A', 'url(#btnDark)', '#9c9aff', '#fff', 12)}
+          ${roundBtn(580, 298, 15, 'b', 'B', 'url(#btnDark)', '#9c9aff', '#fff', 12)}
+          ${roundBtn(544, 262, 15, 'y', 'Y', 'url(#btnDark)', '#9c9aff', '#fff', 12)}
+
+          <!-- + y - -->
+          ${roundBtn(552, 344, 11, 'plus', '+', 'url(#btnDark)', '#9c9aff', '#fff', 13)}
+          ${roundBtn(596, 344, 11, 'minus', '−', 'url(#btnDark)', '#9c9aff', '#fff', 13)}
+        `
+      },
+
+      // 18. PLAYSTATION 4 (DUALSHOCK 4 sin logos)
+      {
+        id: 'ps4',
+        name: 'PlayStation 4',
+        year: 2013,
+        categoryLabel: 'Sobremesa',
+        categories: ['sobremesa'],
+        buttons: [
+          { id: 'cruz', nombre: 'Cruz (✕)', uso: 'Confirmar / Acción', fisico: 'A' },
+          { id: 'circulo', nombre: 'Círculo (○)', uso: 'Atrás / Cancelar', fisico: 'B' },
+          { id: 'cuadrado', nombre: 'Cuadrado (□)', uso: 'Acción secundaria', fisico: 'X' },
+          { id: 'triangulo', nombre: 'Triángulo (△)', uso: 'Menú / Cámara', fisico: 'Y' },
+          { id: 'touchpad', nombre: 'Panel Táctil', uso: 'Mapa / Clic táctil', fisico: 'Touchpad' },
+          { id: 'share', nombre: 'Share', uso: 'Compartir / Captura', fisico: 'View' },
+          { id: 'options', nombre: 'Options', uso: 'Pausa / Opciones', fisico: 'Menu' },
+          { id: 'home', nombre: 'Home', uso: 'Menú principal', fisico: 'Home' },
+          { id: 'l1', nombre: 'L1', uso: 'Hombro izquierdo', fisico: 'LB' },
+          { id: 'r1', nombre: 'R1', uso: 'Hombro derecho', fisico: 'RB' },
+          { id: 'l2', nombre: 'L2', uso: 'Gatillo izquierdo', fisico: 'LT' },
+          { id: 'r2', nombre: 'R2', uso: 'Gatillo derecho', fisico: 'RT' },
+          { id: 'cruceta', nombre: 'Cruceta', uso: 'Direcciones', fisico: 'Cruceta' },
+          { id: 'lstick', nombre: 'Stick izquierdo', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'rstick', nombre: 'Stick derecho', uso: 'Cámara', fisico: 'Stick der.' },
+        ],
+        svg: () => `
+          <!-- Gatillos L2 / R2 y L1 / R1 -->
+          ${hit('l2', `
+            <rect x="134" y="48" width="106" height="24" rx="11" fill="#232733" filter="url(#hundido)"></rect>
+            <rect x="134" y="48" width="106" height="24" rx="11" fill="none" stroke="#66c7ff" stroke-width="5" class="brillo" data-halo="l2"></rect>
+            <text x="187" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#dfe3f2">L2</text>
+          `)}
+          ${hit('r2', `
+            <rect x="460" y="48" width="106" height="24" rx="11" fill="#232733" filter="url(#hundido)"></rect>
+            <rect x="460" y="48" width="106" height="24" rx="11" fill="none" stroke="#66c7ff" stroke-width="5" class="brillo" data-halo="r2"></rect>
+            <text x="513" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#dfe3f2">R2</text>
+          `)}
+          ${hit('l1', `
+            <path d="M134 100 Q186 76 244 86" fill="none" stroke="#3c4152" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M134 100 Q186 76 244 86" fill="none" stroke="#66c7ff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="l1"></path>
+            <text x="188" y="92" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">L1</text>
+          `)}
+          ${hit('r1', `
+            <path d="M456 86 Q514 76 566 100" fill="none" stroke="#3c4152" stroke-width="18" stroke-linecap="round"></path>
+            <path d="M456 86 Q514 76 566 100" fill="none" stroke="#66c7ff" stroke-width="14" stroke-linecap="round" class="brillo" data-halo="r1"></path>
+            <text x="512" y="92" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">R1</text>
+          `)}
+
+          <!-- Barra luminosa LED azul brillante en el borde superior -->
+          <rect x="272" y="76" width="156" height="14" rx="7" fill="#38a3ff" opacity=".55" filter="url(#halo)"></rect>
+          <rect x="276" y="79" width="148" height="10" rx="5" fill="url(#ps4LedBar)"></rect>
+
+          <!-- Silueta DualShock 4 más redondeada y ergonómica -->
+          <g filter="url(#sombra)">
+            <path d="
+              M 190 94
+              H 510
+              C 574 94, 606 146, 614 226
+              L 628 340
+              C 634 396, 578 416, 542 374
+              L 480 302
+              C 448 314, 412 316, 390 300
+              H 310
+              C 288 316, 252 314, 220 302
+              L 158 374
+              C 122 416, 66 396, 72 340
+              L 86 226
+              C 94 146, 126 94, 190 94 Z
+            " fill="url(#bodyPS4)"></path>
+            <ellipse cx="350" cy="144" rx="236" ry="44" fill="url(#reflejoTop)"></ellipse>
+            <!-- Zonas circulares de cruceta y botones -->
+            <circle cx="178" cy="196" r="66" fill="#20232e" stroke="#363b4a" stroke-width="2"></circle>
+            <circle cx="522" cy="196" r="66" fill="#20232e" stroke="#363b4a" stroke-width="2"></circle>
+            <!-- Altavoz central perforado debajo del touchpad -->
+            <g fill="#12141b" opacity=".85">
+              <circle cx="332" cy="230" r="2.2"></circle><circle cx="344" cy="230" r="2.2"></circle><circle cx="356" cy="230" r="2.2"></circle><circle cx="368" cy="230" r="2.2"></circle>
+              <circle cx="338" cy="239" r="2.2"></circle><circle cx="350" cy="239" r="2.2"></circle><circle cx="362" cy="239" r="2.2"></circle>
+            </g>
+          </g>
+
+          <!-- Gran Panel Táctil (Touchpad) rectangular central clicable -->
+          ${hit('touchpad', `
+            <rect x="258" y="98" width="184" height="114" rx="14" fill="#66c7ff" class="brillo" data-halo="touchpad" filter="url(#halo)"></rect>
+            <rect x="264" y="104" width="172" height="102" rx="10" fill="#1b1e28" stroke="#474d61" stroke-width="2.2" filter="url(#hundido)"></rect>
+            <rect x="268" y="108" width="164" height="94" rx="8" fill="url(#touchDots)"></rect>
+            <rect x="288" y="105" width="124" height="3.5" rx="1.75" fill="#4db5ff" opacity=".85"></rect>
+            <text x="350" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="#6f7894" letter-spacing="1" style="pointer-events:none">PANEL TÁCTIL</text>
+          `)}
+
+          <!-- Botones verticales Share (izq.) y Options (der.) -->
+          ${hit('share', `
+            <rect x="234" y="122" width="22" height="44" rx="11" fill="#66c7ff" class="brillo" data-halo="share" filter="url(#halo)"></rect>
+            <rect x="239" y="128" width="12" height="32" rx="6" fill="#4a5066" filter="url(#hundido)"></rect>
+            <text x="245" y="118" text-anchor="middle" font-size="8.5" font-weight="800" fill="#9ea6bf">SHARE</text>
+          `)}
+          ${hit('options', `
+            <rect x="444" y="122" width="22" height="44" rx="11" fill="#66c7ff" class="brillo" data-halo="options" filter="url(#halo)"></rect>
+            <rect x="449" y="128" width="12" height="32" rx="6" fill="#4a5066" filter="url(#hundido)"></rect>
+            <text x="455" y="118" text-anchor="middle" font-size="8.5" font-weight="800" fill="#9ea6bf">OPTIONS</text>
+          `)}
+
+          <!-- Botón central Home debajo del altavoz -->
+          ${hit('home', `
+            <circle cx="350" cy="272" r="24" fill="#66c7ff" class="brillo" data-halo="home" filter="url(#halo)"></circle>
+            <circle cx="350" cy="272" r="13" fill="#2e3342" stroke="#5b6278" stroke-width="2" filter="url(#hundido)"></circle>
+            <circle cx="350" cy="272" r="4.5" fill="#9ea6bf"></circle>
+          `)}
+
+          <!-- Cruceta segmentada -->
+          ${hit('cruceta', `
+            <circle cx="178" cy="196" r="52" fill="#66c7ff" class="brillo" data-halo="cruceta" filter="url(#halo)"></circle>
+            <g filter="url(#hundido)">
+              <polygon points="178,154 190,167 190,185 178,191 166,185 166,167" fill="#414759"></polygon>
+              <polygon points="178,238 190,225 190,207 178,201 166,207 166,225" fill="#414759"></polygon>
+              <polygon points="136,196 149,184 167,184 173,196 167,208 149,208" fill="#414759"></polygon>
+              <polygon points="220,196 207,184 189,184 183,196 189,208 207,208" fill="#414759"></polygon>
+            </g>
+          `)}
+
+          <!-- 4 Botones geométricos -->
+          ${hit('triangulo', `
+            <circle cx="522" cy="152" r="30" fill="#46c99b" class="brillo" data-halo="triangulo" filter="url(#halo)"></circle>
+            <circle cx="522" cy="152" r="18.5" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <polygon points="522,143 531,159 513,159" fill="none" stroke="#4be0ad" stroke-width="2.5" stroke-linejoin="round"></polygon>
+          `)}
+          ${hit('circulo', `
+            <circle cx="564" cy="196" r="30" fill="#ff7474" class="brillo" data-halo="circulo" filter="url(#halo)"></circle>
+            <circle cx="564" cy="196" r="18.5" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <circle cx="564" cy="196" r="8.5" fill="none" stroke="#ff7a7a" stroke-width="2.5"></circle>
+          `)}
+          ${hit('cruz', `
+            <circle cx="522" cy="240" r="30" fill="#7aa6ff" class="brillo" data-halo="cruz" filter="url(#halo)"></circle>
+            <circle cx="522" cy="240" r="18.5" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <path d="M515 233 L529 247 M529 233 L515 247" stroke="#7fb0ff" stroke-width="2.6" stroke-linecap="round"></path>
+          `)}
+          ${hit('cuadrado', `
+            <circle cx="480" cy="196" r="30" fill="#f082c7" class="brillo" data-halo="cuadrado" filter="url(#halo)"></circle>
+            <circle cx="480" cy="196" r="18.5" fill="url(#btnDark)" filter="url(#hundido)"></circle>
+            <rect x="473" y="189" width="14" height="14" rx="1.5" fill="none" stroke="#f58ad0" stroke-width="2.5"></rect>
+          `)}
+
+          <!-- Dos sticks analógicos cóncavos simétricos -->
+          ${stick(264, 272, 28, 'lstick', '#66c7ff')}
+          ${stick(436, 272, 28, 'rstick', '#66c7ff')}
+        `
+      },
+
+      // 19. NINTENDO SWITCH (JOY-CON EN SOPORTE)
+      {
+        id: 'switch',
+        name: 'Switch',
+        year: 2017,
+        categoryLabel: 'Híbrida',
+        categories: ['sobremesa', 'portatil'],
+        buttons: [
+          { id: 'a', nombre: 'A', uso: 'Confirmar', fisico: 'B' },
+          { id: 'b', nombre: 'B', uso: 'Atrás / Cancelar', fisico: 'A' },
+          { id: 'x', nombre: 'X', uso: 'Acción superior', fisico: 'Y' },
+          { id: 'y', nombre: 'Y', uso: 'Acción izquierda', fisico: 'X' },
+          { id: 'l', nombre: 'L', uso: 'Hombro izquierdo', fisico: 'LB' },
+          { id: 'r', nombre: 'R', uso: 'Hombro derecho', fisico: 'RB' },
+          { id: 'zl', nombre: 'ZL', uso: 'Gatillo izquierdo', fisico: 'LT' },
+          { id: 'zr', nombre: 'ZR', uso: 'Gatillo derecho', fisico: 'RT' },
+          { id: 'minus', nombre: 'Menos (-)', uso: 'Opciones', fisico: 'View' },
+          { id: 'plus', nombre: 'Más (+)', uso: 'Pausa', fisico: 'Menu' },
+          { id: 'captura', nombre: 'Captura', uso: 'Captura de pantalla', fisico: 'Share' },
+          { id: 'home', nombre: 'Home', uso: 'Menú principal', fisico: 'Home' },
+          { id: 'lstick', nombre: 'Stick izquierdo', uso: 'Movimiento', fisico: 'Stick izq.' },
+          { id: 'rstick', nombre: 'Stick derecho', uso: 'Cámara', fisico: 'Stick der.' },
+          { id: 'cruceta', nombre: 'Botones direccionales', uso: 'Direcciones', fisico: 'Cruceta' },
+        ],
+        svg: () => `
+          <!-- Gatillos ZL/ZR y L/R -->
+          ${hit('zl', `
+            <rect x="148" y="42" width="90" height="22" rx="10" fill="#3a3f50" filter="url(#hundido)"></rect>
+            <rect x="148" y="42" width="90" height="22" rx="10" fill="none" stroke="#3cc6ff" stroke-width="5" class="brillo" data-halo="zl"></rect>
+            <text x="193" y="57" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">ZL</text>
+          `)}
+          ${hit('zr', `
+            <rect x="462" y="42" width="90" height="22" rx="10" fill="#3a3f50" filter="url(#hundido)"></rect>
+            <rect x="462" y="42" width="90" height="22" rx="10" fill="none" stroke="#ff6b6b" stroke-width="5" class="brillo" data-halo="zr"></rect>
+            <text x="507" y="57" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">ZR</text>
+          `)}
+          ${hit('l', `
+            <path d="M136 96 Q150 68 238 72" fill="none" stroke="#454b5e" stroke-width="14" stroke-linecap="round"></path>
+            <path d="M136 96 Q150 68 238 72" fill="none" stroke="#3cc6ff" stroke-width="12" stroke-linecap="round" class="brillo" data-halo="l"></path>
+            <text x="193" y="76" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">L</text>
+          `)}
+          ${hit('r', `
+            <path d="M462 72 Q550 68 564 96" fill="none" stroke="#454b5e" stroke-width="14" stroke-linecap="round"></path>
+            <path d="M462 72 Q550 68 564 96" fill="none" stroke="#ff6b6b" stroke-width="12" stroke-linecap="round" class="brillo" data-halo="r"></path>
+            <text x="507" y="76" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">R</text>
+          `)}
+
+          <!-- Agarres del soporte central oscuro -->
+          <g filter="url(#sombra)">
+            <path d="M148 134 C104 166 84 260 96 368 C100 400 144 404 162 368 L184 322 H516 L538 368 C556 404 600 400 604 368 C616 260 596 166 552 134 Z" fill="url(#bodyJet)"></path>
+            <!-- Cuerpo central del soporte -->
+            <rect x="256" y="84" width="188" height="254" rx="14" fill="url(#bodyDark)"></rect>
+            <!-- LEDs de jugador en el soporte -->
+            <circle cx="332" cy="186" r="4" fill="#46d983"></circle>
+            <circle cx="344" cy="186" r="4" fill="#4b5166"></circle>
+            <circle cx="356" cy="186" r="4" fill="#4b5166"></circle>
+            <circle cx="368" cy="186" r="4" fill="#4b5166"></circle>
+            <!-- Joy-Con Izquierdo Azul Neón -->
+            <path d="M214 78 H258 V352 H214 C162 352 136 312 136 254 V176 C136 118 162 78 214 78 Z" fill="url(#neonBlue)"></path>
+            <!-- Joy-Con Derecho Rojo Neón -->
+            <path d="M442 78 H486 C538 78 564 118 564 176 V254 C564 312 538 352 486 352 H442 Z" fill="url(#neonRed)"></path>
+          </g>
+
+          <!-- Joy-Con Izquierdo: -, Stick izq, Botones direccionales, Captura -->
+          ${hit('minus', `
+            <circle cx="238" cy="108" r="20" fill="#ffffff" class="brillo" data-halo="minus" filter="url(#halo)"></circle>
+            <rect x="228" y="104" width="20" height="7" rx="3" fill="#232630" filter="url(#hundido)"></rect>
+          `)}
+          ${stick(198, 166, 24, 'lstick', '#ffffff')}
+
+          ${hit('cruceta', `
+            <circle cx="198" cy="252" r="44" fill="#ffffff" class="brillo" data-halo="cruceta" filter="url(#halo)"></circle>
+            <circle cx="198" cy="226" r="11" fill="#232630" filter="url(#hundido)"></circle>
+            <circle cx="198" cy="278" r="11" fill="#232630" filter="url(#hundido)"></circle>
+            <circle cx="172" cy="252" r="11" fill="#232630" filter="url(#hundido)"></circle>
+            <circle cx="224" cy="252" r="11" fill="#232630" filter="url(#hundido)"></circle>
+            <text x="198" y="230" text-anchor="middle" font-size="8" fill="#dfe3f2">▲</text>
+            <text x="198" y="282" text-anchor="middle" font-size="8" fill="#dfe3f2">▼</text>
+            <text x="172" y="255" text-anchor="middle" font-size="8" fill="#dfe3f2">◀</text>
+            <text x="224" y="255" text-anchor="middle" font-size="8" fill="#dfe3f2">▶</text>
+          `)}
+
+          ${hit('captura', `
+            <circle cx="234" cy="306" r="20" fill="#ffffff" class="brillo" data-halo="captura" filter="url(#halo)"></circle>
+            <rect x="224" y="296" width="20" height="20" rx="4" fill="#232630" filter="url(#hundido)"></rect>
+            <circle cx="234" cy="306" r="5" fill="#4b5166"></circle>
+          `)}
+
+          <!-- Joy-Con Derecho: +, X/A/B/Y, Stick der, Home -->
+          ${hit('plus', `
+            <circle cx="462" cy="108" r="20" fill="#ffffff" class="brillo" data-halo="plus" filter="url(#halo)"></circle>
+            <rect x="453" y="104" width="18" height="6" rx="2.5" fill="#232630" filter="url(#hundido)"></rect>
+            <rect x="459" y="98" width="6" height="18" rx="2.5" fill="#232630" filter="url(#hundido)"></rect>
+          `)}
+
+          ${roundBtn(502, 134, 13, 'x', 'X', 'url(#btnDark)', '#ffffff', '#fff', 11)}
+          ${roundBtn(530, 162, 13, 'a', 'A', 'url(#btnDark)', '#ffffff', '#fff', 11)}
+          ${roundBtn(502, 190, 13, 'b', 'B', 'url(#btnDark)', '#ffffff', '#fff', 11)}
+          ${roundBtn(474, 162, 13, 'y', 'Y', 'url(#btnDark)', '#ffffff', '#fff', 11)}
+
+          ${stick(502, 250, 24, 'rstick', '#ffffff')}
+
+          ${roundBtn(466, 306, 11, 'home', '⌂', 'url(#btnDark)', '#ffffff', '#dfe3f2', 11)}
+        `
+      }
+    ];
+
+    // =========================================================================
+    // ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    const state = {
+      consoleId: 'gamecube', // Consola inicial inspirada en el prototipo
+      selectedBtnId: 'a',
+      category: 'todas',
+      search: '',
+      remapping: false,
+      customMaps: {}, // { [consoleId]: { [btnId]: 'Nuevo valor' } }
+      livePressedIds: new Set(), // IDs virtuales pulsados en tiempo real
+      gamepadConnected: false,
+      gamepadName: '',
+    };
+
+    // Referencias DOM
+    const elTabs = document.getElementById('consoleTabs');
+    const elSvgContainer = document.getElementById('svgContainer');
+    const elButtonList = document.getElementById('buttonList');
+    const elStageName = document.getElementById('stageConsoleName');
+    const elStageMeta = document.getElementById('stageConsoleMeta');
+    const elStageFooter = document.getElementById('stageFooter');
+    const elGamepadDot = document.getElementById('gamepadDot');
+    const elGamepadLabel = document.getElementById('gamepadLabel');
+    const elLiveInputPill = document.getElementById('liveInputPill');
+    const elLiveInputText = document.getElementById('liveInputText');
+    const elRemapOverlay = document.getElementById('remapOverlay');
+    const elRemapTargetChip = document.getElementById('remapTargetChip');
+    const elToast = document.getElementById('toast');
+    const elSearchInput = document.getElementById('searchInput');
+
+    // Helpers de estado
+    function getActiveConsole() {
+      return CONSOLES.find(c => c.id === state.consoleId) || CONSOLES[0];
+    }
+
+    function getPhysicalLabel(consoleId, btn) {
+      return (state.customMaps[consoleId] && state.customMaps[consoleId][btn.id]) || btn.fisico;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.remove('hidden');
+      elToast.classList.remove('toast-anim');
+      void elToast.offsetWidth;
+      elToast.classList.add('toast-anim');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        elToast.classList.add('hidden');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE PESTAÑAS DE CONSOLAS
+    // =========================================================================
+    function renderTabs() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = CONSOLES.filter(c => {
+        const matchCat = state.category === 'todas' || c.categories.includes(state.category);
+        const matchText = !q || c.name.toLowerCase().includes(q) || String(c.year).includes(q);
+        return matchCat && matchText;
+      });
+
+      if (filtered.length === 0) {
+        elTabs.innerHTML = `<div class="text-sm font-semibold text-[#5b6275] py-2 px-3">No se encontraron consolas para "${state.search}".</div>`;
+        return;
+      }
+
+      elTabs.innerHTML = filtered.map(c => {
+        const isActive = c.id === state.consoleId;
+        return `<button class="console-tab ${isActive ? 'active' : ''}" data-console="${c.id}" role="tab" aria-selected="${isActive}">${c.name}</button>`;
+      }).join('');
+
+      // Eventos de clic en pestañas
+      elTabs.querySelectorAll('.console-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectConsole(btn.dataset.console);
+        });
+      });
+    }
+
+    function selectConsole(id) {
+      const target = CONSOLES.find(c => c.id === id);
+      if (!target) return;
+      state.consoleId = target.id;
+      state.selectedBtnId = target.buttons[0].id;
+      state.livePressedIds.clear();
+      renderTabs();
+      renderStage();
+      renderButtonList();
+      updateHighlights();
+
+      // Centrar la pestaña seleccionada en la barra horizontal
+      const activeTab = elTabs.querySelector(`.console-tab[data-console="${id}"]`);
+      if (activeTab) {
+        activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO DEL SVG DEL MANDO
+    // =========================================================================
+    function renderStage() {
+      const c = getActiveConsole();
+      elStageName.textContent = c.name;
+      elStageMeta.textContent = `${c.year} · ${c.categoryLabel}`;
+
+      elSvgContainer.innerHTML = `
+        <svg viewBox="0 0 700 440" class="w-full h-auto max-h-[440px]" role="img" aria-label="Mando de ${c.name} (dibujo vectorial propio sin marca)">
+          ${SHARED_DEFS}
+          ${c.svg()}
+        </svg>
+      `;
+
+      // Vincular clics directos sobre los elementos del SVG
+      elSvgContainer.querySelectorAll('.ctrl-hit').forEach(node => {
+        node.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const btnId = node.getAttribute('data-btn');
+          if (btnId) {
+            selectButton(btnId, true);
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LA LISTA DE BOTONES
+    // =========================================================================
+    function renderButtonList() {
+      const c = getActiveConsole();
+      elButtonList.innerHTML = c.buttons.map(b => {
+        const fisica = getPhysicalLabel(c.id, b);
+        const isActive = b.id === state.selectedBtnId;
+        return `
+          <button class="fila ${isActive ? 'activa' : ''}" data-btn-row="${b.id}">
+            <span class="flex-1 flex flex-col gap-0.5 min-w-0">
+              <span class="text-[16px] font-bold text-[#2b3140] truncate">${b.nombre}</span>
+              <span class="text-[12.5px] font-semibold text-[#5b6275] truncate">${b.uso}</span>
+            </span>
+            <span class="chip">${fisica}</span>
+          </button>
+        `;
+      }).join('');
+
+      elButtonList.querySelectorAll('.fila').forEach(row => {
+        row.addEventListener('click', () => {
+          selectButton(row.dataset.btnRow, false);
+        });
+      });
+    }
+
+    function selectButton(btnId, scrollToRow = false) {
+      const c = getActiveConsole();
+      if (!c.buttons.some(b => b.id === btnId)) return;
+      state.selectedBtnId = btnId;
+      updateHighlights();
+
+      if (scrollToRow) {
+        const row = elButtonList.querySelector(`.fila[data-btn-row="${btnId}"]`);
+        if (row) {
+          row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
+    // =========================================================================
+    // ACTUALIZACIÓN DE ILUMINACIÓN (SVG + LISTA + PIE)
+    // =========================================================================
+    function updateHighlights() {
+      const c = getActiveConsole();
+      const selectedBtn = c.buttons.find(b => b.id === state.selectedBtnId) || c.buttons[0];
+
+      // Actualizar pie
+      if (selectedBtn) {
+        const phys = getPhysicalLabel(c.id, selectedBtn);
+        elStageFooter.textContent = `${selectedBtn.nombre} → ${phys} de tu mando`;
+      }
+
+      // Actualizar filas
+      elButtonList.querySelectorAll('.fila').forEach(row => {
+        const id = row.dataset.btnRow;
+        row.classList.toggle('activa', id === state.selectedBtnId);
+        row.classList.toggle('live-pulse', state.livePressedIds.has(id));
+      });
+
+      // Actualizar halos SVG
+      elSvgContainer.querySelectorAll('.brillo').forEach(halo => {
+        const id = halo.getAttribute('data-halo');
+        const isLive = state.livePressedIds.has(id);
+        const isSel = id === state.selectedBtnId;
+        halo.classList.toggle('live', isLive);
+        halo.classList.toggle('activo', isSel && !isLive);
+      });
+
+      // Indicador superior de pulsación en vivo
+      if (state.livePressedIds.size > 0) {
+        const names = c.buttons
+          .filter(b => state.livePressedIds.has(b.id))
+          .map(b => b.nombre);
+        elLiveInputText.textContent = `Pulsado: ${names.join(' + ')}`;
+        elLiveInputPill.classList.remove('hidden');
+        elLiveInputPill.classList.add('flex');
+      } else {
+        elLiveInputPill.classList.add('hidden');
+        elLiveInputPill.classList.remove('flex');
+      }
+    }
+
+    // =========================================================================
+    // MODO DE REMAPEO Y RESET
+    // =========================================================================
+    function openRemapModal() {
+      const c = getActiveConsole();
+      const btn = c.buttons.find(b => b.id === state.selectedBtnId);
+      if (!btn) return;
+      state.remapping = true;
+      elRemapTargetChip.textContent = `${c.name} · ${btn.nombre}`;
+      elRemapOverlay.classList.remove('hidden');
+      elRemapOverlay.classList.add('flex');
+    }
+
+    function closeRemapModal() {
+      state.remapping = false;
+      elRemapOverlay.classList.add('hidden');
+      elRemapOverlay.classList.remove('flex');
+    }
+
+    function applyRemap(newPhysicalLabel) {
+      const c = getActiveConsole();
+      if (!state.customMaps[c.id]) state.customMaps[c.id] = {};
+      state.customMaps[c.id][state.selectedBtnId] = newPhysicalLabel;
+      closeRemapModal();
+      renderButtonList();
+      updateHighlights();
+      const btn = c.buttons.find(b => b.id === state.selectedBtnId);
+      showToast(`Asignado "${newPhysicalLabel}" a ${btn ? btn.nombre : state.selectedBtnId}`);
+    }
+
+    function resetCurrentMap() {
+      const c = getActiveConsole();
+      if (state.customMaps[c.id]) {
+        delete state.customMaps[c.id];
+        renderButtonList();
+        updateHighlights();
+        showToast(`Mapa de ${c.name} restaurado por defecto`);
+      } else {
+        showToast(`El mapa de ${c.name} ya está por defecto`);
+      }
+    }
+
+    // Teclado para remapeo y pruebas en vivo
+    function formatKeyLabel(e) {
+      if (e.key === ' ') return 'Espacio';
+      if (e.key === 'ArrowUp') return 'Tecla ↑';
+      if (e.key === 'ArrowDown') return 'Tecla ↓';
+      if (e.key === 'ArrowLeft') return 'Tecla ←';
+      if (e.key === 'ArrowRight') return 'Tecla →';
+      if (e.key === 'Enter') return 'Enter';
+      if (e.key.length === 1) return `Tecla ${e.key.toUpperCase()}`;
+      return e.key;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      // Ignorar si escribe en el buscador
+      if (document.activeElement === elSearchInput) return;
+
+      if (state.remapping) {
+        e.preventDefault();
+        if (e.key === 'Escape') {
+          closeRemapModal();
+          return;
+        }
+        applyRemap(formatKeyLabel(e));
+        return;
+      }
+
+      // Comprobar si la tecla coincide con algún botón remapeado de la consola actual
+      const keyLabel = formatKeyLabel(e);
+      const c = getActiveConsole();
+      const matched = c.buttons.filter(b => getPhysicalLabel(c.id, b) === keyLabel);
+      if (matched.length > 0) {
+        matched.forEach(b => state.livePressedIds.add(b.id));
+        selectButton(matched[0].id, true);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (document.activeElement === elSearchInput || state.remapping) return;
+      const keyLabel = formatKeyLabel(e);
+      const c = getActiveConsole();
+      let changed = false;
+      c.buttons.forEach(b => {
+        if (getPhysicalLabel(c.id, b) === keyLabel && state.livePressedIds.has(b.id)) {
+          state.livePressedIds.delete(b.id);
+          changed = true;
+        }
+      });
+      if (changed) updateHighlights();
+    });
+
+    // =========================================================================
+    // WEB GAMEPAD API (DETECCIÓN EN TIEMPO REAL)
+    // =========================================================================
+    const STANDARD_GAMEPAD_LABELS = {
+      0: 'A',
+      1: 'B',
+      2: 'X',
+      3: 'Y',
+      4: 'LB',
+      5: 'RB',
+      6: 'LT',
+      7: 'RT',
+      8: 'View',
+      9: 'Menu',
+      10: 'L3',
+      11: 'R3',
+      12: 'Cruceta',
+      13: 'Cruceta',
+      14: 'Cruceta',
+      15: 'Cruceta',
+      16: 'Home',
+      17: 'Touchpad',
+    };
+
+    function updateGamepadStatusUI() {
+      if (state.gamepadConnected) {
+        elGamepadDot.classList.remove('bg-[#9aa3b8]');
+        elGamepadDot.classList.add('bg-[#2fa36b]');
+        const shortName = state.gamepadName.length > 26
+          ? state.gamepadName.slice(0, 26) + '…'
+          : state.gamepadName;
+        elGamepadLabel.textContent = `Conectado: ${shortName}`;
+      } else {
+        elGamepadDot.classList.add('bg-[#9aa3b8]');
+        elGamepadDot.classList.remove('bg-[#2fa36b]');
+        elGamepadLabel.textContent = 'Tu mando: Estándar · jugador 1';
+      }
+    }
+
+    window.addEventListener('gamepadconnected', (e) => {
+      state.gamepadConnected = true;
+      state.gamepadName = e.gamepad.id || 'Mando USB/BT';
+      updateGamepadStatusUI();
+      showToast('Mando físico conectado');
+    });
+
+    window.addEventListener('gamepaddisconnected', () => {
+      const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+      if (pads.length === 0) {
+        state.gamepadConnected = false;
+        state.gamepadName = '';
+        updateGamepadStatusUI();
+      }
+    });
+
+    let lastRemapTimestamp = 0;
+
+    function pollGamepads() {
+      try {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        let activePad = null;
+        for (let i = 0; i < pads.length; i++) {
+          if (pads[i] && pads[i].connected) {
+            activePad = pads[i];
+            break;
+          }
+        }
+
+        if (activePad) {
+          if (!state.gamepadConnected) {
+            state.gamepadConnected = true;
+            state.gamepadName = activePad.id || 'Mando USB/BT';
+            updateGamepadStatusUI();
+          }
+
+          const pressedLabels = new Set();
+
+          // Botones digitales y analógicos
+          activePad.buttons.forEach((btn, idx) => {
+            if (btn && (btn.pressed || btn.value > 0.5)) {
+              const lbl = STANDARD_GAMEPAD_LABELS[idx] || `Botón ${idx}`;
+              pressedLabels.add(lbl);
+            }
+          });
+
+          // Ejes analógicos (umbral 0.45)
+          const axes = activePad.axes || [];
+          if (axes.length >= 2 && (Math.abs(axes[0]) > 0.45 || Math.abs(axes[1]) > 0.45)) {
+            pressedLabels.add('Stick izq.');
+          }
+          if (axes.length >= 4 && (Math.abs(axes[2]) > 0.45 || Math.abs(axes[3]) > 0.45)) {
+            pressedLabels.add('Stick der.');
+            if (axes[3] < -0.55) pressedLabels.add('Stick der. ↑');
+            if (axes[3] > 0.55) pressedLabels.add('Stick der. ↓');
+            if (axes[2] < -0.55) pressedLabels.add('Stick der. ←');
+            if (axes[2] > 0.55) pressedLabels.add('Stick der. →');
+          }
+
+          // Si está en modo remapeo, asignar el primer botón físico pulsado
+          if (state.remapping && pressedLabels.size > 0 && Date.now() - lastRemapTimestamp > 350) {
+            lastRemapTimestamp = Date.now();
+            const firstLabel = Array.from(pressedLabels)[0];
+            applyRemap(firstLabel);
+          } else if (!state.remapping) {
+            // Iluminar botones coincidentes en el mando virtual actual
+            const c = getActiveConsole();
+            const nextLive = new Set();
+            let firstMatchedId = null;
+
+            c.buttons.forEach(b => {
+              const mapped = getPhysicalLabel(c.id, b);
+              if (pressedLabels.has(mapped)) {
+                nextLive.add(b.id);
+                if (!firstMatchedId) firstMatchedId = b.id;
+              }
+            });
+
+            // Comprobar si cambió el conjunto de pulsados
+            let changed = nextLive.size !== state.livePressedIds.size;
+            if (!changed) {
+              for (const id of nextLive) {
+                if (!state.livePressedIds.has(id)) {
+                  changed = true;
+                  break;
+                }
+              }
+            }
+
+            if (changed) {
+              state.livePressedIds = nextLive;
+              if (firstMatchedId) {
+                state.selectedBtnId = firstMatchedId;
+                const row = elButtonList.querySelector(`.fila[data-btn-row="${firstMatchedId}"]`);
+                if (row) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+              updateHighlights();
+            }
+          }
+        }
+      } catch (err) {
+        // Algunos entornos bloquean getGamepads si no hay foco
+      }
+
+      requestAnimationFrame(pollGamepads);
+    }
+
+    // =========================================================================
+    // EVENTOS DE INTERFAZ Y ARRANQUE
+    // =========================================================================
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.category = btn.dataset.cat;
+        renderTabs();
+      });
+    });
+
+    elSearchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderTabs();
+    });
+
+    document.getElementById('scrollLeftBtn').addEventListener('click', () => {
+      elTabs.scrollBy({ left: -260, behavior: 'smooth' });
+    });
+
+    document.getElementById('scrollRightBtn').addEventListener('click', () => {
+      elTabs.scrollBy({ left: 260, behavior: 'smooth' });
+    });
+
+    document.getElementById('remapBtn').addEventListener('click', openRemapModal);
+    document.getElementById('cancelRemapBtn').addEventListener('click', closeRemapModal);
+    elRemapOverlay.addEventListener('click', (e) => {
+      if (e.target === elRemapOverlay) closeRemapModal();
+    });
+    document.getElementById('resetBtn').addEventListener('click', resetCurrentMap);
+
+    // Inicialización al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTabs();
+      renderStage();
+      renderButtonList();
+      updateHighlights();
+      updateGamepadStatusUI();
+      requestAnimationFrame(pollGamepads);
+    });
+  </script>
+</body>
+</html>

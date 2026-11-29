@@ -55,6 +55,7 @@ var salida: AudioStreamGeneratorPlayback
 var ritmo_por_audio := true
 var _gpu := false                 # el núcleo da la imagen como textura compartida (sin CPU)
 var _hilo := false                # el núcleo corre en su propio hilo
+var _gpu_sin_textura := false
 var _pedidos := 0
 var _ultima_tanda := 0
 var _texturas_gpu := {}
@@ -262,6 +263,7 @@ func _textura_gpu() -> void:
 		var rid := RenderingServer.texture_create_from_native_handle(RenderingServer.TEXTURE_TYPE_2D, Image.FORMAT_RGBA8, t.x, t.y, t.z, 1)
 		if not rid.is_valid():
 			_gpu = false
+			_gpu_sin_textura = true
 			return
 		var it := ImageTexture.create_from_image(Image.create(t.y, t.z, false, Image.FORMAT_RGBA8))
 		RenderingServer.texture_replace(it.get_rid(), rid)
@@ -292,8 +294,15 @@ func _pintar_fps(delta: float) -> void:
 	_fps_t = 0.0
 	var t: Dictionary = nucleo.tiempos() if nucleo.has_method("tiempos") else {}
 	var detalle := ""
+	if not t.is_empty() and t.has("compartida"):
+		if not t.compartida:
+			detalle += " · imagen COPIADA a la CPU (%s)" % t.motivo
+		elif _gpu_sin_textura:
+			detalle += " · imagen COPIADA: Godot no aceptó la textura compartida"
+		else:
+			detalle += " · imagen compartida"
 	if not t.is_empty():
-		detalle = (" · núcleo (en su hilo) %.1f ms · espera %.1f ms" % [t.nucleo_ms, t.cambio_ms]) if _hilo \
+		detalle += (" · núcleo (en su hilo) %.1f ms · espera %.1f ms" % [t.nucleo_ms, t.cambio_ms]) if _hilo \
 			else (" · núcleo %.1f ms · cambio %.1f ms · total %.1f ms" % [t.nucleo_ms, t.cambio_ms, t.total_ms])
 	_fps_etiqueta.text = "%d fps del juego · %d de pantalla%s" % [roundi(juego_fps), Engine.get_frames_per_second(), detalle]
 
@@ -303,6 +312,12 @@ func _pintar_fps(delta: float) -> void:
 func _tamano_salida() -> void:
 	if nucleo and nucleo.has_method("poner_tamano_salida"):
 		var t := DisplayServer.window_get_size()
+		# Si la imagen tiene que pasar por la CPU, no más de 1920×1080 (a pantalla completa en un
+		# monitor grande eran 15–20 MB por frame).
+		var tiempos: Dictionary = nucleo.tiempos() if nucleo.has_method("tiempos") else {}
+		if not tiempos.get("compartida", true):
+			var esc := minf(1.0, minf(1920.0 / t.x, 1080.0 / t.y))
+			t = Vector2i(int(t.x * esc), int(t.y * esc))
 		nucleo.poner_tamano_salida(maxi(t.x, 640), maxi(t.y, 480))
 
 

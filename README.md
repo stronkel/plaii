@@ -690,3 +690,16 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
   propio hilo».
 - El contador de «Mostrar fps y tiempos» dice cuánto tarda el núcleo por frame en su hilo y cuánto espera
   Godot por él.
+
+## Versión 26
+
+- **Mandos dibujados por Antonio**: los esquemas de `herramientas/mandos/mandos_clasicos.html` (20 mandos con
+  relieve, sin marcas) se pasan a imagen con `herramientas/mandos/render.py` (Chrome sin ventana):
+  `mandos/<consola>.png` y `mandos/mandos.json` (caja y color del halo de cada botón). En Mandos → botones,
+  el dibujo va a la izquierda y la lista de funciones a la derecha («En la consola» · para qué sirve ·
+  «Tu mando»); el botón elegido late con su halo, el que pulsas en el mando se enciende, y clic en el dibujo
+  elige el botón. Consolas sin ilustración (PC Engine, Neo Geo, arcade): el dibujo sencillo de antes.
+  Volver a generar las imágenes tras cambiar el HTML: `python3 herramientas/mandos/render.py`.
+- **Diagnóstico de la imagen de los núcleos 3D**: «Mostrar fps y tiempos» dice si la imagen se comparte con
+  Godot o se copia a la CPU, y por qué. Si se copia, se limita a 1920×1080 (antes, a pantalla completa en un
+  monitor grande, 15–20 MB por frame).

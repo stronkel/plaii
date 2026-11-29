@@ -171,8 +171,10 @@ bool ContextoGL::cargar_gl() {
 	gFlush = (PFlush)funcion("glFlush");
 	if (compartir && !(gGenTextures && gBindTexture && gTexImage2D && gTexParameteri && gFramebufferTexture2D &&
 			gColorMask && gClearColor && gClear && gGetFloatv && gGetBooleanv && gFenceSync && gWaitSync &&
-			gDeleteSync && gFlush && gBlitFramebuffer))
+			gDeleteSync && gFlush && gBlitFramebuffer)) {
 		compartir = false;
+		sin_compartir = "faltan funciones de OpenGL para compartir";
+	}
 	// Qué contexto dio de verdad el controlador (para el diagnóstico).
 	typedef const unsigned char *(GLAPI *PGetString)(unsigned);
 	PGetString gs = (PGetString)funcion("glGetString");
@@ -271,6 +273,8 @@ bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion
 			// Compartiendo objetos con el contexto de Godot (la imagen pasa sin copiarla a la CPU).
 			moderno = pctx ? crear_attr(hdc, pctx, attr) : nullptr;
 			compartir = moderno != nullptr;
+			if (!pctx) sin_compartir = "Godot no tiene un contexto de OpenGL activo en este hilo";
+			else if (!moderno) sin_compartir = "el controlador no deja compartir texturas con Godot (error " + std::to_string((unsigned)GetLastError()) + ")";
 			if (!moderno) moderno = crear_attr(hdc, nullptr, attr);
 			if (moderno) {
 				version_real = std::to_string(v[0]) + "." + std::to_string(v[1]);
@@ -542,6 +546,7 @@ bool ContextoGL::crear(int mayor, int menor, bool core, bool es, bool depuracion
 	cargar_glx_extra();
 	modo = 0;
 	compartir = false;
+	sin_compartir = "Godot no usa un contexto GLX/EGL compatible";
 	// 1) Godot con GLX (X11): contexto GLX que comparte con el suyo.
 	if (!es && crear_glx(mayor, menor, core, depuracion)) {
 		activar();

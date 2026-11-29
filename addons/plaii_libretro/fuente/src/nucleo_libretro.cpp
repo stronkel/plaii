@@ -328,7 +328,8 @@ String NucleoLibretro::info_render() const {
 		(int64_t)frames_hw, (int64_t)frames_sw, (int64_t)frames_repetidos, (int64_t)llamadas_fbo);
 	if (gl.compartido()) r += vformat(String::utf8(" · último frame %dx%d"), (int)ultimo_w, (int)ultimo_h);
 	else r += vformat(String::utf8(" · último frame %dx%d con imagen en el %d%%"), (int)ultimo_w, (int)ultimo_h, porcentaje_imagen);
-	r += gl.compartido() ? String::utf8(" · imagen compartida con Godot (sin copiar a la CPU)") : String::utf8(" · imagen copiada a la CPU");
+	r += gl.compartido() ? String::utf8(" · imagen compartida con Godot (sin copiar a la CPU)") :
+		String::utf8((" · imagen copiada a la CPU (" + gl.sin_compartir + ")").c_str());
 	if (hilo_activo) r += vformat(String::utf8(" · núcleo en su hilo: %.1f ms por frame, espera de Godot %.1f ms"), ms_nucleo, ms_cambio);
 	else r += vformat(String::utf8(" · por frame: núcleo %.1f ms, cambio de contexto %.1f ms, total %.1f ms"), ms_nucleo, ms_cambio, ms_total);
 	if (salida_max_w) r += vformat(String::utf8(" · se reduce a %dx%d como máximo"), (int)salida_max_w, (int)salida_max_h);
@@ -1015,5 +1016,8 @@ Dictionary NucleoLibretro::tiempos() const {
 	d["nucleo_ms"] = ms_nucleo;
 	d["cambio_ms"] = ms_cambio;
 	d["total_ms"] = ms_total;
+	d["compartida"] = hw_activo && gl.compartido();
+	d["motivo"] = String::utf8(gl.sin_compartir.c_str());
+	d["hilo"] = hilo_activo;
 	return d;
 }

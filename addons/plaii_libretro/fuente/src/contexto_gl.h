@@ -38,6 +38,7 @@ public:
 	bool leer_presentada(std::vector<uint8_t> &salida, unsigned &ow, unsigned &oh, unsigned max_w = 0, unsigned max_h = 0);   // capturas y vídeo
 	std::string version_real;   // versión de OpenGL pedida que aceptó el controlador
 	std::string descripcion;    // GL_VERSION · GL_RENDERER
+	std::string sin_compartir;  // por qué no se comparte la imagen con Godot (si no se puede)
 
 private:
 	void *ctx = nullptr;
