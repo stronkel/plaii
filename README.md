@@ -576,3 +576,31 @@ nombres raros. Se puede apagar en Ajustes → Biblioteca.
   favoritos, jugados, sin jugar, ocultos). Nombres y ocultos se guardan en `<biblioteca>/juegos.json`.
 - **Home (Guía del mando, o tecla Inicio) fuera del juego**: ir a Inicio, reposo de Plaii (negro, 2 fps, sin
   música; cualquier botón vuelve), suspender, reiniciar o apagar el equipo (piden confirmar) y cerrar Plaii.
+
+## Media (versión 20)
+
+Sección **Media** en el dock (entre Juegos y Galería):
+
+- **Disco en el lector**: aparece en grande en Media y el primero en Inicio. Plaii lo mira cada 5 s.
+  - **PS2**: la primera vez se copia a la biblioteca como .iso (copia exacta de los sectores de datos) y se
+    juega desde ahí, con el núcleo o con PCSX2; luego no hace falta el disco.
+  - **PS1**: se juega desde el disco con DuckStation (si está instalado). Copiarlo exige bin/cue con su audio.
+  - **DVD, Blu-ray, CD de música**: con mpv (preferido: se maneja con el mando) o VLC, a pantalla completa.
+  - Los lectores de PC no leen discos de GameCube, Wii ni Dreamcast.
+- **Apps**: Jellyfin del NAS (con su dirección), YouTube, Netflix, Prime Video, Disney+, Max, Movistar Plus+,
+  RTVE Play, Twitch, Spotify y Discord, en Chrome/Edge/Brave en modo app a pantalla completa y con un perfil
+  propio de Plaii (las sesiones se quedan guardadas). Start añade cualquier web; X quita una; Ajustes → Cuentas
+  → «recuperar las apps quitadas». Sin logos de terceros.
+- **Home (Guía)** cierra la película o la app y vuelve a Plaii.
+
+**Blu-ray**: los comerciales llevan cifrado AACS (y a veces BD+). Plaii los pasa a mpv/VLC, que solo los
+reproducen si el sistema ya tiene un descifrado legal instalado; si no, hace falta un reproductor con licencia
+(como el que traen muchos lectores). Los Blu-ray sin cifrar (caseros) van siempre.
+
+## Discord (versión 20)
+
+«Jugando a <juego> · <consola>» en tu perfil de Discord mientras juegas (y «Viendo…» en Media). Va por la
+conexión local de la app de Discord abierta en el mismo equipo (clase `DiscordIPC` de la extensión), sin
+servidores. Hace falta el **Application ID** de una aplicación creada en discord.com/developers (gratis; su
+nombre es lo que sale tras «Jugando a»): Ajustes → Cuentas y claves. Se apaga por perfil. Discord como chat se
+abre como una app más en Media (un cliente propio no lo permiten sus condiciones).

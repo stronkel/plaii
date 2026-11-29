@@ -8,17 +8,18 @@ extends Control
 
 signal favoritos_cambiados
 
-const NOMBRES := ["Inicio", "Juegos", "Galería", "Trofeos", "Social", "Mandos", "Ajustes"]
-const ICONOS := ["inicio", "juegos", "galeria", "trofeo", "usuario", "mando", "ajustes"]
+const NOMBRES := ["Inicio", "Juegos", "Media", "Galería", "Trofeos", "Social", "Mandos", "Ajustes"]
+const ICONOS := ["inicio", "juegos", "play", "galeria", "trofeo", "usuario", "mando", "ajustes"]
 const INICIO := 0
 const JUEGOS := 1
-const GALERIA := 2
-const TROFEOS := 3
-const SOCIAL := 4
-const MANDOS := 5
-const AJUSTES := 6
+const MEDIA := 2
+const GALERIA := 3
+const TROFEOS := 4
+const SOCIAL := 5
+const MANDOS := 6
+const AJUSTES := 7
 ## Música de cada sección (paquetes de 5 temas: inicio, juegos, galería, trofeos, ajustes).
-const MUSICA_SECCION := [0, 1, 2, 3, 3, 4, 4]
+const MUSICA_SECCION := [0, 1, 2, 2, 3, 3, 4, 4]
 const RETARDO_REPETICION := 0.35
 const INTERVALO_REPETICION := 0.08
 const DURACION_AVISO := 3.5
@@ -48,6 +49,10 @@ var logros: Logros
 var nube: Nube
 var steam: Steam
 var amigos: Amigos           # Social (RetroAchievements y Steam)
+var discord: Discord         # «Jugando a … en Plaii» en Discord
+var lector: LectorDiscos     # disco metido en el lector (juego, película, música)
+var medio_activo := false    # lo abierto es un reproductor o una app de Media (Home lo cierra)
+var _copia_disco: CopiaDisco
 var nucleos_3d: Nucleos3D
 var fondo_juego: FondoJuego
 var segunda: SegundaPantalla    # portátiles de doble pantalla
@@ -84,6 +89,11 @@ func _ready() -> void:
 	add_child(steam)
 	amigos = Amigos.new(self)
 	add_child(amigos)
+	discord = Discord.new()
+	add_child(discord)
+	lector = LectorDiscos.new()
+	add_child(lector)
+	lector.cambiado.connect(_disco_cambiado)
 	nucleos_3d = Nucleos3D.new()
 	add_child(nucleos_3d)
 	nucleos_3d.progreso.connect(func(t): mostrar_estado(t))
@@ -197,7 +207,7 @@ func _construir_ui() -> void:
 	var contenedor := Control.new()
 	contenedor.size_flags_vertical = SIZE_EXPAND_FILL
 	columna.add_child(contenedor)
-	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionSocial.new(self), SeccionMandos.new(self), SeccionAjustes.new(self)]:
+	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionMedia.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionSocial.new(self), SeccionMandos.new(self), SeccionAjustes.new(self)]:
 		s.visible = false
 		contenedor.add_child(s)
 		secciones.append(s)
@@ -468,6 +478,10 @@ func aplicar_pantalla() -> void:
 ## Ratón (antes que la interfaz, para que funcione sobre cualquier tarjeta o lista):
 ## rueda = arriba/abajo (izquierda/derecha en carruseles) y clic derecho = B.
 func _input(event: InputEvent) -> void:
+	# Home con una película o una app de Media abierta: se cierra y se vuelve a Plaii.
+	if medio_activo and pid_activo > 0 and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_GUIDE:
+		OS.kill(pid_activo)
+		return
 	# Home (Guía del mando o tecla Inicio) fuera del juego: menú de encendido, como en una consola.
 	if not _jugando() and ((event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_GUIDE)
 			or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_HOME)):
@@ -751,6 +765,7 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 	juego_activo = juego
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
+	discord.jugando(sistema_id, juego)
 	if r.error != "":
 		mostrar_estado(r.error, true)   # aviso (p. ej. falta dgVoodoo2): el juego se abre igual
 	else:
@@ -779,9 +794,102 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir := false) ->
 	juego_activo = juego
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
+	discord.jugando(sistema_id, juego)
 	j.terminado.connect(func(_e):
 		integrado = null
 		_partida_terminada())
+
+
+# ---------- Media: discos, reproductor y apps ----------
+
+func _disco_cambiado(disco: Dictionary) -> void:
+	if not disco.is_empty():
+		mostrar_estado("Disco: %s (%s)" % [disco.etiqueta, LectorDiscos.nombre_tipo(disco.tipo)])
+		sonidos.tocar("aceptar")
+	if actual == INICIO:
+		secciones[INICIO].refrescar()
+		if not disco.is_empty():
+			secciones[INICIO].elegir_disco()
+	if actual == MEDIA:
+		secciones[MEDIA].refrescar()
+
+
+## A sobre el disco (en Inicio o en Media): jugar, ver o escuchar.
+func abrir_disco(disco: Dictionary) -> void:
+	if _jugando() or disco.is_empty():
+		return
+	match str(disco.tipo):
+		"dvd", "bluray", "cd_audio":
+			_lanzar_medio(Reproductor.abrir(disco.tipo, disco.unidad), str(disco.etiqueta),
+				"Escuchando un CD" if disco.tipo == "cd_audio" else "Viendo una película")
+		"ps2":
+			var iso := CopiaDisco.destino(disco)
+			if FileAccess.file_exists(iso):
+				jugar("ps2", {"nombre": disco.etiqueta, "ruta": iso, "archivo": iso.get_file()})
+			else:
+				copiar_disco(disco)
+		"ps1":
+			var emu := Lanzador.emulador("duckstation")
+			if emu.is_empty():
+				mostrar_estado("Para jugar a PlayStation desde el disco hace falta DuckStation instalado. También puedes copiar el disco a bin/cue y ponerlo en la biblioteca.", true)
+				return
+			var dispositivo := str(disco.unidad) if str(disco.unidad).begins_with("/") else "\\\\.\\" + str(disco.unidad).trim_suffix("\\")
+			var pid := OS.create_process(str(emu.ejecutable), Array(emu.get("args_previos", [])) + ["-fullscreen", "--", dispositivo])
+			if pid <= 0:
+				mostrar_estado("No se pudo abrir DuckStation.", true)
+				return
+			pid_activo = pid
+			sonidos.actualizar_musica(true)
+			juego_activo = {"nombre": disco.etiqueta}
+			sistema_activo = ""
+			inicio_partida = Time.get_ticks_msec()
+			discord.jugando("ps1", juego_activo)
+			mostrar_estado("Jugando a %s desde el disco con DuckStation…" % disco.etiqueta)
+		_:
+			_lanzar_medio(Reproductor.abrir(str(disco.montaje)), str(disco.etiqueta), "Viendo un disco")
+
+
+## Juego de PS2: se copia una vez a la biblioteca (.iso) y se juega desde ahí.
+func copiar_disco(disco: Dictionary) -> void:
+	if _copia_disco:
+		_copia_disco.cancelar()
+		return
+	_copia_disco = CopiaDisco.new()
+	var ultimo := [-1]
+	_copia_disco.progreso.connect(func(p):
+		var pct := int(p * 100)
+		if pct / 10 != ultimo[0]:
+			ultimo[0] = pct / 10
+			mostrar_estado("Copiando %s a la biblioteca: %d %%" % [disco.etiqueta, pct]))
+	_copia_disco.terminado.connect(func(ok, ruta, error):
+		_copia_disco = null
+		if not ok:
+			mostrar_estado("No se copió el disco: %s" % error, true)
+			return
+		mostrar_estado("%s ya está en la biblioteca." % disco.etiqueta)
+		jugar("ps2", {"nombre": disco.etiqueta, "ruta": ruta, "archivo": ruta.get_file()}))
+	mostrar_estado("Copiando %s a la biblioteca (una vez; luego se juega sin el disco)…" % disco.etiqueta)
+	_copia_disco.copiar(disco)
+
+
+func abrir_app_media(a: Dictionary) -> void:
+	if _jugando():
+		return
+	_lanzar_medio(AppsMedia.abrir(str(a.url)), str(a.nombre), "En " + str(a.nombre))
+
+
+func _lanzar_medio(r: Dictionary, titulo: String, que: String) -> void:
+	if not r.ok:
+		mostrar_estado(r.error, true)
+		return
+	pid_activo = r.pid
+	medio_activo = true
+	sonidos.actualizar_musica(true)
+	juego_activo = {"nombre": titulo}
+	sistema_activo = ""
+	inicio_partida = Time.get_ticks_msec()
+	discord.jugando("", {"nombre": titulo}, que)
+	mostrar_estado("%s · Home (Guía) cierra y vuelve a Plaii." % titulo)
 
 
 ## Aviso al conectar o desconectar un mando (con su número de jugador si hay multijugador).
@@ -838,6 +946,8 @@ func _partida_terminada() -> void:
 	mostrar_estado("%s: %s." % [juego_activo.nombre, Actividad.duracion(segundos)])
 	pid_activo = -1
 	juego_activo = {}
+	medio_activo = false
+	discord.limpiar()
 	dir_repeticion = Vector2i.ZERO
 	DisplayServer.window_move_to_foreground()
 	sonidos.actualizar_musica(_jugando())

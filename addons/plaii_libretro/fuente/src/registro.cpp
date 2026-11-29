@@ -1,5 +1,6 @@
 #include "nucleo_libretro.h"
 #include "cliente_logros.h"
+#include "discord_ipc.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/defs.hpp>
@@ -11,6 +12,7 @@ static void iniciar(ModuleInitializationLevel nivel) {
 	if (nivel == MODULE_INITIALIZATION_LEVEL_SCENE) {
 		GDREGISTER_CLASS(NucleoLibretro);
 		GDREGISTER_CLASS(ClienteLogros);
+		GDREGISTER_CLASS(DiscordIPC);
 	}
 }
 

@@ -42,9 +42,9 @@ static func _grupo(def: Dictionary) -> String:
 	var r1: String = ruta[1] if ruta.size() > 1 else ""
 	if accion in ["crear_biblioteca", "buscar_biblioteca", "abrir_bandeja", "anadir_windows", "importar"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas", "no_instalados", "caratulas_libretro"]:
 		return "biblioteca"
-	if accion in ["perfiles", "asistente", "nube"] or r0 == "social":
+	if accion in ["perfiles", "asistente", "nube"] or r0 in ["social", "discord"]:
 		return "perfil"
-	if r0 == "claves" or r0 == "steam" or accion == "ra" or r1 == "ra_hardcore":
+	if r0 == "claves" or r0 == "steam" or accion in ["ra", "media_restaurar"] or r1 in ["ra_hardcore", "jellyfin"]:
 		return "cuentas"
 	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas"]:
 		return "pantalla"
@@ -151,6 +151,13 @@ func _definiciones() -> Array:
 			"al_cambiar": "steam_cambiado", "pista": "Tu ID de Steam, tu nombre de la URL o la URL de tu perfil (pegar con X)"},
 		{"tipo": "texto", "etiqueta": "Clave de la API web de RetroAchievements (Social)", "ruta": ["claves", "ra_web"], "secreto": true,
 			"al_cambiar": "social_cambiado", "pista": "retroachievements.org → Ajustes → «Web API Key»: salen en Social los que sigues"},
+		{"tipo": "texto", "etiqueta": "Discord: ID de tu aplicación (para «Jugando a… en Plaii»)", "ruta": ["claves", "discord_app"],
+			"pista": "discord.com/developers → New Application → Application ID (no es secreto). Con la app de Discord abierta en este equipo"},
+		{"tipo": "opciones", "etiqueta": "Discord para %s" % Perfiles.actual.get("nombre", ""), "ruta": ["discord"], "perfil": true,
+			"opciones": ["si", "no"], "nombres": {"si": "Enseñar a qué juego en mi perfil de Discord", "no": "No enseñar nada"}, "por_defecto": "si"},
+		{"tipo": "texto", "etiqueta": "Jellyfin (Media): dirección", "ruta": ["rutas", "jellyfin"],
+			"pista": "p. ej. http://192.168.1.20:8096 (la de tu NAS); se abre como una app a pantalla completa"},
+		{"tipo": "accion", "etiqueta": "Media: recuperar las apps quitadas", "accion": "media_restaurar"},
 		{"tipo": "opciones", "etiqueta": "Social para %s" % Perfiles.actual.get("nombre", ""), "ruta": ["social"], "perfil": true,
 			"opciones": ["si", "no"], "nombres": {"si": "Ver amigos y su actividad", "no": "Apagado (p. ej. perfiles de niños)"}, "por_defecto": "si",
 			"al_cambiar": "social_cambiado"},
@@ -636,6 +643,9 @@ func _ejecutar(accion: String) -> void:
 			var a := Asistente.new(app)
 			app.abrir_modal(a)
 			a.tree_exited.connect(_construir)
+		"media_restaurar":
+			Perfiles.poner(["media", "quitadas"], [])
+			app.mostrar_estado("Las apps de Media vuelven a estar todas.")
 		"modo_3d_reset":
 			Config.poner(["interfaz", "modo_3d_sistema"], {})
 			Config.guardar()

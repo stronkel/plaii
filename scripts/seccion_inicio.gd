@@ -94,6 +94,8 @@ func titulo() -> String:
 	var c := _sel_carrusel()
 	if c.is_empty():
 		return "Inicio"
+	if c.tipo == "disco":
+		return str(c.disco.etiqueta)
 	return c.juego.nombre if c.tipo == "juego" else "Biblioteca"
 
 
@@ -113,6 +115,13 @@ func refrescar() -> void:
 	claves_tarjetas.clear()
 	juegos_carrusel.clear()
 
+	# Disco metido en el lector: el primero y en grande, como en una consola.
+	var disco: Dictionary = app.lector.disco if app.lector else {}
+	if not disco.is_empty():
+		var td := Tarjeta.new(str(disco.etiqueta), Carrusel.TAM)
+		td.poner_icono("disco", Tema.ACENTO)
+		carrusel.agregar(td)
+		juegos_carrusel.append({"tipo": "disco", "disco": disco})
 	var vistos := {}
 	for r in Actividad.recientes(MAX_RECIENTES):
 		if Config.sistemas.has(r.sistema):
@@ -150,6 +159,22 @@ func refrescar() -> void:
 	carrusel.terminar()
 	iconos.activar(en_iconos)
 	_actualizar_detalle()
+
+
+## Disco recién metido: se elige en el carrusel para jugarlo o verlo con A.
+func elegir_disco() -> void:
+	if juegos_carrusel.is_empty() or juegos_carrusel[0].get("tipo") != "disco":
+		return
+	en_iconos = false
+	iconos.activar(false)
+	for t in carrusel.tarjetas:
+		t.seleccionar(false)
+	carrusel.activo = true
+	carrusel.seleccion = 0
+	carrusel.terminar()
+	_actualizar_detalle()
+	if app.actual == app.INICIO:
+		app.titulo.text = titulo()
 
 
 ## «Biblioteca»: mosaico con 4 juegos de la biblioteca (de sistemas distintos si se puede, y que no
@@ -263,6 +288,8 @@ func entrada(event: InputEvent) -> bool:
 				app.jugar(c.sistema, c.juego)
 			elif c.get("tipo") == "biblioteca":
 				app.abrir_biblioteca()
+			elif c.get("tipo") == "disco":
+				app.abrir_disco(c.disco)
 		return true
 	var sel := _sel_carrusel()
 	if en_iconos or sel.get("tipo", "") != "juego":
@@ -317,6 +344,9 @@ func _actualizar_detalle() -> void:
 		if Favoritos.es_favorito(c.sistema, c.juego.ruta):
 			partes.append("favorito")
 		detalle_sel.text = "  ·  ".join(partes)
+	elif c.get("tipo") == "disco":
+		nombre_sel.text = str(c.disco.etiqueta)
+		detalle_sel.text = "%s en el lector  ·  A: %s" % [LectorDiscos.nombre_tipo(c.disco.tipo), "jugar" if LectorDiscos.es_juego(c.disco) else "reproducir"]
 	elif c.get("tipo") == "biblioteca":
 		nombre_sel.text = "Biblioteca"
 		var total := 0

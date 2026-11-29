@@ -126,5 +126,20 @@
       },
       "~/Applications/rpcs3.AppImage"
     ]
+  },
+  "duckstation": {
+    "nombre": "DuckStation",
+    "windows": [
+      "%LOCALAPPDATA%/Programs/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe",
+      "%ProgramFiles%/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe",
+      "C:/Emuladores/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe"
+    ],
+    "linux": [
+      {
+        "flatpak": "org.duckstation.DuckStation"
+      },
+      "~/Applications/DuckStation-x64.AppImage",
+      "/usr/bin/duckstation-qt"
+    ]
   }
 }
