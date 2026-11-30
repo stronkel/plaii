@@ -36,12 +36,12 @@ func _init(p_app: Node, p_seccion: Node) -> void:
 	seccion = p_seccion
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	clip_contents = true
 	_fondo = TextureRect.new()
 	_fondo.set_anchors_preset(PRESET_FULL_RECT)
 	_fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_fondo.mouse_filter = MOUSE_FILTER_IGNORE
+	_fondo.material = _material_fundido()
 	add_child(_fondo)
 	# Velo: oscuro a la izquierda (texto) y abajo (tarjetas), transparente arriba a la derecha.
 	_velo = TextureRect.new()
@@ -57,6 +57,7 @@ func _init(p_app: Node, p_seccion: Node) -> void:
 	_velo.stretch_mode = TextureRect.STRETCH_SCALE
 	_velo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_velo.mouse_filter = MOUSE_FILTER_IGNORE
+	_velo.material = _material_fundido()
 	add_child(_velo)
 	_fila = Control.new()
 	_fila.mouse_filter = MOUSE_FILTER_IGNORE
@@ -86,6 +87,20 @@ func _init(p_app: Node, p_seccion: Node) -> void:
 	resized.connect(func(): _colocar(); _pintar_fila())
 
 
+## La imagen llega hasta los bordes de la pantalla y abajo del todo, y se difumina por arriba.
+static func _material_fundido() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform float fundido = 0.32;
+void fragment() {
+	COLOR = texture(TEXTURE, UV) * COLOR;
+	COLOR.a *= smoothstep(0.0, fundido, UV.y);
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
+
+
 func _blanca(tam: int, alfa: float) -> Label:
 	var l := Tema.etiqueta(tam, Color(1, 1, 1, alfa), true)
 	l.add_theme_constant_override("outline_size", 4)
@@ -99,6 +114,14 @@ func _blanca(tam: int, alfa: float) -> Label:
 func _colocar() -> void:
 	if size.y < 10:
 		return
+	# Fondo a sangre: de un poco por encima de la vista hasta el borde de abajo y de lado a lado.
+	var pantalla := get_viewport_rect().size
+	var g := get_global_rect().position
+	var arriba_fondo := -minf(g.y, 70.0)
+	for n in [_fondo, _velo]:
+		n.set_anchors_preset(PRESET_TOP_LEFT)
+		n.position = Vector2(-g.x, arriba_fondo)
+		n.size = Vector2(pantalla.x, pantalla.y - g.y - arriba_fondo)
 	var alto_t := clampf(size.y * 0.3, 128.0, 196.0)
 	var y_t := size.y - alto_t - 14
 	var ancho := size.x - 80
@@ -165,8 +188,11 @@ func pintar() -> void:
 		if str(datos.get(k, "")) != "":
 			meta.append(str(datos[k]))
 	_meta.text = " · ".join(meta)
-	# Fondo: el héroe del juego; si no, su caja o captura.
-	var tex: Texture2D = app.medios.textura(Medios.clave_de(id, real, "hero"))
+	# Fondo: el banner del juego (iiDB); si no, su héroe, una captura tuya o la caja.
+	var tex: Texture2D = app.medios.textura(Medios.clave_de(id, real, "banner"))
+	if tex == null:
+		app.medios.pedir(id, real, "banner")
+		tex = app.medios.textura(Medios.clave_de(id, real, "hero"))
 	if tex == null:
 		var caps := SeccionGaleria.capturas_de(id, real)
 		if not caps.is_empty():
@@ -178,6 +204,7 @@ func pintar() -> void:
 		app.medios.pedir(id, real, "hero")
 	_fondo.texture = tex
 	_claves[Medios.clave_de(id, real, "hero")] = true
+	_claves[Medios.clave_de(id, real, "banner")] = true
 	_claves[Medios.clave_de(id, real, "cover")] = true
 	# Botones.
 	for c in _botones.get_children():

@@ -13,10 +13,12 @@ signal aviso(texto: String)
 const API_IIDB := "https://iidb-api.iisu.network/api/v1"
 const API_STEAMGRIDDB := "https://www.steamgriddb.com/api/v2"
 const EXTENSIONES := ["png", "jpg", "webp"]
-const TAMANOS := {"icon": Vector2i(256, 256), "cover": Vector2i(240, 360), "hero": Vector2i(480, 270)}
-const SLOT_IIDB := {"icon": "icon", "cover": "boxart", "hero": "hero"}
-## Si iiDB no acepta el hueco «hero», se deja de pedir (y se busca el héroe en SteamGridDB).
-static var _iidb_sin_hero := false
+## «hero» y «banner» se ven a toda pantalla (vista Juego): se cargan grandes.
+const TAMANOS := {"icon": Vector2i(256, 256), "cover": Vector2i(240, 360), "hero": Vector2i(1280, 720), "banner": Vector2i(1280, 720)}
+const SLOT_IIDB := {"icon": "icon", "cover": "boxart", "hero": "hero", "banner": "banner"}
+## Huecos opcionales de iiDB: si el servidor no acepta alguno, se deja de pedir (primero el banner).
+const SLOTS_OPCIONALES := ["banner", "hero"]
+static var _iidb_rechazados: Dictionary = {}
 const MAX_DESCARGAS := 2
 const ARCHIVO_SIN_CARATULA := "user://sin_caratula.json"
 const DIR_LOCAL := "user://medios"
@@ -148,7 +150,7 @@ func _buscar_local(sistema_id: String, juego: Dictionary, tipo: String) -> Strin
 		if de_steam != "":
 			return de_steam
 	var propia := _archivo_local(sistema_id, juego, tipo)
-	if propia != "" or tipo == "hero":
+	if propia != "" or tipo in ["hero", "banner"]:
 		return propia
 	var otro := "cover" if tipo == "icon" else "icon"
 	var alterna := _archivo_local(sistema_id, juego, otro)
@@ -382,7 +384,7 @@ func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 	var cuerpo := {
 		"title": juego.nombre,
 		"artwork": "recommended",
-		"slots": SLOT_IIDB.values().filter(func(s): return s != "hero" or not _iidb_sin_hero),
+		"slots": SLOT_IIDB.values().filter(func(s): return not _iidb_rechazados.has(s)),
 	}
 	var identidad := await _calcular_identidad(juego.ruta)
 	if not identidad.is_empty():
@@ -397,10 +399,12 @@ func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 	])
 	await _esperar_turno_iidb()
 	var r := await _http(Config.url_servicio("iidb", API_IIDB) + "/resolve", HTTPClient.METHOD_POST, cab, JSON.stringify(cuerpo))
-	if (r.code == 400 or r.code == 422) and not _iidb_sin_hero:
-		# Este iiDB no conoce el hueco «hero»: se repite sin él.
-		_iidb_sin_hero = true
-		return await _buscar_en_iidb(juego)
+	if r.code == 400 or r.code == 422:
+		# Este iiDB no conoce algún hueco opcional: se quita uno y se repite.
+		for s in SLOTS_OPCIONALES:
+			if not _iidb_rechazados.has(s):
+				_iidb_rechazados[s] = true
+				return await _buscar_en_iidb(juego)
 	_avisar_si_clave_invalida(r.code, "iiDB")
 	if r.code == 429:
 		return {"estado": "limite", "urls": {}}

@@ -1304,7 +1304,7 @@ func _pintar_menu() -> void:
 		for r in RANURAS + ["auto"]:
 			if Integrado.info_ranura(sistema_id, juego, r).existe:
 				hay_estados = true
-		# Menú corto (8 filas, sin desplazar): lo parecido va agrupado y Reiniciar/Salir siempre a la vista.
+		# Cinta corta: lo parecido va agrupado; salir, reiniciar, reposo y apagado, en el último botón.
 		var estados: Array = [
 			{"texto": "Guardar estado", "accion": "guardar", "activo": true, "icono": "estrella"},
 			{"texto": "Cargar estado" + (" (no en hardcore)" if _con_logros() and Logros.hardcore() else ""),
@@ -1324,8 +1324,11 @@ func _pintar_menu() -> void:
 		if not externo.is_empty() and Nucleos3D.NUCLEOS.has(sistema_id):
 			emulador.append({"texto": "Abrir con %s (y usarlo siempre para %s)" % [str(externo.get("etiqueta", "el emulador")),
 				Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)], "accion": "externo", "activo": true, "icono": "juegos"})
+		# Un solo botón de salida, como en las consolas: salir del juego, reiniciarlo, reposo y apagado.
 		var sistema: Array = [
-			{"texto": "Suspender el equipo (se guarda donde vas)", "accion": "sistema_suspender", "activo": MenuEncendido.puede("suspender"), "icono": "luna"},
+			{"texto": "Salir del juego (vuelve a Plaii)", "accion": "salir", "activo": true, "icono": "inicio"},
+			{"texto": "Reiniciar el juego", "accion": "reiniciar", "activo": true, "icono": "volver"},
+			{"texto": "Modo reposo (se guarda donde vas)", "accion": "sistema_suspender", "activo": MenuEncendido.puede("suspender"), "icono": "luna"},
 			{"texto": "Apagar el equipo" + ("  · A otra vez para confirmar" if _confirma_sistema == "apagar" else ""), "accion": "sistema_apagar", "activo": MenuEncendido.puede("apagar"), "icono": "apagar"},
 			{"texto": "Reiniciar el equipo" + ("  · A otra vez para confirmar" if _confirma_sistema == "reiniciar" else ""), "accion": "sistema_reiniciar", "activo": MenuEncendido.puede("reiniciar"), "icono": "volver"},
 			{"texto": "Cerrar Plaii", "accion": "sistema_cerrar", "activo": true, "icono": "apagar"},
@@ -1344,9 +1347,7 @@ func _pintar_menu() -> void:
 			]},
 			{"texto": "Emulador  ›", "accion": "emulador", "grupo": emulador, "titulo": "Emulador (%s)" % nucleo.nombre_nucleo(),
 				"activo": true, "icono": "ajustes"},
-			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
-			{"texto": "Apagar  ›", "corto": "Apagar", "accion": "sistema", "grupo": sistema, "titulo": "Apagar o suspender", "activo": true, "icono": "apagar"},
-			{"texto": "Salir a Plaii", "corto": "Salir", "accion": "salir", "activo": true, "icono": "inicio"},
+			{"texto": "Salir y apagar  ›", "corto": "Salir", "accion": "sistema", "grupo": sistema, "titulo": "Salir y apagar", "activo": true, "icono": "apagar"},
 		]
 		if _con_logros():
 			_menu_acciones.insert(2, {"texto": "Trofeos", "accion": "trofeos", "activo": true, "icono": "trofeo"})
@@ -1661,7 +1662,7 @@ func _grupo_sistema_actualizado() -> Array:
 	for a in Array(_grupo.get("grupo", [])):
 		var b: Dictionary = a.duplicate()
 		var q: String = str(b.accion).trim_prefix("sistema_")
-		if q in ["apagar", "reiniciar"]:
+		if str(b.accion).begins_with("sistema_") and q in ["apagar", "reiniciar"]:
 			b.texto = ("Apagar el equipo" if q == "apagar" else "Reiniciar el equipo") + ("  · A otra vez para confirmar" if _confirma_sistema == q else "")
 		g.append(b)
 	return g

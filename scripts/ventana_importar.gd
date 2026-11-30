@@ -5,6 +5,7 @@ extends Control
 
 var app: Node
 var origen := ""
+var rutas: Array = []        # si hay: solo estos archivos y carpetas (explorador del USB)
 var mover_archivos := false
 var seleccion := 0
 var _hilo: Thread
@@ -14,9 +15,10 @@ var _info: Label
 var _filas: VBoxContainer
 
 
-func _init(p_app: Node, p_origen: String) -> void:
+func _init(p_app: Node, p_origen: String, p_rutas: Array = []) -> void:
 	app = p_app
 	origen = p_origen
+	rutas = p_rutas
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	z_index = 15
@@ -51,7 +53,11 @@ func _pintar() -> void:
 		c.queue_free()
 	if _hilo or not _resultado.is_empty():
 		return
-	_info.text = "Desde: %s\nPlaii busca juegos en todas sus subcarpetas, reconoce cada consola (también las .iso y .cue por su contenido) y los coloca en tu biblioteca. Los que ya tengas no se repiten." % origen
+	if not rutas.is_empty():
+		_info.text = "%d %s de %s.\nPlaii reconoce cada consola (también las .iso y .cue por su contenido) y los coloca en tu biblioteca. Los que ya tengas no se repiten." % [
+			rutas.size(), "elemento elegido" if rutas.size() == 1 else "elementos elegidos", origen]
+	else:
+		_info.text = "Desde: %s\nPlaii busca juegos en todas sus subcarpetas, reconoce cada consola (también las .iso y .cue por su contenido) y los coloca en tu biblioteca. Los que ya tengas no se repiten." % origen
 	for i in 3:
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, 12, 4 if i == seleccion else 1, 3 if i == seleccion else 0, Tema.ACENTO, 10))
@@ -136,8 +142,9 @@ func _elegir() -> void:
 	_hilo = Thread.new()
 	var raiz := Config.raiz_roms()
 	var sis := Config.sistemas
+	var lista: Array = rutas.duplicate() if not rutas.is_empty() else [origen]
 	_hilo.start(func():
-		return Organizador.importar(origen, raiz, sis, mover_archivos, func(h, t, n):
+		return Organizador.importar_lista(lista, raiz, sis, mover_archivos, func(h, t, n):
 			_progreso = "%s %d de %d…\n%s" % ["Moviendo" if mover_archivos else "Copiando", h + 1, t, n]))
 	_pintar()
 

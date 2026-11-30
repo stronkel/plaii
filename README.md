@@ -37,10 +37,16 @@ Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en 
   pulsación) y **B** vuelve al selector. Vistas (View / Select): **Juego**, carrusel o cuadrícula.
   A juega, X favorito, Y ficha, Start opciones.
 - **Vista Juego** (la de por defecto, al estilo de las consolas actuales): el juego elegido a toda
-  pantalla con su imagen, la fila de juegos arriba (◀▶), **Jugar** y **Seguir donde lo dejé**, y debajo
+  pantalla con su imagen (el banner de iiDB si lo hay; si no, el héroe, una captura o la caja), que
+  llega hasta los bordes y se difumina por arriba, la fila de juegos arriba (◀▶), **Jugar** y **Seguir donde lo dejé**, y debajo
   sus tarjetas: **Trofeos** (progreso y últimas insignias), **Capturas**, **Partidas** y **Datos**.
   A en una tarjeta la abre con pestañas (LB/RB): Trofeos con filtro (X) y la lista de la web,
   Capturas (A las ve), Partidas (A sigue desde esa ranura) y Comunidad (llegará con la nueva Plaza).
+- **USB y discos externos**: al conectar uno sale en Inicio con cuántos juegos tiene. A abre su
+  explorador: carpetas y archivos con la consola de cada juego reconocido. A en un juego lo **juega
+  desde el USB** sin copiarlo; X marca archivos o carpetas, Y los copia (o mueve) a la biblioteca, cada
+  uno a su consola, y Start copia todo el USB. No cuenta la microSD de la Deck ni la unidad de la
+  biblioteca. Para probar sin USB: `"usb_simulado": {"ruta": "...", "etiqueta": "..."}` en `dispositivo.json`.
 - **Ficha del juego** (Y, en cualquier vista, también en cuadrícula): caja, emulador, tiempo jugado,
   partidas, últimas capturas y logros (cuántos y los últimos); Jugar y Favorito.
 - **Galería**: capturas de los juegos integrados (clic en el stick derecho o F12 mientras juegas, o
@@ -79,8 +85,8 @@ teclado, y la partida (SRAM) se guarda en `<biblioteca>/saves/<sistema>/` (cada 
 **Guía**, **Select + Start** o **Esc** abren el **menú de pausa**, una cinta horizontal abajo
 (◀▶ elige, A o ▲ abre): continuar, estados (4 ranuras con miniatura y fecha, más uno automático al
 salir), **trofeos** del juego sin salir (filtro con LB/RB), capturas, imagen, mandos, emulador,
-reiniciar, **Apagar** (suspender, apagar o reiniciar el equipo, cerrar Plaii; lo que no se deshace
-pide confirmar) y salir a Plaii. Al conseguir un trofeo se hace una **captura automática** con el
+y un último botón **Salir** que despliega salir del juego, reiniciar el juego, modo reposo, apagar o
+reiniciar el equipo y cerrar Plaii (lo que no se deshace pide confirmar). Al conseguir un trofeo se hace una **captura automática** con el
 aviso dentro (Ajustes → Interfaz para quitarla). Las capturas se guardan con el nombre catalogado
 del juego, no el de la ROM. La
 ficha del juego ofrece «Seguir donde lo dejé» (carga el estado automático). Los estados van en
@@ -550,7 +556,7 @@ En **Ajustes → Nube de <perfil>** cada perfil conecta su propio almacenamiento
 
 **Claves de Google y Dropbox** (son tuyas, gratis, una vez). Copia `config/nube.example.json` como `nube.json` junto al ejecutable (o en la carpeta de datos de Plaii) y rellénalo. No se sube nunca al repo.
 
-- Google: en console.cloud.google.com crea un proyecto, activa la *Google Drive API*, configura la pantalla de consentimiento (externa, en pruebas, añádete como usuario de prueba, ámbito `drive.file`) y crea un ID de cliente OAuth de tipo **TV y dispositivos de entrada limitada**. Copia el ID y el secreto en `google_client_id` y `google_client_secret`.
+- Google: en console.cloud.google.com crea un proyecto, activa la *Google Drive API*, configura la pantalla de consentimiento (externa, ámbito `drive.file`) y **publícala** («En producción»: en «Prueba» Google caduca la sesión cada 7 días; `drive.file` no necesita verificación) y crea un ID de cliente OAuth de tipo **TV y dispositivos de entrada limitada**. Copia el ID y el secreto en `google_client_id` y `google_client_secret`.
 - Dropbox: en dropbox.com/developers/apps crea una app *Scoped access* con acceso **App folder** (nombre «Plaii»), marca los permisos `files.content.read` y `files.content.write`, añade la URI de redirección `http://127.0.0.1:53682/` y copia la *App key* en `dropbox_app_key` (con PKCE no hace falta el secreto).
 
 ## Versiones automáticas (GitHub Actions)

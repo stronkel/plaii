@@ -110,7 +110,24 @@ static func identificar(ruta: String, sistemas: Dictionary) -> String:
 ## (o mueve) a roms/<sistema>, con sus pistas (.cue + .bin). `progreso` recibe (hechos, total, nombre).
 ## Devuelve { por_sistema: {id: n}, repetidos, sin_reconocer: [nombres], errores: [textos] }.
 static func importar(origen: String, raiz_roms: String, sistemas: Dictionary, mover: bool, progreso: Callable = Callable()) -> Dictionary:
+	return importar_lista([origen], raiz_roms, sistemas, mover, progreso)
+
+
+## Igual, pero con una lista de archivos y carpetas (lo marcado en el explorador del USB).
+static func importar_lista(origenes: Array, raiz_roms: String, sistemas: Dictionary, mover: bool, progreso: Callable = Callable()) -> Dictionary:
 	var res := {"por_sistema": {}, "repetidos": 0, "sin_reconocer": [], "errores": []}
+	var exts := extensiones_juego(sistemas)
+	var archivos: Array = []
+	for o in origenes:
+		if DirAccess.dir_exists_absolute(o):
+			_recoger(o, exts, archivos, 0)
+		elif FileAccess.file_exists(o):
+			archivos.append(o)
+	return _importar_archivos(archivos, raiz_roms, sistemas, mover, progreso, res)
+
+
+## Extensiones que pueden ser un juego (las de todos los sistemas más las de disco).
+static func extensiones_juego(sistemas: Dictionary) -> Dictionary:
 	var exts := {}
 	for id in sistemas:
 		if sistemas[id].get("especial", "") != "":
@@ -119,8 +136,10 @@ static func importar(origen: String, raiz_roms: String, sistemas: Dictionary, mo
 			exts[e] = true
 	for e in DetectorDisco.EXTENSIONES:
 		exts[e] = true
-	var archivos: Array = []
-	_recoger(origen, exts, archivos, 0)
+	return exts
+
+
+static func _importar_archivos(archivos: Array, raiz_roms: String, sistemas: Dictionary, mover: bool, progreso: Callable, res: Dictionary) -> Dictionary:
 	# Las pistas que nombra un .cue/.gdi/.ccd viajan con él (y no se cuentan aparte).
 	var acompanan := {}
 	for a in archivos:

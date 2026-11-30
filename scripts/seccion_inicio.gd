@@ -97,6 +97,12 @@ func refrescar() -> void:
 		anchas.append({"tipo": "disco", "disco": disco, "titulo": str(disco.etiqueta),
 			"sub": "%s en el lector · A %s" % [LectorDiscos.nombre_tipo(disco.tipo), "jugar" if LectorDiscos.es_juego(disco) else "ver"],
 			"etiqueta": "DISCO", "color": Color("#e0a42f"), "icono": "disco"})
+	var usb: Dictionary = app.lector_usb.ultimo() if app.lector_usb else {}
+	if not usb.is_empty():
+		var n := int(usb.get("juegos", 0))
+		anchas.append({"tipo": "usb", "usb": usb, "titulo": str(usb.etiqueta),
+			"sub": ("%d %s · A abrir" % [n, "juego" if n == 1 else "juegos"]) if n > 0 else "Conectado · A ver qué tiene",
+			"etiqueta": "USB", "color": Color("#2f8fd8"), "icono": "usb"})
 	var pend := Pendientes.juegos()
 	if not pend.is_empty():
 		anchas.append({"tipo": "pendiente", "sistema": pend[0].sistema, "juego": pend[0].juego, "titulo": str(pend[0].juego.nombre),
@@ -405,10 +411,10 @@ func juego_actual() -> Dictionary:
 	return {"sistema": t.sistema, "juego": t.juego}
 
 
-## Disco recién metido: se elige su tarjeta.
-func elegir_disco() -> void:
+## Disco (o USB) recién metido: se elige su tarjeta.
+func elegir_disco(tipo := "disco") -> void:
 	for i in tarjetas.size():
-		if tarjetas[i].tipo == "disco":
+		if tarjetas[i].tipo == tipo:
 			sel = i
 			_marcar()
 			return
@@ -472,6 +478,8 @@ func _abrir() -> void:
 			app.jugar(t.sistema, t.juego)
 		"disco":
 			app.abrir_disco(t.disco)
+		"usb":
+			app.abrir_modal(ExploradorUsb.new(app, t.usb))
 		"logro":
 			app.ir_a(app.TROFEOS)
 		"plaza":

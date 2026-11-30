@@ -54,6 +54,7 @@ var steam: Steam
 var amigos: Amigos           # Social (RetroAchievements y Steam)
 var discord: Discord         # «Jugando a … en Plaii» en Discord
 var lector: LectorDiscos     # disco metido en el lector (juego, película, música)
+var lector_usb: LectorUsb    # memorias USB y discos externos conectados
 var medio_activo := false    # lo abierto es un reproductor o una app de Media (Home lo cierra)
 var mando_teclado: MandoTeclado   # el mando como teclado y ratón dentro de las apps de Media
 var _copia_disco: CopiaDisco
@@ -118,6 +119,16 @@ func _ready() -> void:
 	lector = LectorDiscos.new()
 	add_child(lector)
 	lector.cambiado.connect(_disco_cambiado)
+	lector_usb = LectorUsb.new()
+	add_child(lector_usb)
+	lector_usb.conectado.connect(func(u):
+		mostrar_estado("USB conectado: %s%s" % [u.etiqueta, (" · %d juegos" % int(u.juegos)) if int(u.get("juegos", 0)) > 0 else ""])
+		sonidos.tocar("aceptar"))
+	lector_usb.cambiado.connect(func(_l):
+		if actual == INICIO and not _jugando():
+			secciones[INICIO].refrescar()
+			if not lector_usb.usbs.is_empty():
+				secciones[INICIO].elegir_disco("usb"))
 	nucleos_3d = Nucleos3D.new()
 	add_child(nucleos_3d)
 	nucleos_3d.progreso.connect(func(t): mostrar_estado(t))
