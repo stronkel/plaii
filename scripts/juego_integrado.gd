@@ -146,7 +146,8 @@ func _init() -> void:
 	_fps_etiqueta.add_theme_constant_override("outline_size", 6)
 	_fps_etiqueta.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_fps_etiqueta.set_anchors_preset(PRESET_BOTTOM_LEFT)
-	_fps_etiqueta.position = Vector2(20, -40)
+	_fps_etiqueta.grow_vertical = GROW_DIRECTION_BEGIN
+	_fps_etiqueta.position = Vector2(20, -64)
 	_fps_etiqueta.visible = false
 	add_child(_fps_etiqueta)
 	resized.connect(_ajustar_pantalla)
@@ -156,6 +157,7 @@ func _init() -> void:
 ## Devuelve "" si arranca, o el texto del error.
 func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	sistema_id = p_sistema
+	aplicar_vsync()
 	_analogico = p_sistema in Mandos.ANALOGICOS
 	_tactil = p_sistema in Mandos.TACTILES
 	if _tactil and _cursor_visual == null:
@@ -273,12 +275,37 @@ func _textura_gpu() -> void:
 		pantalla.texture = tx
 
 
+## Sincronía vertical de la ventana de Plaii mientras se juega (si un frame se pasa un poco de los
+## 16,7 ms, con V-Sync normal el controlador espera al siguiente refresco y todo queda a 30).
+const VSYNCS := ["si", "adaptativa", "no"]
+const NOMBRES_VSYNC := {"si": "sí", "adaptativa": "adaptativa", "no": "no"}
+
+
+static func vsync() -> String:
+	var v := str(Config.obtener(["interfaz", "vsync"], "si"))
+	return v if v in VSYNCS else "si"
+
+
+static func aplicar_vsync() -> void:
+	var modo: int = {"si": DisplayServer.VSYNC_ENABLED, "adaptativa": DisplayServer.VSYNC_ADAPTIVE,
+		"no": DisplayServer.VSYNC_DISABLED}[vsync()]
+	DisplayServer.window_set_vsync_mode(modo)
+
+
+static func restaurar_vsync() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+
+
 func _ver_fps() -> bool:
 	return str(Config.obtener(["interfaz", "ver_fps"], "no")) == "si"
 
 
 var _fps_t := 0.0
 var _fps_frames := 0
+var _vuelta_max := 0.0
+var _proceso_us := 0
+var _proceso_max_us := 0
+var _medir_dibujo := false
 
 
 ## Contador en pantalla: frames del juego por segundo, de Plaii y lo que tarda cada frame.
@@ -286,6 +313,10 @@ func _pintar_fps(delta: float) -> void:
 	_fps_etiqueta.visible = _ver_fps()
 	if not _fps_etiqueta.visible:
 		return
+	if not _medir_dibujo:
+		_medir_dibujo = true
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	_vuelta_max = maxf(_vuelta_max, delta)
 	_fps_t += delta
 	if _fps_t < 0.5:
 		return
@@ -305,6 +336,18 @@ func _pintar_fps(delta: float) -> void:
 		detalle += (" · núcleo (en su hilo) %.1f ms · espera %.1f ms" % [t.nucleo_ms, t.cambio_ms]) if _hilo \
 			else (" · núcleo %.1f ms · cambio %.1f ms · total %.1f ms" % [t.nucleo_ms, t.cambio_ms, t.total_ms])
 	_fps_etiqueta.text = "%d fps del juego · %d de pantalla%s" % [roundi(juego_fps), Engine.get_frames_per_second(), detalle]
+	# Segunda línea: dónde se va cada vuelta de Plaii (lo que limita los fps «de pantalla»).
+	var vp := get_viewport().get_viewport_rid()
+	var modo_vs: String = {DisplayServer.VSYNC_ENABLED: "sí", DisplayServer.VSYNC_ADAPTIVE: "adaptativa",
+		DisplayServer.VSYNC_DISABLED: "no", DisplayServer.VSYNC_MAILBOX: "mailbox"}.get(DisplayServer.window_get_vsync_mode(), "?")
+	_fps_etiqueta.text += "\nmonitor %s Hz · V-Sync %s · vuelta máx %.1f ms · juego.gd %.1f ms (máx %.1f) · dibujo CPU %.1f ms · GPU %.1f ms · lógica Godot %.1f ms" % [
+		str(roundi(DisplayServer.screen_get_refresh_rate())) if DisplayServer.screen_get_refresh_rate() > 0 else "?", modo_vs, _vuelta_max * 1000.0,
+		_proceso_us / 1000.0, _proceso_max_us / 1000.0,
+		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
+		RenderingServer.viewport_get_measured_render_time_gpu(vp),
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0]
+	_vuelta_max = 0.0
+	_proceso_max_us = 0
 
 
 ## La imagen de los núcleos 3D no pasa del tamaño de la ventana: con resolución interna ×4 u ×8 se
@@ -346,12 +389,15 @@ func _comprobar_negro(delta: float) -> void:
 func _process(delta: float) -> void:
 	if nucleo == null or saliendo:
 		return
+	var t0 := Time.get_ticks_usec()
 	if _hilo and not pausado:
 		_recoger()
 	_procesar(delta)
 	if _hilo and _pedidos > 0 and not pausado and not saliendo:
 		nucleo.pedir_frames(_pedidos)
 		_pedidos = 0
+	_proceso_us = Time.get_ticks_usec() - t0
+	_proceso_max_us = maxi(_proceso_max_us, _proceso_us)
 
 
 ## Núcleo en su hilo: recoge la tanda pedida en la vuelta anterior (que se emuló mientras Godot
@@ -940,6 +986,7 @@ func salir(error := "") -> void:
 	if saliendo:
 		return
 	saliendo = true
+	restaurar_vsync()
 	if grabadora:
 		var g := grabadora
 		grabadora = null
@@ -1117,6 +1164,7 @@ func _pintar_menu() -> void:
 			{"texto": "Escala entera: %s" % ("sí" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "no"),
 				"accion": "escala", "activo": true, "icono": "juegos"},
 			{"texto": "Mostrar fps y tiempos: %s" % ("sí" if _ver_fps() else "no"), "accion": "fps", "activo": true, "icono": "reloj"},
+			{"texto": "Sincronía vertical (V-Sync): ◀ %s ▶" % NOMBRES_VSYNC[vsync()], "accion": "vsync", "activo": true, "icono": "reloj"},
 		]
 		if ds and ds.valida():
 			_menu_acciones.append({"texto": "Pantallas: %s" % PantallasDS.NOMBRES[PantallasDS.distribucion_elegida()],
@@ -1296,6 +1344,9 @@ func _cambiar_valor(paso: int) -> void:
 			Config.poner(["interfaz", "escala_entera"], "no" if str(Config.obtener(["interfaz", "escala_entera"], "no")) == "si" else "si")
 		"fps":
 			Config.poner(["interfaz", "ver_fps"], "no" if _ver_fps() else "si")
+		"vsync":
+			Config.poner(["interfaz", "vsync"], VSYNCS[wrapi(VSYNCS.find(vsync()) + paso, 0, VSYNCS.size())])
+			aplicar_vsync()
 		"opcion":
 			var o: Dictionary = a.opcion
 			var vals: Array = Array(o.valores)

@@ -703,3 +703,9 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 - **Diagnóstico de la imagen de los núcleos 3D**: «Mostrar fps y tiempos» dice si la imagen se comparte con
   Godot o se copia a la CPU, y por qué. Si se copia, se limita a 1920×1080 (antes, a pantalla completa en un
   monitor grande, 15–20 MB por frame).
+
+## Versión 27
+
+- La línea de fps de la v26 dejó claro el problema: el núcleo va a 59 fps con la imagen compartida y le sobra tiempo; quien se queda en 30 es la ventana de Plaii (28–31 «de pantalla").
+- Segunda línea de diagnóstico: Hz del monitor, modo de V-Sync, vuelta más larga de Plaii, lo que tarda el script del juego, el dibujo en CPU y en GPU y la lógica de Godot.
+- Pausa → «Imagen y formato» → «Sincronía vertical (V-Sync)»: sí / adaptativa / no (`interfaz.vsync`). Se aplica al momento y al salir del juego vuelve a «sí».
