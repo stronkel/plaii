@@ -54,8 +54,8 @@ func _init(p_app: Node) -> void:
 	_scroll.add_child(centro)
 	_rejilla = GridContainer.new()
 	_rejilla.columns = COLUMNAS
-	_rejilla.add_theme_constant_override("h_separation", 14)
-	_rejilla.add_theme_constant_override("v_separation", 14)
+	_rejilla.add_theme_constant_override("h_separation", 24)
+	_rejilla.add_theme_constant_override("v_separation", 24)
 	centro.add_child(_rejilla)
 	sistemas = [""] + Config.ids_con_juegos().filter(func(id): return not Indice.cargar(id).is_empty())
 	_cargar()
@@ -99,6 +99,18 @@ func _pintar() -> void:
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		img.mouse_filter = MOUSE_FILTER_IGNORE
 		marco.add_child(img)
+		# Aro encima de la imagen (el borde del panel quedaba tapado por ella).
+		var aro := Panel.new()
+		var sa := StyleBoxFlat.new()
+		sa.draw_center = false
+		sa.border_color = Tema.ACENTO
+		sa.set_border_width_all(7)
+		sa.set_corner_radius_all(LADO / 2)
+		aro.add_theme_stylebox_override("panel", sa)
+		aro.mouse_filter = MOUSE_FILTER_IGNORE
+		aro.visible = false
+		marco.add_child(aro)
+		marco.pivot_offset = Vector2(LADO, LADO) / 2
 		Tema.clicable(marco, func():
 			if sel == i:
 				_elegir()
@@ -127,11 +139,12 @@ func _marcar() -> void:
 	for i in _celdas.size():
 		if not _celdas[i] is PanelContainer:
 			continue
-		var s := Tema.caja(Tema.SUPERFICIE, LADO / 2, 8 if i == sel else 2)
-		if i == sel:
-			s.border_color = Tema.ACENTO
-			s.set_border_width_all(5)
-		_celdas[i].add_theme_stylebox_override("panel", s)
+		var activa := i == sel
+		_celdas[i].add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, LADO / 2, 12 if activa else 2))
+		_celdas[i].get_child(1).visible = activa
+		_celdas[i].modulate = Color.WHITE if activa else Color(1, 1, 1, 0.72)
+		_celdas[i].scale = Vector2.ONE * (1.1 if activa else 1.0)
+		_celdas[i].z_index = 1 if activa else 0
 	if sel < _celdas.size():
 		_scroll.ensure_control_visible.call_deferred(_celdas[sel])
 	if sel < imagenes.size():

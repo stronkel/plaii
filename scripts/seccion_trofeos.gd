@@ -16,6 +16,10 @@ var _cabecera: HBoxContainer
 var _vacio: VBoxContainer
 var _cuerpo: HBoxContainer
 var _pintando_logros := 0
+var en_logros := false     # el foco está en la lista de logros del juego (A en un juego)
+var sel_logro := 0
+var _lista_logros: Array = []
+var _filas_logros: Array = []
 
 
 func fuente() -> String:
@@ -80,12 +84,16 @@ func titulo() -> String:
 
 func ayuda() -> Array:
 	if fuente() == "steam":
-		return [["B", "Inicio"], ["View", "RetroAchievements"]] + ([["Y", "Actualizar"]] if Steam.configurado() else [])
+		if en_logros:
+			return [["B", "Juegos"], ["A", "Ver logro"]]
+		return [["B", "Inicio"], ["View", "RetroAchievements"]] + ([["Y", "Actualizar"]] if Steam.configurado() else []) + [["A", "Ver logros"]]
 	if not app.logros.disponible():
 		return [["B", "Inicio"]]
 	if not app.logros.conectado:
 		return [["B", "Inicio"], ["View", "Steam"], ["A", "Conectar cuenta"]]
-	return [["B", "Inicio"], ["View", "Steam"], ["A", "Jugar"]]
+	if en_logros:
+		return [["B", "Juegos"], ["X", "Jugar"], ["A", "Ver logro"]]
+	return [["B", "Inicio"], ["View", "Steam"], ["X", "Jugar"], ["A", "Ver logros"]]
 
 
 func entrada(event: InputEvent) -> bool:
@@ -95,29 +103,92 @@ func entrada(event: InputEvent) -> bool:
 		seleccion = 0
 		al_mostrar()
 		return true
+	if en_logros:
+		if event.is_action_pressed("ui_cancel"):
+			_salir_logros()
+			return true
+		if event.is_action_pressed("ui_accept") and sel_logro < _lista_logros.size():
+			_ver_logro(sel_logro)
+			return true
 	if fuente() == "steam":
 		if event.is_action_pressed("accion_y") and Steam.configurado():
 			app.mostrar_estado("Actualizando los logros de Steam…")
 			app.steam.actualizar()
+			return true
+		if event.is_action_pressed("ui_accept") and not en_logros and seleccion < juegos.size():
+			_entrar_logros()
 		return event.is_action_pressed("ui_accept")
 	if event.is_action_pressed("ui_accept"):
 		if not app.logros.conectado and app.logros.disponible():
 			app.abrir_modal(SesionRA.new(app))
 			return true
-		if seleccion < juegos.size():
-			var partes: PackedStringArray = str(juegos[seleccion].get("clave", "")).split("|", true, 1)
-			if partes.size() == 2:
-				for j in Indice.cargar(partes[0]):
-					if j.ruta == partes[1]:
-						app.jugar(partes[0], j)
-						return true
-			app.mostrar_estado("Ese juego ya no está en la biblioteca.", true)
+		if not en_logros and seleccion < juegos.size():
+			_entrar_logros()
+		return true
+	if event.is_action_pressed("accion_x") and seleccion < juegos.size():
+		_jugar_seleccionado()
 		return true
 	return false
 
 
+func _jugar_seleccionado() -> void:
+	var partes: PackedStringArray = str(juegos[seleccion].get("clave", "")).split("|", true, 1)
+	if partes.size() == 2:
+		for j in Indice.cargar(partes[0]):
+			if j.ruta == partes[1]:
+				app.jugar(partes[0], j)
+				return
+	app.mostrar_estado("Ese juego no está en la biblioteca de Plaii (se jugó en otro sitio o se movió).", true)
+
+
+func _entrar_logros() -> void:
+	if _lista_logros.is_empty():
+		app.mostrar_estado("Cargando los logros…")
+		return
+	en_logros = true
+	sel_logro = 0
+	_marcar_logro()
+	app.actualizar_ayuda()
+
+
+func _salir_logros() -> void:
+	en_logros = false
+	_marcar_logro()
+	app.actualizar_ayuda()
+
+
+func _ver_logro(i: int) -> void:
+	sel_logro = i
+	_marcar_logro()
+	app.abrir_modal(DetalleLogro.new(app, _lista_logros, i, str(juegos[seleccion].get("titulo", ""))))
+
+
+func _marcar_logro() -> void:
+	for i in _filas_logros.size():
+		var f: PanelContainer = _filas_logros[i]
+		if not is_instance_valid(f):
+			continue
+		var s: StyleBoxFlat = f.get_theme_stylebox("panel").duplicate()
+		var activa := en_logros and i == sel_logro
+		s.border_color = Tema.ACENTO
+		s.set_border_width_all(4 if activa else 0)
+		f.add_theme_stylebox_override("panel", s)
+		if activa:
+			_scroll_logros.ensure_control_visible(f)
+
+
 func mover(d: Vector2i) -> void:
 	if juegos.is_empty():
+		return
+	if en_logros:
+		if d.y != 0 and not _filas_logros.is_empty():
+			sel_logro = clampi(sel_logro + d.y, 0, _filas_logros.size() - 1)
+			_marcar_logro()
+		elif d.x < 0:
+			_salir_logros()
+		return
+	if d.x > 0:
+		_entrar_logros()
 		return
 	if d.y != 0:
 		seleccion = clampi(seleccion + d.y, 0, juegos.size() - 1)
@@ -335,18 +406,21 @@ func _pintar_juegos() -> void:
 
 
 func _clic_juego(i: int) -> void:
-	if i == seleccion:
-		PistaBoton._pulsar("ui_accept")
-	else:
+	en_logros = false
+	if i != seleccion:
 		seleccion = i
 		_pintar_juegos()
 		_pintar_logros()
+	app.actualizar_ayuda()
 
 
 func _pintar_logros() -> void:
 	for c in _caja_logros.get_children():
 		c.queue_free()
 	_scroll_logros.scroll_vertical = 0
+	_filas_logros.clear()
+	_lista_logros = []
+	en_logros = false
 	if seleccion >= juegos.size():
 		return
 	var lista: Array = juegos[seleccion].get("logros", [])
@@ -362,7 +436,14 @@ func _pintar_logros() -> void:
 		lista = await app.steam.logros_de(juegos[seleccion])
 		if turno != _pintando_logros or not is_inside_tree():
 			return
-	for l in lista:
+	lista = Array(lista).filter(func(l): return not Logros.es_aviso(l))
+	# Primero los conseguidos (los más recientes arriba), luego los que faltan.
+	var hechos_l := lista.filter(func(l): return l.get("desbloqueado", false))
+	hechos_l.sort_custom(func(a, b): return int(a.get("fecha", 0)) > int(b.get("fecha", 0)))
+	lista = hechos_l + lista.filter(func(l): return not l.get("desbloqueado", false))
+	_lista_logros = lista
+	for idx in lista.size():
+		var l: Dictionary = lista[idx]
 		var hecho: bool = l.get("desbloqueado", false)
 		var fila := PanelContainer.new()
 		var s := Tema.caja(Tema.SUPERFICIE if hecho else Color(Tema.SUPERFICIE, 0.55), 14, 2 if hecho else 0)
@@ -400,10 +481,24 @@ func _pintar_logros() -> void:
 			v.add_child(pr)
 		h.add_child(v)
 		var pts := Tema.etiqueta(16, Tema.FAVORITO if hecho else Tema.TEXTO_SUAVE, true)
-		pts.text = "%d" % int(l.get("puntos", 0)) if l.has("puntos") else (_fecha(int(l.fecha)) if hecho and int(l.get("fecha", 0)) > 0 else "")
-		pts.size_flags_vertical = SIZE_SHRINK_CENTER
-		h.add_child(pts)
+		var lado := VBoxContainer.new()
+		lado.size_flags_vertical = SIZE_SHRINK_CENTER
+		pts.text = ("%d pts" % int(l.puntos)) if l.has("puntos") else ""
+		pts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		lado.add_child(pts)
+		if hecho and int(l.get("fecha", 0)) > 0:
+			var fe := Tema.etiqueta(13, Tema.TEXTO_SUAVE, true)
+			fe.text = _fecha(int(l.fecha))
+			fe.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			lado.add_child(fe)
+		h.add_child(lado)
+		var k := idx
+		Tema.clicable(fila, func():
+			en_logros = true
+			_ver_logro(k)
+			app.actualizar_ayuda())
 		_caja_logros.add_child(fila)
+		_filas_logros.append(fila)
 
 
 static func _fecha(unix: int) -> String:

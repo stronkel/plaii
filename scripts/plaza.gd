@@ -167,7 +167,7 @@ func _ver() -> void:
 
 
 func _dibujar() -> void:
-	var l := Lienzo.new(app)
+	var l := EstudioDibujo.new(app)
 	l.publicado.connect(func(): if is_inside_tree(): recargar())
 	app.abrir_modal(l)
 

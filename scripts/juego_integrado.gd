@@ -674,6 +674,8 @@ static var ultimo_diagnostico := {}
 func _guardar_diagnostico(error: String) -> void:
 	if nucleo == null:
 		return
+	if logros and logros.hay_juego():
+		logros.sin_memoria()   # refresca la línea de memoria
 	ultimo_diagnostico = {"sistema": sistema_id, "juego": str(juego.get("nombre", "")), "error": error,
 		"nucleo": str(nucleo.nombre_nucleo()) if nucleo.has_method("nombre_nucleo") else "",
 		"render": str(nucleo.info_render()) if nucleo.has_method("info_render") else "",
@@ -1068,11 +1070,12 @@ func al_juego_con_logros(info: Dictionary) -> void:
 		return
 	if info.is_empty():
 		return
-	if info.get("sin_memoria", false):
-		_avisar("RetroAchievements reconoce el juego, pero este núcleo no deja leer su memoria: los logros no saltarán. Mándame Ajustes → Diagnóstico.")
-		return
 	_avisar("RetroAchievements: %d de %d logros · %s" % [info.desbloqueados, info.total,
 		"hardcore" if Logros.hardcore() else "modo normal"])
+	# La memoria puede llegar al arrancar el juego: se mira a los 15 s.
+	get_tree().create_timer(15.0).timeout.connect(func():
+		if is_instance_valid(self) and logros and logros.hay_juego() and logros.sin_memoria():
+			_avisar("RetroAchievements reconoce el juego, pero este núcleo no deja leer su memoria: los logros no saltarán. Mándame Ajustes → Diagnóstico."))
 
 
 ## Ventana «¡Logro desbloqueado!» arriba a la derecha, unos segundos.

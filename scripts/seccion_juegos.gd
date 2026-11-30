@@ -289,7 +289,7 @@ func titulo() -> String:
 
 func ayuda() -> Array:
 	if en_consolas:
-		return [["B", "Inicio"], ["◀▶", "Consola"], ["▲", "Filtro"], ["Y", "Buscar"], ["A", "Entrar"]]
+		return [["B", "Inicio"], ["◀▶", "Consola"], ["▲", "Filtro"], ["Y", "Buscar"], ["Start", "Icono y marco"], ["A", "Entrar"]]
 	var sistema := ["◀▶", "Sistema"] if vista() == "lista" or en_barra else ["▲", "Sistemas"]
 	if vista() == "carrusel" and not en_barra:
 		sistema = ["▲", "Sistemas"]
@@ -309,6 +309,9 @@ func entrada(event: InputEvent) -> bool:
 			return true
 		if event.is_action_pressed("accion_y"):
 			app.abrir_busqueda()
+			return true
+		if event.is_action_pressed("filtro") and selector.elegido() != "":
+			app.abrir_modal(MenuConsola.new(app, selector.elegido()))
 			return true
 		return false   # B: Inicio
 	if event.is_action_pressed("ui_cancel") and saga_abierta == "" and not en_barra:

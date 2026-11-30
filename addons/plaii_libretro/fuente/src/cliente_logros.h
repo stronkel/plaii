@@ -68,6 +68,7 @@ private:
 	NucleoLibretro *nucleo = nullptr;
 	uint32_t consola_id = 0;
 	int version_mapa = 0;
+	int frames_sin_memoria = 0;
 	void preparar_memoria();
 	struct Pendiente {
 		rc_client_server_callback_t cb;

@@ -8,6 +8,7 @@ signal sesion_cambiada
 signal logro_conseguido(datos: Dictionary)
 signal juego_listo(datos: Dictionary)      # {} si el juego no tiene logros o no hay sesión
 signal registro_cambiado
+var aviso_emulador := false   # el servidor no conoce a Plaii como emulador: solo modo normal (sin hardcore)
 
 const CONSOLAS := {"gb": 4, "gbc": 6, "gba": 5, "nes": 7, "snes": 3, "md": 1, "ms": 11, "gg": 15,
 	"pce": 8, "pcecd": 76, "ps1": 12, "ps2": 21, "gc": 16, "psp": 41,
@@ -108,6 +109,7 @@ func _on_sesion(ok: bool, mensaje: String) -> void:
 
 func empezar_juego(nucleo, sistema_id: String, ruta_rom: String, juego: Dictionary) -> void:
 	_juego_info = {}
+	diagnostico = "RetroAchievements: esperando respuesta para %s" % ruta_rom.get_file()
 	if not cliente:
 		return
 	if not conectado:
@@ -148,15 +150,25 @@ func _on_juego_cargado(ok: bool, mensaje: String) -> void:
 		return
 	_juego_info = cliente.juego()
 	if _juego_info.is_empty() or int(_juego_info.get("total", 0)) == 0:
+		var h := _hash()
+		diagnostico = "RetroAchievements: reconocido como «%s» (id %d) pero sin logros activos · archivo %s · hash %s · mensaje: %s" % [
+			_juego_info.get("titulo", "?"), int(_juego_info.get("id", 0)), _ruta_juego.get_file(), h, mensaje]
+		var titulo := str(_juego_info.get("titulo", ""))
 		_juego_info = {}
-		juego_listo.emit({"motivo": "Este juego aún no tiene logros en RetroAchievements."})
+		juego_listo.emit({"motivo": "RetroAchievements reconoce el archivo%s, pero ese archivo no tiene logros activos (hash %s). Suele ser una versión o región sin soporte: compáralo con «Supported Game Files» en su ficha de retroachievements.org." % [
+			(" como «%s»" % titulo) if titulo != "" else "", h]})
 		return
 	_guardar_juego()
 	diagnostico = "RetroAchievements: %s (id %d) · hash %s · memoria: %s" % [_juego_info.get("titulo", ""), int(_juego_info.get("id", 0)), _hash(), str(cliente.regiones_info())]
-	# Sin memoria del núcleo los logros no pueden saltar nunca: se avisa en vez de callar.
-	if str(cliente.regiones_info()).begins_with("0 regiones") or " total 0" in str(cliente.regiones_info()):
-		_juego_info["sin_memoria"] = true
 	juego_listo.emit(_juego_info)
+
+
+## La memoria del núcleo puede llegar tarde (PPSSPP la da al arrancar el juego); el aviso se
+## comprueba pasados unos segundos.
+func sin_memoria() -> bool:
+	var r := str(cliente.regiones_info()) if cliente else ""
+	diagnostico = diagnostico.get_slice(" · memoria:", 0) + " · memoria: " + r
+	return r.begins_with("0 regiones") or " total 0" in r
 
 
 func _on_evento(tipo: String, datos: Dictionary) -> void:
@@ -166,6 +178,9 @@ func _on_evento(tipo: String, datos: Dictionary) -> void:
 				_juego_info = cliente.juego()
 				_guardar_juego()
 			logro_conseguido.emit(datos)
+		"aviso":
+			if "Unknown Emulator" in str(datos.get("titulo", "")):
+				aviso_emulador = true
 		"completado":
 			logro_conseguido.emit({"titulo": "¡Juego completado!", "descripcion": "Tienes todos los logros de %s" % _juego_info.get("titulo", "este juego"), "puntos": 0, "insignia": _juego_info.get("insignia", "")})
 
@@ -176,7 +191,18 @@ func _leer_registro() -> Dictionary:
 	if not FileAccess.file_exists(Perfiles.archivo("logros.json")):
 		return {}
 	var d = JSON.parse_string(FileAccess.get_file_as_string(Perfiles.archivo("logros.json")))
-	return d if typeof(d) == TYPE_DICTIONARY else {}
+	if typeof(d) != TYPE_DICTIONARY:
+		return {}
+	# Quita los avisos del servidor que guardaron versiones anteriores.
+	for k in d:
+		if typeof(d[k]) == TYPE_DICTIONARY and d[k].has("logros"):
+			d[k]["logros"] = Array(d[k].logros).filter(func(l): return not es_aviso(l))
+	return d
+
+
+## «Warning: Unknown Emulator» y compañía: el servidor los manda como logros con id ≥ 101000000.
+static func es_aviso(l) -> bool:
+	return typeof(l) == TYPE_DICTIONARY and int(l.get("id", 0)) >= 101000000
 
 
 func _guardar_juego() -> void:
@@ -289,8 +315,15 @@ func logros_web(gid: int) -> Array:
 	for a in valores:
 		var fecha := str(a.get("DateEarnedHardcore" if hardcore() else "DateEarned", ""))
 		var badge := str(a.get("BadgeName", ""))
-		res.append({"titulo": str(a.get("Title", "")), "descripcion": str(a.get("Description", "")), "puntos": int(a.get("Points", 0)),
-			"desbloqueado": fecha != "", "insignia": _medio("/Badge/%s.png" % badge), "insignia_bloqueada": _medio("/Badge/%s_lock.png" % badge)})
+		var e := {"titulo": str(a.get("Title", "")), "descripcion": str(a.get("Description", "")), "puntos": int(a.get("Points", 0)),
+			"desbloqueado": fecha != "", "insignia": _medio("/Badge/%s.png" % badge), "insignia_bloqueada": _medio("/Badge/%s_lock.png" % badge),
+			"tipo": str(a.get("type", "")), "hardcore": str(a.get("DateEarnedHardcore", "")) != ""}
+		if fecha != "":
+			e["fecha"] = int(Time.get_unix_time_from_datetime_string(fecha.substr(0, 19).replace(" ", "T")))
+		var jugadores := int(r.get("NumDistinctPlayers", 0))
+		if jugadores > 0:
+			e["rareza"] = "%.1f %%" % (100.0 * int(a.get("NumAwarded", 0)) / jugadores)
+		res.append(e)
 	return res
 
 

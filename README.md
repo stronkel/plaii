@@ -21,10 +21,18 @@ Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en 
   del todo: tu perfil), A abre, X apunta/quita de «Jugar a continuación», Y busca en toda la biblioteca,
   Start opciones del juego.
 - **La Plaza**: dibujos e ilustraciones de los perfiles de la biblioteca (en `<biblioteca>/plaza/`, así
-  los ven todos los equipos de casa). X dibuja con el mando o el ratón (stick/cruceta mueven, A pinta,
-  X goma, Y color, LB/RB grosor, Start publica), Y sube una imagen tuya, Start la pone de foto de perfil.
+  los ven todos los equipos de casa). X abre el **estudio de dibujo**, Y sube una imagen tuya, Start la
+  pone de foto de perfil.
+- **Estudio de dibujo** (mando, ratón, táctil o tableta con presión): pincel, lápiz, acuarela, aerógrafo,
+  ceras, plumilla, goma, bote de relleno (mira todas las capas), cuentagotas, línea, rectángulo y
+  elipse (contorno o relleno), selección (copiar, cortar, pegar, mover, voltear), hasta 8 capas (ocultar,
+  opacidad, subir, bajar, combinar), color por paleta o tono/intensidad/luz, deshacer y rehacer, zoom.
+  Mando: stick mueve el pincel, A pinta, X deshacer, View rehacer, LB/RB grosor, LT/RT zoom, stick
+  derecho desplaza, Y herramientas, Start publica. Al salir sin publicar se guarda un borrador. En
+  portátiles de doble pantalla, las herramientas van en la otra pantalla.
 - **Juegos** (biblioteca): primero el **selector de consolas** (carrusel con el arte de cada consola,
-  iiDB o el tuyo; ▲ filtra todas/sobremesa/portátiles/PC; A entra). Dentro del catálogo, **LT / RT**
+  iiDB o el tuyo; ▲ filtra todas/sobremesa/portátiles/PC; A entra; Start cambia su icono y su marco
+  entre las alternativas de iiDB, vuelve al dibujo de Plaii o abre la carpeta para poner los tuyos). Dentro del catálogo, **LT / RT**
   pasan a la consola anterior o siguiente sin salir y **B** vuelve al selector. Vistas lista XMB o
   cuadrícula (View / Select). A juega, X favorito, Y ficha, Start opciones.
 - **Ficha del juego** (Y, en cualquier vista, también en cuadrícula): caja, emulador, tiempo jugado,
@@ -32,7 +40,9 @@ Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en 
 - **Galería**: capturas de los juegos integrados (clic en el stick derecho o F12 mientras juegas, o
   «Hacer captura» en el menú de pausa), de la más reciente a la más antigua. A las ve a pantalla
   completa (◀▶ pasa, Y dos veces borra). Se guardan en `<biblioteca>/capturas/<sistema>/<juego>/`.
-- **Trofeos**: logros de RetroAchievements (ver «Trofeos»).
+- **Trofeos**: logros de RetroAchievements y Steam (ver «Trofeos»). A en un juego entra en su lista de
+  logros (conseguidos primero, con fecha); A en un logro abre su detalle (descripción, puntos, fecha,
+  progreso y rareza). X juega.
 - **Ajustes**: carpeta de ROMs y de medios, claves de iiDB y SteamGridDB, región, emuladores y streaming.
   Todo se guarda al momento en `dispositivo.json` de este equipo (nunca en el repo).
   - **A** escribe (en la Steam Deck, Steam + X abre el teclado), **X pega del portapapeles**, **Y borra**.

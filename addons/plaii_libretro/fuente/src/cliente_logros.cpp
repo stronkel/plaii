@@ -149,6 +149,12 @@ void ClienteLogros::preparar_memoria() {
 
 void ClienteLogros::frame() {
 	if (nucleo && nucleo->version_mapa() != version_mapa) preparar_memoria();
+	// PPSSPP (y otros) no dan su memoria hasta que el juego arranca en retro_run: se reintenta
+	// cada medio segundo mientras no haya memoria (como hace RetroArch).
+	else if (nucleo && regiones.total_size == 0 && ++frames_sin_memoria >= 30) {
+		frames_sin_memoria = 0;
+		preparar_memoria();
+	}
 	rc_client_do_frame(cliente);
 }
 void ClienteLogros::inactivo() { rc_client_idle(cliente); }
@@ -193,8 +199,11 @@ Array ClienteLogros::logros() {
 			RC_CLIENT_ACHIEVEMENT_CATEGORY_PROMOTED, RC_CLIENT_ACHIEVEMENT_LIST_GROUPING_LOCK_STATE);
 	if (!lista) return res;
 	for (uint32_t b = 0; b < lista->num_buckets; b++)
-		for (uint32_t i = 0; i < lista->buckets[b].num_achievements; i++)
+		for (uint32_t i = 0; i < lista->buckets[b].num_achievements; i++) {
+			// Los avisos del servidor («Warning: Unknown Emulator»…) no son logros de verdad.
+			if (lista->buckets[b].achievements[i]->id >= 101000000u) continue;
 			res.append(a_diccionario(lista->buckets[b].achievements[i]));
+		}
 	rc_client_destroy_achievement_list(lista);
 	return res;
 }
@@ -249,7 +258,10 @@ void ClienteLogros::cb_evento(const rc_client_event_t *ev, rc_client_t *) {
 	String tipo;
 	Dictionary d;
 	switch (ev->type) {
-		case RC_CLIENT_EVENT_ACHIEVEMENT_TRIGGERED: tipo = "logro"; d = a_diccionario(ev->achievement); break;
+		case RC_CLIENT_EVENT_ACHIEVEMENT_TRIGGERED:
+			tipo = ev->achievement->id >= 101000000u ? "aviso" : "logro";
+			d = a_diccionario(ev->achievement);
+			break;
 		case RC_CLIENT_EVENT_GAME_COMPLETED: tipo = "completado"; break;
 		case RC_CLIENT_EVENT_ACHIEVEMENT_PROGRESS_INDICATOR_SHOW:
 		case RC_CLIENT_EVENT_ACHIEVEMENT_PROGRESS_INDICATOR_UPDATE: tipo = "progreso"; d = a_diccionario(ev->achievement); break;

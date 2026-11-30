@@ -173,13 +173,14 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 func _grande(g: Dictionary) -> void:
 	var p := PanelContainer.new()
 	p.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	p.add_theme_stylebox_override("panel", Tema.caja(Tema.color_sistema(g.sistema), 26, 0))
+	var base := Tema.color_sistema(g.sistema)
+	p.add_theme_stylebox_override("panel", Tema.caja(base.darkened(0.25), 26, 0))
 	var fondo := TextureRect.new()
 	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	fondo.mouse_filter = MOUSE_FILTER_IGNORE
 	p.add_child(fondo)
-	_imagen(g.sistema, g.juego, "hero", fondo)
+	_fondo_seguir(g, fondo)
 	var sombra := TextureRect.new()
 	var gr := Gradient.new()
 	gr.set_color(0, Color(0, 0, 0, 0))
@@ -210,7 +211,8 @@ func _grande(g: Dictionary) -> void:
 	v.add_child(hueco)
 	var n := Tema.etiqueta(32, Color.WHITE, true)
 	n.text = str(g.juego.nombre)
-	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	n.clip_text = true
 	v.add_child(n)
 	var partes: Array = []
 	if int(g.total) > 0:
@@ -221,8 +223,37 @@ func _grande(g: Dictionary) -> void:
 		partes.append("en «Jugar a continuación»")
 	var d := Tema.etiqueta(16, Color(1, 1, 1, 0.85), true)
 	d.text = " · ".join(partes)
+	d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	d.clip_text = true
 	v.add_child(d)
 	_agregar(p, {"tipo": "seguir", "sistema": g.sistema, "juego": g.juego})
+
+
+## Fondo de «Seguir jugando»: héroe del juego; si no hay, tu última captura; si no, la caja
+## desenfocada; si no, el color de la consola (nunca negro).
+func _fondo_seguir(g: Dictionary, fondo: TextureRect) -> void:
+	var clave := Medios.clave_de(g.sistema, g.juego, "hero")
+	var tex: Texture2D = app.medios.textura(clave)
+	if tex:
+		fondo.texture = tex
+		return
+	var caps: Array = SeccionGaleria.capturas_de(g.sistema, g.juego)
+	if not caps.is_empty():
+		var im := Image.load_from_file(str(caps[0].ruta))
+		if im:
+			fondo.texture = ImageTexture.create_from_image(im)
+	if fondo.texture == null:
+		for tipo in ["cover", "icon"]:
+			var t2: Texture2D = app.medios.textura(Medios.clave_de(g.sistema, g.juego, tipo))
+			if t2:
+				fondo.texture = t2
+				fondo.modulate = Color(1, 1, 1, 0.8)
+				break
+	# El héroe puede llegar más tarde (descarga): entonces sustituye a lo de reserva.
+	if not _imagenes.has(clave):
+		_imagenes[clave] = []
+	_imagenes[clave].append(fondo)
+	app.medios.pedir(g.sistema, g.juego, "hero")
 
 
 func _pequena(g: Dictionary) -> void:
@@ -295,35 +326,46 @@ func _agregar(nodo: Control, datos: Dictionary) -> void:
 	tarjetas.append(datos)
 
 
-## Coloca el mosaico en el espacio de la sección: grande a la izquierda, 2×2 a la derecha, anchas abajo.
+## Coloca el mosaico con proporciones fijas y centrado: así no se deforma en pantallas
+## panorámicas ni en la Deck. Grande (16:9) a la izquierda, 2×2 cuadradas a la derecha, anchas abajo.
 func _colocar() -> void:
 	if tarjetas.is_empty() or size.x < 10:
 		return
-	var margen := 40.0
-	var ancho := size.x - margen * 2
 	var hay_anchas := tarjetas.any(func(t): return t.get("ancha", false))
-	var alto_anchas := 96.0 if hay_anchas else 0.0
-	var alto_arriba := size.y - 16 - alto_anchas - (HUECO if hay_anchas else 0.0) - 8
-	var lado := minf((alto_arriba - HUECO) / 2.0, (ancho * 0.45 - HUECO) / 2.0)
-	var ancho_grande := ancho - (lado * 2 + HUECO * 2) if tarjetas.any(func(t): return t.tipo == "juego") else ancho
+	var hay_peq := tarjetas.any(func(t): return t.tipo == "juego")
+	var alto_anchas := 92.0 if hay_anchas else 0.0
+	var disp := Vector2(size.x - 80, size.y - 16)
+	var alto_arriba := disp.y - alto_anchas - (HUECO if hay_anchas else 0.0)
+	# Ancho que pediría la fila de arriba con ese alto; si no cabe, se reduce el alto.
+	var lado := (alto_arriba - HUECO) / 2.0
+	var ancho_grande := alto_arriba * 16.0 / 9.0
+	var ancho_total := ancho_grande + ((lado * 2 + HUECO * 2) if hay_peq else 0.0)
+	if ancho_total > disp.x:
+		var f := disp.x / ancho_total
+		alto_arriba *= f
+		lado = (alto_arriba - HUECO) / 2.0
+		ancho_grande = alto_arriba * 16.0 / 9.0
+		ancho_total = disp.x
+	var x0 := (size.x - ancho_total) / 2.0
+	var y0 := 8.0 + maxf(0.0, (disp.y - alto_arriba - alto_anchas - (HUECO if hay_anchas else 0.0)) / 2.0)
 	var k := 0
 	var anchas: Array = tarjetas.filter(func(t): return t.get("ancha", false))
 	for t in tarjetas:
 		var n: Control = t.nodo
 		match t.tipo:
 			"seguir", "bienvenida":
-				n.position = Vector2(margen, 8)
-				n.size = Vector2(ancho_grande, alto_arriba)
+				n.position = Vector2(x0, y0)
+				n.size = Vector2(ancho_grande if hay_peq else ancho_total, alto_arriba)
 			"juego":
-				n.position = Vector2(margen + ancho_grande + HUECO + (k % 2) * (lado + HUECO), 8 + (k / 2) * (lado + HUECO))
+				n.position = Vector2(x0 + ancho_grande + HUECO + (k % 2) * (lado + HUECO), y0 + (k / 2) * (lado + HUECO))
 				n.size = Vector2(200, 200)
 				var base := maxf(n.size.x, n.get_combined_minimum_size().x)
 				n.scale = Vector2.ONE * (lado / base)
 				k += 1
 			_:
 				var j := anchas.find(t)
-				var w := (ancho - HUECO * (anchas.size() - 1)) / anchas.size()
-				n.position = Vector2(margen + j * (w + HUECO), 8 + alto_arriba + HUECO)
+				var w := (ancho_total - HUECO * (anchas.size() - 1)) / anchas.size()
+				n.position = Vector2(x0 + j * (w + HUECO), y0 + alto_arriba + HUECO)
 				n.size = Vector2(w, alto_anchas)
 		t["rect"] = Rect2(n.position, n.size * n.scale)
 
