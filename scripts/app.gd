@@ -564,7 +564,32 @@ func aplicar_pantalla() -> void:
 ## F11 / Alt+Intro: alterna pantalla completa y ventana, y lo recuerda.
 ## Ratón (antes que la interfaz, para que funcione sobre cualquier tarjeta o lista):
 ## rueda = arriba/abajo (izquierda/derecha en carruseles) y clic derecho = B.
+## Gatillos (LT/RT) y sticks como acción: Godot da «pulsado» en cada lectura por encima del umbral,
+## así que un apretón contaba dos o tres veces. Solo vale el momento en que se cruza el umbral.
+var _ejes_pulsados := {}
+
+
+func _eje_repetido(event: InputEvent) -> bool:
+	if not event is InputEventJoypadMotion:
+		return false
+	var m := event as InputEventJoypadMotion
+	if m.axis != JOY_AXIS_TRIGGER_LEFT and m.axis != JOY_AXIS_TRIGGER_RIGHT:
+		return false
+	var clave := "%d:%d" % [m.device, m.axis]
+	var dentro := absf(m.axis_value) >= 0.5
+	var antes := bool(_ejes_pulsados.get(clave, false))
+	if dentro and not antes:
+		_ejes_pulsados[clave] = true
+		return false
+	if not dentro and antes and absf(m.axis_value) < 0.3:   # un poco de margen para soltar
+		_ejes_pulsados[clave] = false
+	return true
+
+
 func _input(event: InputEvent) -> void:
+	if _eje_repetido(event) and not _jugando():
+		get_viewport().set_input_as_handled()
+		return
 	# Home con una película o una app de Media abierta: se cierra y se vuelve a Plaii.
 	if medio_activo and pid_activo > 0 and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_GUIDE:
 		OS.kill(pid_activo)

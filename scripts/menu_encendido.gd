@@ -101,24 +101,24 @@ func _hacer(id: String) -> void:
 			app.add_child(r)
 		"suspender":
 			cerrar()
-			_sistema("suspender")
+			sistema(app, "suspender")
 		"reiniciar", "apagar":
 			app.mostrar_estado("Apagando…" if id == "apagar" else "Reiniciando…")
-			_antes_de_apagar()
-			_sistema(id)
+			antes_de_apagar(app)
+			sistema(app, id)
 		"cerrar":
-			_antes_de_apagar()
+			antes_de_apagar(app)
 			app.get_tree().quit()
 
 
 ## Guarda lo pendiente (configuración y nube) antes de apagar o cerrar.
-func _antes_de_apagar() -> void:
+static func antes_de_apagar(app: Node) -> void:
 	Config.guardar()
 	if app.has_method("sincronizar_nube"):
 		app.sincronizar_nube(false)
 
 
-func _sistema(accion: String) -> void:
+static func sistema(app: Node, accion: String) -> void:
 	var r := 0
 	if OS.get_name() == "Windows":
 		match accion:

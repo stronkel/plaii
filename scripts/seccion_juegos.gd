@@ -1,15 +1,17 @@
 class_name SeccionJuegos
 extends Seccion
-## Juegos en un solo nivel: arriba la barra de sistemas y debajo sus juegos, en vista «lista»
-## (vertical, estilo XMB) o «cuadrícula». View/Select alterna la vista (se recuerda).
-## Cambiar de sistema: ◀▶ en la lista; en la cuadrícula, ▲ desde la primera fila sube a la barra
-## y ahí ◀▶; también LT/RT o clic en la barra. Se recuerda el último sistema.
+## Juegos en un solo nivel: arriba la tira de consolas (sus iconos) y debajo sus juegos, en vista
+## «juego» (el elegido a toda pantalla con sus tarjetas: VistaJuego), «carrusel» o «cuadrícula».
+## View/Select alterna la vista (se recuerda). Cambiar de consola: LT/RT, o ▲ hasta la tira y ◀▶,
+## o clic en su icono. Se recuerda la última consola.
 ## A: jugar · X: favorito · Y: ficha · Start: opciones del juego · B: Inicio
 
 const SEP := 26
-const ALTO_BARRA := 58
-const VISTAS := ["lista", "carrusel", "cuadricula"]
-const NOMBRES_VISTA := {"lista": "Columna (XMB)", "carrusel": "Carrusel (portátil)", "cuadricula": "Cuadrícula (sobremesa)"}
+const ALTO_BARRA := 76
+const VISTAS := ["juego", "carrusel", "cuadricula"]
+const NOMBRES_VISTA := {"juego": "Juego (tarjetas)", "carrusel": "Carrusel (portátil)", "cuadricula": "Cuadrícula (sobremesa)"}
+const ICONO_BARRA := 52.0
+const ICONO_BARRA_ACTIVO := 64.0
 const FILTROS := ["todos", "favoritos", "jugados", "sin_jugar", "ocultos"]
 const NOMBRES_FILTRO := {"todos": "Todos", "favoritos": "Favoritos", "jugados": "Jugados", "sin_jugar": "Sin jugar", "ocultos": "Ocultos"}
 
@@ -43,7 +45,8 @@ var info_caja_img: TextureRect
 var scroll: ScrollContainer       # vista cuadrícula
 var grid: Control                 # lienzo de la cuadrícula (tarjetas colocadas a mano, virtual)
 var vacio: Label
-var barra: HBoxContainer          # barra de sistemas
+var barra: Control                # tira de consolas (iconos)
+var vista_juego: VistaJuego       # vista «juego»
 var chip_filtro: PanelContainer
 var chip_texto: Label
 var selector: SelectorConsolas    # Biblioteca · elegir consola (pantalla de entrada)
@@ -57,9 +60,17 @@ func _init(p_app: Node) -> void:
 	lista.offset_top = ALTO_BARRA
 	add_child(lista)
 
-	barra = HBoxContainer.new()
-	barra.add_theme_constant_override("separation", 10)
-	barra.position = Vector2(24, 6)
+	vista_juego = VistaJuego.new(p_app, self)
+	vista_juego.offset_top = ALTO_BARRA
+	vista_juego.visible = false
+	add_child(vista_juego)
+
+	barra = Control.new()
+	barra.set_anchors_preset(PRESET_TOP_WIDE)
+	barra.custom_minimum_size.y = ALTO_BARRA
+	barra.size.y = ALTO_BARRA
+	barra.clip_contents = true
+	barra.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(barra)
 
 	# Panel de información a la derecha de la lista.
@@ -126,6 +137,7 @@ func _init(p_app: Node) -> void:
 	add_child(chip_filtro)
 
 	resized.connect(_recolocar_info)
+	resized.connect(func(): if not en_consolas and ids_sistemas.size() > 0: _construir_barra())
 	selector = SelectorConsolas.new(p_app)
 	selector.visible = false
 	add_child(selector)
@@ -164,7 +176,7 @@ func al_mostrar() -> void:
 ## Biblioteca · elegir consola (B desde el catálogo, o al entrar desde el dock).
 func _mostrar_consolas() -> void:
 	en_consolas = true
-	for n in [lista, scroll, panel_info, info_caja, barra, chip_filtro, vacio]:
+	for n in [lista, scroll, panel_info, info_caja, barra, chip_filtro, vacio, vista_juego]:
 		n.visible = false
 	selector.visible = true
 	selector.preparar(_sistema_actual() if cargado else _sistema_inicial())
@@ -286,8 +298,8 @@ func _refiltrar() -> void:
 
 
 func vista() -> String:
-	var v: String = str(Config.obtener(["interfaz", "vista_juegos"], "lista"))
-	return v if v in VISTAS else "lista"
+	var v: String = str(Config.obtener(["interfaz", "vista_juegos"], "juego"))
+	return v if v in VISTAS else "juego"   # «lista» (columna XMB) de antes → «juego»
 
 
 ## Para el fondo con la imagen del juego (en una saga, la de su primer juego).
@@ -331,9 +343,11 @@ func titulo() -> String:
 func ayuda() -> Array:
 	if en_consolas:
 		return [["B", "Inicio"], ["◀▶", "Consola"], ["▲", "Filtro"], ["Y", "Buscar"], ["Start", "Icono y marco"], ["A", "Entrar"]]
-	var sistema := ["◀▶", "Sistema"] if vista() == "lista" or en_barra else ["▲", "Sistemas"]
-	if vista() == "carrusel" and not en_barra:
-		sistema = ["▲", "Sistemas"]
+	if en_barra:
+		return [["◀▶", "Consola"], ["A", "Entrar"], ["▼", "Juegos"]]
+	if vista() == "juego" and not juegos.is_empty():
+		return vista_juego.ayuda()
+	var sistema := ["▲", "Consolas"]
 	if _es_saga(seleccion) and not en_barra:
 		return [["B", "Inicio"], sistema, ["View", "Vista"], ["Start", "Opciones"], ["A", "Abrir saga"]]
 	var volver := ["B", saga_abierta] if saga_abierta != "" else ["B", "Consolas"]
@@ -355,6 +369,14 @@ func entrada(event: InputEvent) -> bool:
 			app.abrir_modal(MenuConsola.new(app, selector.elegido()))
 			return true
 		return false   # B: Inicio
+	if vista() == "juego" and not en_barra and not juegos.is_empty():
+		if event.is_action_pressed("ui_cancel") and vista_juego.zona != "fila":
+			vista_juego.zona = "fila"
+			vista_juego._marcar()
+			return true
+		if event.is_action_pressed("ui_accept"):
+			vista_juego.activar()
+			return true
 	if event.is_action_pressed("ui_cancel") and saga_abierta == "" and not en_barra:
 		_mostrar_consolas()
 		return true
@@ -423,13 +445,11 @@ func mover(d: Vector2i) -> void:
 			_info_juego()
 			_pedir_visibles()
 		return
-	if vista() == "lista":
-		if d.x != 0:
-			_cambiar_sistema(d.x)
-		elif d.y != 0 and lista.mover(d.y):
-			seleccion = lista.seleccion
-			_info_juego()
-			_pedir_visibles()
+	if vista() == "juego":
+		if d.y < 0 and (vista_juego.zona == "fila" or juegos.is_empty()):
+			_entrar_barra()
+		elif not juegos.is_empty():
+			vista_juego.mover(d)
 		return
 	_mover_cuadricula(d)
 
@@ -459,36 +479,68 @@ func _on_cuadricula_pulsada(i: int) -> void:
 
 func _construir_barra() -> void:
 	for c in barra.get_children():
+		barra.remove_child(c)
 		c.queue_free()
+	# Iconos de las consolas (los del paquete incluido o los propios); la elegida, más grande y
+	# con su nombre al lado. La tira se desplaza para que la elegida quede siempre a la vista.
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 10)
+	fila.alignment = BoxContainer.ALIGNMENT_BEGIN
+	fila.position = Vector2(24, 0)
+	fila.size.y = ALTO_BARRA
+	barra.add_child(fila)
+	var activo_nodo: Control = null
 	for i in ids_sistemas.size():
 		var id: String = ids_sistemas[i]
 		var activo: bool = i == indice_sistema
-		var chip := PanelContainer.new()
-		var estilo := Tema.pildora(Tema.color_sistema(id) if activo else Tema.SUPERFICIE, 20, 8)
-		if activo and en_barra:
-			estilo.border_color = Color.WHITE
-			estilo.set_border_width_all(3)
-			estilo.shadow_color = Color(Tema.ACENTO, 0.7)
-			estilo.shadow_size = 12
-		chip.add_theme_stylebox_override("panel", estilo)
-		var fila := HBoxContainer.new()
-		fila.add_theme_constant_override("separation", 8)
-		var punto := Panel.new()
-		punto.custom_minimum_size = Vector2(12, 12)
-		punto.size_flags_vertical = SIZE_SHRINK_CENTER
-		punto.add_theme_stylebox_override("panel", Tema.pildora(Color.WHITE if activo else Tema.color_sistema(id), 6, 0))
-		fila.add_child(punto)
-		var nombre := Tema.etiqueta(17, Color.WHITE if activo else Tema.TEXTO, true)
-		nombre.text = Config.sistemas[id].nombre if activo else Tema.sigla_sistema(id)
-		fila.add_child(nombre)
-		var n := Indice.cargar(id).size()
-		if n > 0:
-			var cuenta := Tema.etiqueta(14, Color(1, 1, 1, 0.8) if activo else Tema.TEXTO_SUAVE, true)
-			cuenta.text = str(n)
-			fila.add_child(cuenta)
-		chip.add_child(fila)
-		Tema.clicable(chip, _ir_a_sistema.bind(i))
-		barra.add_child(chip)
+		var lado := ICONO_BARRA_ACTIVO if activo else ICONO_BARRA
+		var icono := Panel.new()
+		var estilo := Tema.caja(Tema.color_sistema(id), 14, 8 if activo else 0)
+		if activo:
+			estilo.border_color = Color.WHITE if en_barra else Color(1, 1, 1, 0.55)
+			estilo.set_border_width_all(4 if en_barra else 2)
+			if en_barra:
+				estilo.shadow_color = Color(Tema.ACENTO, 0.7)
+				estilo.shadow_size = 14
+		icono.add_theme_stylebox_override("panel", estilo)
+		icono.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		icono.custom_minimum_size = Vector2(lado, lado)
+		icono.size_flags_vertical = SIZE_SHRINK_CENTER
+		icono.tooltip_text = str(Config.sistemas[id].nombre)
+		Emblemas.llenar(icono, id, lado)
+		if not activo:
+			icono.modulate = Color(1, 1, 1, 0.9) if Indice.cargar(id).size() > 0 else Color(1, 1, 1, 0.4)
+		Tema.clicable(icono, _ir_a_sistema.bind(i))
+		fila.add_child(icono)
+		if activo:
+			activo_nodo = icono
+			var nombre := Tema.etiqueta(22, Tema.TEXTO, true)
+			var n := Indice.cargar(id).size()
+			nombre.text = str(Config.sistemas[id].nombre) + ("  ·  %d" % n if n > 0 else "")
+			nombre.size_flags_vertical = SIZE_SHRINK_CENTER
+			nombre.mouse_filter = MOUSE_FILTER_IGNORE
+			fila.add_child(nombre)
+			var hueco := Control.new()
+			hueco.custom_minimum_size.x = 8
+			fila.add_child(hueco)
+	if activo_nodo:
+		activo_nodo.set_meta("activo", true)
+	_desplazar_barra.call_deferred()
+
+
+## Con la fila ya medida, se desplaza para que la consola elegida no quede fuera.
+func _desplazar_barra() -> void:
+	if barra.get_child_count() == 0:
+		return
+	var fila: Control = barra.get_child(barra.get_child_count() - 1)
+	var ancho := barra.size.x - 48
+	var total := fila.get_combined_minimum_size().x
+	fila.position.x = 24
+	if total <= ancho:
+		return
+	for c in fila.get_children():
+		if c.has_meta("activo"):
+			fila.position.x = 24 - clampf(c.position.x - ancho * 0.35, 0.0, total - ancho)
 
 
 func _ir_a_sistema(i: int) -> void:
@@ -498,6 +550,9 @@ func _ir_a_sistema(i: int) -> void:
 
 func _entrar_barra() -> void:
 	en_barra = true
+	if vista() == "juego":
+		vista_juego.zona = "fuera"
+		vista_juego._marcar()
 	if _tarjeta(seleccion):
 		_tarjeta(seleccion).seleccionar(false)
 	_construir_barra()
@@ -506,6 +561,9 @@ func _entrar_barra() -> void:
 
 func _salir_barra() -> void:
 	en_barra = false
+	if vista() == "juego":
+		vista_juego.zona = "fila"
+		vista_juego._marcar()
 	if _tarjeta(seleccion):
 		_tarjeta(seleccion).seleccionar(true)
 	_construir_barra()
@@ -552,11 +610,13 @@ func _construir_juegos() -> void:
 	tarjetas = []
 	clave_a_indice.clear()
 	_mosaico_de.clear()
-	var es_lista := vista() != "cuadricula"     # columna o carrusel: la misma tira animada
-	lista.horizontal = vista() == "carrusel"
+	var es_juego := vista() == "juego"
+	var es_lista := vista() == "carrusel"
+	lista.horizontal = true
 	lista.visible = es_lista
-	scroll.visible = not es_lista
+	scroll.visible = vista() == "cuadricula"
 	panel_info.visible = es_lista
+	vista_juego.visible = es_juego and not juegos.is_empty()
 	info_caja.visible = false   # se muestra cuando haya caja del juego elegido
 	vacio.visible = juegos.is_empty()
 	chip_filtro.visible = filtro() != "todos"
@@ -575,7 +635,10 @@ func _construir_juegos() -> void:
 			for k in mini(juegos[i].miembros.size(), 4):
 				_mosaico_de[Medios.clave_de(id, juegos[i].miembros[k])] = [i, k]
 	# Solo se crean las tarjetas de cerca de la selección (lista) o de las filas a la vista (cuadrícula).
-	if es_lista:
+	if es_juego:
+		vista_juego.zona = "fuera" if en_barra else "fila"
+		vista_juego.pintar()
+	elif es_lista:
 		_recolocar_info()
 		lista.preparar(juegos.size(), _crear_tarjeta.bind(true))
 		tarjetas = lista.tarjetas
@@ -855,7 +918,7 @@ func _asegurar_visible(i: int) -> void:
 
 ## Pide solo las imágenes a la vista (filas visibles o vecinas en la lista).
 func _pedir_visibles() -> void:
-	if tarjetas.is_empty() or not is_visible_in_tree():
+	if tarjetas.is_empty() or not is_visible_in_tree() or vista() == "juego":
 		return
 	var indices: Array = []
 	if vista() != "cuadricula":
@@ -889,7 +952,9 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 		_tarjeta(i).poner_textura(tex)
 	if seleccion < juegos.size() and clave == Medios.clave_de(_sistema_actual(), juegos[seleccion], "cover"):
 		info_caja_img.texture = tex
-		info_caja.visible = vista() != "cuadricula"
+		info_caja.visible = vista() == "carrusel"
+	if vista() == "juego" and vista_juego.visible:
+		vista_juego.al_caratula(clave, tex)
 
 
 func _actualizar_favoritos() -> void:
@@ -897,8 +962,19 @@ func _actualizar_favoritos() -> void:
 	for i in mini(tarjetas.size(), juegos.size()):
 		if _tarjeta(i):
 			_tarjeta(i).poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
-	if vista() != "cuadricula":
+	if vista() == "carrusel":
 		_info_juego()
+	elif vista() == "juego" and vista_juego.visible:
+		vista_juego.pintar()
+
+
+## Vista «juego»: elegir otro juego de la fila.
+func elegir_juego(i: int) -> void:
+	if i < 0 or i >= juegos.size() or i == seleccion:
+		return
+	seleccion = i
+	vista_juego.pintar()
+	app.actualizar_ayuda()
 
 
 func _sistema_actual() -> String:

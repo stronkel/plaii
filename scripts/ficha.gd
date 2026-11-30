@@ -337,7 +337,7 @@ func _imagenes() -> Array:
 	var caja: String = app.medios._archivo_local(sistema_id, juego, "cover")
 	if caja != "":
 		res.append(caja)
-	var dir := Integrado.dir_capturas().path_join(sistema_id).path_join(str(juego.ruta).get_file().get_basename())
+	var dir := Integrado.dir_capturas_juego(sistema_id, juego)
 	if DirAccess.dir_exists_absolute(dir):
 		var capturas := Array(DirAccess.get_files_at(dir)).filter(func(f): return f.ends_with(".png"))
 		capturas.sort()

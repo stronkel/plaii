@@ -71,6 +71,7 @@ func _ready() -> void:
 
 
 func al_mostrar() -> void:
+	app.logros.refrescar_usuario()
 	_pintar()
 	if fuente() != "steam":
 		app.logros.actualizar_historial()

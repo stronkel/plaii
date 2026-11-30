@@ -57,7 +57,7 @@ func ayuda() -> Array:
 
 ## Capturas de un juego, de la más reciente a la más antigua: [{ruta, video}] (para la biblioteca).
 static func capturas_de(sistema_id: String, juego: Dictionary) -> Array:
-	var dir := Integrado.dir_capturas().path_join(sistema_id).path_join(str(juego.get("ruta", "")).get_file().get_basename())
+	var dir := Integrado.dir_capturas_juego(sistema_id, juego)
 	var res: Array = []
 	if not DirAccess.dir_exists_absolute(dir):
 		return res
@@ -84,6 +84,8 @@ func recargar() -> void:
 				continue   # carpetas de otros perfiles
 			for jg in DirAccess.get_directories_at(base.path_join(sis)):
 				var dir := base.path_join(sis).path_join(jg)
+				var marca = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("juego.json"))) if FileAccess.file_exists(dir.path_join("juego.json")) else null
+				var de: Dictionary = marca if typeof(marca) == TYPE_DICTIONARY else {}
 				for f in DirAccess.get_files_at(dir):
 					if f.get_extension().to_lower() == "png":
 						var video := ""
@@ -91,7 +93,8 @@ func recargar() -> void:
 							video = dir.path_join(f.trim_suffix(".video.png") + ".mp4")
 							if not FileAccess.file_exists(video):
 								continue
-						lista.append({"ruta": dir.path_join(f), "sistema": sis, "juego": Biblioteca.limpiar_nombre(jg), "carpeta": jg,
+						lista.append({"ruta": dir.path_join(f), "sistema": sis, "juego": str(de.get("nombre", Biblioteca.limpiar_nombre(jg))), "carpeta": jg,
+							"juego_ruta": str(de.get("ruta", "")), "juego_archivo": str(de.get("archivo", "")),
 							"fecha": FileAccess.get_modified_time(dir.path_join(f)), "video": video})
 	lista.sort_custom(func(a, b): return a.fecha > b.fecha)
 	capturas = lista

@@ -1,0 +1,509 @@
+class_name VistaJuego
+extends Control
+## Vista «Juego» de la Biblioteca: el juego elegido a toda pantalla con su imagen, una fila con los
+## demás juegos de la consola arriba, «Jugar» y «Seguir donde lo dejé», y debajo sus tarjetas:
+## Trofeos, Capturas, Partidas y Datos. A en una tarjeta la abre (TarjetaJuego) en esa pestaña.
+## Zonas: fila de juegos (◀▶) → botones (▼) → tarjetas (▼). ▲ vuelve.
+
+const TAM_FILA := 112.0
+const TAM_ELEGIDO := 150.0
+const TARJETAS := ["trofeos", "capturas", "partidas", "datos"]
+
+var app: Node
+var seccion: Node            # SeccionJuegos
+var zona := "fila"           # "fila" | "botones" | "tarjetas"
+var boton := 0
+var tarjeta := 0
+var _fondo: TextureRect
+var _velo: TextureRect
+var _fila: Control
+var _info: VBoxContainer
+var _lado := TAM_ELEGIDO
+var _tam_tarjetas := Vector2.ZERO
+var _meta: Label
+var _titulo: Label
+var _botones: HBoxContainer
+var _linea: Label
+var _tarjetas: HBoxContainer
+var _acciones_botones: Array = []   # ["jugar" | "seguir" | "opciones" | "instalar"]
+var _turno := 0
+var _claves: Dictionary = {}     # claves de imagen que se ven ahora (fila, fondo)
+var _repintar := false
+
+
+func _init(p_app: Node, p_seccion: Node) -> void:
+	app = p_app
+	seccion = p_seccion
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	clip_contents = true
+	_fondo = TextureRect.new()
+	_fondo.set_anchors_preset(PRESET_FULL_RECT)
+	_fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_fondo.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_fondo)
+	# Velo: oscuro a la izquierda (texto) y abajo (tarjetas), transparente arriba a la derecha.
+	_velo = TextureRect.new()
+	var g := Gradient.new()
+	g.set_color(0, Color(0.04, 0.05, 0.09, 0.92))
+	g.set_color(1, Color(0.04, 0.05, 0.09, 0.15))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0.0, 0.8)
+	gt.fill_to = Vector2(0.85, 0.15)
+	_velo.texture = gt
+	_velo.set_anchors_preset(PRESET_FULL_RECT)
+	_velo.stretch_mode = TextureRect.STRETCH_SCALE
+	_velo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_velo.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_velo)
+	_fila = Control.new()
+	_fila.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_fila)
+	var info := VBoxContainer.new()
+	_info = info
+	info.position = Vector2(40, 240)
+	info.custom_minimum_size.x = 760
+	info.add_theme_constant_override("separation", 6)
+	info.alignment = BoxContainer.ALIGNMENT_END
+	info.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(info)
+	_meta = _blanca(15, 0.8)
+	info.add_child(_meta)
+	_titulo = _blanca(42, 1.0)
+	_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_titulo.max_lines_visible = 2
+	info.add_child(_titulo)
+	_botones = HBoxContainer.new()
+	_botones.add_theme_constant_override("separation", 12)
+	info.add_child(_botones)
+	_linea = _blanca(15, 0.85)
+	info.add_child(_linea)
+	_tarjetas = HBoxContainer.new()
+	_tarjetas.add_theme_constant_override("separation", 16)
+	add_child(_tarjetas)
+	resized.connect(func(): _colocar(); _pintar_fila())
+
+
+func _blanca(tam: int, alfa: float) -> Label:
+	var l := Tema.etiqueta(tam, Color(1, 1, 1, alfa), true)
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.35))
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	return l
+
+
+## Todo se coloca según el alto disponible: tarjetas abajo, el título y los botones encima y la
+## fila de juegos arriba con el hueco que quede (en pantallas bajas, más pequeña).
+func _colocar() -> void:
+	if size.y < 10:
+		return
+	var alto_t := clampf(size.y * 0.3, 128.0, 196.0)
+	var y_t := size.y - alto_t - 14
+	var ancho := size.x - 80
+	var n := _tarjetas.get_child_count()
+	var suma := 0.0
+	for c in _tarjetas.get_children():
+		suma += float(c.get_meta("peso", 1.0))
+	_tarjetas.position = Vector2(40, y_t)
+	for c in _tarjetas.get_children():
+		var w := (ancho - 16.0 * (n - 1)) * float(c.get_meta("peso", 1.0)) / maxf(suma, 1.0)
+		c.custom_minimum_size = Vector2(w, alto_t)
+		for l in c.find_children("*", "Label", true, false):
+			if (l as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+				l.custom_minimum_size.x = w - 34
+	_tarjetas.size = Vector2(ancho, alto_t)
+	_tam_tarjetas = Vector2(ancho, alto_t)
+	# Los textos con ajuste de línea piden mucho alto mientras no saben su ancho: el contenedor
+	# crece y no vuelve a encoger solo. Se recoloca en el fotograma siguiente.
+	var tam_info := _info.size
+	(func():
+		if is_instance_valid(_tarjetas):
+			_tarjetas.size = _tam_tarjetas
+			_info.size = tam_info).call_deferred()
+	_titulo.max_lines_visible = 2 if size.y > 600 else 1
+	var alto_info := _info.get_combined_minimum_size().y
+	if _titulo.get_line_count() > _titulo.max_lines_visible:
+		alto_info -= (_titulo.get_line_count() - _titulo.max_lines_visible) * _titulo.get_line_height()
+	_lado = clampf(y_t - 14 - alto_info - 34, 72.0, TAM_ELEGIDO)
+	# El bloque de texto llena el hueco entre la fila y las tarjetas, pegado abajo.
+	var arriba := 14 + _lado + 14
+	_info.position = Vector2(40, arriba)
+	_info.size = Vector2(760, maxf(y_t - 14 - arriba, 10.0))
+
+
+func _juego() -> Dictionary:
+	var i: int = seccion.seleccion
+	return seccion.juegos[i] if i < seccion.juegos.size() else {}
+
+
+## Rehace todo para el juego elegido.
+func pintar() -> void:
+	_turno += 1
+	var j := _juego()
+	var id: String = seccion._sistema_actual()
+	if j.is_empty():
+		_titulo.text = ""
+		_meta.text = ""
+		_linea.text = ""
+		for c in _botones.get_children():
+			c.queue_free()
+		for c in _tarjetas.get_children():
+			c.queue_free()
+		_fondo.texture = null
+		_pintar_fila()
+		return
+	var es_saga: bool = j.has("saga")
+	var real: Dictionary = j.miembros[0] if es_saga else j
+	_titulo.text = str(j.get("saga", j.nombre))
+	var datos: Dictionary = app.medios.info(id, real)
+	var meta: Array = [str(Config.sistemas.get(id, {}).get("nombre", id))]
+	if datos.get("year") != null:
+		meta.append(str(int(datos.year)))
+	for k in ["developer", "genre"]:
+		if str(datos.get(k, "")) != "":
+			meta.append(str(datos[k]))
+	_meta.text = " · ".join(meta)
+	# Fondo: el héroe del juego; si no, su caja o captura.
+	var tex: Texture2D = app.medios.textura(Medios.clave_de(id, real, "hero"))
+	if tex == null:
+		var caps := SeccionGaleria.capturas_de(id, real)
+		if not caps.is_empty():
+			var im := Image.load_from_file(str(caps[0].ruta))
+			if im:
+				tex = ImageTexture.create_from_image(im)
+	if tex == null:
+		tex = app.medios.textura(Medios.clave_de(id, real, "cover"))
+		app.medios.pedir(id, real, "hero")
+	_fondo.texture = tex
+	_claves[Medios.clave_de(id, real, "hero")] = true
+	_claves[Medios.clave_de(id, real, "cover")] = true
+	# Botones.
+	for c in _botones.get_children():
+		_botones.remove_child(c)
+		c.queue_free()
+	_acciones_botones.clear()
+	if es_saga:
+		_boton("abrir", "Abrir saga (%d juegos)" % j.miembros.size(), true)
+	elif j.get("instalado", true) == false:
+		_boton("jugar", "Instalar", true)
+	else:
+		_boton("jugar", "▶  Jugar", true)
+		if Integrado.puede(id) and Integrado.info_ranura(id, j, "auto").existe:
+			_boton("seguir", "Seguir donde lo dejé", false)
+	_boton("opciones", "⋯", false)
+	boton = clampi(boton, 0, _acciones_botones.size() - 1)
+	var stats := Actividad.de_juego(id, str(real.get("ruta", "")))
+	var linea: Array = []
+	linea.append(("%s jugado" % Actividad.duracion(stats.total)) if stats.partidas > 0 else "Sin jugar")
+	if Favoritos.es_favorito(id, str(real.get("ruta", ""))):
+		linea.append("★ favorito")
+	if Pendientes.esta(id, str(real.get("ruta", ""))):
+		linea.append("en «Jugar a continuación»")
+	_linea.text = " · ".join(linea)
+	_pintar_tarjetas(id, real, es_saga)
+	_colocar()
+	_pintar_fila()
+	_marcar()
+
+
+func _boton(accion: String, texto: String, principal: bool) -> void:
+	var p := PanelContainer.new()
+	var l := Tema.etiqueta(20 if principal else 17, Color.WHITE, true)
+	l.text = texto
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	p.set_meta("principal", principal)
+	var k := _acciones_botones.size()
+	Tema.clicable(p, func():
+		zona = "botones"
+		boton = k
+		_marcar()
+		activar())
+	_botones.add_child(p)
+	_acciones_botones.append(accion)
+
+
+func _pintar_fila() -> void:
+	_claves.clear()
+	for c in _fila.get_children():
+		_fila.remove_child(c)
+		c.queue_free()
+	var id: String = seccion._sistema_actual()
+	var sel: int = seccion.seleccion
+	var desde := maxi(sel - 1, 0)
+	var x := 40.0
+	for i in range(desde, mini(seccion.juegos.size(), desde + 10)):
+		var g: Dictionary = seccion.juegos[i]
+		var elegido := i == sel
+		var lado := _lado if elegido else _lado * TAM_FILA / TAM_ELEGIDO
+		var t := Tarjeta.new(str(g.get("saga", g.nombre)), Vector2(lado, lado))
+		t.escalar_al_seleccionar = false
+		var real: Dictionary = g.miembros[0] if g.has("saga") else g
+		t.poner_sistema(id)
+		_claves[Medios.clave_de(id, real)] = true
+		var tx: Texture2D = app.medios.textura(Medios.clave_de(id, real))
+		if tx:
+			t.poner_textura(tx)
+		else:
+			app.medios.pedir(id, real)
+		t.position = Vector2(x, 14 + (_lado - lado))
+		t.size = Vector2(lado, lado)
+		t.seleccionar(elegido and zona == "fila")
+		if not elegido:
+			t.modulate = Color(1, 1, 1, 0.82)
+		var k := i
+		Tema.clicable(t, func():
+			if k == seccion.seleccion:
+				zona = "botones"
+				boton = 0
+				activar()
+			else:
+				seccion.elegir_juego(k))
+		_fila.add_child(t)
+		x += lado + 14
+
+
+## Llega una imagen: si es de las que se ven, se repinta (una vez por fotograma).
+func al_caratula(clave: String, _tex: Texture2D) -> void:
+	if _claves.has(clave) and not _repintar:
+		_repintar = true
+		(func():
+			_repintar = false
+			if is_instance_valid(self) and visible:
+				pintar()).call_deferred()
+
+
+func _tarjeta_panel(clave: String, titulo: String, color: Color, ancho: float) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.set_meta("peso", ancho)
+	p.clip_contents = true
+	p.set_meta("clave", clave)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	var cab := Tema.etiqueta(12, color, true)
+	cab.text = titulo
+	cab.mouse_filter = MOUSE_FILTER_IGNORE
+	v.add_child(cab)
+	var k := _tarjetas.get_child_count()
+	Tema.clicable(p, func():
+		zona = "tarjetas"
+		tarjeta = k
+		_marcar()
+		activar())
+	_tarjetas.add_child(p)
+	return v
+
+
+func _pintar_tarjetas(id: String, j: Dictionary, es_saga: bool) -> void:
+	for c in _tarjetas.get_children():
+		_tarjetas.remove_child(c)
+		c.queue_free()
+	if es_saga:
+		return
+	# Trofeos.
+	var v := _tarjeta_panel("trofeos", "TROFEOS", Color("#f5d27a"), 1.25)
+	var e: Dictionary = app.logros._registro.get(id + "|" + str(j.get("ruta", "")), {})
+	var hechos: Array = Array(e.get("logros", [])).filter(func(l): return l.get("desbloqueado", false))
+	if e.is_empty():
+		v.add_child(_blanca(16, 0.85))
+		v.get_child(1).text = "Aún sin datos de logros.\nJuega una vez con tu cuenta de RetroAchievements."
+		v.get_child(1).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		var n := _blanca(30, 1.0)
+		n.text = "%d / %d" % [int(e.get("desbloqueados", hechos.size())), int(e.get("total", 0))]
+		v.add_child(n)
+		var barra := ProgressBar.new()
+		barra.custom_minimum_size = Vector2(0, 10)
+		barra.show_percentage = false
+		barra.max_value = maxi(int(e.get("total", 1)), 1)
+		barra.value = int(e.get("desbloqueados", hechos.size()))
+		v.add_child(barra)
+		hechos.sort_custom(func(a, b): return int(a.get("fecha", 0)) > int(b.get("fecha", 0)))
+		var ins := HBoxContainer.new()
+		ins.add_theme_constant_override("separation", 6)
+		ins.mouse_filter = MOUSE_FILTER_IGNORE
+		v.add_child(ins)
+		for l in hechos.slice(0, 4):
+			var tr := TextureRect.new()
+			tr.custom_minimum_size = Vector2(40, 40)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.mouse_filter = MOUSE_FILTER_IGNORE
+			ins.add_child(tr)
+			app.logros.insignia(str(l.get("insignia", "")), func(t): if is_instance_valid(tr): tr.texture = t)
+		if not hechos.is_empty():
+			var u := _blanca(12, 0.8)
+			u.text = "Último: «%s»" % hechos[0].titulo
+			u.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			u.clip_text = true
+			v.add_child(u)
+	# Capturas.
+	var vc := _tarjeta_panel("capturas", "CAPTURAS Y VÍDEOS", Color("#9cc7f5"), 1.4)
+	var caps := SeccionGaleria.capturas_de(id, j)
+	vc.get_child(0).text = "CAPTURAS Y VÍDEOS · %d" % caps.size()
+	if caps.is_empty():
+		var l2 := _blanca(15, 0.8)
+		l2.text = "Aún no hay. Botón de captura o Select + R1 mientras juegas.\nAl saltar un trofeo se hace sola."
+		l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vc.add_child(l2)
+	else:
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 6)
+		fila.size_flags_vertical = SIZE_EXPAND_FILL
+		fila.mouse_filter = MOUSE_FILTER_IGNORE
+		vc.add_child(fila)
+		var turno := _turno
+		for c in caps.slice(0, 3):
+			var tr := TextureRect.new()
+			tr.custom_minimum_size = Vector2(40, 0)
+			tr.size_flags_horizontal = SIZE_EXPAND_FILL
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.mouse_filter = MOUSE_FILTER_IGNORE
+			fila.add_child(tr)
+			_miniatura(str(c.ruta), tr, turno)
+	# Partidas.
+	var vp := _tarjeta_panel("partidas", "PARTIDAS", Color("#c5c3ff"), 1.0)
+	var lineas: Array = []
+	if Integrado.puede(id):
+		for r in ["auto"] + JuegoIntegrado.RANURAS:
+			var inf := Integrado.info_ranura(id, j, r)
+			if inf.existe:
+				lineas.append("%s · %s" % ["Automático" if r == "auto" else "Ranura " + r, inf.fecha])
+	var lp := _blanca(15, 0.9)
+	lp.text = "\n".join(lineas.slice(0, 4)) if not lineas.is_empty() else ("Sin estados guardados." if Integrado.puede(id) else "Este juego se abre con su emulador o tienda.")
+	lp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vp.add_child(lp)
+	# Datos.
+	var vd := _tarjeta_panel("datos", "DATOS", Color("#9bd770"), 1.0)
+	var datos: Dictionary = app.medios.info(id, j)
+	var dl: Array = []
+	for par in [["publisher", "Distribuye"], ["franchise", "Saga"], ["players", "Jugadores"], ["region", "Región"]]:
+		if str(datos.get(par[0], "")) != "" and str(datos.get(par[0], "")) != "0":
+			dl.append("%s: %s" % [par[1], str(datos[par[0]])])
+	var ld := _blanca(14, 0.9)
+	ld.text = "\n".join(dl) if not dl.is_empty() else "Ficha completa con A."
+	ld.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vd.add_child(ld)
+	_colocar()
+
+
+func _miniatura(ruta: String, destino: TextureRect, turno: int) -> void:
+	var t: Texture2D = seccion._miniaturas.get(ruta)
+	if t:
+		destino.texture = t
+		return
+	var im := Image.load_from_file(ruta)
+	if im == null or turno != _turno:
+		return
+	if im.get_width() > 480:
+		im.resize(480, int(480.0 * im.get_height() / im.get_width()))
+	t = ImageTexture.create_from_image(im)
+	seccion._miniaturas[ruta] = t
+	destino.texture = t
+
+
+func _marcar() -> void:
+	for i in _botones.get_child_count():
+		var p: PanelContainer = _botones.get_child(i)
+		var activo := zona == "botones" and i == boton
+		var principal: bool = p.get_meta("principal", false)
+		var s := Tema.caja(Color.WHITE if activo else (Color(1, 1, 1, 0.22) if principal else Color(1, 1, 1, 0.14)), 28, 8 if activo else 0)
+		s.content_margin_left = 28 if principal else 20
+		s.content_margin_right = s.content_margin_left
+		s.content_margin_top = 12
+		s.content_margin_bottom = 12
+		p.add_theme_stylebox_override("panel", s)
+		(p.get_child(0) as Label).add_theme_color_override("font_color", Tema.TEXTO if activo else Color.WHITE)
+	for i in _tarjetas.get_child_count():
+		var p: PanelContainer = _tarjetas.get_child(i)
+		var activo := zona == "tarjetas" and i == tarjeta
+		var s := Tema.caja(Color(0.15, 0.16, 0.24, 0.82), 22, 10 if activo else 0)
+		s.content_margin_left = 16
+		s.content_margin_right = 16
+		s.content_margin_top = 14
+		s.content_margin_bottom = 14
+		s.border_color = Color.WHITE if activo else Color(1, 1, 1, 0.14)
+		s.set_border_width_all(4 if activo else 1)
+		p.add_theme_stylebox_override("panel", s)
+	var sel_fila: int = seccion.seleccion - maxi(seccion.seleccion - 1, 0)
+	for i in _fila.get_child_count():
+		(_fila.get_child(i) as Tarjeta).seleccionar(i == sel_fila and zona == "fila")
+	app.actualizar_ayuda()
+
+
+func mover(d: Vector2i) -> void:
+	match zona:
+		"fila":
+			if d.x != 0:
+				seccion.elegir_juego(clampi(seccion.seleccion + d.x, 0, seccion.juegos.size() - 1))
+			elif d.y > 0 and not _acciones_botones.is_empty():
+				zona = "botones"
+				_marcar()
+		"botones":
+			if d.x != 0:
+				boton = clampi(boton + d.x, 0, _acciones_botones.size() - 1)
+				_marcar()
+			elif d.y < 0:
+				zona = "fila"
+				_marcar()
+			elif d.y > 0 and _tarjetas.get_child_count() > 0:
+				zona = "tarjetas"
+				_marcar()
+		"tarjetas":
+			if d.x != 0:
+				tarjeta = clampi(tarjeta + d.x, 0, _tarjetas.get_child_count() - 1)
+				_marcar()
+			elif d.y < 0:
+				zona = "botones"
+				_marcar()
+
+
+## A: según la zona. Devuelve true si lo ha hecho la vista.
+func activar() -> bool:
+	var j := _juego()
+	if j.is_empty():
+		return false
+	var id: String = seccion._sistema_actual()
+	match zona:
+		"fila":
+			if j.has("saga"):
+				seccion._abrir_saga(j.saga)
+			else:
+				app.jugar(id, j)
+		"botones":
+			match _acciones_botones[boton]:
+				"jugar":
+					app.jugar(id, j)
+				"seguir":
+					app.jugar(id, j, true)
+				"abrir":
+					seccion._abrir_saga(j.saga)
+				"opciones":
+					app.abrir_modal(MenuJuego.new(app, seccion, id, j))
+		"tarjetas":
+			var clave: String = _tarjetas.get_child(tarjeta).get_meta("clave", "")
+			if clave == "datos":
+				app.abrir_ficha(id, j)
+			else:
+				app.abrir_modal(TarjetaJuego.new(app, id, j, clave))
+	return true
+
+
+func ayuda() -> Array:
+	var j := _juego()
+	var a := "Jugar"
+	match zona:
+		"botones":
+			a = {"jugar": "Jugar", "seguir": "Seguir", "opciones": "Opciones", "abrir": "Abrir"}.get(_acciones_botones[boton] if boton < _acciones_botones.size() else "jugar", "Jugar")
+		"tarjetas":
+			a = "Abrir"
+	if j.has("saga"):
+		a = "Abrir saga"
+	if zona == "fuera":
+		return [["◀▶", "Consola"], ["▼", "Juegos"]]
+	return [["B", "Consolas" if zona == "fila" else "Atrás"], ["LT/RT", "Consola"], ["▼", "Más"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Opciones"], ["A", a]]

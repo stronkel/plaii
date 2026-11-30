@@ -31,7 +31,9 @@ const NOMBRES_FILTRO := {"nitido": "Nítido", "pixel_suave": "Píxel suave", "su
 	"crt": "CRT curvo", "lcd": "Portátil"}
 const FORMATOS := ["original", "4:3", "16:9", "pixel", "estirar"]
 const NOMBRES_FORMATO := {"original": "Original", "4:3": "4:3", "16:9": "16:9", "pixel": "Píxel exacto", "estirar": "Estirar"}
-const SUBMENUS_LISTA := ["principal", "grupo", "discos", "imagen", "opciones"]
+const SUBMENUS_LISTA := ["principal", "grupo", "discos", "imagen", "opciones", "trofeos"]
+const FILTROS_TROFEOS := ["por_conseguir", "conseguidos", "todos"]
+const NOMBRES_FILTRO_TROFEOS := {"por_conseguir": "Por conseguir", "conseguidos": "Conseguidos", "todos": "Todos"}
 const MEMORIA_REBOBINAR := 64 * 1024 * 1024   # tope del búfer de rebobinado
 const SEGUNDOS_REBOBINAR := 15.0
 const VELOCIDAD_RAPIDA := 4                  # frames por vuelta en avance rápido
@@ -80,6 +82,13 @@ var _menu_acciones: Array = []  # [{texto, accion, activo}]
 var _ranura_sel := 0
 var _nivel_anterior := ""
 var _scroll_menu: ScrollContainer
+var _sub: PanelContainer         # submenú (encima de la cinta)
+var _cinta: HBoxContainer        # cinta horizontal con las secciones de la pausa
+var _cinta_items: Array = []
+var _cinta_acciones: Array = []
+var _cinta_sel := 0
+var _filtro_trofeos := "por_conseguir"
+var _confirma_sistema := ""
 var _combo_previo := false      # Select+Start ya estaba pulsado (no reabrir al volver)
 
 var _analogico := false        # PS2, GC, Wii, PSP: sticks al juego
@@ -949,6 +958,7 @@ func pausar() -> void:
 
 
 func continuar() -> void:
+	_confirma_sistema = ""
 	if not pausado:
 		return
 	pausado = false
@@ -1124,8 +1134,12 @@ func mostrar_logro(datos: Dictionary) -> void:
 	fila.add_child(col)
 	add_child(_popup)
 	_popup.reset_size()
-	var x_final := size.x - maxf(_popup.size.x, 470) - 24
-	_popup.position = Vector2(size.x + 10, 24)
+	# Dentro de la imagen del juego (arriba a la derecha), para que salga en la captura.
+	var area := pantalla.get_global_rect() if pantalla else Rect2(Vector2.ZERO, size)
+	var x_final := maxf(16.0, area.end.x - maxf(_popup.size.x, 470) - 16)
+	_popup.position = Vector2(size.x + 10, maxf(16.0, area.position.y + 16))
+	if str(Config.obtener(["interfaz", "captura_logros"], "si")) == "si" and not str(datos.get("titulo", "")).begins_with("¡Juego"):
+		get_tree().create_timer(1.1).timeout.connect(_captura_de_logro)
 	var tw := create_tween()
 	tw.tween_property(_popup, "position:x", x_final, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for k in 3:   # destello
@@ -1134,6 +1148,29 @@ func mostrar_logro(datos: Dictionary) -> void:
 	tw.tween_interval(2.6)
 	tw.tween_property(_popup, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(_popup.queue_free)
+
+
+## Captura automática al saltar un logro: lo que se ve en la imagen del juego, con el aviso dentro
+## (sin bandas negras ni textos de Plaii).
+func _captura_de_logro() -> void:
+	if not is_inside_tree() or nucleo == null or menu.visible:
+		return
+	var a_antes := aviso.modulate.a
+	aviso.modulate.a = 0.0
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	aviso.modulate.a = a_antes
+	if img == null:
+		return
+	var v := get_viewport().get_visible_rect().size
+	var r := pantalla.get_global_rect()
+	var esc := Vector2(img.get_width(), img.get_height()) / v
+	var px := Rect2i(Vector2i(r.position * esc), Vector2i(r.size * esc)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if px.size.x < 16 or px.size.y < 16:
+		return
+	var trozo := img.get_region(px)
+	trozo.convert(Image.FORMAT_RGB8)
+	Integrado.guardar_captura(sistema_id, juego, trozo)
 
 
 func _avisar(texto: String) -> void:
@@ -1154,24 +1191,30 @@ func _construir_menu() -> void:
 	menu.visible = false
 	add_child(menu)
 	var velo := ColorRect.new()
-	velo.color = Color(0.05, 0.06, 0.1, 0.72)
+	velo.color = Color(0.05, 0.06, 0.1, 0.62)
 	velo.set_anchors_preset(PRESET_FULL_RECT)
 	menu.add_child(velo)
-	var centro := CenterContainer.new()
-	centro.set_anchors_preset(PRESET_FULL_RECT)
-	menu.add_child(centro)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Tema.caja(Tema.FONDO, 28, 26))
-	centro.add_child(panel)
+	# Abajo: la cinta con las secciones; encima, el submenú de la sección abierta.
+	var pila := VBoxContainer.new()
+	pila.set_anchors_preset(PRESET_FULL_RECT)
+	pila.offset_bottom = -22
+	pila.offset_top = 22
+	pila.alignment = BoxContainer.ALIGNMENT_END
+	pila.add_theme_constant_override("separation", 14)
+	pila.mouse_filter = MOUSE_FILTER_IGNORE
+	menu.add_child(pila)
+	_sub = PanelContainer.new()
+	_sub.add_theme_stylebox_override("panel", Tema.caja(Color(Tema.FONDO, 0.97), 28, 26))
+	_sub.size_flags_horizontal = SIZE_SHRINK_CENTER
+	pila.add_child(_sub)
 	var margen := MarginContainer.new()
 	for lado in ["left", "right", "top", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 18)
-	panel.add_child(margen)
+		margen.add_theme_constant_override("margin_" + lado, 16)
+	_sub.add_child(margen)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 14)
+	col.add_theme_constant_override("separation", 12)
 	margen.add_child(col)
-	_menu_titulo = Tema.etiqueta(26, Tema.TEXTO, true)
-	_menu_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_menu_titulo = Tema.etiqueta(24, Tema.TEXTO, true)
 	col.add_child(_menu_titulo)
 	_scroll_menu = ScrollContainer.new()
 	_scroll_menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1180,10 +1223,74 @@ func _construir_menu() -> void:
 	_menu_caja = VBoxContainer.new()
 	_menu_caja.add_theme_constant_override("separation", 8)
 	_scroll_menu.add_child(_menu_caja)
-	var pie := Tema.etiqueta(15, Tema.TEXTO_SUAVE, true)
-	pie.text = "A: elegir   ·   B: volver"
-	pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var pie := Tema.etiqueta(14, Tema.TEXTO_SUAVE, true)
+	pie.text = "A: elegir   ·   ◀▶: otra sección   ·   B: volver"
 	col.add_child(pie)
+	var cinta_panel := PanelContainer.new()
+	cinta_panel.add_theme_stylebox_override("panel", Tema.caja(Color(Tema.FONDO, 0.97), 40, 22))
+	cinta_panel.size_flags_horizontal = SIZE_SHRINK_CENTER
+	pila.add_child(cinta_panel)
+	var mc := MarginContainer.new()
+	for lado in ["left", "right"]:
+		mc.add_theme_constant_override("margin_" + lado, 12)
+	for lado in ["top", "bottom"]:
+		mc.add_theme_constant_override("margin_" + lado, 8)
+	cinta_panel.add_child(mc)
+	_cinta = HBoxContainer.new()
+	_cinta.add_theme_constant_override("separation", 6)
+	mc.add_child(_cinta)
+
+
+func _pintar_cinta() -> void:
+	for c in _cinta.get_children():
+		_cinta.remove_child(c)
+		c.queue_free()
+	_cinta_items.clear()
+	for i in _cinta_acciones.size():
+		var a: Dictionary = _cinta_acciones[i]
+		var p := PanelContainer.new()
+		var v := VBoxContainer.new()
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_theme_constant_override("separation", 2)
+		v.mouse_filter = MOUSE_FILTER_IGNORE
+		p.add_child(v)
+		var ic := Tema.icono(str(a.icono), 30, Tema.TEXTO)
+		ic.size_flags_horizontal = SIZE_SHRINK_CENTER
+		v.add_child(ic)
+		var l := Tema.etiqueta(13, Tema.TEXTO, true)
+		l.text = str(a.get("corto", a.texto))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = MOUSE_FILTER_IGNORE
+		v.add_child(l)
+		p.custom_minimum_size = Vector2(96, 70)
+		var k := i
+		Tema.clicable(p, func():
+			_cinta_sel = k
+			menu_nivel = "principal"
+			menu_sel = k
+			_pintar_menu()
+			_elegir_item())
+		_cinta.add_child(p)
+		_cinta_items.append(p)
+	_marcar_cinta()
+
+
+func _marcar_cinta() -> void:
+	for i in _cinta_items.size():
+		var activa: bool = i == _cinta_sel
+		var a: Dictionary = _cinta_acciones[i]
+		var color: Color = Tema.ACENTO
+		if a.accion == "trofeos":
+			color = Tema.FAVORITO
+		elif a.accion in ["salir", "sistema"]:
+			color = Color("#e5484d")
+		var s := Tema.caja(color if activa else Color(0, 0, 0, 0), 20, 6 if activa else 0)
+		_cinta_items[i].add_theme_stylebox_override("panel", s)
+		var v: VBoxContainer = _cinta_items[i].get_child(0)
+		var c: Color = Color.WHITE if activa else (Tema.TEXTO if a.activo else Tema.TEXTO_SUAVE)
+		v.get_child(0).modulate = c
+		(v.get_child(1) as Label).add_theme_color_override("font_color", c)
+		_cinta_items[i].modulate.a = 1.0 if a.activo else 0.5
 
 
 func _pintar_menu() -> void:
@@ -1217,6 +1324,12 @@ func _pintar_menu() -> void:
 		if not externo.is_empty() and Nucleos3D.NUCLEOS.has(sistema_id):
 			emulador.append({"texto": "Abrir con %s (y usarlo siempre para %s)" % [str(externo.get("etiqueta", "el emulador")),
 				Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)], "accion": "externo", "activo": true, "icono": "juegos"})
+		var sistema: Array = [
+			{"texto": "Suspender el equipo (se guarda donde vas)", "accion": "sistema_suspender", "activo": MenuEncendido.puede("suspender"), "icono": "luna"},
+			{"texto": "Apagar el equipo" + ("  · A otra vez para confirmar" if _confirma_sistema == "apagar" else ""), "accion": "sistema_apagar", "activo": MenuEncendido.puede("apagar"), "icono": "apagar"},
+			{"texto": "Reiniciar el equipo" + ("  · A otra vez para confirmar" if _confirma_sistema == "reiniciar" else ""), "accion": "sistema_reiniciar", "activo": MenuEncendido.puede("reiniciar"), "icono": "volver"},
+			{"texto": "Cerrar Plaii", "accion": "sistema_cerrar", "activo": true, "icono": "apagar"},
+		]
 		_menu_acciones = [
 			{"texto": "Continuar", "accion": "continuar", "activo": true, "icono": "play"},
 			{"texto": "Estados  ›", "accion": "estados", "grupo": estados, "titulo": "Estados", "activo": true, "icono": "estrella"},
@@ -1232,11 +1345,24 @@ func _pintar_menu() -> void:
 			{"texto": "Emulador  ›", "accion": "emulador", "grupo": emulador, "titulo": "Emulador (%s)" % nucleo.nombre_nucleo(),
 				"activo": true, "icono": "ajustes"},
 			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
-			{"texto": "Salir a Plaii", "accion": "salir", "activo": true, "icono": "inicio"},
+			{"texto": "Apagar  ›", "corto": "Apagar", "accion": "sistema", "grupo": sistema, "titulo": "Apagar o suspender", "activo": true, "icono": "apagar"},
+			{"texto": "Salir a Plaii", "corto": "Salir", "accion": "salir", "activo": true, "icono": "inicio"},
 		]
+		if _con_logros():
+			_menu_acciones.insert(2, {"texto": "Trofeos", "accion": "trofeos", "activo": true, "icono": "trofeo"})
+		# Nombres cortos para la cinta.
+		var cortos := {"continuar": "Continuar", "estados": "Estados", "capturas": "Capturas", "imagen": "Imagen", "mandos": "Mandos",
+			"emulador": "Emulador", "reiniciar": "Reiniciar", "trofeos": "Trofeos"}
+		for a in _menu_acciones:
+			if not a.has("corto"):
+				a["corto"] = cortos.get(a.accion, a.texto)
+			if a.accion == "capturas" and grabadora:
+				a["corto"] = "● Grabando"
 	elif menu_nivel == "grupo":
 		_menu_titulo.text = str(_grupo.get("titulo", ""))
 		_menu_acciones = Array(_grupo.get("grupo", [])).duplicate()
+	elif menu_nivel == "trofeos":
+		_pintar_trofeos()
 	elif menu_nivel == "discos":
 		_menu_titulo.text = "Cambiar disco"
 		for i in nucleo.discos():
@@ -1261,7 +1387,19 @@ func _pintar_menu() -> void:
 		_menu_titulo.text = "Opciones de %s  (◀▶ cambia)" % nucleo.nombre_nucleo()
 		for o in nucleo.opciones():
 			_menu_acciones.append(_accion_opcion(o))
-	if menu_nivel in SUBMENUS_LISTA:
+	if menu_nivel == "principal":
+		_cinta_acciones = _menu_acciones.duplicate()
+		_cinta_sel = clampi(menu_sel, 0, _cinta_acciones.size() - 1)
+		_pintar_cinta()
+		_menu_items = _cinta_items.duplicate()
+		_sub.visible = false
+		menu_sel = _cinta_sel
+		_marcar_menu()
+		return
+	_sub.visible = true
+	if menu_nivel == "trofeos":
+		pass   # filas ya hechas en _pintar_trofeos
+	elif menu_nivel in SUBMENUS_LISTA:
 		for a in _menu_acciones:
 			var fila := PanelContainer.new()
 			fila.custom_minimum_size = Vector2(420, 56)
@@ -1329,6 +1467,10 @@ func _pintar_menu() -> void:
 
 
 func _marcar_menu() -> void:
+	if menu_nivel == "principal":
+		_cinta_sel = menu_sel
+		_marcar_cinta()
+		return
 	for i in _menu_items.size():
 		var activa: bool = i == menu_sel
 		var s := Tema.caja(Tema.SUPERFICIE if activa else Color(Tema.SUPERFICIE, 0.6), 14, 6 if activa else 0)
@@ -1343,13 +1485,14 @@ func _marcar_menu() -> void:
 		_menu_items[i].modulate.a = 1.0 if _menu_acciones[i].activo else 0.55
 	# Lista larga (opciones del emulador): el menú se desplaza para que se vea el elegido.
 	if menu_nivel in SUBMENUS_LISTA:
-		var alto_fila := 64
-		_scroll_menu.custom_minimum_size = Vector2(620 if menu_nivel == "opciones" else 420, mini(_menu_items.size() * alto_fila, 520))
+		var alto_fila := 84 if menu_nivel == "trofeos" else 64
+		var alto_max := 430
+		_scroll_menu.custom_minimum_size = Vector2(760 if menu_nivel == "trofeos" else (620 if menu_nivel == "opciones" else 460), mini(maxi(_menu_items.size(), 1) * alto_fila, alto_max))
 		var y := menu_sel * alto_fila
 		if y < _scroll_menu.scroll_vertical:
 			_scroll_menu.scroll_vertical = y
-		elif y + alto_fila > _scroll_menu.scroll_vertical + 520:
-			_scroll_menu.scroll_vertical = y + alto_fila - 520
+		elif y + alto_fila > _scroll_menu.scroll_vertical + alto_max:
+			_scroll_menu.scroll_vertical = y + alto_fila - alto_max
 
 
 func _clic_item(i: int) -> void:
@@ -1393,7 +1536,27 @@ func _repetir_menu(delta: float) -> void:
 
 
 func _entrada_menu(event: InputEvent) -> void:
-	var horizontal := menu_nivel not in SUBMENUS_LISTA
+	var horizontal := menu_nivel == "principal" or menu_nivel not in SUBMENUS_LISTA
+	if menu_nivel == "trofeos" and (event.is_action_pressed("seccion_anterior") or event.is_action_pressed("seccion_siguiente")):
+		var i := FILTROS_TROFEOS.find(_filtro_trofeos)
+		_filtro_trofeos = FILTROS_TROFEOS[wrapi(i + (1 if event.is_action_pressed("seccion_siguiente") else -1), 0, FILTROS_TROFEOS.size())]
+		menu_sel = 0
+		_pintar_menu()
+		return
+	if menu_nivel == "principal" and event.is_action_pressed("ui_up"):
+		_elegir_item()
+		return
+	# En un submenú de lista, ◀▶ pasa a la sección de al lado de la cinta (y la abre si tiene submenú).
+	var en_lista: bool = menu_nivel in ["grupo", "trofeos", "discos"]
+	if en_lista and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		var nuevo := clampi(_cinta_sel + (1 if event.is_action_pressed("ui_right") else -1), 0, _cinta_acciones.size() - 1)
+		menu_nivel = "principal"
+		menu_sel = nuevo
+		_pintar_menu()
+		var a: Dictionary = _cinta_acciones[nuevo]
+		if a.has("grupo") or a.accion == "trofeos":
+			_elegir_item()
+		return
 	var con_valor: bool = menu_nivel in ["imagen", "opciones"] or (menu_nivel == "principal" and menu_sel < _menu_acciones.size() and _menu_acciones[menu_sel].accion == "opcion")
 	if con_valor and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
 		_cambiar_valor(1 if event.is_action_pressed("ui_right") else -1)
@@ -1493,8 +1656,88 @@ func cambiar_disco(indice: int) -> void:
 	_avisar(("Disco cambiado: %s" % nucleo.nombre_disco(indice)) if ok else "No se pudo cambiar de disco")
 
 
+func _grupo_sistema_actualizado() -> Array:
+	var g: Array = []
+	for a in Array(_grupo.get("grupo", [])):
+		var b: Dictionary = a.duplicate()
+		var q: String = str(b.accion).trim_prefix("sistema_")
+		if q in ["apagar", "reiniciar"]:
+			b.texto = ("Apagar el equipo" if q == "apagar" else "Reiniciar el equipo") + ("  · A otra vez para confirmar" if _confirma_sistema == q else "")
+		g.append(b)
+	return g
+
+
+## Trofeos del juego dentro de la pausa: resumen, los que están en camino arriba y la lista filtrada
+## (LB/RB: por conseguir · conseguidos · todos).
+func _pintar_trofeos() -> void:
+	var info: Dictionary = logros.cliente.juego() if _con_logros() else {}
+	var lista: Array = Array(logros.cliente.logros()) if _con_logros() else []
+	_menu_titulo.text = "Trofeos · %d de %d · %s  (LB/RB)" % [int(info.get("desbloqueados", 0)), int(info.get("total", lista.size())), NOMBRES_FILTRO_TROFEOS[_filtro_trofeos]]
+	var en_camino := lista.filter(func(l): return not l.desbloqueado and float(l.get("porcentaje", 0.0)) > 0.0)
+	en_camino.sort_custom(func(a, b): return float(a.porcentaje) > float(b.porcentaje))
+	var faltan := lista.filter(func(l): return not l.desbloqueado and float(l.get("porcentaje", 0.0)) <= 0.0)
+	var hechos := lista.filter(func(l): return l.desbloqueado)
+	hechos.sort_custom(func(a, b): return int(a.get("fecha", 0)) > int(b.get("fecha", 0)))
+	var mostrar: Array
+	match _filtro_trofeos:
+		"por_conseguir": mostrar = en_camino + faltan
+		"conseguidos": mostrar = hechos
+		_: mostrar = en_camino + faltan + hechos
+	if mostrar.is_empty():
+		var vacio := Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
+		vacio.text = "¡Los tienes todos!" if _filtro_trofeos == "por_conseguir" and not lista.is_empty() else "Nada que enseñar aquí."
+		_menu_caja.add_child(vacio)
+		_menu_acciones = [{"accion": "nada", "activo": false}]
+		_menu_items = [vacio]
+		return
+	for l in mostrar:
+		var fila := PanelContainer.new()
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		fila.add_child(h)
+		var ins := TextureRect.new()
+		ins.custom_minimum_size = Vector2(56, 56)
+		ins.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ins.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ins.modulate = Color.WHITE if l.desbloqueado else Color(1, 1, 1, 0.7)
+		h.add_child(ins)
+		logros.insignia(str(l.get("insignia" if l.desbloqueado else "insignia_bloqueada", "")), func(t): if is_instance_valid(ins): ins.texture = t)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		h.add_child(col)
+		var t := Tema.etiqueta(17, Tema.TEXTO, true)
+		t.text = str(l.titulo)
+		t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		t.clip_text = true
+		col.add_child(t)
+		var d := Tema.etiqueta(14, Tema.TEXTO_SUAVE)
+		d.text = str(l.descripcion)
+		d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		d.clip_text = true
+		col.add_child(d)
+		if str(l.get("progreso", "")) != "" and not l.desbloqueado:
+			var barra := ProgressBar.new()
+			barra.custom_minimum_size = Vector2(0, 8)
+			barra.show_percentage = false
+			barra.value = float(l.get("porcentaje", 0.0))
+			col.add_child(barra)
+		var der := Tema.etiqueta(14, Tema.FAVORITO if l.desbloqueado else Tema.TEXTO_SUAVE, true)
+		der.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if l.desbloqueado:
+			der.text = "%d pts\n%s" % [int(l.puntos), Time.get_date_string_from_unix_time(int(l.get("fecha", 0)))] if int(l.get("fecha", 0)) > 0 else "%d pts" % int(l.puntos)
+		else:
+			der.text = ("%s\n%d pts" % [str(l.progreso), int(l.puntos)]) if str(l.get("progreso", "")) != "" else "%d pts" % int(l.puntos)
+		der.size_flags_vertical = SIZE_SHRINK_CENTER
+		h.add_child(der)
+		fila.custom_minimum_size = Vector2(740, 76)
+		_menu_caja.add_child(fila)
+		_menu_items.append(fila)
+		_menu_acciones.append({"accion": "logro", "activo": true})
+
+
 func _elegir_item() -> void:
-	if menu_sel >= _menu_acciones.size() or not _menu_acciones[menu_sel].activo:
+	if menu_nivel == "trofeos" or menu_sel >= _menu_acciones.size() or not _menu_acciones[menu_sel].activo:
 		return
 	var a: Dictionary = _menu_acciones[menu_sel]
 	if menu_nivel in ["principal", "grupo"]:
@@ -1506,6 +1749,34 @@ func _elegir_item() -> void:
 			_pintar_menu()
 			return
 		match a.accion:
+			"trofeos":
+				_nivel_anterior = "trofeos"
+				menu_nivel = "trofeos"
+				menu_sel = 0
+				_pintar_menu()
+			"sistema_suspender":
+				guardar_estado("auto")
+				continuar()
+				MenuEncendido.sistema(get_parent(), "suspender")
+			"sistema_apagar", "sistema_reiniciar":
+				var q: String = a.accion.trim_prefix("sistema_")
+				if _confirma_sistema != q:
+					_confirma_sistema = q
+					var sel_antes := menu_sel
+					_grupo["grupo"] = _grupo_sistema_actualizado()
+					_pintar_menu()
+					menu_sel = sel_antes
+					_marcar_menu()
+					return
+				var app_ref := get_parent()
+				salir()
+				MenuEncendido.antes_de_apagar(app_ref)
+				MenuEncendido.sistema(app_ref, q)
+			"sistema_cerrar":
+				var app_ref2 := get_parent()
+				salir()
+				MenuEncendido.antes_de_apagar(app_ref2)
+				app_ref2.get_tree().quit()
 			"continuar":
 				continuar()
 			"guardar", "cargar", "discos", "imagen", "opciones":

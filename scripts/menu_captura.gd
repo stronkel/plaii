@@ -112,6 +112,8 @@ func _hacer(id: String) -> void:
 			cerrar()
 		"fondo", "icono":
 			var j := {"archivo": str(c.carpeta) + ".x", "nombre": str(c.juego), "ruta": str(c.carpeta)}
+			if str(c.get("juego_ruta", "")) != "":
+				j = {"archivo": str(c.juego_archivo), "nombre": str(c.juego), "ruta": str(c.juego_ruta)}
 			var ok: bool = app.medios.usar_archivo(str(c.sistema), j, "hero" if id == "fondo" else "icon", str(c.ruta))
 			app.mostrar_estado(("Ahora es el %s de %s." % ["fondo" if id == "fondo" else "icono", c.juego]) if ok else "No se pudo guardar.", not ok)
 			cerrar()

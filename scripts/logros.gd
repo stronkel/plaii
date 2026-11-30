@@ -181,6 +181,11 @@ func _on_evento(tipo: String, datos: Dictionary) -> void:
 	match tipo:
 		"logro":
 			print("[logros] conseguido: ", datos.get("titulo", ""), " (", datos.get("id", ""), ")")
+			# Puntos al día: se suman ya y, cuando el servidor confirma, se leen los suyos.
+			var clave_pts := "puntos" if hardcore() else "puntos_casual"
+			usuario[clave_pts] = int(usuario.get(clave_pts, 0)) + int(datos.get("puntos", 0))
+			get_tree().create_timer(6.0).timeout.connect(refrescar_usuario)
+			_forzar_historial = true
 			if _clave_juego != "":
 				_juego_info = cliente.juego()
 				_guardar_juego()
@@ -302,14 +307,28 @@ func _decir_versiones(consola: int, nombre: String) -> void:
 		juego_listo.emit({"motivo": "RetroAchievements admite para este juego: %s." % "; ".join(v.slice(0, 4))})
 
 
+## Vuelve a leer la cuenta (puntos) del cliente, que el servidor actualiza al conceder cada logro.
+func refrescar_usuario() -> void:
+	if cliente and conectado:
+		var u: Dictionary = cliente.usuario()
+		if not u.is_empty():
+			usuario = u
+			sesion_cambiada.emit()
+
+
 func _medio(ruta: String) -> String:
 	return "" if ruta == "" else Config.url_servicio("ra_web_medios", RA_MEDIOS) + ruta
 
 
 ## Todos los juegos de la cuenta con su progreso (caché de 1 h en el perfil).
+var _forzar_historial := false   # tras conseguir un logro, el historial web se vuelve a pedir
+
+
 func actualizar_historial(forzar := false) -> void:
 	if not conectado or not con_web() or _pidiendo_historial:
 		return
+	forzar = forzar or _forzar_historial
+	_forzar_historial = false
 	var f := Perfiles.archivo("ra_historial.json")
 	if historial.is_empty() and FileAccess.file_exists(f):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(f))

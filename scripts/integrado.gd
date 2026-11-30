@@ -142,13 +142,47 @@ static func dir_capturas() -> String:
 	return base.path_join(Perfiles.subcarpeta())
 
 
+## Carpeta de capturas de un juego: con el nombre con el que está catalogado (no el del archivo).
+## Si existía la carpeta antigua (nombre de la ROM), se renombra. Dentro va juego.json para saber de
+## qué juego son (ruta y nombre), aunque el nombre cambie después.
+static func dir_capturas_juego(sistema_id: String, juego: Dictionary) -> String:
+	var base := dir_capturas().path_join(sistema_id)
+	var con_nombre := AjustesJuego.con_nombre(sistema_id, juego)
+	var nombre := nombre_carpeta(str(con_nombre.get("nombre", "")))
+	var antigua := base.path_join(str(juego.get("ruta", "")).get_file().get_basename())
+	if nombre == "":
+		return antigua
+	var nueva := base.path_join(nombre)
+	if nueva != antigua and DirAccess.dir_exists_absolute(antigua) and not DirAccess.dir_exists_absolute(nueva):
+		DirAccess.rename_absolute(antigua, nueva)
+	return nueva
+
+
+static func nombre_carpeta(n: String) -> String:
+	for c in ["<", ">", ":", "\"", "/", "\\", "|", "?", "*"]:
+		n = n.replace(c, " -" if c == ":" else "")
+	return n.strip_edges().trim_suffix(".")
+
+
+## Apunta en la carpeta de qué juego son las capturas.
+static func marcar_carpeta(dir: String, sistema_id: String, juego: Dictionary) -> void:
+	var f := dir.path_join("juego.json")
+	if FileAccess.file_exists(f):
+		return
+	var fa := FileAccess.open(f, FileAccess.WRITE)
+	if fa:
+		fa.store_string(JSON.stringify({"sistema": sistema_id, "ruta": str(juego.get("ruta", "")), "archivo": str(juego.get("archivo", "")),
+			"nombre": str(AjustesJuego.con_nombre(sistema_id, juego).get("nombre", ""))}))
+
+
 ## Guarda una captura de `img` para el juego y devuelve su ruta ("" si falla).
 ## Con solo_ruta, devuelve dónde iría (para el vídeo) sin guardar nada.
 static func guardar_captura(sistema_id: String, juego: Dictionary, img: Image, solo_ruta := false) -> String:
 	if img == null and not solo_ruta:
 		return ""
-	var dir := dir_capturas().path_join(sistema_id).path_join(str(juego.ruta).get_file().get_basename())
+	var dir := dir_capturas_juego(sistema_id, juego)
 	DirAccess.make_dir_recursive_absolute(dir)
+	marcar_carpeta(dir, sistema_id, juego)
 	var ruta := dir.path_join(Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_") + ".png")
 	if solo_ruta:
 		return ruta

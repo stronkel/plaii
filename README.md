@@ -32,9 +32,15 @@ Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en 
   portátiles de doble pantalla, las herramientas van en la otra pantalla.
 - **Juegos** (biblioteca): primero el **selector de consolas** (carrusel con el arte de cada consola,
   iiDB o el tuyo; ▲ filtra todas/sobremesa/portátiles/PC; A entra; Start cambia su icono y su marco
-  entre las alternativas de iiDB, vuelve al dibujo de Plaii o abre la carpeta para poner los tuyos). Dentro del catálogo, **LT / RT**
-  pasan a la consola anterior o siguiente sin salir y **B** vuelve al selector. Vistas lista XMB o
-  cuadrícula (View / Select). A juega, X favorito, Y ficha, Start opciones.
+  entre las alternativas de iiDB, vuelve al dibujo de Plaii o abre la carpeta para poner los tuyos). Dentro del catálogo, arriba va la
+  **tira de consolas** con sus iconos (▲ hasta ella y ◀▶, o **LT / RT** sin moverte; un solo paso por
+  pulsación) y **B** vuelve al selector. Vistas (View / Select): **Juego**, carrusel o cuadrícula.
+  A juega, X favorito, Y ficha, Start opciones.
+- **Vista Juego** (la de por defecto, al estilo de las consolas actuales): el juego elegido a toda
+  pantalla con su imagen, la fila de juegos arriba (◀▶), **Jugar** y **Seguir donde lo dejé**, y debajo
+  sus tarjetas: **Trofeos** (progreso y últimas insignias), **Capturas**, **Partidas** y **Datos**.
+  A en una tarjeta la abre con pestañas (LB/RB): Trofeos con filtro (X) y la lista de la web,
+  Capturas (A las ve), Partidas (A sigue desde esa ranura) y Comunidad (llegará con la nueva Plaza).
 - **Ficha del juego** (Y, en cualquier vista, también en cuadrícula): caja, emulador, tiempo jugado,
   partidas, últimas capturas y logros (cuántos y los últimos); Jugar y Favorito.
 - **Galería**: capturas de los juegos integrados (clic en el stick derecho o F12 mientras juegas, o
@@ -70,8 +76,13 @@ Drive, PC Engine y PlayStation** se juegan *dentro* de Plaii con núcleos libret
 Snes9x, Genesis Plus GX, Beetle PCE Fast y PCSX ReARMed), sin abrir otro programa: imagen
 escalada sin suavizado y con la proporción de cada consola (4:3 en SNES y Mega Drive), sonido, mando o
 teclado, y la partida (SRAM) se guarda en `<biblioteca>/saves/<sistema>/` (cada 30 s y al salir).
-**Guía**, **Select + Start** o **Esc** abren el **menú de pausa**: continuar, guardar estado y cargar
-estado (4 ranuras con miniatura y fecha, más uno automático al salir), reiniciar y salir a Plaii. La
+**Guía**, **Select + Start** o **Esc** abren el **menú de pausa**, una cinta horizontal abajo
+(◀▶ elige, A o ▲ abre): continuar, estados (4 ranuras con miniatura y fecha, más uno automático al
+salir), **trofeos** del juego sin salir (filtro con LB/RB), capturas, imagen, mandos, emulador,
+reiniciar, **Apagar** (suspender, apagar o reiniciar el equipo, cerrar Plaii; lo que no se deshace
+pide confirmar) y salir a Plaii. Al conseguir un trofeo se hace una **captura automática** con el
+aviso dentro (Ajustes → Interfaz para quitarla). Las capturas se guardan con el nombre catalogado
+del juego, no el de la ROM. La
 ficha del juego ofrece «Seguir donde lo dejé» (carga el estado automático). Los estados van en
 `<biblioteca>/saves/<sistema>/estados/<juego>/`. El ritmo lo marca el sonido; sin tarjeta de sonido,
 el reloj. Los `.zip` se descomprimen al vuelo. Se puede desactivar en Ajustes → «Emulación integrada»;
@@ -316,7 +327,7 @@ inferior y los iconos del dock se pueden pulsar.
 | LT / RT | Z / C | Cambiar de sistema (atajo en Juegos) |
 | X | V | Favorito (Juegos, Inicio, ficha) · pegar del portapapeles (Ajustes) |
 | Y | I | Ficha del juego (Juegos, Inicio) · borrar (Ajustes) |
-| View / Select | F5 | Cambiar de vista lista / cuadrícula (Juegos) |
+| View / Select | F5 | Cambiar de vista juego / carrusel / cuadrícula (Juegos) |
 
 ## Estructura
 
@@ -404,7 +415,7 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 ## Temas y vistas
 
 - **Tema de cada perfil** (Ajustes): Claro, Oscuro, Arena o Noche, y color de acento (violeta, azul, verde, coral, rosa). Viaja con la nube del perfil.
-- **Vista de Juegos** (Ajustes o View en Juegos): *Columna* (estilo XMB, ◀▶ cambia de sistema), *Carrusel* (tira horizontal estilo portátil, ▲ a la barra de sistemas) y *Cuadrícula* (estilo sobremesa).
+- **Vista de Juegos** (Ajustes o View en Juegos): *Juego* (el elegido a toda pantalla con sus tarjetas; sustituye a la antigua columna XMB), *Carrusel* (tira horizontal estilo portátil, ▲ a la barra de sistemas) y *Cuadrícula* (estilo sobremesa).
 
 ## Primer arranque
 
