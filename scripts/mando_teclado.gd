@@ -2,7 +2,7 @@ class_name MandoTeclado
 extends Node
 ## Con una app de Media abierta (Netflix, YouTube… en el navegador a pantalla completa), Plaii sigue
 ## leyendo el mando y lo convierte en teclado y ratón del sistema, para no quedarse «vendido»:
-##   cruceta → flechas (con repetición) · A → Intro · B → Atrás · X → pausa (espacio) · Y → pantalla completa (F)
+##   cruceta → flechas (con repetición) · A → clic izquierdo (Intro en las de tele) · B → Atrás · X → pausa (espacio) · Y → pantalla completa (F)
 ##   LB/RB → elemento anterior/siguiente (Mayús+Tab / Tab) · stick izquierdo → ratón · RT o R3 → clic
 ##   LT → clic derecho · stick derecho → desplazar · View+Start (1 s) o Home → cerrar y volver a Plaii.
 ## En YouTube se abre su interfaz de tele, que se maneja entera con flechas, Intro y Atrás.
@@ -16,6 +16,9 @@ const ZONA_MUERTA := 0.2
 
 var sistema: Object                # EntradaSistema (extensión)
 var atras := "atras"               # tecla de B: «atras» (navegador) o «escape» (interfaz de tele)
+## En las webs normales (Netflix, Prime…) A es clic izquierdo donde está el puntero (stick izquierdo):
+## no tienen un foco que se mueva con flechas. En las de tele (YouTube TV) A es Intro.
+var a_es_clic := true
 var activo := false
 var _pulsados := {}                # botón Godot → bool (para detectar flancos)
 var _dir := Vector2i.ZERO
@@ -30,7 +33,8 @@ static func disponible() -> bool:
 	return ClassDB.class_exists("EntradaSistema") and OS.get_name() in ["Windows", "Linux", "FreeBSD"]
 
 
-func empezar(tecla_atras := "atras") -> bool:
+func empezar(tecla_atras := "atras", p_a_es_clic := true) -> bool:
+	a_es_clic = p_a_es_clic
 	if not disponible():
 		return false
 	if sistema == null:
@@ -150,7 +154,11 @@ func _flecha(dir: Vector2i) -> void:
 
 func _pulsar(b: int) -> void:
 	match b:
-		JOY_BUTTON_A: sistema.tecla("intro", true)
+		JOY_BUTTON_A:
+			if a_es_clic:
+				sistema.boton_raton(1, true)
+			else:
+				sistema.tecla("intro", true)
 		JOY_BUTTON_B: sistema.tecla(atras, true)
 		JOY_BUTTON_X: sistema.tecla("espacio", true)
 		JOY_BUTTON_Y: sistema.tecla("f", true)
@@ -164,7 +172,11 @@ func _pulsar(b: int) -> void:
 
 func _soltar(b: int) -> void:
 	match b:
-		JOY_BUTTON_A: sistema.tecla("intro", false)
+		JOY_BUTTON_A:
+			if a_es_clic:
+				sistema.boton_raton(1, false)
+			else:
+				sistema.tecla("intro", false)
 		JOY_BUTTON_B: sistema.tecla(atras, false)
 		JOY_BUTTON_X: sistema.tecla("espacio", false)
 		JOY_BUTTON_Y: sistema.tecla("f", false)

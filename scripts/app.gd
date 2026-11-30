@@ -281,6 +281,15 @@ func _actualizar_reloj() -> void:
 
 func ir_a(indice: int) -> void:
 	indice = wrapi(indice, 0, secciones.size())
+	# Perfil infantil: sin Ajustes ni Media (con LB/RB se salta a la siguiente).
+	if Infantil.es_actual() and NOMBRES[indice] in ["Ajustes", "Media"]:
+		var n := secciones.size()
+		var paso := 1 if wrapi(indice - actual, 0, n) == 1 else (-1 if wrapi(actual - indice, 0, n) == 1 else 0)
+		if paso == 0:
+			mostrar_estado("Esa parte no está en este perfil.")
+			return
+		while NOMBRES[indice] in ["Ajustes", "Media"]:
+			indice = wrapi(indice + paso, 0, n)
 	if indice == actual:
 		return
 	if actual >= 0:
@@ -533,7 +542,7 @@ var estado_texto: String:
 ## Pantalla completa (por defecto) o ventana, según Ajustes. Se usa la pantalla completa exclusiva:
 ## la normal deja en Windows una línea de 1 px que parpadea en el borde.
 func aplicar_pantalla() -> void:
-	if str(Config.obtener(["interfaz", "pantalla"], "completa")) == "ventana":
+	if str(Config.obtener(["interfaz", "pantalla"], "completa")) == "ventana" and not ModoTele.activo():
 		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			DisplayServer.window_set_size(Vector2i(1280, 800))
@@ -562,8 +571,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.6):
 		usando_mando = true
-	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		if ModoTele.activo() and Input.mouse_mode != Input.MOUSE_MODE_HIDDEN and not _jugando():
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	elif ((event is InputEventKey or event is InputEventMouseButton) and event.is_pressed()) \
+			or (event is InputEventMouseMotion and event.relative.length() > 4):
 		usando_mando = false
+		if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# El tipo de mando en uso decide cómo se rotulan los botones (A, ✕, B…).
 	if event is InputEventJoypadButton and event.pressed and Mandos.notar_uso(event.device):
 		actualizar_ayuda()
@@ -668,6 +682,13 @@ func _pintar_avatar() -> void:
 	var c := Perfiles.circulo(Perfiles.actual, 52, 3)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	avatar.add_child(c)
+
+
+## Buscar en toda la biblioteca (Y en Inicio y al elegir consola).
+func abrir_busqueda() -> void:
+	if modales.any(func(m): return m is VentanaBusqueda) or _jugando():
+		return
+	abrir_modal(VentanaBusqueda.new(self))
 
 
 ## El avatar elegido con el mando (▲ desde Inicio): aro de color y algo más grande.
@@ -825,6 +846,10 @@ func _jugando() -> bool:
 func jugar(sistema_id: String, juego: Dictionary, seguir: Variant = false) -> void:
 	if _jugando():
 		return
+	if not Infantil.puede_jugar(sistema_id, juego):
+		mostrar_estado(Infantil.motivo_bloqueo(), true)
+		return
+	Pendientes.quitar(sistema_id, str(juego.get("ruta", "")))
 	if Integrado.puede(sistema_id):
 		_jugar_integrado(sistema_id, juego, seguir)
 		return
@@ -1011,7 +1036,7 @@ func abrir_app_media(a: Dictionary) -> void:
 	var r := AppsMedia.abrir_app(a)
 	_lanzar_medio(r, str(a.nombre), "En " + str(a.nombre))
 	if r.ok:
-		_mando_en_medio("escape" if r.get("tele", false) else "atras", str(a.nombre))
+		_mando_en_medio("escape" if r.get("tele", false) else "atras", str(a.nombre), not r.get("tele", false))
 
 
 func _lanzar_medio(r: Dictionary, titulo: String, que: String) -> void:
@@ -1028,13 +1053,16 @@ func _lanzar_medio(r: Dictionary, titulo: String, que: String) -> void:
 	mostrar_estado("%s · Home (Guía) cierra y vuelve a Plaii." % titulo)
 	# VLC no entiende el mando: se le pasa como teclado (mpv ya lo maneja él solo).
 	if r.get("etiqueta", "") == "VLC":
-		_mando_en_medio("escape", titulo)
+		_mando_en_medio("escape", titulo, false)
 
 
 ## El mando pasa a mover el teclado y el ratón del sistema mientras dure la app o la película.
-func _mando_en_medio(atras: String, titulo: String) -> void:
-	if mando_teclado.empezar(atras):
-		mostrar_estado("%s · cruceta y A para moverte, B atrás, stick izquierdo ratón y RT clic · Home o View+Start vuelve a Plaii." % titulo)
+func _mando_en_medio(atras: String, titulo: String, a_es_clic := true) -> void:
+	if mando_teclado.empezar(atras, a_es_clic):
+		if a_es_clic:
+			mostrar_estado("%s · stick izquierdo mueve el puntero y A hace clic · B atrás · X pausa · Y pantalla completa · Home o View+Start vuelve a Plaii." % titulo)
+		else:
+			mostrar_estado("%s · cruceta y A para moverte, B atrás · Home o View+Start vuelve a Plaii." % titulo)
 
 
 ## Aviso al conectar o desconectar un mando (con su número de jugador si hay multijugador).
@@ -1048,6 +1076,12 @@ func _mando_conectado(d: int, conectado: bool) -> void:
 
 
 ## Ajustes → Pantalla → leyenda de botones.
+func modo_tele_cambiado() -> void:
+	var e := ModoTele.aplicar()
+	aplicar_pantalla()
+	mostrar_estado(e if e != "" else ("Modo tele: Plaii arrancará con el equipo, a pantalla completa." if ModoTele.activo() else "Modo tele desactivado."), e != "")
+
+
 func pistas_cambiadas() -> void:
 	actualizar_ayuda()
 	barra.marcar(actual)
@@ -1096,6 +1130,7 @@ func _partida_terminada() -> void:
 	var segundos := int((Time.get_ticks_msec() - inicio_partida) / 1000.0)
 	if sistema_activo != "":
 		Actividad.registrar(sistema_activo, juego_activo, segundos)
+	Infantil.sumar(segundos)
 	mostrar_estado("%s: %s." % [juego_activo.nombre, Actividad.duracion(segundos)])
 	pid_activo = -1
 	juego_activo = {}

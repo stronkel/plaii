@@ -15,15 +15,20 @@ El estilo sale de `scripts/tema.gd`, para poder ofrecer temas en la fase 2.
 
 Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en Inicio, dos veces sale.
 
-- **Inicio**: carrusel horizontal **en bucle** con los últimos juegos y los favoritos, y al final la
-  tarjeta «Biblioteca»; debajo, el nombre y los datos del elegido; abajo, una fila de iconos redondos
-  con cada sistema y los accesos de streaming. Arriba/abajo pasa del carrusel a los iconos.
-- **Juegos** (biblioteca), en un solo nivel: arriba la barra de sistemas y debajo sus juegos, en
-  **lista vertical estilo XMB** (el elegido grande, datos y caja al lado) o en **cuadrícula** de iconos.
-  **View / Select** alterna la vista y se recuerda. En la lista, ◀▶ cambia de sistema; en la cuadrícula,
-  ▲ desde la primera fila sube a la barra (también LT / RT o clic). A juega, X favorito, Y ficha,
-  Start filtra, B vuelve a Inicio.
-- **Ficha del juego** (Y): caja, emulador, tiempo jugado, partidas y última partida; Jugar y Favorito.
+- **Inicio** en mosaico, sin agobiar: «Seguir jugando» en grande (último juego, con su fondo), hasta 4
+  recientes o favoritos al lado y, abajo, hasta 3 tarjetas anchas que cambian solas: disco metido,
+  «Jugar a continuación», último logro, la Plaza (dibujos) y streaming. Cruceta por el mosaico (▲ arriba
+  del todo: tu perfil), A abre, X apunta/quita de «Jugar a continuación», Y busca en toda la biblioteca,
+  Start opciones del juego.
+- **La Plaza**: dibujos e ilustraciones de los perfiles de la biblioteca (en `<biblioteca>/plaza/`, así
+  los ven todos los equipos de casa). X dibuja con el mando o el ratón (stick/cruceta mueven, A pinta,
+  X goma, Y color, LB/RB grosor, Start publica), Y sube una imagen tuya, Start la pone de foto de perfil.
+- **Juegos** (biblioteca): primero el **selector de consolas** (carrusel con el arte de cada consola,
+  iiDB o el tuyo; ▲ filtra todas/sobremesa/portátiles/PC; A entra). Dentro del catálogo, **LT / RT**
+  pasan a la consola anterior o siguiente sin salir y **B** vuelve al selector. Vistas lista XMB o
+  cuadrícula (View / Select). A juega, X favorito, Y ficha, Start opciones.
+- **Ficha del juego** (Y, en cualquier vista, también en cuadrícula): caja, emulador, tiempo jugado,
+  partidas, últimas capturas y logros (cuántos y los últimos); Jugar y Favorito.
 - **Galería**: capturas de los juegos integrados (clic en el stick derecho o F12 mientras juegas, o
   «Hacer captura» en el menú de pausa), de la más reciente a la más antigua. A las ve a pantalla
   completa (◀▶ pasa, Y dos veces borra). Se guardan en `<biblioteca>/capturas/<sistema>/<juego>/`.
@@ -141,6 +146,12 @@ si hay más de un perfil, Plaii pregunta quién juega.
   las carpetas de partidas y capturas de siempre; los demás usan `saves/<perfil>/` y `capturas/<perfil>/`.
 - En «¿Quién juega?»: A elige, «+» crea uno (nombre con el teclado; ◀▶ color), X edita, Y dos veces
   quita un perfil (sus partidas no se borran). El primer perfil no se puede quitar.
+
+- **Foto de perfil desde tus juegos**: Mi perfil → «Imagen de un juego»: solo salen las imágenes de los
+  juegos de tu biblioteca, con LB/RB por consola e Y para buscar un juego (como los avatares de las apps
+  de series).
+- **Perfil infantil**: Mi perfil → «Perfil infantil» con PIN (se guarda solo su huella SHA-256). Minutos
+  al día, juegos permitidos (Start → «Permitir» en cada juego desde un perfil adulto), sin Ajustes ni Media.
 
 ## Experiencia de consola
 

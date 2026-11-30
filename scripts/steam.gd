@@ -201,6 +201,7 @@ func actualizar_biblioteca() -> void:
 const NOMBRES_CACHE := "user://steam_nombres.json"
 const TIENDA := "https://store.steampowered.com/api/appdetails?filters=basic&appids=%s"
 var _leyendo_biblioteca := false
+var estado_biblioteca := {}   # {total, leidos}: para Ajustes → Diagnóstico
 
 
 func _biblioteca_local() -> void:
@@ -222,7 +223,9 @@ func _biblioteca_local() -> void:
 		if not id in ids:
 			ids.append(id)
 	var nuevos := 0
+	estado_biblioteca = {"total": ids.size(), "leidos": 0}
 	for id in ids:
+		estado_biblioteca.leidos += 1
 		if instalados.has(id) or nombres.has(id):
 			continue
 		var r: Variant = await _get_json(Config.url_servicio("steam_tienda", TIENDA) % id)

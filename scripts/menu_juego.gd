@@ -65,11 +65,15 @@ func _construir() -> void:
 			_fila("estado", "Jugar desde un estado guardado…", "reloj")
 		_fila("ficha", "Ficha del juego", "lista")
 		_fila("favorito", "Quitar de favoritos" if Favoritos.es_favorito(sistema_id, juego.ruta) else "Añadir a favoritos", "estrella")
+		_fila("pendiente", "Quitar de «Jugar a continuación»" if Pendientes.esta(sistema_id, juego.ruta) else "Añadir a «Jugar a continuación»", "reloj")
 		_fila("nombre", "Cambiar nombre…", "lista")
 		_fila("caratula", "Elegir otra carátula…", "galeria")
 		if especial in ["", "windows"]:
 			_fila("identificar", "Volver a identificar (carátula y datos)", "volver")
 		_fila("ocultar", "Mostrar en la biblioteca" if AjustesJuego.oculto(sistema_id, juego) else "Ocultar este juego", "ajustes")
+		if not Infantil.es_actual():
+			for pi in Infantil.perfiles_infantiles():
+				_fila("permitir:" + pi.id, "Permitido para %s: %s" % [pi.nombre, "sí" if Infantil.permitido_en(pi.id, sistema_id, juego.ruta) else "no"], "usuario")
 		if sistema_id in ["windows", "gog"]:
 			_fila("mando_pc", "Mando como teclado y ratón: %s" % ("sí" if MandoPC.usar_en(sistema_id, juego) else "no"), "mando")
 		if Bios.CONOCIDAS.has(sistema_id):
@@ -118,6 +122,10 @@ func _pintar() -> void:
 
 
 func _hacer(id: String) -> void:
+	if id.begins_with("permitir:"):
+		Infantil.alternar_permitido(id.get_slice(":", 1), sistema_id, juego.ruta)
+		_construir()
+		return
 	match id:
 		"jugar":
 			cerrar()
@@ -159,6 +167,12 @@ func _hacer(id: String) -> void:
 			_refrescar(seccion)
 		"filtro":
 			_filtro(1)
+		"pendiente":
+			var queda := Pendientes.alternar(sistema_id, juego)
+			app.mostrar_estado("%s %s «Jugar a continuación»." % [juego.nombre, "apuntado en" if queda else "quitado de"])
+			if app.secciones[app.INICIO].has_method("refrescar"):
+				app.secciones[app.INICIO].refrescar()
+			_construir()
 		"mando_pc":
 			AjustesJuego.poner(sistema_id, juego, "mando_pc", "no" if MandoPC.usar_en(sistema_id, juego) else "si")
 			_construir()

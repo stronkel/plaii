@@ -10,6 +10,7 @@ var filas: Array = []     # [{id, panel}]
 var sel := 0
 var _caja: VBoxContainer
 var _cabeza: HBoxContainer
+var _desbloqueado := false   # perfil infantil: el adulto metió el PIN
 
 
 func _init(p_app: Node) -> void:
@@ -64,7 +65,8 @@ func _construir() -> void:
 	datos.add_child(sub)
 	_cabeza.add_child(datos)
 
-	_fila("foto", "Cambiar la foto…" if Perfiles.foto(p) else "Poner una foto…", "galeria")
+	_fila("foto_juego", "Imagen de uno de tus juegos…", "juegos")
+	_fila("foto", "Foto o imagen de este equipo…", "galeria")
 	if Perfiles.foto(p):
 		_fila("quitar_foto", "Quitar la foto", "volver")
 	_fila("nombre", "Nombre: %s" % p.get("nombre", ""), "lista")
@@ -82,6 +84,15 @@ func _construir() -> void:
 	_fila("steam", "Steam: %s" % txt_steam, "mando")
 	_fila("steam_clave", "Clave de la Steam Web API (opcional): %s" % ("puesta" if Config.clave("steam") != "" else "no hace falta para este equipo"), "mando")
 	_fila("nube", "Nube: %s" % app.nube.descripcion(), "disco")
+	if Infantil.es_actual():
+		var q := Infantil.quedan()
+		_fila("infantil", "Perfil infantil · %s · ajustes con el PIN…" % ("sin límite" if q < 0 else "quedan %d min hoy" % ceili(q / 60.0)), "estrella")
+		if _desbloqueado:
+			_fila("inf_minutos", "Tiempo al día: ◀ %s ▶" % ("sin límite" if Infantil.minutos_dia() == 0 else "%d min" % Infantil.minutos_dia()), "reloj")
+			_fila("inf_mas", "Dar 30 minutos más hoy", "reloj")
+			_fila("inf_quitar", "Dejar de ser perfil infantil", "volver")
+	else:
+		_fila("infantil", "Convertir en perfil infantil (tiempo y juegos permitidos)…", "estrella")
 	_fila("cambiar", "Cambiar de perfil o crear otro…", "usuario")
 	sel = clampi(sel, 0, filas.size() - 1)
 	_pintar()
@@ -120,6 +131,10 @@ func _hacer(id: String) -> void:
 		"foto":
 			app.elegir_carpeta("Foto de %s" % p.get("nombre", ""), OS.get_system_dir(OS.SYSTEM_DIR_PICTURES),
 				VentanaPerfil._foto_elegida.bind(app), "archivo", PackedStringArray(["png", "jpg", "jpeg", "webp"]))
+		"foto_juego":
+			var s := SelectorImagenJuego.new(app)
+			s.elegida.connect(VentanaPerfil._foto_elegida.bind(app))
+			app.abrir_modal(s)
 		"quitar_foto":
 			Perfiles.quitar_foto(p)
 			_cambiado()
@@ -150,8 +165,56 @@ func _hacer(id: String) -> void:
 			app.abrir_modal(v)
 			v.tree_exited.connect(func(): if is_inside_tree(): _construir())
 		"cambiar":
+			if Infantil.es_actual() and not _desbloqueado:
+				_pedir_pin(func():
+					cerrar()
+					app.abrir_modal(SelectorPerfil.new(app)))
+				return
 			cerrar()
 			app.abrir_modal(SelectorPerfil.new(app))
+		"infantil":
+			if Infantil.es_actual():
+				_pedir_pin(func():
+					_desbloqueado = true
+					_construir())
+			else:
+				app.escribir("PIN del adulto (para quitarlo o dar más tiempo)", "", true).aceptado.connect(func(pin: String):
+					if pin.strip_edges().length() < 4:
+						app.mostrar_estado("El PIN tiene que tener al menos 4 caracteres.", true)
+						return
+					Infantil.activar(pin, 60)
+					app.mostrar_estado("%s ya es un perfil infantil: 60 min al día. Desde el perfil de un adulto, Start en un juego → «Permitido para…»." % Perfiles.actual.get("nombre", ""))
+					if is_inside_tree():
+						_construir())
+		"inf_minutos":
+			_minutos(15)
+		"inf_mas":
+			Perfiles.poner(["infantil_uso"], {"fecha": Time.get_date_string_from_system(), "segundos": maxi(Infantil.usados_hoy() - 1800, 0)})
+			app.mostrar_estado("30 minutos más para hoy.")
+			_construir()
+		"inf_quitar":
+			Infantil.desactivar()
+			_desbloqueado = false
+			app.mostrar_estado("Ya no es un perfil infantil.")
+			_construir()
+
+
+func _pedir_pin(al_acertar: Callable) -> void:
+	app.escribir("PIN del adulto", "", true).aceptado.connect(func(pin: String):
+		if Infantil.pin_ok(pin):
+			al_acertar.call()
+		else:
+			app.mostrar_estado("PIN incorrecto.", true))
+
+
+const MINUTOS := [0, 15, 30, 45, 60, 90, 120, 180, 240]
+
+
+func _minutos(paso: int) -> void:
+	var i := MINUTOS.find(Infantil.minutos_dia())
+	var nuevo: int = MINUTOS[wrapi(i + signi(paso), 0, MINUTOS.size())]
+	Perfiles.poner(["infantil", "minutos"], nuevo)
+	_construir()
 
 
 func _color(paso: int) -> void:
@@ -243,6 +306,8 @@ func mover(d: Vector2i) -> void:
 		_pintar()
 	elif d.x != 0 and filas[sel].id == "color":
 		_color(d.x)
+	elif d.x != 0 and filas[sel].id == "inf_minutos":
+		_minutos(d.x)
 
 
 func rueda(paso: int) -> void:

@@ -19,6 +19,7 @@ var _botones: Array = []   # [PanelContainer]
 var _acciones: Array = []  # acción de cada botón visible: "jugar" | "seguir" | "favorito"
 var _textos: Array = []    # [Label]
 var _tira: HBoxContainer   # miniaturas de las capturas del juego
+var _logros: Label         # progreso de logros (RetroAchievements o Steam) y los últimos conseguidos
 
 
 func _init(p_app: Node) -> void:
@@ -93,6 +94,9 @@ func _init(p_app: Node) -> void:
 	_tira = HBoxContainer.new()
 	_tira.add_theme_constant_override("separation", 8)
 	columna.add_child(_tira)
+	_logros = Tema.etiqueta(16, Tema.TEXTO, true)
+	_logros.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	columna.add_child(_logros)
 	for i in 7:
 		if i == 3:
 			# La saga, en su propia fila: A cambia entre automática, ninguna y las sagas del sistema.
@@ -117,6 +121,7 @@ func abrir(p_sistema: String, p_juego: Dictionary) -> void:
 	_sistema.text = Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)
 	_sin_caratula.text = juego.nombre
 	_pintar_tira()
+	_pintar_logros()
 	var clave := Medios.clave_de(sistema_id, juego, "cover")
 	_caratula.texture = app.medios.textura(clave)
 	if _caratula.texture == null:
@@ -347,6 +352,27 @@ func _pintar_tira() -> void:
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		_tira.add_child(t)
 	_tira.visible = _tira.get_child_count() > 0 or not capturas.is_empty()
+
+
+## Logros del juego (los registrados por Plaii o, en Steam, los de su caché/Web API).
+func _pintar_logros() -> void:
+	var app_ref := get_parent()
+	var e := {}
+	if app_ref and app_ref.get("logros"):
+		e = app_ref.logros._registro.get(sistema_id + "|" + str(juego.get("ruta", "")), {})
+	if e.is_empty() and sistema_id == "steam" and app_ref and app_ref.get("steam"):
+		for g in app_ref.steam.datos.get("juegos", []):
+			if str(g.get("appid", "")) == str(juego.get("appid", "")):
+				e = g
+	if e.is_empty():
+		_logros.visible = false
+		return
+	var hechos: Array = Array(e.get("logros", [])).filter(func(l): return l.get("desbloqueado", false))
+	hechos.sort_custom(func(a, b): return int(a.get("fecha", 0)) > int(b.get("fecha", 0)))
+	_logros.text = "Logros: %d de %d" % [int(e.get("desbloqueados", hechos.size())), int(e.get("total", 0))]
+	if not hechos.is_empty():
+		_logros.text += " · últimos: " + ", ".join(hechos.slice(0, 3).map(func(l): return "«%s»" % l.titulo))
+	_logros.visible = true
 
 
 ## «2026-11-27T09:10:00» → «27/11/2026, 09:10»

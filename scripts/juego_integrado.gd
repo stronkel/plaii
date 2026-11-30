@@ -400,9 +400,29 @@ func _comprobar_negro(delta: float) -> void:
 			_avisar("La imagen sigue en negro con el núcleo integrado." + (" Menú (Guía) → «Abrir con el emulador»." if hay_externo else " Mira Ajustes → Diagnóstico."))
 
 
+## Perfil infantil: aviso a 5 minutos del final y, al acabarse, se guarda y se vuelve a Plaii.
+var _infantil_t := 0.0
+var _infantil_avisado := false
+
+
+func _vigilar_tiempo(delta: float) -> void:
+	var q := Infantil.quedan()
+	if q < 0 or pausado:
+		return
+	_infantil_t += delta
+	var resto := q - int(_infantil_t)
+	if resto <= 300 and not _infantil_avisado:
+		_infantil_avisado = true
+		_avisar("Quedan 5 minutos de juego por hoy.")
+	if resto <= 0:
+		_avisar("Se acabó el tiempo de hoy: la partida queda guardada.")
+		salir()
+
+
 func _process(delta: float) -> void:
 	if nucleo == null or saliendo:
 		return
+	_vigilar_tiempo(delta)
 	if pausado and menu.visible and not is_instance_valid(_modal_mandos):
 		_repetir_menu(delta)
 	var t0 := Time.get_ticks_usec()
@@ -1060,7 +1080,13 @@ func mostrar_logro(datos: Dictionary) -> void:
 	if _popup and is_instance_valid(_popup):
 		_popup.queue_free()
 	_popup = PanelContainer.new()
-	_popup.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, 18, 14))
+	# Aviso propio: borde dorado que brilla, cuenta de logros y entrada desde la derecha.
+	var estilo := Tema.caja(Tema.SUPERFICIE, 22, 18)
+	estilo.border_color = Tema.FAVORITO
+	estilo.set_border_width_all(4)
+	estilo.shadow_color = Color(Tema.FAVORITO, 0.55)
+	estilo.shadow_size = 18
+	_popup.add_theme_stylebox_override("panel", estilo)
 	_popup.custom_minimum_size.x = 470
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 14)
@@ -1079,6 +1105,10 @@ func mostrar_logro(datos: Dictionary) -> void:
 	var col := VBoxContainer.new()
 	var cab := Tema.etiqueta(14, Tema.ACENTO, true)
 	cab.text = "¡Logro desbloqueado!" + ("  ·  %d puntos" % datos.puntos if int(datos.get("puntos", 0)) > 0 else "")
+	if logros and logros.hay_juego():
+		var info: Dictionary = logros.cliente.juego()
+		if int(info.get("total", 0)) > 0:
+			cab.text += "  ·  %d de %d" % [int(info.desbloqueados), int(info.total)]
 	col.add_child(cab)
 	var t := Tema.etiqueta(20, Tema.TEXTO, true)
 	t.text = str(datos.get("titulo", ""))
@@ -1095,7 +1125,10 @@ func mostrar_logro(datos: Dictionary) -> void:
 	_popup.position = Vector2(size.x + 10, 24)
 	var tw := create_tween()
 	tw.tween_property(_popup, "position:x", x_final, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(4.0)
+	for k in 3:   # destello
+		tw.tween_property(estilo, "shadow_size", 30, 0.25)
+		tw.tween_property(estilo, "shadow_size", 12, 0.35)
+	tw.tween_interval(2.6)
 	tw.tween_property(_popup, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(_popup.queue_free)
 

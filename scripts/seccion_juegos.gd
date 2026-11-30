@@ -46,6 +46,8 @@ var vacio: Label
 var barra: HBoxContainer          # barra de sistemas
 var chip_filtro: PanelContainer
 var chip_texto: Label
+var selector: SelectorConsolas    # Biblioteca · elegir consola (pantalla de entrada)
+var en_consolas := true
 
 
 func _init(p_app: Node) -> void:
@@ -124,6 +126,10 @@ func _init(p_app: Node) -> void:
 	add_child(chip_filtro)
 
 	resized.connect(_recolocar_info)
+	selector = SelectorConsolas.new(p_app)
+	selector.visible = false
+	add_child(selector)
+	selector.elegida.connect(func(id: String): _entrar_consola(id))
 
 
 func _ready() -> void:
@@ -146,10 +152,31 @@ func _sistema_inicial() -> String:
 
 
 func al_mostrar() -> void:
+	if en_consolas:
+		_mostrar_consolas()
+		return
 	if not cargado:
 		abrir_sistema(_sistema_actual())
 	else:
 		_pedir_visibles.call_deferred()
+
+
+## Biblioteca · elegir consola (B desde el catálogo, o al entrar desde el dock).
+func _mostrar_consolas() -> void:
+	en_consolas = true
+	for n in [lista, scroll, panel_info, info_caja, barra, chip_filtro, vacio]:
+		n.visible = false
+	selector.visible = true
+	selector.preparar(_sistema_actual() if cargado else _sistema_inicial())
+	app.actualizar_ayuda()
+
+
+func _entrar_consola(id: String) -> void:
+	en_consolas = false
+	selector.visible = false
+	barra.visible = true
+	abrir_sistema(id)
+	app.actualizar_ayuda()
 
 
 func filtro() -> String:
@@ -253,25 +280,40 @@ func _cerrar_saga() -> void:
 
 
 func titulo() -> String:
+	if en_consolas:
+		return "Biblioteca"
 	if seleccion < juegos.size() and not en_barra:
 		return juegos[seleccion].nombre
 	return Config.sistemas.get(_sistema_actual(), {}).get("nombre", "Juegos")
 
 
 func ayuda() -> Array:
+	if en_consolas:
+		return [["B", "Inicio"], ["◀▶", "Consola"], ["▲", "Filtro"], ["Y", "Buscar"], ["A", "Entrar"]]
 	var sistema := ["◀▶", "Sistema"] if vista() == "lista" or en_barra else ["▲", "Sistemas"]
 	if vista() == "carrusel" and not en_barra:
 		sistema = ["▲", "Sistemas"]
 	if _es_saga(seleccion) and not en_barra:
 		return [["B", "Inicio"], sistema, ["View", "Vista"], ["Start", "Opciones"], ["A", "Abrir saga"]]
-	var volver := ["B", saga_abierta] if saga_abierta != "" else ["B", "Inicio"]
+	var volver := ["B", saga_abierta] if saga_abierta != "" else ["B", "Consolas"]
 	var a := ["A", "Instalar"] if seleccion < juegos.size() and juegos[seleccion].get("instalado", true) == false else ["A", "Jugar"]
-	return [volver, sistema, ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Opciones"], a]
+	return [volver, ["LT", "Consola"], ["RT", "Consola"], ["Y", "Ficha"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Opciones"], a]
 
 
 # ---------- Entrada ----------
 
 func entrada(event: InputEvent) -> bool:
+	if en_consolas:
+		if event.is_action_pressed("ui_accept") and selector.elegido() != "":
+			_entrar_consola(selector.elegido())
+			return true
+		if event.is_action_pressed("accion_y"):
+			app.abrir_busqueda()
+			return true
+		return false   # B: Inicio
+	if event.is_action_pressed("ui_cancel") and saga_abierta == "" and not en_barra:
+		_mostrar_consolas()
+		return true
 	if en_barra and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")):
 		_salir_barra()
 		return true
@@ -320,6 +362,9 @@ func entrada(event: InputEvent) -> bool:
 
 
 func mover(d: Vector2i) -> void:
+	if en_consolas:
+		selector.mover(d)
+		return
 	if en_barra:
 		if d.x != 0:
 			_cambiar_sistema(d.x)
@@ -428,6 +473,10 @@ func _salir_barra() -> void:
 func abrir_sistema(id: String) -> void:
 	if id == "" or not Config.sistemas.has(id):
 		return
+	if en_consolas:
+		en_consolas = false
+		selector.visible = false
+		barra.visible = true
 	ids_sistemas = Config.ids_con_juegos(id)
 	indice_sistema = maxi(ids_sistemas.find(id), 0)
 	cargado = true
@@ -449,6 +498,8 @@ func recargar() -> void:
 
 
 func _construir_juegos() -> void:
+	if en_consolas:
+		return   # se rehace al entrar en la consola
 	var id := _sistema_actual()
 	_construir_barra()
 	lista.limpiar()

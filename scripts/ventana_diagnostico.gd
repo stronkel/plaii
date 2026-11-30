@@ -79,6 +79,12 @@ func lineas(bb: bool) -> Array:
 		res.append("Clave de %s: %s" % [c, "puesta" if Config.clave(c) != "" else "no"])
 	res.append("RetroAchievements: %s" % ("conectado como " + str(app.logros.usuario.get("nombre", "")) if app.logros.conectado else "sin conectar"))
 	res.append("Nube del perfil: %s" % app.nube.descripcion())
+	var cs := SteamLocal.cuenta_local()
+	var eb: Dictionary = app.steam.estado_biblioteca
+	res.append("Steam: %s · %s · juegos de su caché de biblioteca: %s · con nombre ya: %d" % [
+		("cuenta %s" % cs.get("nombre", "")) if not cs.is_empty() else "no se encuentra Steam en este equipo",
+		"con Web API" if Steam.con_api() else "sin clave", str(eb.get("total", "?")) + ((" (leyendo %d)" % eb.leidos) if eb.get("leidos", 0) < eb.get("total", 0) else ""),
+		SteamLocal.juegos().filter(func(j): return j.get("instalado", true) == false).size()])
 	res.append("Perfil: %s · paquete de música %s · tema %s" % [Perfiles.actual.get("nombre", ""), Sonidos.paquete(), Tema.paleta])
 	var d: Dictionary = JuegoIntegrado.ultimo_diagnostico
 	if not d.is_empty():

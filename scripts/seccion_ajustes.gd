@@ -46,7 +46,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "perfil"
 	if r0 == "claves" or r0 == "steam" or accion in ["ra", "media_restaurar"] or r1 in ["ra_hardcore", "jellyfin"]:
 		return "cuentas"
-	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas", "marcos", "arte_iidb"]:
+	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas", "marcos", "arte_iidb", "modo_tele"]:
 		return "pantalla"
 	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
 		return "sonido"
@@ -171,6 +171,8 @@ func _definiciones() -> Array:
 			"por_defecto": "minimas", "al_cambiar": "pistas_cambiadas"},
 		{"tipo": "opciones", "etiqueta": "Medalla de la consola en cada juego", "ruta": ["interfaz", "medallas"], "opciones": ["si", "no"],
 			"nombres": {"si": "Sí (dibujo y sigla en la esquina)", "no": "No"}, "por_defecto": "si", "al_cambiar": "medallas_cambiadas"},
+		{"tipo": "opciones", "etiqueta": "Modo tele: arrancar con el equipo, a pantalla completa y sin puntero", "ruta": ["interfaz", "modo_tele"], "opciones": ["no", "si"],
+			"nombres": {"no": "No", "si": "Sí (como una consola)"}, "por_defecto": "no", "al_cambiar": "modo_tele_cambiado"},
 		{"tipo": "opciones", "etiqueta": "Marco de la consola sobre los iconos de juego", "ruta": ["interfaz", "marcos"], "opciones": ["si", "no"],
 			"nombres": {"si": "Sí (de iiDB o tuyo en temas/marcos/<consola>.png)", "no": "No"}, "por_defecto": "si", "al_cambiar": "medallas_cambiadas"},
 		{"tipo": "opciones", "etiqueta": "Iconos y marcos de consola de iiDB (con tu clave)", "ruta": ["interfaz", "arte_iidb"], "opciones": ["si", "no"],

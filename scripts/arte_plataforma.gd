@@ -6,6 +6,8 @@ extends Node
 ## Los propios del usuario mandan: <biblioteca>/temas/marcos/<id>.png y temas/sistemas/<id>.png.
 
 const SLOTS := {"marco": "platform_border", "icono": "platform_icon"}
+## Las tiendas también tienen marco en iiDB (su documentación habla de «storefront»): por su nombre.
+const TIENDAS := {"steam": "Steam", "epic": "Epic Games Store", "gog": "GOG", "windows": "PC"}
 const REINTENTAR_CADA := 7 * 86400   # las consolas sin arte se vuelven a mirar a la semana
 
 signal listo   # hay arte nuevo: repintar
@@ -47,8 +49,6 @@ func actualizar(ids: Array) -> void:
 	var ahora := Time.get_unix_time_from_system()
 	var faltan: Array = []
 	for id in ids:
-		if Config.sistemas.get(id, {}).get("especial", "") in ["steam", "epic", "gog"]:
-			continue
 		var e: Dictionary = estado.get(id, {})
 		var tiene := FileAccess.file_exists(ruta("marco", id)) or FileAccess.file_exists(ruta("icono", id))
 		if not tiene and ahora - float(e.get("fecha", 0)) > REINTENTAR_CADA:
@@ -59,7 +59,7 @@ func actualizar(ids: Array) -> void:
 	var cab := PackedStringArray(["X-API-Key: %s" % Config.clave("iidb"), "Accept: application/json", "Content-Type: application/json"])
 	var base := Config.url_servicio("iidb", Medios.API_IIDB)
 	# 1) Qué plataforma de iiDB es cada consola (por su id y su nombre).
-	var lookups: Array = faltan.map(func(id): return {"console_id": id, "title": str(Config.sistemas[id].get("nombre", id))})
+	var lookups: Array = faltan.map(func(id): return {"console_id": id, "title": TIENDAS.get(id, str(Config.sistemas[id].get("nombre", id)))})
 	await medios._esperar_turno_iidb()
 	var r := await medios._http(base + "/resolve/platforms/batch", HTTPClient.METHOD_POST, cab, JSON.stringify({"lookups": lookups}))
 	var plataformas := {}   # id → platform_id

@@ -24,6 +24,20 @@ static func epic() -> Array:
 				var uri := "com.epicgames.launcher://apps/%s%%3A%s%%3A%s?action=launch&silent=true" % [d.get("CatalogNamespace", ""), d.get("CatalogItemId", ""), app] \
 					if str(d.get("CatalogNamespace", "")) != "" else "com.epicgames.launcher://apps/%s?action=launch&silent=true" % app
 				res.append({"nombre": str(d.get("DisplayName", app)), "archivo": app + ".epic", "ruta": "epic://" + app, "uri": uri})
+		# Comprados sin instalar: el lanzador guarda el catálogo de la cuenta en catcache.bin (JSON en
+		# base64). A abre su ventana de instalación.
+		if str(Config.obtener(["interfaz", "no_instalados"], "si")) == "si":
+			var instalados := {}
+			for j in res:
+				instalados[str(j.archivo).get_basename()] = true
+			var cache := OS.get_environment("PROGRAMDATA").replace("\\", "/").path_join("Epic/EpicGamesLauncher/Data/Catalog/catcache.bin")
+			for item in catalogo_epic(cache):
+				var app := str(item.app)
+				if app == "" or instalados.has(app):
+					continue
+				instalados[app] = true
+				res.append({"nombre": str(item.nombre), "archivo": app + ".epic", "ruta": "epic://" + app, "instalado": false,
+					"uri": "com.epicgames.launcher://apps/%s%%3A%s%%3A%s?action=install" % [item.ns, item.id, app]})
 	else:
 		var home := OS.get_environment("HOME")
 		for base in [home + "/.config/heroic", home + "/.var/app/com.heroicgameslauncher.hgl/config/heroic"]:
@@ -51,6 +65,32 @@ static func epic() -> Array:
 							"uri": "heroic://launch/legendary/" + app, "instalado": false})
 				break
 	res.sort_custom(func(a, b): return a.nombre.naturalnocasecmp_to(b.nombre) < 0)
+	return res
+
+
+## Juegos del catálogo de la cuenta de Epic guardado por su lanzador: [{app, nombre, ns, id}].
+static func catalogo_epic(ruta: String) -> Array:
+	var res: Array = []
+	if not FileAccess.file_exists(ruta):
+		return res
+	var texto := FileAccess.get_file_as_string(ruta).strip_edges()
+	var crudo := Marshalls.base64_to_raw(texto)
+	var d = JSON.parse_string(crudo.get_string_from_utf8()) if not crudo.is_empty() else JSON.parse_string(texto)
+	if typeof(d) != TYPE_ARRAY:
+		return res
+	for e in d:
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		var cats: Array = e.get("categories", []).map(func(c): return str(c.get("path", "")) if typeof(c) == TYPE_DICTIONARY else "")
+		if not "games" in cats or e.get("mainGameItem") != null:
+			continue   # DLC, complementos y aplicaciones
+		var app := ""
+		for r in e.get("releaseInfo", []):
+			if typeof(r) == TYPE_DICTIONARY and str(r.get("appId", "")) != "":
+				app = str(r.appId)
+				break
+		if app != "":
+			res.append({"app": app, "nombre": str(e.get("title", app)), "ns": str(e.get("namespace", "")), "id": str(e.get("id", ""))})
 	return res
 
 
