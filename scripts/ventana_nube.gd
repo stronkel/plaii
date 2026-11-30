@@ -10,6 +10,7 @@ var acciones: Array = []       # [{texto, accion, dato?}]
 var _caja: VBoxContainer
 var _titulo: Label
 var _info: Label
+var _qr: TextureRect
 var _filas: Array = []
 var _esperando := false
 
@@ -43,6 +44,14 @@ func _init(p_app: Node) -> void:
 	_info = Tema.etiqueta(16, Tema.TEXTO_SUAVE, true)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_info)
+	_qr = TextureRect.new()
+	_qr.custom_minimum_size = Vector2(200, 200)
+	_qr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_qr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_qr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_qr.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_qr.visible = false
+	col.add_child(_qr)
 	_caja = VBoxContainer.new()
 	_caja.add_theme_constant_override("separation", 8)
 	col.add_child(_caja)
@@ -55,6 +64,8 @@ func _ready() -> void:
 
 
 func _menu_principal() -> void:
+	if _qr:
+		_qr.visible = false
 	_titulo.text = "Nube de %s" % Perfiles.actual.get("nombre", "")
 	acciones = []
 	var pend := CuentaPlaii.nube_pendiente()
@@ -248,7 +259,9 @@ func _al_estado(texto: String) -> void:
 
 func _al_codigo(codigo: String, url: String) -> void:
 	_titulo.text = "Conectar Google Drive"
-	_info.text = "En el móvil o en el ordenador, abre\n%s\ny escribe este código:\n\n%s\n\nPlaii seguirá solo cuando aceptes." % [url, codigo]
+	_info.text = "Escanea con el móvil (o abre %s) y escribe este código:\n\n%s\n\nPlaii seguirá solo cuando aceptes." % [url, codigo]
+	_qr.texture = Qr.textura(url, 6, 2)
+	_qr.visible = _qr.texture != null
 	_info.add_theme_font_size_override("font_size", 22)
 
 

@@ -131,6 +131,13 @@ func _empaquetar() -> PackedByteArray:
 			d.erase("cuenta")
 			archivos["perfil.json"] = Marshalls.raw_to_base64(JSON.stringify(d).to_utf8_buffer())
 	var res := {"version": 1, "perfil": {"id": _perfil_id, "nombre": str(p.get("nombre", "")), "color": str(p.get("color", ""))}, "archivos": archivos}
+	# Claves de servicios de este equipo (van directas al otro equipo, cifradas con el código).
+	var claves := {}
+	for k in ["iidb", "steamgriddb", "steam", "ra_web", "discord_app"]:
+		if Config.clave(k) != "":
+			claves[k] = Config.clave(k)
+	if not claves.is_empty():
+		res["claves"] = claves
 	for ruta in [OS.get_executable_path().get_base_dir().path_join("nube.json"), "user://nube.json"]:
 		if FileAccess.file_exists(ruta):
 			res["nube_claves"] = FileAccess.get_file_as_string(ruta)
@@ -229,6 +236,13 @@ func _instalar(d: Dictionary) -> void:
 		var f := FileAccess.open(dir.path_join(str(a)), FileAccess.WRITE)
 		if f:
 			f.store_buffer(Marshalls.base64_to_raw(str(archivos[a])))
+	var cambio := false
+	for k in d.get("claves", {}):
+		if Config.clave(str(k)) == "":
+			Config.poner(["claves", str(k)], str(d.claves[k]))
+			cambio = true
+	if cambio:
+		Config.guardar()
 	if d.has("nube_claves") and not FileAccess.file_exists("user://nube.json"):
 		var fn := FileAccess.open("user://nube.json", FileAccess.WRITE)
 		if fn:

@@ -181,7 +181,42 @@ func _entrar_consola(id: String) -> void:
 
 func filtro() -> String:
 	var f: String = str(Config.obtener(["interfaz", "filtro_juegos"], "todos"))
+	if f.begins_with("genero:") or f.begins_with("saga:"):
+		return f if f in filtros_disponibles() else "todos"
 	return f if f in FILTROS else "todos"
+
+
+## Los filtros de siempre y, con los datos de libretro o iiDB, uno por género y por saga de esta consola.
+func filtros_disponibles() -> Array:
+	var res: Array = FILTROS.duplicate()
+	var id := _sistema_actual()
+	if id == "":
+		return res
+	var generos := {}
+	var sagas := {}
+	for j in juegos_todos:
+		var d: Dictionary = app.medios.info(id, j)
+		for g in str(d.get("genre", "")).split("/", false):
+			generos[g.strip_edges()] = true
+		if str(d.get("franchise", "")) != "":
+			sagas[str(d.franchise)] = true
+	var g_ord := generos.keys()
+	g_ord.sort()
+	var s_ord := sagas.keys()
+	s_ord.sort()
+	for g in g_ord:
+		res.append("genero:" + g)
+	for s in s_ord:
+		res.append("saga:" + s)
+	return res
+
+
+static func nombre_filtro(f: String) -> String:
+	if f.begins_with("genero:"):
+		return "Género: " + f.trim_prefix("genero:")
+	if f.begins_with("saga:"):
+		return "Saga: " + f.trim_prefix("saga:")
+	return str(NOMBRES_FILTRO.get(f, f))
 
 
 func agrupar_sagas() -> bool:
@@ -213,6 +248,12 @@ func _filtrar_base(lista: Array) -> Array:
 	lista = lista.filter(func(j): return not AjustesJuego.oculto(id, j))
 	if f == "todos":
 		return lista
+	if f.begins_with("genero:"):
+		var g := f.trim_prefix("genero:")
+		return lista.filter(func(j): return g in Array(str(app.medios.info(id, j).get("genre", "")).split("/", false)).map(func(x): return str(x).strip_edges()))
+	if f.begins_with("saga:"):
+		var sg := f.trim_prefix("saga:")
+		return lista.filter(func(j): return str(app.medios.info(id, j).get("franchise", "")) == sg)
 	var jugados := {}
 	if f != "favoritos":
 		for r in Actividad.cargar():
@@ -519,11 +560,11 @@ func _construir_juegos() -> void:
 	info_caja.visible = false   # se muestra cuando haya caja del juego elegido
 	vacio.visible = juegos.is_empty()
 	chip_filtro.visible = filtro() != "todos"
-	chip_texto.text = "Filtro: %s · %d de %d" % [NOMBRES_FILTRO[filtro()], juegos.size(), juegos_todos.size()]
+	chip_texto.text = "Filtro: %s · %d de %d" % [nombre_filtro(filtro()), juegos.size(), juegos_todos.size()]
 	if not Config.configurado():
 		vacio.text = "Configura la carpeta de ROMs en Ajustes."
 	elif juegos.is_empty() and not juegos_todos.is_empty():
-		vacio.text = "Ningún juego de %s con el filtro «%s».\nStart → «Mostrar» para cambiarlo." % [Config.sistemas[id].nombre, NOMBRES_FILTRO[filtro()]]
+		vacio.text = "Ningún juego de %s con el filtro «%s».\nStart → «Mostrar» para cambiarlo." % [Config.sistemas[id].nombre, nombre_filtro(filtro())]
 	else:
 		vacio.text = "No hay juegos de %s.\nPonlos en %s\no sueltos en %s." % [
 			Config.sistemas[id].nombre, Config.ruta_roms(id), Config.raiz_roms()]

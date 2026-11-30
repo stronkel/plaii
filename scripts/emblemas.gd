@@ -43,8 +43,11 @@ static func imagen_propia(id: String) -> Texture2D:
 				if img:
 					t = ImageTexture.create_from_image(img)
 					break
-	# Si no hay propia: la de iiDB (si se descargó y está activado).
-	if t == null and str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si":
+	# Si no hay propia: la incluida en Plaii, salvo que se haya elegido a mano otra de iiDB.
+	var de_iidb := str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si"
+	if t == null and not (de_iidb and ArtePlataforma.elegido_a_mano(id, "icono")):
+		t = incluida("sistemas", id)
+	if t == null and de_iidb:
 		t = _cargar(ArtePlataforma.ruta("icono", id))
 	_propias[id] = t
 	return t
@@ -64,10 +67,32 @@ static func marco(id: String) -> Texture2D:
 	var base := PaqueteArte.dir_temas().get_base_dir()
 	if base != "":
 		t = _cargar(base.path_join("temas/marcos/%s.png" % id))
-	if t == null and str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si":
+	var de_iidb := str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si"
+	if t == null and not (de_iidb and ArtePlataforma.elegido_a_mano(id, "marco")):
+		t = incluida("marcos", id)
+	if t == null and de_iidb:
 		t = _cargar(ArtePlataforma.ruta("marco", id))
 	_marcos[id] = t
 	return t
+
+
+## Arte de consola que viene dentro de Plaii (res://incluido/consolas/<tipo>/<id>.png|jpg).
+static func incluida(tipo: String, id: String) -> Texture2D:
+	for ext in ["png", "jpg"]:
+		var r := "res://incluido/consolas/%s/%s.%s" % [tipo, id, ext]
+		if ResourceLoader.exists(r):
+			return load(r) as Texture2D
+	return null
+
+
+## Fondo ancho de la consola (el del usuario o el incluido), o null.
+static func fondo(id: String) -> Texture2D:
+	var base := PaqueteArte.dir_temas()
+	for ext in ["png", "jpg", "webp"]:
+		var t := _cargar(base.path_join("heroes/%s.%s" % [id, ext]))
+		if t:
+			return t
+	return incluida("heroes", id)
 
 
 static func _cargar(r: String) -> Texture2D:

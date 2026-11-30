@@ -182,7 +182,37 @@ func _cargar_en_hilo(clave: String, ruta: String, objetivo: Vector2i) -> void:
 		var escala := maxf(float(objetivo.x) / img.get_width(), float(objetivo.y) / img.get_height())
 		if escala < 1.0:
 			img.resize(maxi(1, int(img.get_width() * escala)), maxi(1, int(img.get_height() * escala)), Image.INTERPOLATE_BILINEAR)
+		# Un icono que no es cuadrado (una caja usada de icono, sin iiDB) se compone en cuadrado:
+		# la misma imagen desenfocada de fondo y entera delante. Así todo el mosaico casa.
+		if objetivo == TAMANOS.icon:
+			var prop := float(img.get_width()) / img.get_height()
+			if prop < 0.85 or prop > 1.18:
+				img = icono_cuadrado(img, objetivo.x)
 	_imagen_cargada.call_deferred(clave, img)
+
+
+static func icono_cuadrado(img: Image, lado: int) -> Image:
+	img.convert(Image.FORMAT_RGBA8)
+	var fondo := img.duplicate() as Image
+	var cubre := maxf(float(lado) / fondo.get_width(), float(lado) / fondo.get_height())
+	fondo.resize(maxi(1, int(fondo.get_width() * cubre)), maxi(1, int(fondo.get_height() * cubre)), Image.INTERPOLATE_BILINEAR)
+	fondo = fondo.get_region(Rect2i((fondo.get_width() - lado) / 2, (fondo.get_height() - lado) / 2, lado, lado))
+	# Desenfoque barato: reducir mucho y volver a ampliar.
+	fondo.resize(12, 12, Image.INTERPOLATE_BILINEAR)
+	fondo.resize(lado, lado, Image.INTERPOLATE_CUBIC)
+	var velo := Image.create(lado, lado, false, Image.FORMAT_RGBA8)
+	velo.fill(Color(0, 0, 0, 0.18))
+	fondo.blend_rect(velo, Rect2i(0, 0, lado, lado), Vector2i.ZERO)
+	var cabe := minf(lado * 0.86 / img.get_width(), lado * 0.86 / img.get_height())
+	var frente := img.duplicate() as Image
+	frente.resize(maxi(1, int(img.get_width() * cabe)), maxi(1, int(img.get_height() * cabe)), Image.INTERPOLATE_BILINEAR)
+	var pos := (Vector2i(lado, lado) - frente.get_size()) / 2
+	# Sombra suave debajo de la caja.
+	var sombra := Image.create(frente.get_width(), frente.get_height(), false, Image.FORMAT_RGBA8)
+	sombra.fill(Color(0, 0, 0, 0.25))
+	fondo.blend_rect(sombra, Rect2i(Vector2i.ZERO, sombra.get_size()), pos + Vector2i(3, 5))
+	fondo.blend_rect(frente, Rect2i(Vector2i.ZERO, frente.get_size()), pos)
+	return fondo
 
 
 func _imagen_cargada(clave: String, img: Image) -> void:

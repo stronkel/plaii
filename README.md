@@ -171,9 +171,14 @@ No-Intro/Redump, año, desarrolladora, distribuidora, género, saga, jugadores y
 enseña y las carátulas de libretro-thumbnails aciertan más con el nombre exacto. iiDB sigue siendo
 opcional (iconos cuadrados y fondos) y, si está, sus datos mandan.
 
-## Paquete de iconos y marcos
+## Iconos, marcos y fondos de consola
 
-Selector de consolas → Start → «Importar un paquete de iconos y marcos (.zip o carpeta)». Lee archivos
+Vienen dentro de Plaii (`incluido/consolas/`, ver su LEEME): el paquete que eligió Antonio entre los
+de iiDB, para 25 consolas, a 512 px. Orden: tus imágenes (`<biblioteca>/temas/…`) > las incluidas >
+las de iiDB por la API > los dibujos de Plaii. En el selector de consolas, Start → icono y marco deja
+elegir otra alternativa de iiDB (y entonces manda esa).
+
+También se puede importar otro paquete: selector de consolas → Start → «Importar un paquete de iconos y marcos (.zip o carpeta)». Lee archivos
 como `Platform icon 692 (GameCube).png`, `Platform border 4725 (GameCube).png` o
 `Platform hero 1195 (Valve Steam).jpg` y los pone en `<biblioteca>/temas/sistemas`, `temas/marcos` y
 `temas/heroes`, que mandan sobre todo. El paquete entero queda en `temas/paquete/` para las consolas
@@ -197,7 +202,9 @@ favoritos y la nube donde están tus partidas:
   la red local (UDP 47290 para encontrarse, TCP 47291), cifrado con AES-256 y una clave sacada del
   código, y lleva todo, también la nube ya conectada y `nube.json`, porque va de un equipo tuyo a otro
   sin pasar por nadie. La sesión de la cuenta de Plaii no se copia (cada equipo entra con la suya).
-  Windows puede pedir permiso en el cortafuegos la primera vez.
+  Windows puede pedir permiso en el cortafuegos la primera vez. También lleva las claves de servicios
+  (iiDB, SteamGridDB, Steam, RetroAchievements web), que no viajan con la cuenta: al entrar con la
+  cuenta en un equipo sin claves, Plaii ofrece «Traer claves» con este mismo código.
 
 Con la biblioteca en el NAS no hace falta ninguna de las dos: los perfiles ya están ahí.
 

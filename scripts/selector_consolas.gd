@@ -24,6 +24,9 @@ var _nombre: Label
 var _datos: Label
 var _pildoras: HBoxContainer
 var _puntos: HBoxContainer
+var _fondo: TextureRect
+var _fondo_id := ""
+static var _heroes := {}
 var _redimensionando := false   # al redimensionar no se toca la ayuda (si no, bucle de maquetado)
 
 
@@ -31,6 +34,14 @@ func _init(p_app: Node) -> void:
 	app = p_app
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_preset(PRESET_FULL_RECT)
+	# Fondo de la consola elegida (temas/heroes/<id>.*, del paquete de arte), muy suave.
+	_fondo = TextureRect.new()
+	_fondo.set_anchors_preset(PRESET_FULL_RECT)
+	_fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_fondo.mouse_filter = MOUSE_FILTER_IGNORE
+	_fondo.modulate = Color(1, 1, 1, 0)
+	add_child(_fondo)
 	_pildoras = HBoxContainer.new()
 	_pildoras.add_theme_constant_override("separation", 10)
 	_pildoras.position = Vector2(40, 6)
@@ -122,6 +133,37 @@ func _poner_filtro(f: String) -> void:
 
 
 ## Coloca las tarjetas: la elegida en grande en el centro y las vecinas más pequeñas a los lados.
+static func heroe(id: String) -> Texture2D:
+	if _heroes.has(id):
+		return _heroes[id]
+	var t: Texture2D = null
+	for ext in ["jpg", "png", "webp"]:
+		var r := PaqueteArte.dir_temas().path_join("heroes/%s.%s" % [id, ext])
+		if FileAccess.file_exists(r):
+			var img := Image.load_from_file(r)
+			if img:
+				if img.get_width() > 1920:
+					img.resize(1920, int(1920.0 * img.get_height() / img.get_width()))
+				t = ImageTexture.create_from_image(img)
+			break
+	if t == null:
+		t = Emblemas.incluida("heroes", id)
+	_heroes[id] = t
+	return t
+
+
+func _poner_fondo(id: String) -> void:
+	if id == _fondo_id:
+		return
+	_fondo_id = id
+	var t := heroe(id)
+	var tw := _fondo.create_tween()
+	tw.tween_property(_fondo, "modulate:a", 0.0, 0.12)
+	tw.tween_callback(func(): _fondo.texture = t)
+	if t:
+		tw.tween_property(_fondo, "modulate:a", 0.22, 0.3)
+
+
 func _colocar(animar: bool) -> void:
 	if ids.is_empty():
 		return
@@ -156,6 +198,7 @@ func _colocar(animar: bool) -> void:
 			t.scale = Vector2.ONE * esc
 			t.modulate = mod
 	var id: String = ids[sel]
+	_poner_fondo(id)
 	_nombre.text = str(Config.sistemas.get(id, {}).get("nombre", id))
 	var n := Indice.cargar(id).size()
 	var segundos := 0

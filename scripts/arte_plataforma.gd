@@ -138,6 +138,11 @@ func _descargar(id: String, tipo: String, lista: Array, idx: int) -> bool:
 	return false
 
 
+## ¿Se eligió a mano una alternativa de iiDB (que entonces manda sobre el arte incluido)?
+static func elegido_a_mano(id: String, tipo: String) -> bool:
+	return bool(_estado().get(id, {}).get("a_mano", {}).get(tipo, false))
+
+
 ## Cuántas alternativas hay y cuál está puesta (−1 = el dibujo de Plaii / sin marco).
 static func info(id: String, tipo: String) -> Dictionary:
 	var e: Dictionary = _estado().get(id, {})
@@ -161,6 +166,9 @@ func cambiar(id: String, tipo: String, paso: int) -> String:
 	if not e.has("eleccion"):
 		e["eleccion"] = {}
 	e["eleccion"][tipo] = idx
+	if not e.has("a_mano"):
+		e["a_mano"] = {}
+	e["a_mano"][tipo] = true
 	estado[id] = e
 	_guardar_estado(estado)
 	Emblemas.olvidar()

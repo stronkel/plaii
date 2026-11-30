@@ -152,7 +152,7 @@ func _tras_entrar(s: Dictionary) -> void:
 		_texto.text = "Bajando tus partidas de %s…" % app.nube.descripcion()
 		await app.sincronizar_nube()
 		_texto.text = "Listo: tu perfil y tus partidas ya están en este equipo."
-		_poner_acciones([["Hecho", cerrar]])
+		_ofrecer_claves()
 		return
 	_ofrecer_nube()
 
@@ -163,13 +163,26 @@ func _ofrecer_nube() -> void:
 	_titulo.text = "Hola, %s" % Perfiles.actual.get("nombre", "")
 	if n.is_empty():
 		_texto.text = "Ya tienes aquí tu perfil."
-		_poner_acciones([["Hecho", cerrar]])
+		_ofrecer_claves()
 		return
 	_texto.text = "Tus partidas están en %s%s.\nConéctala en este equipo una vez y se bajan solas." % [
 		Nube.NOMBRES.get(str(n.proveedor), str(n.proveedor)), (" (%s)" % n.cuenta) if str(n.get("cuenta", "")) != "" and str(n.cuenta) != Nube.NOMBRES.get(str(n.proveedor), "") else ""]
 	_poner_acciones([["Conectar ahora", func():
 		cerrar()
 		app.abrir_modal(VentanaNube.new(app))], ["Más tarde", cerrar]])
+
+
+## Las claves (iiDB, Steam, RetroAchievements web…) no viajan con la cuenta: si faltan aquí, se
+## ofrece traerlas del otro equipo con el código (van directas de un equipo tuyo a otro).
+func _ofrecer_claves() -> void:
+	var faltan := ["iidb", "steamgriddb", "ra_web", "steam"].filter(func(k): return Config.clave(k) == "")
+	if faltan.size() < 4:
+		_poner_acciones([["Hecho", cerrar]])
+		return
+	_texto.text += "\n\nTus claves (iiDB, Steam…) no viajan con la cuenta por seguridad. Si tienes Plaii abierto en otro equipo de casa: allí, Mi perfil → «Pasar mi perfil a otro equipo», y aquí «Traer claves» con el código."
+	_poner_acciones([["Traer claves", func():
+		modo = "recibir"
+		_pedir_codigo()], ["Ahora no", cerrar]])
 
 
 func _al_codigo(url: String, cod: String, url_corta: String) -> void:

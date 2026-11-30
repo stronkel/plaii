@@ -82,7 +82,7 @@ func _construir() -> void:
 	elif juego.has("miembros"):
 		_fila("abrir", "Abrir la saga «%s»" % juego.get("saga", ""), "juegos")
 	if seccion.has_method("filtro"):   # desde Inicio no hay filtro
-		_fila("filtro", "Mostrar: ◀ %s ▶" % SeccionJuegos.NOMBRES_FILTRO[seccion.filtro()], "lista")
+		_fila("filtro", "Mostrar: ◀ %s ▶" % SeccionJuegos.nombre_filtro(seccion.filtro()), "lista")
 	sel = clampi(sel, 0, filas.size() - 1)
 	_pintar()
 
@@ -197,7 +197,7 @@ static func _renombrar(t: String, p_app: Node, p_seccion: Node, s: String, j: Di
 
 
 func _filtro(paso: int) -> void:
-	var lista := SeccionJuegos.FILTROS
+	var lista: Array = seccion.filtros_disponibles()
 	var nuevo: String = lista[wrapi(lista.find(seccion.filtro()) + paso, 0, lista.size())]
 	Config.poner(["interfaz", "filtro_juegos"], nuevo)
 	Config.guardar()

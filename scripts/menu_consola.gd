@@ -60,8 +60,10 @@ func _construir() -> void:
 	_caja.add_child(t)
 	var ii := ArtePlataforma.info(id, "icono")
 	var im := ArtePlataforma.info(id, "marco")
-	_fila("icono", "Icono: %s  ◀ ▶" % _texto(ii, "dibujo de Plaii"))
-	_fila("marco", "Marco: %s  ◀ ▶" % _texto(im, "ninguno"))
+	var inc_i := Emblemas.incluida("sistemas", id) != null and not ArtePlataforma.elegido_a_mano(id, "icono")
+	var inc_m := Emblemas.incluida("marcos", id) != null and not ArtePlataforma.elegido_a_mano(id, "marco")
+	_fila("icono", "Icono: %s  ◀ ▶" % ("el de Plaii · %d más en iiDB" % int(ii.total) if inc_i else _texto(ii, "dibujo de Plaii")))
+	_fila("marco", "Marco: %s  ◀ ▶" % ("el de Plaii · %d más en iiDB" % int(im.total) if inc_m else _texto(im, "ninguno")))
 	var marcos_si := str(Config.obtener(["interfaz", "marcos"], "si")) == "si"
 	_fila("marcos", "Marcos en las carátulas: %s" % ("sí" if marcos_si else "no"))
 	_fila("importar", "Importar un paquete de iconos y marcos (.zip o carpeta)…")
