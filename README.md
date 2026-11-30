@@ -715,3 +715,11 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 - Con la v27 se vio la causa de los ~30 fps: el núcleo iba a 60 y el script del juego tardaba 0,2 ms, pero la lógica y el dibujo de Godot tardaban 30–50 ms por vuelta. La interfaz de debajo (fondo animado, secciones, dock, reloj) seguía viva y se dibujaba tapada por el juego. El V-Sync no influía.
 - Ahora, mientras hay un núcleo integrado en marcha, los elementos visuales de la app se ocultan y se paran (`_congelar_interfaz`), y se restauran al salir. Los servicios (sonido, logros, Discord, nube, mandos) siguen.
 - La línea de diagnóstico añade las llamadas de dibujo por frame.
+
+## Versión 29
+
+- Menú de pausa corto (8 filas, sin desplazar): Continuar · Estados › · Captura y vídeo › · Imagen y formato › · Mandos y jugadores · Emulador › (opciones, disco, emulador instalado) · Reiniciar · Salir a Plaii. B vuelve a la fila de la que se vino.
+- Mantener la cruceta, el stick o las flechas en la pausa repite el movimiento (0,35 s y luego cada 0,08 s). En «Imagen» y «Opciones», ◀▶ no se repite.
+- Start en un juego de Inicio abre las mismas opciones que en Juegos (jugar desde un estado, nombre, carátula, BIOS…).
+- PC · Steam, Epic y GOG se leen al arrancar y al cambiar ajustes. Antes no salían nunca: un sistema solo aparece si su índice tiene juegos, y el índice de las tiendas solo se llenaba al abrirlas.
+- Botón Compartir del mando de Xbox: Windows no lo pasa a las apps. Mientras se juega, `CapturasSistema` mira Vídeos\Capturas y se lleva a la Galería del juego las fotos y los vídeos nuevos. Por defecto los mueve; en Ajustes → Juego se puede elegir copiar o no tocarlos. Carpeta propia en `rutas.capturas_windows`.

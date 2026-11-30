@@ -141,7 +141,7 @@ func _ready() -> void:
 	get_window().files_dropped.connect(_al_soltar_archivos)
 	revisar_bandeja.call_deferred()
 	sincronizar_nube.call_deferred()
-	steam.actualizar_biblioteca.call_deferred()
+	_escanear_tiendas.call_deferred(true)
 
 
 ## Compatibilidad: las secciones crean sus textos con App.etiqueta(); ahora usa el tema.
@@ -341,6 +341,44 @@ func reescanear() -> void:
 	mostrar_estado("Actualizando la biblioteca…")
 
 
+## PC · Steam, Epic y GOG no tienen carpeta: un sistema solo sale en Inicio y en Juegos si su
+## índice tiene juegos, y su índice solo se llenaba al abrirlo (no salían nunca). Se leen al arrancar
+## (y al cambiar ajustes), en segundo plano, tras traer de Steam la lista de comprados.
+var _hilo_tiendas: Thread
+
+
+func _escanear_tiendas(con_comprados := false) -> void:
+	if con_comprados:
+		await steam.actualizar_biblioteca()
+	if _hilo_tiendas != null:
+		return
+	var ids: Array = []
+	for id in Config.sistemas:
+		if str(Config.sistemas[id].get("especial", "")) in ["steam", "epic", "gog"]:
+			ids.append(id)
+	var sistemas := Config.sistemas.duplicate(true)
+	var raiz := Config.raiz_roms()
+	_hilo_tiendas = Thread.new()
+	_hilo_tiendas.start(func():
+		var cambiados: Array = []
+		for id in ids:
+			var r := Biblioteca.escanear_sistema(raiz, id, sistemas)
+			if r.ok and not Indice.iguales(Indice.cargar(id), r.juegos):
+				Indice.guardar(id, r.juegos)
+				cambiados.append(id)
+		_tiendas_leidas.call_deferred(cambiados))
+
+
+func _tiendas_leidas(cambiados: Array) -> void:
+	_hilo_tiendas.wait_to_finish()
+	_hilo_tiendas = null
+	if cambiados.is_empty():
+		return
+	secciones[JUEGOS].recargar()
+	if actual == INICIO:
+		secciones[INICIO].refrescar()
+
+
 ## Ajustes avisa de cualquier cambio: rutas y claves nuevas se aplican sin reiniciar.
 func configuracion_cambiada() -> void:
 	if sonidos:
@@ -349,6 +387,7 @@ func configuracion_cambiada() -> void:
 		logros.aplicar_hardcore()
 	aplicar_pantalla()
 	secciones[JUEGOS].recargar()
+	_escanear_tiendas(true)
 
 
 # ---------- Biblioteca y bandeja ----------

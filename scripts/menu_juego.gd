@@ -75,7 +75,8 @@ func _construir() -> void:
 			_fila("bios", "BIOS de %s%s" % [Bios.CONOCIDAS[sistema_id].nombre, " (falta)" if e.estado == "falta" else ""], "disco")
 	elif juego.has("miembros"):
 		_fila("abrir", "Abrir la saga «%s»" % juego.get("saga", ""), "juegos")
-	_fila("filtro", "Mostrar: ◀ %s ▶" % SeccionJuegos.NOMBRES_FILTRO[seccion.filtro()], "lista")
+	if seccion.has_method("filtro"):   # desde Inicio no hay filtro
+		_fila("filtro", "Mostrar: ◀ %s ▶" % SeccionJuegos.NOMBRES_FILTRO[seccion.filtro()], "lista")
 	sel = clampi(sel, 0, filas.size() - 1)
 	_pintar()
 
@@ -132,8 +133,8 @@ func _hacer(id: String) -> void:
 			var ahora := Favoritos.alternar(sistema_id, juego.ruta)
 			app.favoritos_cambiados.emit()
 			app.mostrar_estado("%s %s favoritos." % [juego.nombre, "añadido a" if ahora else "quitado de"])
-			if seccion.filtro() == "favoritos":
-				seccion._refiltrar()
+			if not seccion.has_method("filtro") or seccion.filtro() == "favoritos":
+				_refrescar(seccion)
 			_construir()
 		"nombre":
 			# El menú se cierra ya; lo que haga falta al aceptar va en una función estática (si fuera
@@ -153,7 +154,7 @@ func _hacer(id: String) -> void:
 			AjustesJuego.poner(sistema_id, juego, "oculto", oculto)
 			app.mostrar_estado(("%s oculto. Se ven en «Mostrar: Ocultos»." if oculto else "%s vuelve a la biblioteca.") % juego.nombre)
 			cerrar()
-			seccion._refiltrar()
+			_refrescar(seccion)
 		"filtro":
 			_filtro(1)
 		"bios":
@@ -170,7 +171,7 @@ static func _renombrar(t: String, p_app: Node, p_seccion: Node, s: String, j: Di
 	con_nombre["nombre"] = nuevo if nuevo != "" else original
 	p_app.medios.reidentificar(s, con_nombre)
 	if is_instance_valid(p_seccion):
-		p_seccion._refiltrar()
+		_refrescar(p_seccion)
 	if p_app.secciones[p_app.INICIO].has_method("refrescar"):
 		p_app.secciones[p_app.INICIO].refrescar()
 	p_app.mostrar_estado("Ahora se llama «%s»; buscando su carátula…" % con_nombre.nombre)
@@ -183,6 +184,14 @@ func _filtro(paso: int) -> void:
 	Config.guardar()
 	seccion._refiltrar()
 	_construir()
+
+
+## Juegos se refiltra; Inicio se vuelve a montar.
+static func _refrescar(p_seccion: Node) -> void:
+	if p_seccion.has_method("_refiltrar"):
+		p_seccion._refiltrar()
+	elif p_seccion.has_method("refrescar"):
+		p_seccion.refrescar()
 
 
 static func _accion(a: String) -> InputEventAction:

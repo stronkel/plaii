@@ -102,7 +102,7 @@ func titulo() -> String:
 func ayuda() -> Array:
 	var c := _sel_carrusel()
 	if not en_iconos and c.get("tipo", "") == "juego":
-		return [["Y", "Ficha"], ["X", "Favorito"], ["B", "Salir"], ["A", "Jugar"]]
+		return [["Y", "Ficha"], ["X", "Favorito"], ["Start", "Opciones"], ["B", "Salir"], ["A", "Jugar"]]
 	return [["B", "Salir"], ["A", "Abrir"]]
 
 
@@ -303,6 +303,10 @@ func entrada(event: InputEvent) -> bool:
 		return true
 	if event.is_action_pressed("accion_y"):
 		app.abrir_ficha(sel.sistema, sel.juego)
+		return true
+	if event.is_action_pressed("filtro"):
+		# Start: las mismas opciones que en Juegos (jugar desde un estado, nombre, carátula, BIOS…).
+		app.abrir_modal(MenuJuego.new(app, self, sel.sistema, sel.juego))
 		return true
 	return false
 

@@ -31,7 +31,7 @@ const NOMBRES_FILTRO := {"nitido": "Nítido", "pixel_suave": "Píxel suave", "su
 	"crt": "CRT curvo", "lcd": "Portátil"}
 const FORMATOS := ["original", "4:3", "16:9", "pixel", "estirar"]
 const NOMBRES_FORMATO := {"original": "Original", "4:3": "4:3", "16:9": "16:9", "pixel": "Píxel exacto", "estirar": "Estirar"}
-const SUBMENUS_LISTA := ["principal", "discos", "imagen", "opciones"]
+const SUBMENUS_LISTA := ["principal", "grupo", "discos", "imagen", "opciones"]
 const MEMORIA_REBOBINAR := 64 * 1024 * 1024   # tope del búfer de rebobinado
 const SEGUNDOS_REBOBINAR := 15.0
 const VELOCIDAD_RAPIDA := 4                  # frames por vuelta en avance rápido
@@ -73,6 +73,8 @@ var menu_sel := 0
 var _menu_caja: VBoxContainer
 var _menu_titulo: Label
 var _menu_items: Array = []     # Controls
+var _grupo: Dictionary = {}
+var _capturas_win: CapturasSistema     # fila del menú principal abierta como submenú (Estados, Captura…)
 var _menu_acciones: Array = []  # [{texto, accion, activo}]
 var _ranura_sel := 0
 var _nivel_anterior := ""
@@ -242,6 +244,12 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	if SegundaPantalla.instancia:
 		SegundaPantalla.instancia.cambiada.connect(_preparar_segunda)
 	Input.joy_connection_changed.connect(func(d, _c): _mapas.erase(d))
+	# Lo que capture Windows (botón Compartir del mando de Xbox) pasa a la Galería de este juego.
+	_capturas_win = CapturasSistema.new()
+	_capturas_win.imagen_actual = func(): return nucleo.imagen() if nucleo else null
+	_capturas_win.avisar = _avisar
+	add_child(_capturas_win)
+	_capturas_win.empezar(sistema_id, juego)
 	_avisar("Guía, Select + Start o Esc: menú" + ("  ·  L3 o F9: cambiar pantallas" if ds and ds.valida() else ""))
 	return ""
 
@@ -390,6 +398,8 @@ func _comprobar_negro(delta: float) -> void:
 func _process(delta: float) -> void:
 	if nucleo == null or saliendo:
 		return
+	if pausado and menu.visible:
+		_repetir_menu(delta)
 	var t0 := Time.get_ticks_usec()
 	if _hilo and not pausado:
 		_recoger()
@@ -988,6 +998,8 @@ func salir(error := "") -> void:
 		return
 	saliendo = true
 	restaurar_vsync()
+	if _capturas_win:
+		_capturas_win.revisar()
 	if grabadora:
 		var g := grabadora
 		grabadora = null
@@ -1125,31 +1137,41 @@ func _pintar_menu() -> void:
 		for r in RANURAS + ["auto"]:
 			if Integrado.info_ranura(sistema_id, juego, r).existe:
 				hay_estados = true
-		_menu_acciones = [
-			{"texto": "Continuar", "accion": "continuar", "activo": true, "icono": "play"},
+		# Menú corto (8 filas, sin desplazar): lo parecido va agrupado y Reiniciar/Salir siempre a la vista.
+		var estados: Array = [
 			{"texto": "Guardar estado", "accion": "guardar", "activo": true, "icono": "estrella"},
 			{"texto": "Cargar estado" + (" (no en hardcore)" if _con_logros() and Logros.hardcore() else ""),
 				"accion": "cargar", "activo": hay_estados and not (_con_logros() and Logros.hardcore()), "icono": "reloj"},
+		]
+		var capturas: Array = [
 			{"texto": "Hacer captura", "accion": "captura", "activo": true, "icono": "camara"},
 			{"texto": "Parar la grabación de vídeo" if grabadora else "Grabar vídeo", "accion": "grabar", "activo": true, "icono": "play"},
 		]
+		var emulador: Array = [
+			{"texto": "Opciones del emulador", "accion": "opciones", "activo": not nucleo.opciones().is_empty(), "icono": "ajustes"},
+		]
 		if nucleo.discos() > 1:
-			_menu_acciones.append({"texto": "Cambiar disco (%s)" % nucleo.nombre_disco(nucleo.disco_actual()), "accion": "discos", "activo": true, "icono": "disco"})
+			emulador.append({"texto": "Cambiar disco (%s)" % nucleo.nombre_disco(nucleo.disco_actual()), "accion": "discos", "activo": true, "icono": "disco"})
 		# Si el núcleo da problemas (imagen negra…), abrir el mismo juego con el emulador instalado.
 		var externo := Lanzador.elegir_comando(sistema_id)
 		if not externo.is_empty() and Nucleos3D.NUCLEOS.has(sistema_id):
-			_menu_acciones.append({"texto": "Abrir con %s (y usarlo siempre para %s)" % [str(externo.get("etiqueta", "el emulador")),
+			emulador.append({"texto": "Abrir con %s (y usarlo siempre para %s)" % [str(externo.get("etiqueta", "el emulador")),
 				Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)], "accion": "externo", "activo": true, "icono": "juegos"})
-		var res := _opcion_resolucion()
-		if not res.is_empty():
-			_menu_acciones.append(_accion_opcion(res, "Resolución interna"))
-		_menu_acciones += [
-			{"texto": "Imagen y formato", "accion": "imagen", "activo": true, "icono": "lista"},
+		_menu_acciones = [
+			{"texto": "Continuar", "accion": "continuar", "activo": true, "icono": "play"},
+			{"texto": "Estados  ›", "accion": "estados", "grupo": estados, "titulo": "Estados", "activo": true, "icono": "estrella"},
+			{"texto": ("Captura y vídeo  ›  ● grabando" if grabadora else "Captura y vídeo  ›"), "accion": "capturas", "grupo": capturas,
+				"titulo": "Captura y vídeo", "activo": true, "icono": "camara"},
+			{"texto": "Imagen y formato  ›", "accion": "imagen", "activo": true, "icono": "lista"},
 			{"texto": "Mandos y jugadores" + ((" (%d)" % Jugadores.cuantos()) if Jugadores.multijugador() else ""), "accion": "jugadores", "activo": true, "icono": "mando"},
-			{"texto": "Opciones del emulador", "accion": "opciones", "activo": not nucleo.opciones().is_empty(), "icono": "ajustes"},
+			{"texto": "Emulador  ›", "accion": "emulador", "grupo": emulador, "titulo": "Emulador (%s)" % nucleo.nombre_nucleo(),
+				"activo": true, "icono": "ajustes"},
 			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
 			{"texto": "Salir a Plaii", "accion": "salir", "activo": true, "icono": "inicio"},
 		]
+	elif menu_nivel == "grupo":
+		_menu_titulo.text = str(_grupo.get("titulo", ""))
+		_menu_acciones = Array(_grupo.get("grupo", [])).duplicate()
 	elif menu_nivel == "discos":
 		_menu_titulo.text = "Cambiar disco"
 		for i in nucleo.discos():
@@ -1273,6 +1295,38 @@ func _clic_item(i: int) -> void:
 		_elegir_item()
 
 
+## Mantener la cruceta (o el stick, o las flechas) en el menú de pausa: tras una pausa corta, sigue
+## avanzando solo. El mando no repite pulsaciones por sí mismo.
+const REPETIR_TRAS := 0.35
+const REPETIR_CADA := 0.08
+var _rep_accion := ""
+var _rep_t := 0.0
+
+
+func _repetir_menu(delta: float) -> void:
+	var held := ""
+	for a in ["ui_up", "ui_down", "ui_left", "ui_right"]:
+		if Input.is_action_pressed(a):
+			held = a
+			break
+	if held != _rep_accion:
+		_rep_accion = held
+		_rep_t = 0.0
+		return
+	if held == "":
+		return
+	# ◀▶ cambia valores en «Imagen» y «Opciones»: ahí no se repite (pasaría de largo).
+	if held in ["ui_left", "ui_right"] and menu_nivel in ["imagen", "opciones"]:
+		return
+	_rep_t += delta
+	if _rep_t >= REPETIR_TRAS:
+		_rep_t -= REPETIR_CADA
+		var ev := InputEventAction.new()
+		ev.action = held
+		ev.pressed = true
+		_entrada_menu(ev)
+
+
 func _entrada_menu(event: InputEvent) -> void:
 	var horizontal := menu_nivel not in SUBMENUS_LISTA
 	var con_valor: bool = menu_nivel in ["imagen", "opciones"] or (menu_nivel == "principal" and menu_sel < _menu_acciones.size() and _menu_acciones[menu_sel].accion == "opcion")
@@ -1291,12 +1345,11 @@ func _entrada_menu(event: InputEvent) -> void:
 		if menu_nivel == "principal":
 			continuar()
 		else:
-			var volver := {"guardar": "guardar", "cargar": "cargar", "discos": "discos", "imagen": "imagen", "opciones": "opciones"}
 			menu_nivel = "principal"
 			menu_sel = 0
 			_pintar_menu()
 			for i in _menu_acciones.size():
-				if _menu_acciones[i].accion == volver.get(_nivel_anterior, ""):
+				if _menu_acciones[i].accion == _nivel_anterior:
 					menu_sel = i
 			_marcar_menu()
 
@@ -1379,12 +1432,20 @@ func _elegir_item() -> void:
 	if menu_sel >= _menu_acciones.size() or not _menu_acciones[menu_sel].activo:
 		return
 	var a: Dictionary = _menu_acciones[menu_sel]
-	if menu_nivel == "principal":
+	if menu_nivel in ["principal", "grupo"]:
+		if a.has("grupo"):
+			_grupo = a
+			_nivel_anterior = a.accion
+			menu_nivel = "grupo"
+			menu_sel = 0
+			_pintar_menu()
+			return
 		match a.accion:
 			"continuar":
 				continuar()
 			"guardar", "cargar", "discos", "imagen", "opciones":
-				_nivel_anterior = a.accion
+				if menu_nivel == "principal":
+					_nivel_anterior = a.accion
 				menu_nivel = a.accion
 				menu_sel = nucleo.disco_actual() if a.accion == "discos" else 0
 				_pintar_menu()
