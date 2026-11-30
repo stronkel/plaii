@@ -25,6 +25,7 @@ var _registro: Dictionary = {}
 var diagnostico := ""          # última partida: hash, consola, memoria (Ajustes → Diagnóstico)
 var _ruta_juego := ""
 var _consola_juego := 0
+var _nombre_juego := ""
 var _texturas: Dictionary = {}  # url -> Texture2D
 var _descargando: Dictionary = {}  # url -> [Callable]
 
@@ -119,6 +120,7 @@ func empezar_juego(nucleo, sistema_id: String, ruta_rom: String, juego: Dictiona
 		juego_listo.emit({"motivo": "RetroAchievements no tiene logros para esta consola."})
 		return
 	_clave_juego = sistema_id + "|" + str(juego.ruta)
+	_nombre_juego = str(juego.get("nombre", ruta_rom.get_file().get_basename()))
 	_ruta_juego = ruta_rom
 	_consola_juego = CONSOLAS[sistema_id]
 	cliente.cargar_juego(nucleo, CONSOLAS[sistema_id], ruta_rom)
@@ -147,6 +149,7 @@ func _on_juego_cargado(ok: bool, mensaje: String) -> void:
 		var h := _hash()
 		diagnostico = "RetroAchievements: no reconocido. Consola %d · archivo %s · hash %s · mensaje: %s" % [_consola_juego, _ruta_juego.get_file(), h if h != "" else "(no se pudo calcular)", mensaje]
 		juego_listo.emit({"motivo": "RetroAchievements no reconoce este archivo (hash %s%s). Compáralo en la ficha del juego en retroachievements.org → «Supported Game Files»." % [h if h != "" else "?", (" · " + mensaje) if mensaje != "" else ""]})
+		_decir_versiones(_consola_juego, _nombre_juego)
 		return
 	_juego_info = cliente.juego()
 	if _juego_info.is_empty() or int(_juego_info.get("total", 0)) == 0:
@@ -254,6 +257,45 @@ func _ra_web(api: String, params: Dictionary) -> Variant:
 		historial_error = "RetroAchievements no responde o no acepta la clave de la API web (código %d)." % r[1]
 		return null
 	return JSON.parse_string(r[3].get_string_from_utf8())
+
+
+## Con la clave web: qué archivos admite RetroAchievements para ese juego (para decir qué versión
+## hace falta cuando la tuya no está). Lista de juegos de la consola en caché una semana.
+func versiones_admitidas(consola: int, nombre: String) -> Array:
+	if not con_web():
+		return []
+	var cache := "user://ra_listas/%d.json" % consola
+	var lista = null
+	if FileAccess.file_exists(cache) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(cache) < 7 * 86400:
+		lista = JSON.parse_string(FileAccess.get_file_as_string(cache))
+	if typeof(lista) != TYPE_ARRAY:
+		lista = await _ra_web("API_GetGameList.php", {"i": consola, "f": 1})
+		if typeof(lista) != TYPE_ARRAY:
+			return []
+		DirAccess.make_dir_recursive_absolute("user://ra_listas")
+		var f := FileAccess.open(cache, FileAccess.WRITE)
+		if f:
+			f.store_string(JSON.stringify(lista.map(func(g): return {"ID": g.get("ID"), "Title": g.get("Title")})))
+	var buscado := BaseLibretro.normalizar(nombre)
+	var gid := 0
+	for g in lista:
+		var t := BaseLibretro.normalizar(str(g.get("Title", "")))
+		if t == buscado or (buscado.length() > 6 and (t.begins_with(buscado) or buscado.begins_with(t))):
+			gid = int(g.get("ID", 0))
+			break
+	if gid == 0:
+		return []
+	var r = await _ra_web("API_GetGameHashes.php", {"i": gid})
+	if typeof(r) != TYPE_DICTIONARY:
+		return []
+	return Array(r.get("Results", [])).map(func(x): return str(x.get("Name", "")))
+
+
+func _decir_versiones(consola: int, nombre: String) -> void:
+	var v := await versiones_admitidas(consola, nombre)
+	if not v.is_empty():
+		diagnostico += " · versiones admitidas: " + "; ".join(v)
+		juego_listo.emit({"motivo": "RetroAchievements admite para este juego: %s." % "; ".join(v.slice(0, 4))})
 
 
 func _medio(ruta: String) -> String:
