@@ -248,6 +248,10 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	_capturas_win = CapturasSistema.new()
 	_capturas_win.imagen_actual = func(): return nucleo.imagen() if nucleo else null
 	_capturas_win.avisar = _avisar
+	_capturas_win.recorte = func() -> Rect2:
+		var v := get_viewport().get_visible_rect().size
+		var r := pantalla.get_global_rect()
+		return Rect2(r.position / v, r.size / v).intersection(Rect2(0, 0, 1, 1))
 	add_child(_capturas_win)
 	_capturas_win.empezar(sistema_id, juego)
 	_avisar("Guía, Select + Start o Esc: menú" + ("  ·  L3 o F9: cambiar pantallas" if ds and ds.valida() else ""))
@@ -1025,6 +1029,9 @@ func salir(error := "") -> void:
 # ---------- Logros ----------
 
 func al_juego_con_logros(info: Dictionary) -> void:
+	if info.has("motivo"):
+		_avisar(str(info.motivo))
+		return
 	if info.is_empty():
 		return
 	_avisar("RetroAchievements: %d de %d logros · %s" % [info.desbloqueados, info.total,

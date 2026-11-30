@@ -43,12 +43,48 @@ static func imagen_propia(id: String) -> Texture2D:
 				if img:
 					t = ImageTexture.create_from_image(img)
 					break
+	# Si no hay propia: la de iiDB (si se descargó y está activado).
+	if t == null and str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si":
+		t = _cargar(ArtePlataforma.ruta("icono", id))
 	_propias[id] = t
 	return t
 
 
-static func olvidar_propias() -> void:
+static var _marcos := {}
+
+
+## Marco de la consola para poner encima de las imágenes cuadradas de sus juegos, o null.
+## Manda el del usuario (<biblioteca>/temas/marcos/<id>.png); si no, el de iiDB.
+static func marco(id: String) -> Texture2D:
+	if str(Config.obtener(["interfaz", "marcos"], "si")) != "si":
+		return null
+	if _marcos.has(id):
+		return _marcos[id]
+	var t: Texture2D = null
+	var base := str(Config.obtener(["rutas", "biblioteca"], ""))
+	if base != "":
+		t = _cargar(base.path_join("temas/marcos/%s.png" % id))
+	if t == null and str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si":
+		t = _cargar(ArtePlataforma.ruta("marco", id))
+	_marcos[id] = t
+	return t
+
+
+static func _cargar(r: String) -> Texture2D:
+	if not FileAccess.file_exists(r):
+		return null
+	var img := Image.load_from_file(r)
+	return ImageTexture.create_from_image(img) if img else null
+
+
+## Tras descargar arte o cambiar ajustes: se vuelven a buscar las imágenes.
+static func olvidar() -> void:
 	_propias.clear()
+	_marcos.clear()
+
+
+static func olvidar_propias() -> void:
+	olvidar()
 
 
 ## Degradado del color del sistema (más claro arriba a la izquierda), para el fondo del emblema.

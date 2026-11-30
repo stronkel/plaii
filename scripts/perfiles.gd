@@ -183,6 +183,79 @@ static func borrar(id: String) -> bool:
 	return false
 
 
+## Foto del perfil (avatar.png en su carpeta; viaja con el perfil por el NAS o la nube), o null.
+static var _fotos: Dictionary = {}   # ruta → [mtime, textura]
+
+
+static func ruta_foto(p: Dictionary) -> String:
+	if _base == "":
+		cargar()
+	return _base.path_join(str(p.get("id", ""))).path_join("avatar.png")
+
+
+static func foto(p: Dictionary) -> Texture2D:
+	var r := ruta_foto(p)
+	if not FileAccess.file_exists(r):
+		return null
+	var mt := FileAccess.get_modified_time(r)
+	if _fotos.has(r) and _fotos[r][0] == mt:
+		return _fotos[r][1]
+	var img := Image.load_from_file(r)
+	if img == null:
+		return null
+	var t := ImageTexture.create_from_image(img)
+	_fotos[r] = [mt, t]
+	return t
+
+
+## Recorta al centro en cuadrado y la guarda a 256×256.
+static func poner_foto(p: Dictionary, origen: String) -> bool:
+	var img := Image.load_from_file(origen)
+	if img == null or img.is_empty():
+		return false
+	var lado := mini(img.get_width(), img.get_height())
+	img = img.get_region(Rect2i((img.get_width() - lado) / 2, (img.get_height() - lado) / 2, lado, lado))
+	img.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	var r := ruta_foto(p)
+	DirAccess.make_dir_recursive_absolute(r.get_base_dir())
+	return img.save_png(r) == OK
+
+
+static func quitar_foto(p: Dictionary) -> void:
+	var r := ruta_foto(p)
+	if FileAccess.file_exists(r):
+		DirAccess.remove_absolute(r)
+	_fotos.erase(r)
+
+
+## Círculo con la foto (o la inicial sobre el color del perfil).
+static func circulo(p: Dictionary, tam: int, borde := 0, color_borde := Color.WHITE) -> PanelContainer:
+	var c := PanelContainer.new()
+	c.custom_minimum_size = Vector2(tam, tam)
+	var s := Tema.caja(Color(str(p.get("color", "#6d6af5"))), tam / 2, 0)
+	if borde > 0:
+		s.border_color = color_borde
+		s.set_border_width_all(borde)
+	c.add_theme_stylebox_override("panel", s)
+	c.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var t := foto(p)
+	if t:
+		var tr := TextureRect.new()
+		tr.texture = t
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(tr)
+	else:
+		var l := Tema.etiqueta(int(tam * 0.46), Color.WHITE, true)
+		l.text = inicial(p)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(l)
+	return c
+
+
 static func inicial(p: Dictionary) -> String:
 	return str(p.get("nombre", "?")).left(1).to_upper()
 

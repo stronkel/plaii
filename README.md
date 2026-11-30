@@ -723,3 +723,17 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 - Start en un juego de Inicio abre las mismas opciones que en Juegos (jugar desde un estado, nombre, carátula, BIOS…).
 - PC · Steam, Epic y GOG se leen al arrancar y al cambiar ajustes. Antes no salían nunca: un sistema solo aparece si su índice tiene juegos, y el índice de las tiendas solo se llenaba al abrirlas.
 - Botón Compartir del mando de Xbox: Windows no lo pasa a las apps. Mientras se juega, `CapturasSistema` mira Vídeos\Capturas y se lleva a la Galería del juego las fotos y los vídeos nuevos. Por defecto los mueve; en Ajustes → Juego se puede elegir copiar o no tocarlos. Carpeta propia en `rutas.capturas_windows`.
+
+## Versión 30
+
+- **Marcos e iconos de consola de iiDB** (`arte_plataforma.gd`): con la clave de iiDB de cada usuario se piden una vez el marco (`platform_border`) y el icono (`platform_icon`) de las consolas con juegos (`/resolve/platforms/batch` + `/assets/batch`, respetando 1 petición/s). Se guardan en `<biblioteca>/temas/iidb/`, no van en el zip, y se reintentan a la semana si no hay.
+  - El marco va encima de las tarjetas cuadradas de juego y sustituye a la medalla.
+  - Mandan los del usuario: `<biblioteca>/temas/marcos/<consola>.png` y `temas/sistemas/<consola>.png`.
+  - Ajustes → Pantalla: «Marco de la consola…» e «Iconos y marcos de consola de iiDB».
+- **Mi perfil** (clic en el avatar o Home → «Mi perfil»): foto (recortada a 256 px y guardada en la carpeta del perfil), nombre, color, RetroAchievements, clave de su API web, cuenta y clave de Steam, nube y cambiar de perfil. El avatar de arriba muestra la foto.
+- **Trofeos con todo el historial de RetroAchievements**: con la clave de la API web se listan todos los juegos de la cuenta (`API_GetUserCompletionProgress`) y sus logros (`API_GetGameInfoAndUserProgress`), también los conseguidos fuera de Plaii. Caché de 1 h en el perfil.
+  - En el juego se avisa de por qué no hay logros: sin cuenta en el perfil, consola sin logros, versión no reconocida o juego sin logros.
+- **Botón Compartir de Xbox**: la foto de Windows se cambia por la imagen limpia del juego (como Select+R1) y se borra la de Windows; el vídeo se recorta a la imagen del juego si hay ffmpeg.
+- **Galería**: se puede elegir con el ratón. Start/Y abre las opciones: ver, copiar al portapapeles (para pegar en otra app), mostrar en su carpeta, usar de fondo o de icono del juego, y borrar (a la papelera).
+- **Biblioteca**: el juego elegido muestra sus 3 últimas capturas o vídeos (clic: Galería).
+- **Dock**: burbujas de color con volumen y brillo, una por sección; la activa crece con aro blanco.

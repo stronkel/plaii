@@ -62,11 +62,14 @@ func _ready() -> void:
 	add_child(_vacio)
 	app.logros.sesion_cambiada.connect(_pintar)
 	app.logros.registro_cambiado.connect(func(): if is_visible_in_tree(): _pintar())
+	app.logros.historial_cambiado.connect(func(): if is_visible_in_tree(): _pintar())
 	app.steam.cambiado.connect(func(): if is_visible_in_tree(): _pintar())
 
 
 func al_mostrar() -> void:
 	_pintar()
+	if fuente() != "steam":
+		app.logros.actualizar_historial()
 	if fuente() == "steam" and app.steam.necesita_refresco():
 		app.steam.actualizar()
 
@@ -165,7 +168,15 @@ func _pintar() -> void:
 	pts.text = "%d puntos · %s · RetroAchievements" % [int(lg.usuario.get("puntos", 0)) if Logros.hardcore() else int(lg.usuario.get("puntos", 0)) + int(lg.usuario.get("puntos_casual", 0)), "hardcore" if Logros.hardcore() else "modo normal"]
 	datos.add_child(pts)
 	_cabecera.add_child(datos)
-	juegos = lg.juegos_registrados()
+	juegos = lg.juegos_con_historial()
+	if not Logros.con_web():
+		var aviso := Tema.etiqueta(14, Tema.TEXTO_SUAVE, true)
+		aviso.text = "Para ver también lo que conseguiste fuera de Plaii: Perfil → «Clave de la API web de RetroAchievements»."
+		datos.add_child(aviso)
+	if lg.historial_error != "":
+		var err := Tema.etiqueta(14, Tema.ERROR, true)
+		err.text = lg.historial_error
+		datos.add_child(err)
 	seleccion = clampi(seleccion, 0, maxi(juegos.size() - 1, 0))
 	_pintar_juegos()
 	_pintar_logros()
@@ -243,7 +254,7 @@ func _pintar_invitacion() -> void:
 		d.text = "Esta versión de Plaii no trae la emulación integrada."
 	else:
 		t.text = "Conecta tu cuenta de RetroAchievements"
-		d.text = "Consigue logros en los juegos de GB, GBC, GBA, NES, SNES y Mega Drive.\nCrea la cuenta gratis en retroachievements.org y pulsa A para conectarla."
+		d.text = "Logros en GB, GBC, GBA, NES, SNES, Mega Drive, PS1, PS2, PSP, GameCube, N64, DS y más.\nCrea la cuenta gratis en retroachievements.org y pulsa A para conectarla."
 		if app.logros.ultimo_error != "":
 			d.text += "\n\n" + app.logros.ultimo_error
 	_vacio.add_child(t)
@@ -310,7 +321,10 @@ func _pintar_juegos() -> void:
 		if e.has("appid"):
 			p.text = "%d de %d logros · %s" % [hechos, int(e.get("total", 0)), Actividad.duracion(int(e.get("minutos", 0)) * 60)]
 		else:
-			p.text = "%d de %d logros · %d / %d puntos" % [hechos, int(e.get("total", 0)), int(e.get("puntos", 0)), int(e.get("puntos_total", 0))]
+			if e.get("web", false):
+				p.text = "%d de %d logros · %s" % [hechos, int(e.get("total", 0)), str(e.get("consola", ""))]
+			else:
+				p.text = "%d de %d logros · %d / %d puntos" % [hechos, int(e.get("total", 0)), int(e.get("puntos", 0)), int(e.get("puntos_total", 0))]
 		v.add_child(p)
 		h.add_child(v)
 		Tema.clicable(fila, func(): _clic_juego(i))
@@ -336,7 +350,13 @@ func _pintar_logros() -> void:
 	if seleccion >= juegos.size():
 		return
 	var lista: Array = juegos[seleccion].get("logros", [])
-	if juegos[seleccion].has("appid"):
+	if juegos[seleccion].get("web", false):
+		_pintando_logros += 1
+		var turno_w := _pintando_logros
+		lista = await app.logros.logros_web(int(juegos[seleccion].gid))
+		if turno_w != _pintando_logros or not is_inside_tree():
+			return
+	elif juegos[seleccion].has("appid"):
 		_pintando_logros += 1
 		var turno := _pintando_logros
 		lista = await app.steam.logros_de(juegos[seleccion])

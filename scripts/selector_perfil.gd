@@ -110,11 +110,20 @@ func _pintar() -> void:
 			s.set_border_width_all(6)
 			s.shadow_color = Color(Tema.ACENTO, 0.5)
 		circulo.add_theme_stylebox_override("panel", s)
-		var letra := Tema.etiqueta(64, Color.WHITE if not nuevo else Tema.ACENTO, true)
-		letra.text = "+" if nuevo else Perfiles.inicial(p)
-		letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		circulo.add_child(letra)
+		var foto: Texture2D = null if nuevo else Perfiles.foto(p)
+		if foto:
+			circulo.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+			var tr := TextureRect.new()
+			tr.texture = foto
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			circulo.add_child(tr)
+		else:
+			var letra := Tema.etiqueta(64, Color.WHITE if not nuevo else Tema.ACENTO, true)
+			letra.text = "+" if nuevo else Perfiles.inicial(p)
+			letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			circulo.add_child(letra)
 		v.add_child(circulo)
 		var n := Tema.etiqueta(20, Tema.TEXTO if activo else Tema.TEXTO_SUAVE, true)
 		n.text = "Nuevo" if nuevo else str(p.nombre)

@@ -1,7 +1,7 @@
 class_name SeccionGaleria
 extends Seccion
 ## Galería: capturas de los juegos integrados, de la más reciente a la más antigua.
-## ▲▼◀▶ elegir · A ver a pantalla completa (allí ◀▶ pasa, Y borra) · B Inicio.
+## ▲▼◀▶ elegir · A ver a pantalla completa (allí ◀▶ pasa, Y borra) · Start opciones · B Inicio.
 
 const COLUMNAS := 4
 const ANCHO := 268
@@ -52,7 +52,26 @@ func titulo() -> String:
 
 
 func ayuda() -> Array:
-	return [["B", "Inicio"], ["A", "Ver"]] if not capturas.is_empty() else [["B", "Inicio"]]
+	return [["B", "Inicio"], ["Start", "Opciones"], ["A", "Ver"]] if not capturas.is_empty() else [["B", "Inicio"]]
+
+
+## Capturas de un juego, de la más reciente a la más antigua: [{ruta, video}] (para la biblioteca).
+static func capturas_de(sistema_id: String, juego: Dictionary) -> Array:
+	var dir := Integrado.dir_capturas().path_join(sistema_id).path_join(str(juego.get("ruta", "")).get_file().get_basename())
+	var res: Array = []
+	if not DirAccess.dir_exists_absolute(dir):
+		return res
+	for f in DirAccess.get_files_at(dir):
+		if f.get_extension().to_lower() != "png":
+			continue
+		var video := ""
+		if f.ends_with(".video.png"):
+			video = dir.path_join(f.trim_suffix(".video.png") + ".mp4")
+			if not FileAccess.file_exists(video):
+				continue
+		res.append({"ruta": dir.path_join(f), "video": video, "fecha": FileAccess.get_modified_time(dir.path_join(f))})
+	res.sort_custom(func(a, b): return a.fecha > b.fecha)
+	return res
 
 
 ## Busca las capturas: <capturas>/<sistema>/<juego>/*.png
@@ -72,7 +91,7 @@ func recargar() -> void:
 							video = dir.path_join(f.trim_suffix(".video.png") + ".mp4")
 							if not FileAccess.file_exists(video):
 								continue
-						lista.append({"ruta": dir.path_join(f), "sistema": sis, "juego": Biblioteca.limpiar_nombre(jg),
+						lista.append({"ruta": dir.path_join(f), "sistema": sis, "juego": Biblioteca.limpiar_nombre(jg), "carpeta": jg,
 							"fecha": FileAccess.get_modified_time(dir.path_join(f)), "video": video})
 	lista.sort_custom(func(a, b): return a.fecha > b.fecha)
 	capturas = lista
@@ -107,6 +126,11 @@ func _construir() -> void:
 		var f := Time.get_datetime_dict_from_unix_time(int(c.fecha) + int(Time.get_time_zone_from_system().bias) * 60)
 		pie.text = "%s · %02d/%02d %02d:%02d" % [Tema.sigla_sistema(c.sistema), f.day, f.month, f.hour, f.minute]
 		celda.add_child(pie)
+		# Los hijos no se quedan el clic (antes el marco lo tragaba y con ratón no se podía elegir).
+		for h in [marco, img, pie]:
+			h.mouse_filter = MOUSE_FILTER_IGNORE
+		for h in marco.get_children():
+			h.mouse_filter = MOUSE_FILTER_IGNORE
 		Tema.clicable(celda, func(): _clic(i))
 		_rejilla.add_child(celda)
 		_celdas.append(celda)
@@ -164,6 +188,9 @@ func entrada(event: InputEvent) -> bool:
 	if event.is_action_pressed("ui_accept") and not capturas.is_empty():
 		_abrir()
 		return true
+	if (event.is_action_pressed("filtro") or event.is_action_pressed("accion_y")) and not capturas.is_empty():
+		app.abrir_modal(MenuCaptura.new(app, self, seleccion))
+		return true
 	return false
 
 
@@ -184,6 +211,9 @@ func _abrir() -> void:
 func borrar(i: int) -> void:
 	if i >= capturas.size():
 		return
-	DirAccess.remove_absolute(capturas[i].ruta)
+	# A la papelera del sistema (se puede recuperar); el vídeo con su miniatura.
+	for r in [capturas[i].ruta, capturas[i].get("video", "")]:
+		if r != "" and FileAccess.file_exists(r) and OS.move_to_trash(ProjectSettings.globalize_path(r)) != OK:
+			DirAccess.remove_absolute(r)
 	_texturas.erase(capturas[i].ruta)
 	recargar()

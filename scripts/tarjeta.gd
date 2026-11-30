@@ -103,6 +103,18 @@ func poner_sistema(id: String, con_medalla := true) -> void:
 	_mascara.add_child(dibujo)
 	_mascara.move_child(dibujo, 1)
 	_etiqueta.add_theme_color_override("font_color", Color.WHITE)
+	# Marco de la consola (iiDB o propio) encima de la imagen, en las tarjetas cuadradas: hace de
+	# medalla, así que entonces no se pone la otra.
+	var m_tex := Emblemas.marco(id) if absf(tam.x - tam.y) < 2.0 else null
+	if m_tex:
+		var borde := TextureRect.new()
+		borde.texture = m_tex
+		borde.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		borde.stretch_mode = TextureRect.STRETCH_SCALE
+		borde.set_anchors_preset(PRESET_FULL_RECT)
+		borde.mouse_filter = MOUSE_FILTER_IGNORE
+		_mascara.add_child(borde)
+		return
 	if con_medalla and Emblemas.con_medalla():
 		var alto := clampf(tam.y * 0.15, 20.0, 30.0)
 		var m := Emblemas.medalla(id, alto)

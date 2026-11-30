@@ -105,7 +105,13 @@ func _on_sesion(ok: bool, mensaje: String) -> void:
 
 func empezar_juego(nucleo, sistema_id: String, ruta_rom: String, juego: Dictionary) -> void:
 	_juego_info = {}
-	if not cliente or not conectado or not CONSOLAS.has(sistema_id):
+	if not cliente:
+		return
+	if not conectado:
+		juego_listo.emit({"motivo": "Este perfil no tiene cuenta de RetroAchievements: conéctala en Perfil (o en Trofeos con A)."})
+		return
+	if not CONSOLAS.has(sistema_id):
+		juego_listo.emit({"motivo": "RetroAchievements no tiene logros para esta consola."})
 		return
 	_clave_juego = sistema_id + "|" + str(juego.ruta)
 	cliente.cargar_juego(nucleo, CONSOLAS[sistema_id], ruta_rom)
@@ -125,14 +131,14 @@ func hay_juego() -> bool:
 	return not _juego_info.is_empty()
 
 
-func _on_juego_cargado(ok: bool, _mensaje: String) -> void:
+func _on_juego_cargado(ok: bool, mensaje: String) -> void:
 	if not ok or _clave_juego == "":
-		juego_listo.emit({})
+		juego_listo.emit({"motivo": "RetroAchievements no reconoce esta versión del juego%s." % ((" (%s)" % mensaje) if mensaje != "" else "")})
 		return
 	_juego_info = cliente.juego()
 	if _juego_info.is_empty() or int(_juego_info.get("total", 0)) == 0:
 		_juego_info = {}
-		juego_listo.emit({})
+		juego_listo.emit({"motivo": "Este juego aún no tiene logros en RetroAchievements."})
 		return
 	_guardar_juego()
 	juego_listo.emit(_juego_info)
@@ -173,6 +179,115 @@ func _guardar_juego() -> void:
 ## Juegos con logros, del más reciente al más antiguo.
 func juegos_registrados() -> Array:
 	var lista := _registro.values()
+	lista.sort_custom(func(a, b): return int(a.get("ultima", 0)) > int(b.get("ultima", 0)))
+	return lista
+
+
+# ---------- Historial de la cuenta (API web de RetroAchievements) ----------
+## Con la clave de la API web (Ajustes → Cuentas, se guarda solo en este equipo) se ven todos los
+## juegos con logros de la cuenta, también los jugados fuera de Plaii.
+
+const RA_WEB := "https://retroachievements.org"
+const RA_MEDIOS := "https://media.retroachievements.org"
+var historial: Array = []
+var historial_error := ""
+var _pidiendo_historial := false
+signal historial_cambiado
+
+static func con_web() -> bool:
+	return Config.clave("ra_web") != ""
+
+
+func _ra_web(api: String, params: Dictionary) -> Variant:
+	params["y"] = Config.clave("ra_web")
+	var q := "&".join(params.keys().map(func(k): return "%s=%s" % [k, str(params[k]).uri_encode()]))
+	var http := HTTPRequest.new()
+	http.timeout = 25
+	add_child(http)
+	if http.request(Config.url_servicio("ra_web", RA_WEB) + "/API/" + api + "?" + q, PackedStringArray(["User-Agent: Plaii/%s" % VERSION])) != OK:
+		http.queue_free()
+		return null
+	var r: Array = await http.request_completed
+	http.queue_free()
+	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200:
+		historial_error = "RetroAchievements no responde o no acepta la clave de la API web (código %d)." % r[1]
+		return null
+	return JSON.parse_string(r[3].get_string_from_utf8())
+
+
+func _medio(ruta: String) -> String:
+	return "" if ruta == "" else Config.url_servicio("ra_web_medios", RA_MEDIOS) + ruta
+
+
+## Todos los juegos de la cuenta con su progreso (caché de 1 h en el perfil).
+func actualizar_historial(forzar := false) -> void:
+	if not conectado or not con_web() or _pidiendo_historial:
+		return
+	var f := Perfiles.archivo("ra_historial.json")
+	if historial.is_empty() and FileAccess.file_exists(f):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(f))
+		if typeof(d) == TYPE_DICTIONARY:
+			historial = d.get("juegos", [])
+			if not forzar and Time.get_unix_time_from_system() - float(d.get("fecha", 0)) < 3600:
+				historial_cambiado.emit()
+				return
+	_pidiendo_historial = true
+	historial_error = ""
+	var nombre := str(usuario.get("usuario", Perfiles.obtener(["ra_usuario"], "")))
+	var lista: Array = []
+	var desde := 0
+	while true:
+		var r = await _ra_web("API_GetUserCompletionProgress.php", {"u": nombre, "c": 500, "o": desde})
+		if typeof(r) != TYPE_DICTIONARY:
+			break
+		var res: Array = r.get("Results", [])
+		for g in res:
+			var hc := int(g.get("NumAwardedHardcore", 0))
+			var total := int(g.get("MaxPossible", 0))
+			var fecha := str(g.get("MostRecentAwardedDate", ""))
+			lista.append({"gid": int(g.get("GameID", 0)), "titulo": str(g.get("Title", "")), "consola": str(g.get("ConsoleName", "")),
+				"insignia": _medio(str(g.get("ImageIcon", ""))), "total": total,
+				"desbloqueados": hc if hardcore() else int(g.get("NumAwarded", 0)),
+				"ultima": int(Time.get_unix_time_from_datetime_string(fecha.substr(0, 19))) if fecha != "" else 0, "web": true})
+		desde += res.size()
+		if res.is_empty() or desde >= int(r.get("Total", 0)):
+			break
+	_pidiendo_historial = false
+	if not lista.is_empty() or historial_error == "":
+		historial = lista
+		var fa := FileAccess.open(f, FileAccess.WRITE)
+		if fa:
+			fa.store_string(JSON.stringify({"fecha": Time.get_unix_time_from_system(), "juegos": lista}))
+	historial_cambiado.emit()
+
+
+## Logros de un juego del historial, con lo conseguido por la cuenta.
+func logros_web(gid: int) -> Array:
+	var nombre := str(usuario.get("usuario", Perfiles.obtener(["ra_usuario"], "")))
+	var r = await _ra_web("API_GetGameInfoAndUserProgress.php", {"g": gid, "u": nombre})
+	if typeof(r) != TYPE_DICTIONARY:
+		return []
+	var res: Array = []
+	var logros = r.get("Achievements", {})
+	var valores: Array = logros.values() if typeof(logros) == TYPE_DICTIONARY else []
+	valores.sort_custom(func(a, b): return int(a.get("DisplayOrder", 0)) < int(b.get("DisplayOrder", 0)))
+	for a in valores:
+		var fecha := str(a.get("DateEarnedHardcore" if hardcore() else "DateEarned", ""))
+		var badge := str(a.get("BadgeName", ""))
+		res.append({"titulo": str(a.get("Title", "")), "descripcion": str(a.get("Description", "")), "puntos": int(a.get("Points", 0)),
+			"desbloqueado": fecha != "", "insignia": _medio("/Badge/%s.png" % badge), "insignia_bloqueada": _medio("/Badge/%s_lock.png" % badge)})
+	return res
+
+
+## Lista de Trofeos: lo jugado en Plaii y, si hay API web, el resto de la cuenta (sin repetir).
+func juegos_con_historial() -> Array:
+	var lista := juegos_registrados()
+	var vistos := {}
+	for e in lista:
+		vistos[str(e.get("titulo", "")).to_lower()] = true
+	for e in historial:
+		if not vistos.has(str(e.titulo).to_lower()) and int(e.get("desbloqueados", 0)) + int(e.get("total", 0)) > 0:
+			lista.append(e)
 	lista.sort_custom(func(a, b): return int(a.get("ultima", 0)) > int(b.get("ultima", 0)))
 	return lista
 

@@ -26,6 +26,7 @@ const DURACION_AVISO := 3.5
 const INTERVALO_BANDEJA := 6.0
 
 var medios: Medios
+var arte_plataforma: ArtePlataforma
 var secciones: Array = []
 var actual := -1
 
@@ -79,6 +80,10 @@ func _ready() -> void:
 	aplicar_pantalla()
 	medios = Medios.new()
 	add_child(medios)
+	arte_plataforma = ArtePlataforma.new()
+	arte_plataforma.medios = medios
+	add_child(arte_plataforma)
+	arte_plataforma.listo.connect(medallas_cambiadas)
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
 	Perfiles.cargar()
 	_tema_del_perfil()
@@ -142,6 +147,7 @@ func _ready() -> void:
 	revisar_bandeja.call_deferred()
 	sincronizar_nube.call_deferred()
 	_escanear_tiendas.call_deferred(true)
+	(func(): arte_plataforma.actualizar(Config.ids_con_juegos())).call_deferred()
 
 
 ## Compatibilidad: las secciones crean sus textos con App.etiqueta(); ahora usa el tema.
@@ -637,15 +643,21 @@ func _process(delta: float) -> void:
 # ---------- Perfiles ----------
 
 func _pintar_avatar() -> void:
-	var s := Tema.caja(Color(str(Perfiles.actual.get("color", "#6d6af5"))), 26, 6)
-	avatar.add_theme_stylebox_override("panel", s)
-	avatar_letra.text = Perfiles.inicial(Perfiles.actual)
+	# Foto del perfil (o su inicial) en un círculo con sombra.
+	avatar.add_theme_stylebox_override("panel", Tema.caja(Color(0, 0, 0, 0), 26, 6))
+	for c in avatar.get_children():
+		if c != avatar_letra:
+			c.queue_free()
+	avatar_letra.visible = false
+	var c := Perfiles.circulo(Perfiles.actual, 52, 3)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	avatar.add_child(c)
 
 
 func abrir_perfiles() -> void:
-	if modales.any(func(m): return m is SelectorPerfil) or _jugando():
+	if modales.any(func(m): return m is SelectorPerfil or m is VentanaPerfil) or _jugando():
 		return
-	abrir_modal(SelectorPerfil.new(self))
+	abrir_modal(VentanaPerfil.new(self))
 
 
 ## Tras cambiar de perfil (o editar el actual): todo lo que depende de él se vuelve a leer.
@@ -1008,7 +1020,7 @@ func pistas_cambiadas() -> void:
 
 ## Ajustes → Pantalla → medallas: se rehacen las tarjetas de Inicio y Juegos.
 func medallas_cambiadas() -> void:
-	Emblemas.olvidar_propias()
+	Emblemas.olvidar()
 	secciones[INICIO].refrescar()
 	if secciones[JUEGOS].cargado:
 		secciones[JUEGOS]._refiltrar()

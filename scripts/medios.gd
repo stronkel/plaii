@@ -437,6 +437,27 @@ func elegir(sistema_id: String, juego: Dictionary, tipo: String, url: String) ->
 	return true
 
 
+## Una imagen del disco (p. ej. una captura de la Galería) como fondo («hero») o icono del juego.
+func usar_archivo(sistema_id: String, juego: Dictionary, tipo: String, origen: String) -> bool:
+	var datos := FileAccess.get_file_as_bytes(origen)
+	if datos.is_empty():
+		return false
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		for ext in EXTENSIONES:
+			var vieja := carpeta.path_join("%s.%s" % [tipo, ext])
+			if FileAccess.file_exists(vieja):
+				DirAccess.remove_absolute(vieja)
+	var ruta := _guardar(sistema_id, juego, tipo, origen.get_extension().to_lower(), datos)
+	if ruta == "":
+		return false
+	var clave := clave_de(sistema_id, juego, tipo)
+	_texturas.erase(clave)
+	_sin_caratula.erase(_base_de(sistema_id, juego) + "#" + tipo)
+	_pedidas[clave] = true
+	_cargar(clave, ruta, tipo)
+	return true
+
+
 ## «Volver a identificar»: borra lo descargado de este juego y lo busca otra vez (con su nombre
 ## actual, que puede ser el que puso el usuario).
 func reidentificar(sistema_id: String, juego: Dictionary) -> void:

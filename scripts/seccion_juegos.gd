@@ -36,6 +36,9 @@ var panel_info: VBoxContainer
 var info_nombre: Label
 var info_pildoras: HFlowContainer
 var info_caja: Panel              # caja (cover) del juego seleccionado, vista lista
+var info_capturas: HBoxContainer  # últimas capturas del juego elegido
+var _miniaturas: Dictionary = {}  # ruta → Texture2D
+var _turno_capturas := 0
 var info_caja_img: TextureRect
 var scroll: ScrollContainer       # vista cuadrícula
 var grid: Control                 # lienzo de la cuadrícula (tarjetas colocadas a mano, virtual)
@@ -72,6 +75,9 @@ func _init(p_app: Node) -> void:
 	info_pildoras.custom_minimum_size.x = 560
 	panel_info.add_child(info_pildoras)
 
+	info_capturas = HBoxContainer.new()
+	info_capturas.add_theme_constant_override("separation", 10)
+	panel_info.add_child(info_capturas)
 	info_caja = Panel.new()
 	info_caja.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, Tema.RADIO, 12))
 	info_caja.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
@@ -574,6 +580,7 @@ func _info_juego() -> void:
 	_pildora("Tiempo jugado", Actividad.duracion(stats.total) if stats.partidas > 0 else "sin jugar")
 	if Favoritos.es_favorito(id, j.ruta):
 		_pildora("", "★ Favorito")
+	_pintar_capturas(id, j)
 	var clave_caja := Medios.clave_de(id, j, "cover")
 	info_caja_img.texture = app.medios.textura(clave_caja)
 	info_caja.visible = info_caja_img.texture != null
@@ -586,6 +593,61 @@ func _info_juego() -> void:
 func _limpiar_pildoras() -> void:
 	for c in info_pildoras.get_children():
 		c.queue_free()
+	for c in info_capturas.get_children():
+		c.queue_free()
+
+
+## Las 3 últimas capturas o vídeos del juego elegido (clic: abre la Galería).
+func _pintar_capturas(id: String, j: Dictionary) -> void:
+	_turno_capturas += 1
+	var turno := _turno_capturas
+	var lista := SeccionGaleria.capturas_de(id, j)
+	if lista.is_empty():
+		return
+	for k in mini(lista.size(), 3):
+		var c: Dictionary = lista[k]
+		var marco := PanelContainer.new()
+		marco.custom_minimum_size = Vector2(176, 99)
+		marco.add_theme_stylebox_override("panel", Tema.caja(Color("#20242f"), 12, 4))
+		marco.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		var img := TextureRect.new()
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		img.mouse_filter = MOUSE_FILTER_IGNORE
+		marco.add_child(img)
+		if c.video != "":
+			var play := Tema.icono("play", 34, Color(1, 1, 1, 0.9))
+			play.size_flags_horizontal = SIZE_SHRINK_CENTER
+			play.size_flags_vertical = SIZE_SHRINK_CENTER
+			play.mouse_filter = MOUSE_FILTER_IGNORE
+			marco.add_child(play)
+		Tema.clicable(marco, func(): app.ir_a(app.GALERIA))
+		info_capturas.add_child(marco)
+		if _miniaturas.has(c.ruta):
+			img.texture = _miniaturas[c.ruta]
+		else:
+			_cargar_miniatura(c.ruta, img, turno)
+	if lista.size() > 3:
+		var mas := Tema.etiqueta(15, Tema.TEXTO_SUAVE, true)
+		mas.text = "+%d" % (lista.size() - 3)
+		mas.size_flags_vertical = SIZE_SHRINK_CENTER
+		info_capturas.add_child(mas)
+
+
+func _cargar_miniatura(ruta: String, destino: TextureRect, turno: int) -> void:
+	var res := {}
+	var tarea := WorkerThreadPool.add_task(func():
+		var im := Image.load_from_file(ruta)
+		if im:
+			im.resize(352, int(352.0 * im.get_height() / maxf(im.get_width(), 1)))
+		res["img"] = im)
+	while not WorkerThreadPool.is_task_completed(tarea):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(tarea)
+	if res.get("img"):
+		_miniaturas[ruta] = ImageTexture.create_from_image(res.img)
+		if turno == _turno_capturas and is_instance_valid(destino):
+			destino.texture = _miniaturas[ruta]
 
 
 func _pildora(clave: String, valor: String) -> void:

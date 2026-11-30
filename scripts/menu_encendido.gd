@@ -6,6 +6,7 @@ extends Control
 
 const OPCIONES := [
 	["inicio", "Ir a Inicio", "inicio"],
+	["perfil", "Mi perfil (foto, nombre y cuentas)", "usuario"],
 	["reposo", "Reposo (pantalla en negro; cualquier botón vuelve)", "luna"],
 	["suspender", "Suspender el equipo", "luna"],
 	["reiniciar", "Reiniciar el equipo", "volver"],
@@ -88,6 +89,9 @@ func _hacer(id: String) -> void:
 		_pintar()
 		return
 	match id:
+		"perfil":
+			cerrar()
+			app.abrir_perfiles()
 		"inicio":
 			cerrar()
 			app.ir_a(app.INICIO)
