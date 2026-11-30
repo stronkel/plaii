@@ -737,3 +737,15 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 - **Galería**: se puede elegir con el ratón. Start/Y abre las opciones: ver, copiar al portapapeles (para pegar en otra app), mostrar en su carpeta, usar de fondo o de icono del juego, y borrar (a la papelera).
 - **Biblioteca**: el juego elegido muestra sus 3 últimas capturas o vídeos (clic: Galería).
 - **Dock**: burbujas de color con volumen y brillo, una por sección; la activa crece con aro blanco.
+
+## Versión 31
+
+- **Steam sin clave**: Plaii lee del Steam instalado en el equipo la cuenta (`config/loginusers.vdf`), las horas (`userdata/<cuenta>/config/localconfig.vdf`) y los logros (caché binaria `appcache/stats/UserGameStats*` y `UserGameStatsSchema*`, en formato KeyValues). Así Trofeos y «Mi perfil» funcionan sin configurar nada.
+  - Los comprados sin instalar salen de la caché de biblioteca de Steam (`appcache/librarycache`), con el nombre de la tienda pública (`appdetails`, sin clave, 1 cada 1,6 s, guardado en `user://steam_nombres.json`).
+  - La Web API sigue siendo opcional (para lo jugado en otros equipos).
+- **Mandos nuevos de Antonio** (24 dibujos, `herramientas/mandos/mandos_clasicos.html`, ahora con `data-ctrl`): Neo Geo, Arcade, PS5 y PC (teclado y ratón) con dibujo propio, y mapa actualizado a los nuevos identificadores.
+- **Esquema «PC (teclado y ratón)»** y `MandoPC`: en los juegos de Windows clásico (y en GOG si se activa en sus opciones), el mando hace de teclado y ratón.
+  - Stick izquierdo = W A S D, stick derecho = ratón, cruceta = flechas.
+  - El resto es editable sobre el dibujo del teclado.
+  - La extensión envía las teclas con código físico (para juegos con DirectInput) y gana el botón lateral del ratón y F1–F12.
+- **Botones desde la pausa del juego**: «Mandos ›» → «Botones de <consola>» abre el editor con el dibujo, ya en esa consola; se aplica al volver.

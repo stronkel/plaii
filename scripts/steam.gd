@@ -6,6 +6,7 @@ extends Node
 ## Se guarda una copia en el perfil (steam.json) para verlo al instante y se refresca cada 30 min.
 
 signal cambiado
+signal biblioteca_cambiada   # hay comprados nuevos que mostrar en PC · Steam
 
 const API := "https://api.steampowered.com"
 const REFRESCO_S := 30 * 60
@@ -32,12 +33,26 @@ func cambiar_perfil() -> void:
 			datos = d
 
 
+## Hay logros de Steam: con la Web API (clave + cuenta) o, sin nada que configurar, con el Steam
+## instalado en este equipo (su cuenta, tiempo jugado y la caché de logros).
 static func configurado() -> bool:
+	return con_api() or local()
+
+
+static func con_api() -> bool:
 	return Config.clave("steam") != "" and cuenta() != ""
 
 
+static func local() -> bool:
+	return str(Config.obtener(["interfaz", "steam_local"], "si")) == "si" and SteamLocal.cuenta_local().has("id64")
+
+
+## La cuenta del perfil; si no se puso, la del Steam de este equipo.
 static func cuenta() -> String:
-	return str(Perfiles.obtener(["steam", "cuenta"], "")).strip_edges()
+	var c := str(Perfiles.obtener(["steam", "cuenta"], "")).strip_edges()
+	if c == "" and str(Config.obtener(["interfaz", "steam_local"], "si")) == "si":
+		c = str(SteamLocal.cuenta_local().get("id64", ""))
+	return c
 
 
 func _url(ruta: String) -> String:
@@ -100,6 +115,8 @@ func necesita_refresco() -> bool:
 func actualizar() -> bool:
 	if cargando or not configurado():
 		return false
+	if not con_api():
+		return actualizar_local()
 	cargando = true
 	ultimo_error = ""
 	var id := await _id64()
@@ -164,6 +181,9 @@ func _guardar_biblioteca(juegos: Array) -> void:
 func actualizar_biblioteca() -> void:
 	if not configurado() or cargando:
 		return
+	if not con_api():
+		await _biblioteca_local()
+		return
 	if FileAccess.file_exists(archivo_biblioteca()):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(archivo_biblioteca()))
 		if typeof(d) == TYPE_DICTIONARY and Time.get_unix_time_from_system() - float(d.get("fecha", 0)) < 86400:
@@ -176,8 +196,121 @@ func actualizar_biblioteca() -> void:
 		_guardar_biblioteca(o.response.games)
 
 
+## Sin clave: los juegos que el Steam de este equipo tiene en su biblioteca (también los no
+## instalados), con el nombre de la tienda de Steam (pública, sin clave; se guarda para siempre).
+const NOMBRES_CACHE := "user://steam_nombres.json"
+const TIENDA := "https://store.steampowered.com/api/appdetails?filters=basic&appids=%s"
+var _leyendo_biblioteca := false
+
+
+func _biblioteca_local() -> void:
+	if _leyendo_biblioteca:
+		return
+	_leyendo_biblioteca = true
+	var nombres := {}
+	if FileAccess.file_exists(NOMBRES_CACHE):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(NOMBRES_CACHE))
+		if typeof(d) == TYPE_DICTIONARY:
+			nombres = d
+	var instalados := {}
+	for j in SteamLocal.juegos():
+		if j.get("instalado", true):
+			instalados[str(j.appid)] = true
+	var c := SteamLocal.cuenta_local()
+	var ids: Array = SteamLocal.ids_biblioteca()
+	for id in SteamLocal.jugados(str(c.get("id64", ""))):
+		if not id in ids:
+			ids.append(id)
+	var nuevos := 0
+	for id in ids:
+		if instalados.has(id) or nombres.has(id):
+			continue
+		var r: Variant = await _get_json(Config.url_servicio("steam_tienda", TIENDA) % id)
+		var e: Dictionary = r.get(id, {}) if typeof(r) == TYPE_DICTIONARY else {}
+		var dd: Dictionary = e.get("data", {}) if e.get("success", false) else {}
+		# Solo juegos (no DLC, bandas sonoras ni herramientas); "" = no es un juego o no existe.
+		nombres[id] = str(dd.get("name", "")) if str(dd.get("type", "")) == "game" else ""
+		nuevos += 1
+		if nuevos % 20 == 0:
+			_guardar_nombres_locales(nombres, ids)
+		await get_tree().create_timer(1.6).timeout   # la tienda limita a ~200 peticiones / 5 min
+	_guardar_nombres_locales(nombres, ids)
+	_leyendo_biblioteca = false
+
+
+func _guardar_nombres_locales(nombres: Dictionary, ids: Array) -> void:
+	var f := FileAccess.open(NOMBRES_CACHE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(nombres))
+	var lista: Array = []
+	for id in ids:
+		if str(nombres.get(id, "")) != "":
+			lista.append({"appid": int(id), "name": str(nombres[id])})
+	_guardar_biblioteca(lista)
+	biblioteca_cambiada.emit()
+
+
+func _get_json(url: String) -> Variant:
+	var http := HTTPRequest.new()
+	http.timeout = 20
+	add_child(http)
+	if http.request(url) != OK:
+		http.queue_free()
+		return null
+	var r: Array = await http.request_completed
+	http.queue_free()
+	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200:
+		return null
+	return JSON.parse_string(r[3].get_string_from_utf8())
+
+
 ## Logros de un juego con sus iconos (pide el esquema la primera vez).
+## Sin clave: cuenta, juegos con tiempo y logros de lo que el Steam de este equipo tiene guardado.
+func actualizar_local() -> bool:
+	var c := SteamLocal.cuenta_local()
+	if c.is_empty():
+		return false
+	var id64 := str(c.id64)
+	var res := {"usuario": {"nombre": str(c.get("nombre", "Steam")), "avatar": SteamLocal.avatar_local(id64)},
+		"juegos": [], "fecha": Time.get_unix_time_from_system(), "local": true}
+	var nombres := _nombres_conocidos()
+	var jugados := SteamLocal.jugados(id64)
+	for appid in jugados:
+		var lista := SteamLocal.logros_locales(id64, str(appid))
+		if lista.is_empty():
+			continue
+		var icono := SteamLocal.imagen_local(str(appid), "icon")
+		res.juegos.append({"appid": int(appid), "titulo": str(nombres.get(str(appid), "Juego %s" % appid)),
+			"insignia": icono, "total": lista.size(), "desbloqueados": lista.filter(func(x): return x.desbloqueado).size(),
+			"minutos": int(jugados[appid].minutos), "ultima": int(jugados[appid].ultima), "logros": lista, "local": true})
+	res.juegos.sort_custom(func(a, b): return int(a.ultima) > int(b.ultima))
+	datos = res
+	var f := FileAccess.open(Perfiles.archivo("steam.json"), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(datos))
+	cambiado.emit()
+	return true
+
+
+## appid → nombre: de los juegos instalados y de la lista de comprados ya guardada.
+func _nombres_conocidos() -> Dictionary:
+	var res := {}
+	for j in SteamLocal.juegos():
+		res[str(j.appid)] = str(j.nombre)
+	return res
+
+
 func logros_de(juego: Dictionary) -> Array:
+	if juego.get("local", false):
+		var propios: Array = juego.get("logros", []).duplicate(true)
+		for e in propios:
+			if e.descripcion == "" and not e.desbloqueado:
+				e.descripcion = "Logro oculto"
+		propios.sort_custom(func(a, b):
+			if a.desbloqueado != b.desbloqueado:
+				return a.desbloqueado
+			return a.fecha > b.fecha)
+		return propios
 	var appid := int(juego.get("appid", 0))
 	if not _detalles.has(appid):
 		var s = await _pedir("/ISteamUserStats/GetSchemaForGame/v2/", {"appid": appid, "l": "spanish"})

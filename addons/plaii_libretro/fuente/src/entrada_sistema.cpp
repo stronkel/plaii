@@ -32,6 +32,9 @@ static WORD vk_de(const std::string &n, bool &extendida) {
 		{"shift", VK_SHIFT, false}, {"alt", VK_MENU, false}, {"ctrl", VK_CONTROL, false}, {"retroceso", VK_BACK, false},
 		{"atras", VK_BROWSER_BACK, true}, {"f11", VK_F11, false}, {"inicio", VK_HOME, true}, {"fin", VK_END, true},
 		{"repag", VK_PRIOR, true}, {"avpag", VK_NEXT, true},
+		{"f1", VK_F1, false}, {"f2", VK_F2, false}, {"f3", VK_F3, false}, {"f4", VK_F4, false}, {"f5", VK_F5, false},
+		{"f6", VK_F6, false}, {"f7", VK_F7, false}, {"f8", VK_F8, false}, {"f9", VK_F9, false}, {"f10", VK_F10, false},
+		{"f12", VK_F12, false},
 	};
 	for (auto &e : t)
 		if (n == e.n) { extendida = e.ext; return e.vk; }
@@ -51,7 +54,8 @@ bool EntradaSistema::tecla(const String &nombre, bool pulsada) {
 	in.type = INPUT_KEYBOARD;
 	in.ki.wVk = vk;
 	in.ki.wScan = (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
-	in.ki.dwFlags = (pulsada ? 0 : KEYEVENTF_KEYUP) | (ext ? KEYEVENTF_EXTENDEDKEY : 0);
+	// Con código de tecla física: los juegos (DirectInput / Raw Input) leen ese, no la tecla virtual.
+	in.ki.dwFlags = (pulsada ? 0 : KEYEVENTF_KEYUP) | (ext ? KEYEVENTF_EXTENDEDKEY : 0) | (in.ki.wScan ? KEYEVENTF_SCANCODE : 0);
 	return SendInput(1, &in, sizeof(INPUT)) == 1;
 }
 
@@ -69,6 +73,10 @@ void EntradaSistema::boton_raton(int boton, bool pulsado) {
 	in.type = INPUT_MOUSE;
 	if (boton == 2) in.mi.dwFlags = pulsado ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP;
 	else if (boton == 3) in.mi.dwFlags = pulsado ? MOUSEEVENTF_MIDDLEDOWN : MOUSEEVENTF_MIDDLEUP;
+	else if (boton == 4 || boton == 5) {   // laterales (atrás / adelante)
+		in.mi.dwFlags = pulsado ? MOUSEEVENTF_XDOWN : MOUSEEVENTF_XUP;
+		in.mi.mouseData = boton == 4 ? XBUTTON1 : XBUTTON2;
+	}
 	else in.mi.dwFlags = pulsado ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
 	SendInput(1, &in, sizeof(INPUT));
 }
@@ -131,6 +139,8 @@ static unsigned long keysym_de(const std::string &n) {
 		{"shift", 0xffe1}, {"alt", 0xffe9}, {"ctrl", 0xffe3}, {"retroceso", 0xff08},
 		{"atras", 0x1008ff26}, {"f11", 0xffc8}, {"inicio", 0xff50}, {"fin", 0xff57},
 		{"repag", 0xff55}, {"avpag", 0xff56},
+		{"f1", 0xffbe}, {"f2", 0xffbf}, {"f3", 0xffc0}, {"f4", 0xffc1}, {"f5", 0xffc2}, {"f6", 0xffc3},
+		{"f7", 0xffc4}, {"f8", 0xffc5}, {"f9", 0xffc6}, {"f10", 0xffc7}, {"f12", 0xffc9},
 	};
 	for (auto &e : t)
 		if (n == e.n) return e.ks;
@@ -160,7 +170,7 @@ void EntradaSistema::mover_raton(int dx, int dy) {
 
 void EntradaSistema::boton_raton(int boton, bool pulsado) {
 	if (!abrir()) return;
-	tBoton(dpy, boton == 2 ? 3 : (boton == 3 ? 2 : 1), pulsado ? 1 : 0, 0);
+	tBoton(dpy, boton == 2 ? 3 : (boton == 3 ? 2 : (boton == 4 ? 8 : (boton == 5 ? 9 : 1))), pulsado ? 1 : 0, 0);
 	xFlush(dpy);
 }
 

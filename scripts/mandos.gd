@@ -23,6 +23,27 @@ const R3 := 15
 # Gatillos del mando (son ejes en Godot): se guardan en los perfiles con estos números.
 ## Acción de Plaii (no es un botón de la consola): hacer captura. Se asigna como los demás.
 const CAPTURA := 30
+## Acciones de teclado y ratón del esquema «pc» (juegos de PC sin mando: MandoPC las envía al sistema).
+const PC_ESPACIO := 40
+const PC_CTRL := 41
+const PC_E := 42
+const PC_R := 43
+const PC_TAB := 44
+const PC_ESC := 45
+const PC_CLIC := 46
+const PC_CLIC_DER := 47
+const PC_RUEDA_ARRIBA := 48
+const PC_RUEDA_ABAJO := 49
+const PC_SHIFT := 50
+const PC_LATERAL := 51
+const PC_INTRO := 52
+const PC_Q := 53
+const PC_F := 54
+## Qué envía cada acción: ["tecla", nombre] · ["raton", botón] · ["rueda", pasos]
+const PC_ENVIA := {PC_ESPACIO: ["tecla", "espacio"], PC_CTRL: ["tecla", "ctrl"], PC_E: ["tecla", "e"], PC_R: ["tecla", "r"],
+	PC_TAB: ["tecla", "tab"], PC_ESC: ["tecla", "escape"], PC_CLIC: ["raton", 1], PC_CLIC_DER: ["raton", 2],
+	PC_RUEDA_ARRIBA: ["rueda", 1], PC_RUEDA_ABAJO: ["rueda", -1], PC_SHIFT: ["tecla", "shift"], PC_LATERAL: ["raton", 4],
+	PC_INTRO: ["tecla", "intro"], PC_Q: ["tecla", "q"], PC_F: ["tecla", "f"]}
 const GATILLO_IZQ := 100
 const GATILLO_DER := 101
 
@@ -55,14 +76,14 @@ const ESQUEMA_DE := {"gb": "gb", "gbc": "gb", "gba": "gba", "nes": "nes", "snes"
 	"ms": "ms", "gg": "gg", "pce": "pce", "pcecd": "pce", "ps1": "ps1",
 	"ps2": "ps2", "psp": "psp", "gc": "gc", "wii": "moderno",
 	"n64": "n64", "nds": "nds", "3ds": "3ds", "dc": "dc", "saturn": "saturn", "neogeo": "neogeo", "arcade": "arcade",
-	"wiiu": "moderno", "ps3": "ps2"}
+	"wiiu": "moderno", "ps3": "ps2", "windows": "pc"}
 const ESQUEMAS := ["gb", "gba", "nes", "snes", "ms", "gg", "md", "pce", "ps1", "ps2", "psp", "gc", "moderno",
-	"n64", "nds", "3ds", "dc", "saturn", "neogeo", "arcade"]
+	"n64", "nds", "3ds", "dc", "saturn", "neogeo", "arcade", "pc"]
 const NOMBRES_ESQUEMA := {"gb": "GB / GBC", "gba": "GBA", "nes": "NES", "snes": "SNES",
 	"ms": "Master System", "gg": "Game Gear", "md": "Mega Drive", "pce": "PC Engine", "ps1": "PlayStation",
 	"ps2": "PlayStation 2", "psp": "PSP", "gc": "GameCube", "moderno": "Wii / Wii U",
 	"n64": "Nintendo 64", "nds": "Nintendo DS", "3ds": "Nintendo 3DS", "dc": "Dreamcast", "saturn": "Saturn",
-	"neogeo": "Neo Geo", "arcade": "Arcade"}
+	"neogeo": "Neo Geo", "arcade": "Arcade", "pc": "PC (teclado y ratón)"}
 ## Botones que se pueden reasignar en cada esquema: [botón libretro, nombre en la consola].
 const BOTONES := {
 	"gb": [[A, "A"], [B, "B"], [SELECT, "Select"], [START, "Start"]],
@@ -90,9 +111,15 @@ const BOTONES := {
 	"saturn": [[Y, "A"], [B, "B"], [A, "C"], [X, "X"], [L, "Y"], [R, "Z"], [L2, "L"], [R2, "R"], [START, "Start"]],
 	"neogeo": [[B, "A"], [A, "B"], [Y, "C"], [X, "D"], [SELECT, "Moneda"], [START, "Start"]],
 	"arcade": [[B, "1"], [A, "2"], [Y, "3"], [X, "4"], [L, "5"], [R, "6"], [SELECT, "Moneda"], [START, "Start"]],
+	# Stick izquierdo = W A S D, stick derecho = ratón y cruceta = flechas (fijos); el resto, editable.
+	"pc": [[PC_ESPACIO, "Espacio"], [PC_CTRL, "Ctrl"], [PC_E, "E"], [PC_R, "R"], [PC_Q, "Q"], [PC_F, "F"],
+		[PC_SHIFT, "Shift"], [PC_TAB, "Tab"], [PC_ESC, "Esc"], [PC_INTRO, "Intro"], [PC_CLIC, "Clic izquierdo"],
+		[PC_CLIC_DER, "Clic derecho"], [PC_RUEDA_ARRIBA, "Rueda arriba"], [PC_RUEDA_ABAJO, "Rueda abajo"], [PC_LATERAL, "Botón lateral"]],
 }
 ## Botones editables de un esquema: los de la consola y, al final, «Captura».
 static func botones_esquema(esquema: String) -> Array:
+	if esquema == "pc":
+		return BOTONES.pc
 	return BOTONES.get(esquema, BOTONES.snes) + [[CAPTURA, "Captura"]]
 
 
@@ -202,6 +229,11 @@ static func etiqueta_boton(boton: int, tipo := "") -> String:
 ## Perfil por defecto: Ajustes → «Botones» (por letra o por posición). En Nintendo «por letra»
 ## equivale a «por posición» de los demás (su A está a la derecha).
 static func perfil_por_defecto(esquema: String, tipo: String) -> Dictionary:
+	if esquema == "pc":
+		return {JOY_BUTTON_A: PC_ESPACIO, JOY_BUTTON_B: PC_CTRL, JOY_BUTTON_X: PC_E, JOY_BUTTON_Y: PC_R,
+			JOY_BUTTON_BACK: PC_TAB, JOY_BUTTON_START: PC_ESC, GATILLO_DER: PC_CLIC, GATILLO_IZQ: PC_CLIC_DER,
+			JOY_BUTTON_LEFT_SHOULDER: PC_RUEDA_ARRIBA, JOY_BUTTON_RIGHT_SHOULDER: PC_RUEDA_ABAJO,
+			JOY_BUTTON_LEFT_STICK: PC_SHIFT, JOY_BUTTON_RIGHT_STICK: PC_LATERAL}
 	var estilo := str(Config.obtener(["interfaz", "botones"], "letra"))
 	if tipo == "nintendo":
 		estilo = "posicion" if estilo == "letra" else "letra"

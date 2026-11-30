@@ -73,8 +73,9 @@ var menu_sel := 0
 var _menu_caja: VBoxContainer
 var _menu_titulo: Label
 var _menu_items: Array = []     # Controls
-var _grupo: Dictionary = {}
-var _capturas_win: CapturasSistema     # fila del menú principal abierta como submenú (Estados, Captura…)
+var _grupo: Dictionary = {}     # fila del menú principal abierta como submenú (Estados, Captura…)
+var _capturas_win: CapturasSistema
+var _modal_mandos: ConfigMandos   # editor de botones abierto desde la pausa
 var _menu_acciones: Array = []  # [{texto, accion, activo}]
 var _ranura_sel := 0
 var _nivel_anterior := ""
@@ -402,7 +403,7 @@ func _comprobar_negro(delta: float) -> void:
 func _process(delta: float) -> void:
 	if nucleo == null or saliendo:
 		return
-	if pausado and menu.visible:
+	if pausado and menu.visible and not is_instance_valid(_modal_mandos):
 		_repetir_menu(delta)
 	var t0 := Time.get_ticks_usec()
 	if _hilo and not pausado:
@@ -888,6 +889,18 @@ func _input(event: InputEvent) -> void:
 				or (not _analogico and not _tactil and event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK):
 			capturar()
 		return
+	if is_instance_valid(_modal_mandos):
+		# El editor de botones recibe todo; Guía/Esc lo cierra (si no está esperando un botón).
+		if abrir_menu and not _modal_mandos.escuchando:
+			_modal_mandos.cerrar()
+			return
+		if not _modal_mandos.escuchando:
+			for par in [["ui_up", Vector2i(0, -1)], ["ui_down", Vector2i(0, 1)], ["ui_left", Vector2i(-1, 0)], ["ui_right", Vector2i(1, 0)]]:
+				if event.is_action_pressed(par[0]):
+					_modal_mandos.mover(par[1])
+					return
+		_modal_mandos.entrada(event)
+		return
 	if abrir_menu:
 		continuar()
 	else:
@@ -1170,7 +1183,12 @@ func _pintar_menu() -> void:
 			{"texto": ("Captura y vídeo  ›  ● grabando" if grabadora else "Captura y vídeo  ›"), "accion": "capturas", "grupo": capturas,
 				"titulo": "Captura y vídeo", "activo": true, "icono": "camara"},
 			{"texto": "Imagen y formato  ›", "accion": "imagen", "activo": true, "icono": "lista"},
-			{"texto": "Mandos y jugadores" + ((" (%d)" % Jugadores.cuantos()) if Jugadores.multijugador() else ""), "accion": "jugadores", "activo": true, "icono": "mando"},
+			{"texto": "Mandos  ›" + ((" (%d jugadores)" % Jugadores.cuantos()) if Jugadores.multijugador() else ""), "accion": "mandos",
+				"titulo": "Mandos", "activo": true, "icono": "mando", "grupo": [
+				{"texto": "Botones de %s (cambiar con el dibujo del mando)" % Mandos.NOMBRES_ESQUEMA.get(Mandos.ESQUEMA_DE.get(sistema_id, "snes"), sistema_id),
+					"accion": "botones", "activo": true, "icono": "mando"},
+				{"texto": "Jugadores y orden de los mandos", "accion": "jugadores", "activo": true, "icono": "usuario"},
+			]},
 			{"texto": "Emulador  ›", "accion": "emulador", "grupo": emulador, "titulo": "Emulador (%s)" % nucleo.nombre_nucleo(),
 				"activo": true, "icono": "ajustes"},
 			{"texto": "Reiniciar", "accion": "reiniciar", "activo": true, "icono": "volver"},
@@ -1472,6 +1490,19 @@ func _elegir_item() -> void:
 				salir()
 				if app_ref and app_ref.has_method("_jugar_externo"):
 					app_ref._jugar_externo.call_deferred(s_id, j, "Desde ahora %s se abre con el emulador instalado (se cambia en Ajustes → Juego)." % Config.sistemas.get(s_id, {}).get("nombre", s_id))
+			"botones":
+				# El editor de botones de Ajustes, encima del juego y con su consola ya elegida.
+				var c := ConfigMandos.new(get_parent())
+				c.esquema_i = maxi(Mandos.ESQUEMAS.find(Mandos.ESQUEMA_DE.get(sistema_id, "snes")), 0)
+				c.z_index = 30
+				add_child(c)
+				c._pintar()
+				_modal_mandos = c
+				c.tree_exited.connect(func():
+					_modal_mandos = null
+					_mapas.clear()      # los botones nuevos valen ya
+					if is_inside_tree():
+						_pintar_menu())
 			"jugadores":
 				var v := VentanaJugadores.new(null)
 				add_child(v)

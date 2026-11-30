@@ -28,8 +28,8 @@ with sync_playwright() as p:
             const s = document.getElementById('s');
             s.querySelectorAll('.brillo').forEach(e => e.style.display = 'none');
             const cajas = {}, halos = {};
-            s.querySelectorAll('[data-btn]').forEach(g => {
-                const id = g.getAttribute('data-btn');
+            s.querySelectorAll('[data-ctrl]').forEach(g => {
+                const id = g.getAttribute('data-ctrl');
                 const h = g.querySelector('.brillo');
                 if (h) halos[id] = h.getAttribute('fill') && h.getAttribute('fill') !== 'none' ? h.getAttribute('fill') : (h.getAttribute('stroke') || '#9c9aff');
                 let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;

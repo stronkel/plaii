@@ -27,6 +27,7 @@ const INTERVALO_BANDEJA := 6.0
 
 var medios: Medios
 var arte_plataforma: ArtePlataforma
+var mando_pc: MandoPC
 var secciones: Array = []
 var actual := -1
 
@@ -84,6 +85,8 @@ func _ready() -> void:
 	arte_plataforma.medios = medios
 	add_child(arte_plataforma)
 	arte_plataforma.listo.connect(medallas_cambiadas)
+	mando_pc = MandoPC.new()
+	add_child(mando_pc)
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
 	Perfiles.cargar()
 	_tema_del_perfil()
@@ -93,6 +96,7 @@ func _ready() -> void:
 	add_child(nube)
 	steam = Steam.new()
 	add_child(steam)
+	steam.biblioteca_cambiada.connect(func(): _escanear_tiendas())
 	amigos = Amigos.new(self)
 	add_child(amigos)
 	discord = Discord.new()
@@ -353,10 +357,17 @@ func reescanear() -> void:
 var _hilo_tiendas: Thread
 
 
+var _tiendas_pendiente := false
+
+
 func _escanear_tiendas(con_comprados := false) -> void:
 	if con_comprados:
-		await steam.actualizar_biblioteca()
+		if Steam.con_api():
+			await steam.actualizar_biblioteca()
+		else:
+			steam.actualizar_biblioteca()   # sin clave tarda (nombres de la tienda): avisa al ir teniendo
 	if _hilo_tiendas != null:
+		_tiendas_pendiente = true
 		return
 	var ids: Array = []
 	for id in Config.sistemas:
@@ -378,6 +389,9 @@ func _escanear_tiendas(con_comprados := false) -> void:
 func _tiendas_leidas(cambiados: Array) -> void:
 	_hilo_tiendas.wait_to_finish()
 	_hilo_tiendas = null
+	if _tiendas_pendiente:
+		_tiendas_pendiente = false
+		_escanear_tiendas.call_deferred()
 	if cambiados.is_empty():
 		return
 	secciones[JUEGOS].recargar()
@@ -829,6 +843,9 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 		return
 	pid_activo = r.pid
 	sonidos.actualizar_musica(true)
+	# Juegos de PC antiguos sin mando: el mando hace de teclado y ratón (esquema «PC» de Mandos).
+	if sistema_id in ["windows", "gog"] and MandoPC.usar_en(sistema_id, juego):
+		mando_pc.empezar()
 	juego_activo = juego
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
@@ -1066,6 +1083,7 @@ func _partida_terminada() -> void:
 	juego_activo = {}
 	medio_activo = false
 	mando_teclado.parar()
+	mando_pc.parar()
 	discord.limpiar()
 	dir_repeticion = Vector2i.ZERO
 	DisplayServer.window_move_to_foreground()

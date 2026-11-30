@@ -13,16 +13,19 @@ const DIBUJO := {
 	"gb": ["gameboy", {}], "gba": ["gba", {}], "nes": ["nes", {}], "snes": ["snes", {}],
 	"md": ["megadrive", {}], "ms": ["mastersystem", {"1": "b1", "2": "b2"}],
 	"gg": ["mastersystem", {"1": "b1", "2": "b2"}],
-	"ps1": ["ps1", {"✕": "cruz", "○": "circulo", "□": "cuadrado", "△": "triangulo", "L1": "l1", "R1": "r1", "L2": "l2", "R2": "r2"}],
-	"ps2": ["ps1", {"✕": "cruz", "○": "circulo", "□": "cuadrado", "△": "triangulo", "L1": "l1", "R1": "r1", "L2": "l2", "R2": "r2", "L3": "lstick", "R3": "rstick"}],
+	"ps1": ["psclassic", {"✕": "cruz", "○": "circulo", "□": "cuadrado", "△": "triangulo", "L1": "l1", "R1": "r1", "L2": "l2", "R2": "r2"}],
+	"ps2": ["psclassic", {"✕": "cruz", "○": "circulo", "□": "cuadrado", "△": "triangulo", "L1": "l1", "R1": "r1", "L2": "l2", "R2": "r2", "L3": "stickL", "R3": "stickR"}],
 	"psp": ["psp", {"✕": "cruz", "○": "circulo", "□": "cuadrado", "△": "triangulo"}],
 	"gc": ["gamecube", {}],
 	"moderno": ["wiiu", {"Botón inferior": "b", "Botón derecho": "a", "Botón izquierdo": "y", "Botón superior": "x",
-		"L1": "l", "R1": "r", "L2": "zl", "R2": "zr", "L3": "lstick", "R3": "rstick", "Select": "minus", "Start": "plus"}],
-	"n64": ["n64", {}], "nds": ["nds", {}], "3ds": ["nds", {}],
+		"L1": "l", "R1": "r", "L2": "l", "R2": "r", "L3": "stickL", "R3": "stickR", "Select": "menos", "Start": "mas"}],
+	"n64": ["n64", {}], "nds": ["ds3ds", {}], "3ds": ["ds3ds", {"ZL": "l", "ZR": "r"}],
 	"dc": ["dreamcast", {}], "saturn": ["saturn", {}],
+	"neogeo": ["neogeo", {"Moneda": "select"}],
+	"pc": ["pc", {"Espacio": "espacio", "Ctrl": "ctrl", "E": "e", "R": "r", "Shift": "shift", "Tab": "tab", "Esc": "esc",
+		"Clic izquierdo": "mouseL", "Clic derecho": "mouseR", "Rueda arriba": "wheel", "Rueda abajo": "wheel", "Botón lateral": "mouseSide"}],
+	"arcade": ["arcade", {"1": "b1", "2": "b2", "3": "b3", "4": "b4", "5": "b5", "6": "b6", "Moneda": "coin"}],
 }
-
 static var _datos := {}
 static var _halo: GradientTexture2D
 

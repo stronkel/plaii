@@ -70,6 +70,8 @@ func _construir() -> void:
 		if especial in ["", "windows"]:
 			_fila("identificar", "Volver a identificar (carátula y datos)", "volver")
 		_fila("ocultar", "Mostrar en la biblioteca" if AjustesJuego.oculto(sistema_id, juego) else "Ocultar este juego", "ajustes")
+		if sistema_id in ["windows", "gog"]:
+			_fila("mando_pc", "Mando como teclado y ratón: %s" % ("sí" if MandoPC.usar_en(sistema_id, juego) else "no"), "mando")
 		if Bios.CONOCIDAS.has(sistema_id):
 			var e := Bios.estado(sistema_id)
 			_fila("bios", "BIOS de %s%s" % [Bios.CONOCIDAS[sistema_id].nombre, " (falta)" if e.estado == "falta" else ""], "disco")
@@ -157,6 +159,9 @@ func _hacer(id: String) -> void:
 			_refrescar(seccion)
 		"filtro":
 			_filtro(1)
+		"mando_pc":
+			AjustesJuego.poner(sistema_id, juego, "mando_pc", "no" if MandoPC.usar_en(sistema_id, juego) else "si")
+			_construir()
 		"bios":
 			cerrar()
 			app.abrir_modal(VentanaBios.new(app, sistema_id))

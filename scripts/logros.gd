@@ -321,6 +321,13 @@ func insignia(url: String, al_tener: Callable) -> void:
 	if _texturas.has(url):
 		al_tener.call(_texturas[url])
 		return
+	# Imagen del disco (p. ej. la caché de Steam de este equipo).
+	if not url.begins_with("http") and FileAccess.file_exists(url):
+		var im := Image.load_from_file(url)
+		if im:
+			_texturas[url] = ImageTexture.create_from_image(im)
+			al_tener.call(_texturas[url])
+		return
 	var archivo := DIR_INSIGNIAS.path_join(url.get_file().validate_filename())
 	if FileAccess.file_exists(archivo):
 		var img := Image.load_from_file(ProjectSettings.globalize_path(archivo))

@@ -198,8 +198,8 @@ func _pintar_steam() -> void:
 		var d := Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
 		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if not Steam.configurado():
-			t.text = "Conecta tus logros de Steam"
-			d.text = "En Ajustes: pega tu clave de la Steam Web API (steamcommunity.com/dev/apikey)\ny la cuenta de Steam de este perfil. Tu perfil de Steam debe tener los «Detalles del juego» en público."
+			t.text = "Abre Steam en este equipo"
+			d.text = "Plaii lee tu cuenta, tus horas y tus logros del Steam instalado, sin configurar nada.\nInicia sesión en Steam (y juega algo) y vuelve aquí. Con la clave de la Steam Web API (Mi perfil) se ve todo, también lo jugado en otros equipos."
 		elif st.cargando:
 			t.text = "Leyendo tus logros de Steam…"
 			d.text = "La primera vez tarda un poco: un juego cada vez."

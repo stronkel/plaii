@@ -57,8 +57,9 @@ func _construir() -> void:
 	var partes: Array = []
 	if app.logros.conectado:
 		partes.append("RetroAchievements: %s" % app.logros.usuario.get("nombre", ""))
-	if Steam.cuenta() != "":
-		partes.append("Steam: %s" % Steam.cuenta())
+	var cs := SteamLocal.cuenta_local()
+	if str(Perfiles.obtener(["steam", "cuenta"], "")) != "" or not cs.is_empty():
+		partes.append("Steam: %s" % (str(Perfiles.obtener(["steam", "cuenta"], "")) if str(Perfiles.obtener(["steam", "cuenta"], "")) != "" else str(cs.get("nombre", ""))))
 	sub.text = " · ".join(partes) if not partes.is_empty() else "Sin cuentas conectadas"
 	datos.add_child(sub)
 	_cabeza.add_child(datos)
@@ -75,8 +76,11 @@ func _construir() -> void:
 	else:
 		_fila("ra", "Conectar RetroAchievements…", "trofeo")
 	_fila("ra_web", "Clave de la API web de RetroAchievements: %s" % ("puesta" if Logros.con_web() else "falta (para ver todo tu historial)"), "trofeo")
-	_fila("steam", "Cuenta de Steam: %s" % (Steam.cuenta() if Steam.cuenta() != "" else "sin poner"), "mando")
-	_fila("steam_clave", "Clave de la Steam Web API: %s" % ("puesta" if Config.clave("steam") != "" else "falta (logros y comprados)"), "mando")
+	var propia := str(Perfiles.obtener(["steam", "cuenta"], "")).strip_edges()
+	var de_equipo := SteamLocal.cuenta_local()
+	var txt_steam := propia if propia != "" else (("%s (la de Steam en este equipo)" % de_equipo.get("nombre", "")) if not de_equipo.is_empty() else "sin cuenta (abre Steam en este equipo)")
+	_fila("steam", "Steam: %s" % txt_steam, "mando")
+	_fila("steam_clave", "Clave de la Steam Web API (opcional): %s" % ("puesta" if Config.clave("steam") != "" else "no hace falta para este equipo"), "mando")
 	_fila("nube", "Nube: %s" % app.nube.descripcion(), "disco")
 	_fila("cambiar", "Cambiar de perfil o crear otro…", "usuario")
 	sel = clampi(sel, 0, filas.size() - 1)

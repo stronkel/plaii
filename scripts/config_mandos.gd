@@ -144,7 +144,7 @@ func _pintar() -> void:
 	else:
 		var fis := Mandos.botones_de(_esquema(), _tipo(), lista[seleccion][0])
 		var suyo := " o ".join(fis.map(func(b): return Mandos.etiqueta_boton(b, _tipo()))) if not fis.is_empty() else "ninguno"
-		_estado.text = "«%s» de la consola  =  %s en tu mando" % [nombre, suyo]
+		_estado.text = "«%s» %s  =  %s en tu mando" % [nombre, "del teclado y ratón" if _esquema() == "pc" else "de la consola", suyo]
 	if app:
 		app.actualizar_ayuda()
 

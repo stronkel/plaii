@@ -6,34 +6,34 @@
   "botones": [
    {
     "id": "stick",
-    "nombre": "Joystick",
-    "uso": "Movimiento 8 direcciones",
+    "nombre": "Palanca",
+    "uso": "Movimiento en 8 direcciones",
     "fisico": "Stick izq."
    },
    {
     "id": "fire",
-    "nombre": "Botón de disparo",
-    "uso": "Acción principal / Fuego",
+    "nombre": "Botón Disparo",
+    "uso": "Acción principal / Disparo",
     "fisico": "A"
    }
   ],
   "cajas": {
    "fire": [
-    244,
-    110,
-    44,
-    44
+    241.8,
+    105.8,
+    48.4,
+    48.4
    ],
    "stick": [
-    274,
-    136,
+    284,
     152,
-    176
+    142,
+    166
    ]
   },
   "halos": {
-   "fire": "#ff7d6b",
-   "stick": "#9c9aff"
+   "fire": "#ff8c7a",
+   "stick": "#ffb17a"
   }
  },
  "nes": {
@@ -44,13 +44,13 @@
    {
     "id": "cruceta",
     "nombre": "Cruceta",
-    "uso": "Movimiento 4 direcciones",
+    "uso": "Movimiento",
     "fisico": "Cruceta"
    },
    {
     "id": "select",
     "nombre": "Select",
-    "uso": "Seleccionar opción",
+    "uso": "Seleccionar modo / menú",
     "fisico": "View"
    },
    {
@@ -74,40 +74,40 @@
   ],
   "cajas": {
    "cruceta": [
-    132,
-    174,
-    100,
-    100
+    135,
+    173,
+    102,
+    102
    ],
    "select": [
-    288,
-    247,
+    295,
+    246,
     42,
-    14
+    16
    ],
    "start": [
-    358,
-    247,
+    363,
+    246,
     42,
-    14
+    16
    ],
    "b": [
     449.8,
-    211.8,
+    223.8,
     48.4,
     48.4
    ],
    "a": [
-    525.8,
-    211.8,
+    527.8,
+    223.8,
     48.4,
     48.4
    ]
   },
   "halos": {
-   "cruceta": "#9c9aff",
-   "select": "#9c9aff",
-   "start": "#9c9aff",
+   "cruceta": "#ffffff",
+   "select": "#ffffff",
+   "start": "#ffffff",
    "b": "#ff8c7a",
    "a": "#ff8c7a"
   }
@@ -120,13 +120,13 @@
    {
     "id": "cruceta",
     "nombre": "Pad direccional",
-    "uso": "Movimiento 8 direcciones",
+    "uso": "Movimiento",
     "fisico": "Cruceta"
    },
    {
     "id": "b1",
-    "nombre": "Botón 1 / Start",
-    "uso": "Iniciar / Acción 1",
+    "nombre": "Botón 1 (Start)",
+    "uso": "Acción 1 / Iniciar",
     "fisico": "A"
    },
    {
@@ -138,28 +138,28 @@
   ],
   "cajas": {
    "cruceta": [
-    144,
-    198,
+    136,
+    170,
     104,
     104
    ],
    "b1": [
-    396,
-    218,
-    68,
-    68
+    439.8,
+    211.8,
+    56.4,
+    56.4
    ],
    "b2": [
-    500,
-    218,
-    68,
-    68
+    517.8,
+    211.8,
+    56.4,
+    56.4
    ]
   },
   "halos": {
-   "cruceta": "#9c9aff",
-   "b1": "#9c9aff",
-   "b2": "#9c9aff"
+   "cruceta": "#ffffff",
+   "b1": "#ff8c7a",
+   "b2": "#ff8c7a"
   }
  },
  "gameboy": {
@@ -174,6 +174,18 @@
     "fisico": "Cruceta"
    },
    {
+    "id": "a",
+    "nombre": "A",
+    "uso": "Acción / Aceptar",
+    "fisico": "B"
+   },
+   {
+    "id": "b",
+    "nombre": "B",
+    "uso": "Cancelar / Volver",
+    "fisico": "A"
+   },
+   {
     "id": "select",
     "nombre": "Select",
     "uso": "Opciones",
@@ -182,158 +194,146 @@
    {
     "id": "start",
     "nombre": "Start",
-    "uso": "Pausa / Iniciar",
+    "uso": "Pausa / Inicio",
     "fisico": "Menu"
-   },
-   {
-    "id": "b",
-    "nombre": "B",
-    "uso": "Atrás / Acción",
-    "fisico": "X"
-   },
-   {
-    "id": "a",
-    "nombre": "A",
-    "uso": "Aceptar / Salto",
-    "fisico": "A"
    }
   ],
   "cajas": {
    "cruceta": [
-    204,
-    242,
-    88,
-    88
+    231,
+    253,
+    82,
+    82
    ],
    "b": [
-    389.8,
-    273.8,
+    383.8,
+    283.8,
     44.4,
     44.4
    ],
    "a": [
-    449.8,
-    245.8,
+    433.8,
+    259.8,
     44.4,
     44.4
    ],
    "select": [
-    297.5,
-    348.4,
-    43,
-    29.2
+    304.5,
+    356.1,
+    34.9,
+    23.9
    ],
    "start": [
-    355.5,
-    348.4,
-    43,
-    29.2
+    352.5,
+    356.1,
+    34.9,
+    23.9
    ]
   },
   "halos": {
-   "cruceta": "#7b78ff",
-   "b": "#e072a4",
-   "a": "#e072a4",
-   "select": "#7b78ff",
-   "start": "#7b78ff"
+   "cruceta": "#ffffff",
+   "b": "#e678aa",
+   "a": "#e678aa",
+   "select": "#ffffff",
+   "start": "#ffffff"
   }
  },
  "megadrive": {
-  "nombre": "Mega Drive 6B",
+  "nombre": "Mega Drive (6B)",
   "anio": 1988,
   "categoria": "Sobremesa",
   "botones": [
    {
     "id": "cruceta",
-    "nombre": "Cruceta 8 dir.",
-    "uso": "Movimiento preciso",
+    "nombre": "Cruceta 8 vías",
+    "uso": "Movimiento",
     "fisico": "Cruceta"
-   },
-   {
-    "id": "start",
-    "nombre": "Start",
-    "uso": "Pausa / Menú",
-    "fisico": "Menu"
-   },
-   {
-    "id": "mode",
-    "nombre": "Mode",
-    "uso": "Compatibilidad / Extra",
-    "fisico": "RB"
    },
    {
     "id": "a",
     "nombre": "A",
-    "uso": "Acción inferior izq.",
-    "fisico": "X"
-   },
-   {
-    "id": "b",
-    "nombre": "B",
     "uso": "Acción principal",
     "fisico": "A"
    },
    {
+    "id": "b",
+    "nombre": "B",
+    "uso": "Acción secundaria",
+    "fisico": "B"
+   },
+   {
     "id": "c",
     "nombre": "C",
-    "uso": "Acción inferior der.",
-    "fisico": "B"
+    "uso": "Salto / Especial",
+    "fisico": "RT"
    },
    {
     "id": "x",
     "nombre": "X",
-    "uso": "Acción superior izq.",
-    "fisico": "LB"
+    "uso": "Golpe débil / Extra",
+    "fisico": "X"
    },
    {
     "id": "y",
     "nombre": "Y",
-    "uso": "Acción superior cen.",
+    "uso": "Golpe medio / Extra",
     "fisico": "Y"
    },
    {
     "id": "z",
     "nombre": "Z",
-    "uso": "Acción superior der.",
-    "fisico": "RT"
+    "uso": "Golpe fuerte / Extra",
+    "fisico": "RB"
+   },
+   {
+    "id": "start",
+    "nombre": "Start",
+    "uso": "Pausa del juego",
+    "fisico": "Menu"
+   },
+   {
+    "id": "mode",
+    "nombre": "Mode",
+    "uso": "Cambio 3B / 6B",
+    "fisico": "View"
    }
   ],
   "cajas": {
    "mode": [
-    462,
-    88,
-    96,
-    30
+    486,
+    76,
+    84,
+    26
    ],
    "cruceta": [
-    136,
-    184,
+    140,
+    170,
     104,
     104
    ],
    "start": [
-    324,
-    187,
-    52,
+    322,
+    171,
+    56,
     18
    ],
    "x": [
-    422.8,
-    188.8,
-    34.4,
-    34.4
+    424.8,
+    190.8,
+    38.4,
+    38.4
    ],
    "y": [
-    476.8,
-    170.8,
-    34.4,
-    34.4
+    474.8,
+    172.8,
+    38.4,
+    38.4
    ],
    "z": [
-    530.8,
-    156.8,
-    34.4,
-    34.4
+    526.8,
+    158.8,
+    38.4,
+    38.4
    ],
    "a": [
     427.8,
@@ -356,14 +356,244 @@
   },
   "halos": {
    "mode": "#9c9aff",
-   "cruceta": "#9c9aff",
-   "start": "#9c9aff",
+   "cruceta": "#ffffff",
+   "start": "#ffffff",
    "x": "#9c9aff",
    "y": "#9c9aff",
    "z": "#9c9aff",
    "a": "#9c9aff",
    "b": "#9c9aff",
    "c": "#9c9aff"
+  }
+ },
+ "neogeo": {
+  "nombre": "Neo Geo",
+  "anio": 1990,
+  "categoria": "Sobremesa",
+  "botones": [
+   {
+    "id": "stick",
+    "nombre": "Joystick arcade",
+    "uso": "Movimiento 8 direcciones",
+    "fisico": "Stick izq."
+   },
+   {
+    "id": "a",
+    "nombre": "A",
+    "uso": "Golpe débil / Acción 1",
+    "fisico": "A"
+   },
+   {
+    "id": "b",
+    "nombre": "B",
+    "uso": "Patada débil / Acción 2",
+    "fisico": "B"
+   },
+   {
+    "id": "c",
+    "nombre": "C",
+    "uso": "Golpe fuerte / Acción 3",
+    "fisico": "X"
+   },
+   {
+    "id": "d",
+    "nombre": "D",
+    "uso": "Patada fuerte / Acción 4",
+    "fisico": "Y"
+   },
+   {
+    "id": "select",
+    "nombre": "Select",
+    "uso": "Créditos / Opciones",
+    "fisico": "View"
+   },
+   {
+    "id": "start",
+    "nombre": "Start",
+    "uso": "Iniciar / Pausa",
+    "fisico": "Menu"
+   }
+  ],
+  "cajas": {
+   "select": [
+    446,
+    120,
+    44,
+    16
+   ],
+   "start": [
+    530,
+    120,
+    44,
+    16
+   ],
+   "stick": [
+    138,
+    172,
+    108,
+    126
+   ],
+   "a": [
+    346.8,
+    246.8,
+    50.4,
+    50.4
+   ],
+   "b": [
+    410.8,
+    208.8,
+    50.4,
+    50.4
+   ],
+   "c": [
+    478.8,
+    190.8,
+    50.4,
+    50.4
+   ],
+   "d": [
+    546.8,
+    198.8,
+    50.4,
+    50.4
+   ]
+  },
+  "halos": {
+   "select": "#ffd36b",
+   "start": "#ffd36b",
+   "stick": "#ffd36b",
+   "a": "#ff8c7a",
+   "b": "#ffe27a",
+   "c": "#78e0a4",
+   "d": "#87b2ff"
+  }
+ },
+ "arcade": {
+  "nombre": "Arcade (6B)",
+  "anio": 1991,
+  "categoria": "Arcade",
+  "botones": [
+   {
+    "id": "stick",
+    "nombre": "Palanca Arcade",
+    "uso": "Movimiento 8 direcciones",
+    "fisico": "Stick izq."
+   },
+   {
+    "id": "b1",
+    "nombre": "Botón 1 (LP)",
+    "uso": "Golpe débil / Acción 1",
+    "fisico": "X"
+   },
+   {
+    "id": "b2",
+    "nombre": "Botón 2 (MP)",
+    "uso": "Golpe medio / Acción 2",
+    "fisico": "Y"
+   },
+   {
+    "id": "b3",
+    "nombre": "Botón 3 (HP)",
+    "uso": "Golpe fuerte / Acción 3",
+    "fisico": "RB"
+   },
+   {
+    "id": "b4",
+    "nombre": "Botón 4 (LK)",
+    "uso": "Patada débil / Acción 4",
+    "fisico": "A"
+   },
+   {
+    "id": "b5",
+    "nombre": "Botón 5 (MK)",
+    "uso": "Patada media / Acción 5",
+    "fisico": "B"
+   },
+   {
+    "id": "b6",
+    "nombre": "Botón 6 (HK)",
+    "uso": "Patada fuerte / Acción 6",
+    "fisico": "RT"
+   },
+   {
+    "id": "coin",
+    "nombre": "Coin (Crédito)",
+    "uso": "Insertar moneda",
+    "fisico": "View"
+   },
+   {
+    "id": "start",
+    "nombre": "1P Start",
+    "uso": "Iniciar partida",
+    "fisico": "Menu"
+   }
+  ],
+  "cajas": {
+   "coin": [
+    472,
+    98,
+    28,
+    28
+   ],
+   "start": [
+    538,
+    98,
+    28,
+    28
+   ],
+   "stick": [
+    126,
+    157,
+    112,
+    131
+   ],
+   "b1": [
+    359.8,
+    171.8,
+    52.4,
+    52.4
+   ],
+   "b2": [
+    437.8,
+    153.8,
+    52.4,
+    52.4
+   ],
+   "b3": [
+    519.8,
+    159.8,
+    52.4,
+    52.4
+   ],
+   "b4": [
+    345.8,
+    249.8,
+    52.4,
+    52.4
+   ],
+   "b5": [
+    423.8,
+    231.8,
+    52.4,
+    52.4
+   ],
+   "b6": [
+    505.8,
+    237.8,
+    52.4,
+    52.4
+   ]
+  },
+  "halos": {
+   "coin": "#ff8c7a",
+   "start": "#ffffff",
+   "stick": "#ff7a6b",
+   "b1": "#87b2ff",
+   "b2": "#ffe27a",
+   "b3": "#ff8c7a",
+   "b4": "#87b2ff",
+   "b5": "#ffe27a",
+   "b6": "#ff8c7a"
   }
  },
  "snes": {
@@ -374,19 +604,19 @@
    {
     "id": "a",
     "nombre": "A",
-    "uso": "Acción derecha",
+    "uso": "Acción / Aceptar",
     "fisico": "B"
    },
    {
     "id": "b",
     "nombre": "B",
-    "uso": "Salto / Confirmar",
+    "uso": "Saltar / Cancelar",
     "fisico": "A"
    },
    {
     "id": "x",
     "nombre": "X",
-    "uso": "Acción superior",
+    "uso": "Acción secundaria",
     "fisico": "Y"
    },
    {
@@ -428,129 +658,147 @@
   ],
   "cajas": {
    "l": [
-    114,
-    109.3,
+    122,
+    102.8,
     124,
-    36.8
+    37.2
    ],
    "r": [
-    462,
-    109.3,
+    454,
+    102.8,
     124,
-    36.8
+    37.2
    ],
    "cruceta": [
-    153,
-    187,
-    86,
-    86
+    147,
+    183,
+    90,
+    90
    ],
    "select": [
-    295.3,
-    225.5,
-    45.4,
-    33
+    295.8,
+    229.4,
+    40.4,
+    33.1
    ],
    "start": [
-    359.3,
-    225.5,
-    45.4,
-    33
+    355.8,
+    229.4,
+    40.4,
+    33.1
    ],
    "x": [
-    483.3,
-    161.3,
-    41.4,
-    41.4
+    485.8,
+    155.8,
+    44.4,
+    44.4
    ],
    "y": [
-    435.3,
-    209.3,
-    41.4,
-    41.4
+    435.8,
+    205.8,
+    44.4,
+    44.4
    ],
    "a": [
-    531.3,
-    209.3,
-    41.4,
-    41.4
+    535.8,
+    205.8,
+    44.4,
+    44.4
    ],
    "b": [
-    483.3,
-    257.3,
-    41.4,
-    41.4
+    485.8,
+    255.8,
+    44.4,
+    44.4
    ]
   },
   "halos": {
-   "l": "#6d6af5",
-   "r": "#6d6af5",
-   "cruceta": "#6d6af5",
-   "select": "#6d6af5",
-   "start": "#6d6af5",
+   "l": "#9c9aff",
+   "r": "#9c9aff",
+   "cruceta": "#ffffff",
+   "select": "#ffffff",
+   "start": "#ffffff",
    "x": "#87b2ff",
-   "y": "#78e0a4",
+   "y": "#7be3a8",
    "a": "#ff8c7a",
    "b": "#ffe27a"
   }
  },
- "ps1": {
+ "psclassic": {
   "nombre": "PlayStation (PS1–PS3)",
-  "anio": 1997,
+  "anio": 1994,
   "categoria": "Sobremesa",
   "botones": [
    {
     "id": "cruz",
-    "nombre": "Cruz (✕)",
-    "uso": "Confirmar / Acción",
+    "nombre": "Cruz (×)",
+    "uso": "Aceptar / Acción",
     "fisico": "A"
    },
    {
     "id": "circulo",
     "nombre": "Círculo (○)",
-    "uso": "Atrás / Cancelar",
+    "uso": "Cancelar / Esquivar",
     "fisico": "B"
    },
    {
     "id": "cuadrado",
     "nombre": "Cuadrado (□)",
-    "uso": "Acción secundaria",
+    "uso": "Ataque / Acción",
     "fisico": "X"
    },
    {
     "id": "triangulo",
     "nombre": "Triángulo (△)",
-    "uso": "Menú / Cámara",
+    "uso": "Menú / Especial",
     "fisico": "Y"
    },
    {
     "id": "l1",
     "nombre": "L1",
-    "uso": "Hombro superior izq.",
+    "uso": "Botón superior izq.",
     "fisico": "LB"
    },
    {
     "id": "r1",
     "nombre": "R1",
-    "uso": "Hombro superior der.",
+    "uso": "Botón superior der.",
     "fisico": "RB"
    },
    {
     "id": "l2",
     "nombre": "L2",
-    "uso": "Gatillo trasero izq.",
+    "uso": "Gatillo izq.",
     "fisico": "LT"
    },
    {
     "id": "r2",
     "nombre": "R2",
-    "uso": "Gatillo trasero der.",
+    "uso": "Gatillo der.",
     "fisico": "RT"
+   },
+   {
+    "id": "cruceta",
+    "nombre": "Cruceta",
+    "uso": "Direcciones",
+    "fisico": "Cruceta"
+   },
+   {
+    "id": "stickL",
+    "nombre": "Stick izq. (L3)",
+    "uso": "Movimiento",
+    "fisico": "Stick izq."
+   },
+   {
+    "id": "stickR",
+    "nombre": "Stick der. (R3)",
+    "uso": "Cámara",
+    "fisico": "Stick der."
    },
    {
     "id": "select",
     "nombre": "Select",
-    "uso": "Opciones / Mapa",
+    "uso": "Opciones",
     "fisico": "View"
    },
    {
@@ -561,113 +809,95 @@
    },
    {
     "id": "home",
-    "nombre": "Home / Analog",
-    "uso": "Menú / Modo analógico",
-    "fisico": "Home"
-   },
-   {
-    "id": "cruceta",
-    "nombre": "Cruceta",
-    "uso": "Direcciones",
-    "fisico": "Cruceta"
-   },
-   {
-    "id": "lstick",
-    "nombre": "Stick izquierdo",
-    "uso": "Movimiento analógico",
-    "fisico": "Stick izq."
-   },
-   {
-    "id": "rstick",
-    "nombre": "Stick derecho",
-    "uso": "Cámara analógica",
-    "fisico": "Stick der."
+    "nombre": "Analog / Home",
+    "uso": "Menú del sistema",
+    "fisico": "Guide"
    }
   ],
   "cajas": {
    "l2": [
-    132,
-    50,
-    114,
-    24
+    134,
+    64,
+    102,
+    22
    ],
    "r2": [
-    454,
-    50,
-    114,
-    24
+    464,
+    64,
+    102,
+    22
    ],
    "l1": [
-    140,
-    80,
-    102,
+    128,
+    90,
+    114,
     24
    ],
    "r1": [
     458,
-    80,
-    102,
+    90,
+    114,
     24
    ],
    "cruceta": [
-    146,
-    150,
-    92,
-    92
+    142,
+    160,
+    88,
+    88
+   ],
+   "stickL": [
+    239,
+    235,
+    74,
+    74
+   ],
+   "stickR": [
+    387,
+    235,
+    74,
+    74
    ],
    "select": [
-    296,
-    186,
-    28,
+    290,
+    194,
+    32,
     12
    ],
    "start": [
-    376,
-    185,
-    28,
-    14
+    380,
+    192,
+    30,
+    16
    ],
    "home": [
-    337,
-    223,
-    26,
-    26
+    334.8,
+    216.8,
+    30.4,
+    30.4
    ],
    "triangulo": [
-    488,
-    128,
-    40,
-    40
+    493.8,
+    141.8,
+    40.4,
+    40.4
    ],
    "circulo": [
-    534,
-    176,
-    40,
-    40
+    535.8,
+    183.8,
+    40.4,
+    40.4
    ],
    "cruz": [
-    488,
-    224,
-    40,
-    40
+    493.8,
+    225.8,
+    40.4,
+    40.4
    ],
    "cuadrado": [
-    442,
-    176,
-    40,
-    40
-   ],
-   "lstick": [
-    236,
-    240,
-    72,
-    72
-   ],
-   "rstick": [
-    392,
-    240,
-    72,
-    72
+    451.8,
+    183.8,
+    40.4,
+    40.4
    ]
   },
   "halos": {
@@ -675,16 +905,16 @@
    "r2": "#9c9aff",
    "l1": "#9c9aff",
    "r1": "#9c9aff",
-   "cruceta": "#9c9aff",
-   "select": "#9c9aff",
-   "start": "#9c9aff",
+   "cruceta": "#ffffff",
+   "stickL": "#ffffff",
+   "stickR": "#ffffff",
+   "select": "#ffffff",
+   "start": "#ffffff",
    "home": "#9c9aff",
-   "triangulo": "#46c99b",
-   "circulo": "#ff7474",
-   "cruz": "#7aa6ff",
-   "cuadrado": "#f082c7",
-   "lstick": "#9c9aff",
-   "rstick": "#9c9aff"
+   "triangulo": "#5be0b3",
+   "circulo": "#ff7d7d",
+   "cruz": "#87b2ff",
+   "cuadrado": "#f094d9"
   }
  },
  "saturn": {
@@ -694,122 +924,122 @@
   "botones": [
    {
     "id": "cruceta",
-    "nombre": "Cruceta circular",
-    "uso": "Movimiento 8 direcciones",
+    "nombre": "Cruceta 8 vías",
+    "uso": "Movimiento",
     "fisico": "Cruceta"
-   },
-   {
-    "id": "start",
-    "nombre": "Start",
-    "uso": "Pausa / Menú",
-    "fisico": "Menu"
-   },
-   {
-    "id": "l",
-    "nombre": "L",
-    "uso": "Gatillo izquierdo",
-    "fisico": "LB"
-   },
-   {
-    "id": "r",
-    "nombre": "R",
-    "uso": "Gatillo derecho",
-    "fisico": "RB"
    },
    {
     "id": "a",
     "nombre": "A",
-    "uso": "Acción inferior izq.",
-    "fisico": "X"
+    "uso": "Acción 1",
+    "fisico": "A"
    },
    {
     "id": "b",
     "nombre": "B",
-    "uso": "Acción principal",
-    "fisico": "A"
+    "uso": "Acción 2",
+    "fisico": "B"
    },
    {
     "id": "c",
     "nombre": "C",
-    "uso": "Acción inferior der.",
-    "fisico": "B"
+    "uso": "Acción 3",
+    "fisico": "RT"
    },
    {
     "id": "x",
     "nombre": "X",
-    "uso": "Acción superior izq.",
-    "fisico": "LT"
+    "uso": "Acción 4",
+    "fisico": "X"
    },
    {
     "id": "y",
     "nombre": "Y",
-    "uso": "Acción superior cen.",
+    "uso": "Acción 5",
     "fisico": "Y"
    },
    {
     "id": "z",
     "nombre": "Z",
-    "uso": "Acción superior der.",
-    "fisico": "RT"
+    "uso": "Acción 6",
+    "fisico": "RB"
+   },
+   {
+    "id": "l",
+    "nombre": "L",
+    "uso": "Botón superior izq.",
+    "fisico": "LB"
+   },
+   {
+    "id": "r",
+    "nombre": "R",
+    "uso": "Botón superior der.",
+    "fisico": "LT"
+   },
+   {
+    "id": "start",
+    "nombre": "Start",
+    "uso": "Pausa",
+    "fisico": "Menu"
    }
   ],
   "cajas": {
    "l": [
-    126,
-    95.9,
-    134,
-    30.1
+    120,
+    97.2,
+    130,
+    40.8
    ],
    "r": [
-    440,
-    95.9,
-    134,
-    30.1
+    450,
+    97.2,
+    130,
+    40.8
    ],
    "cruceta": [
-    134,
-    178,
-    104,
-    104
+    142,
+    174,
+    100,
+    100
    ],
    "start": [
     326,
-    232,
+    240,
     48,
     16
    ],
    "x": [
-    426.8,
-    180.8,
-    34.4,
-    34.4
+    425.8,
+    179.8,
+    36.4,
+    36.4
    ],
    "y": [
-    480.8,
-    162.8,
-    34.4,
-    34.4
+    475.8,
+    161.8,
+    36.4,
+    36.4
    ],
    "z": [
-    534.8,
-    150.8,
-    34.4,
-    34.4
+    527.8,
+    151.8,
+    36.4,
+    36.4
    ],
    "a": [
-    432.8,
-    236.8,
+    428.8,
+    234.8,
     46.4,
     46.4
    ],
    "b": [
-    488.8,
-    216.8,
+    484.8,
+    214.8,
     46.4,
     46.4
    ],
    "c": [
-    542.8,
+    540.8,
     200.8,
     46.4,
     46.4
@@ -818,11 +1048,11 @@
   "halos": {
    "l": "#9c9aff",
    "r": "#9c9aff",
-   "cruceta": "#9c9aff",
-   "start": "#9c9aff",
-   "x": "#9c9aff",
-   "y": "#9c9aff",
-   "z": "#9c9aff",
+   "cruceta": "#ffffff",
+   "start": "#ffffff",
+   "x": "#ffffff",
+   "y": "#ffffff",
+   "z": "#ffffff",
    "a": "#9c9aff",
    "b": "#9c9aff",
    "c": "#9c9aff"
@@ -852,21 +1082,27 @@
     "fisico": "X"
    },
    {
+    "id": "c",
+    "nombre": "Botones C (▲▼◀▶)",
+    "uso": "Cámara / Objetos",
+    "fisico": "Stick der."
+   },
+   {
     "id": "z",
-    "nombre": "Z (trasero)",
-    "uso": "Gatillo central trasero",
+    "nombre": "Z (gatillo central)",
+    "uso": "Apuntar / Disparo",
     "fisico": "LT"
    },
    {
     "id": "l",
     "nombre": "L",
-    "uso": "Hombro izquierdo",
+    "uso": "Botón hombro izq.",
     "fisico": "LB"
    },
    {
     "id": "r",
     "nombre": "R",
-    "uso": "Hombro derecho",
+    "uso": "Botón hombro der.",
     "fisico": "RB"
    },
    {
@@ -880,119 +1116,74 @@
     "nombre": "Cruceta",
     "uso": "Direcciones",
     "fisico": "Cruceta"
-   },
-   {
-    "id": "cup",
-    "nombre": "C Arriba",
-    "uso": "Cámara / Vista",
-    "fisico": "Stick der. ↑"
-   },
-   {
-    "id": "cdown",
-    "nombre": "C Abajo",
-    "uso": "Cámara / Alejar",
-    "fisico": "Stick der. ↓"
-   },
-   {
-    "id": "cleft",
-    "nombre": "C Izquierda",
-    "uso": "Girar cámara izq.",
-    "fisico": "Stick der. ←"
-   },
-   {
-    "id": "cright",
-    "nombre": "C Derecha",
-    "uso": "Girar cámara der.",
-    "fisico": "Stick der. →"
    }
   ],
   "cajas": {
    "l": [
-    138,
-    62.5,
-    128,
-    29.5
+    120,
+    73.7,
+    116,
+    38.3
    ],
    "r": [
-    434,
-    62.5,
-    128,
-    29.5
+    464,
+    73.7,
+    116,
+    38.3
    ],
    "cruceta": [
-    153,
-    127,
-    78,
-    78
+    139,
+    143,
+    86,
+    86
    ],
    "start": [
-    332.8,
-    156.8,
-    34.4,
-    34.4
+    330.8,
+    158.8,
+    38.4,
+    38.4
    ],
    "stick": [
-    318,
-    232,
-    64,
-    64
+    314,
+    236,
+    72,
+    72
    ],
    "z": [
-    320,
-    334,
-    60,
+    318,
+    346,
+    64,
     24
    ],
    "b": [
-    427.8,
-    157.8,
-    40.4,
-    40.4
+    433.8,
+    183.8,
+    44.4,
+    44.4
    ],
    "a": [
-    452.8,
-    192.8,
-    42.4,
-    42.4
+    474.8,
+    216.8,
+    46.4,
+    46.4
    ],
-   "cup": [
-    510.8,
-    102.8,
-    30.4,
-    30.4
-   ],
-   "cdown": [
-    510.8,
-    158.8,
-    30.4,
-    30.4
-   ],
-   "cleft": [
-    482.8,
-    130.8,
-    30.4,
-    30.4
-   ],
-   "cright": [
-    538.8,
-    130.8,
-    30.4,
-    30.4
+   "c": [
+    490,
+    120,
+    92,
+    92
    ]
   },
   "halos": {
-   "l": "#6d6af5",
-   "r": "#6d6af5",
-   "cruceta": "#6d6af5",
+   "l": "#9c9aff",
+   "r": "#9c9aff",
+   "cruceta": "#ffffff",
    "start": "#ff8c7a",
-   "stick": "#6d6af5",
-   "z": "#6d6af5",
-   "b": "#78e0a4",
+   "stick": "#ffffff",
+   "z": "#9c9aff",
+   "b": "#7be3a8",
    "a": "#87b2ff",
-   "cup": "#ffe27a",
-   "cdown": "#ffe27a",
-   "cleft": "#ffe27a",
-   "cright": "#ffe27a"
+   "c": "#ffe27a"
   }
  },
  "dreamcast": {
@@ -1015,25 +1206,25 @@
    {
     "id": "a",
     "nombre": "A",
-    "uso": "Confirmar / Acción",
+    "uso": "Acción principal",
     "fisico": "A"
    },
    {
     "id": "b",
     "nombre": "B",
-    "uso": "Cancelar / Acción",
+    "uso": "Acción / Cancelar",
     "fisico": "B"
    },
    {
     "id": "x",
     "nombre": "X",
-    "uso": "Acción izquierda",
+    "uso": "Acción secundaria",
     "fisico": "X"
    },
    {
     "id": "y",
     "nombre": "Y",
-    "uso": "Acción superior",
+    "uso": "Especial",
     "fisico": "Y"
    },
    {
@@ -1057,67 +1248,67 @@
   ],
   "cajas": {
    "l": [
-    136,
-    64,
-    110,
-    32
+    138,
+    54,
+    108,
+    28
    ],
    "r": [
     454,
-    64,
-    110,
-    32
+    54,
+    108,
+    28
    ],
    "stick": [
-    159,
-    133,
-    66,
-    66
-   ],
-   "cruceta": [
-    173,
-    221,
+    161,
+    139,
     70,
     70
    ],
+   "cruceta": [
+    172,
+    226,
+    80,
+    80
+   ],
    "start": [
     334,
-    244,
+    248,
     32,
     26
    ],
    "y": [
-    485.8,
-    131.8,
-    40.4,
-    40.4
+    482.8,
+    136.8,
+    42.4,
+    42.4
    ],
    "x": [
-    441.8,
-    175.8,
-    40.4,
-    40.4
+    438.8,
+    180.8,
+    42.4,
+    42.4
    ],
    "b": [
-    529.8,
-    175.8,
-    40.4,
-    40.4
+    526.8,
+    180.8,
+    42.4,
+    42.4
    ],
    "a": [
-    485.8,
-    219.8,
-    40.4,
-    40.4
+    482.8,
+    224.8,
+    42.4,
+    42.4
    ]
   },
   "halos": {
-   "l": "#6d6af5",
-   "r": "#6d6af5",
-   "stick": "#6d6af5",
-   "cruceta": "#6d6af5",
-   "start": "#6d6af5",
-   "y": "#78e0a4",
+   "l": "#9c9aff",
+   "r": "#9c9aff",
+   "stick": "#9c9aff",
+   "cruceta": "#9c9aff",
+   "start": "#ff8c7a",
+   "y": "#7be3a8",
    "x": "#ffe27a",
    "b": "#87b2ff",
    "a": "#ff8c7a"
@@ -1137,25 +1328,25 @@
    {
     "id": "a",
     "nombre": "A",
-    "uso": "Aceptar / Salto",
+    "uso": "Acción / Aceptar",
     "fisico": "B"
    },
    {
     "id": "b",
     "nombre": "B",
-    "uso": "Atrás / Acción",
+    "uso": "Cancelar / Volver",
     "fisico": "A"
    },
    {
     "id": "l",
     "nombre": "L",
-    "uso": "Hombro izquierdo",
+    "uso": "Botón superior izq.",
     "fisico": "LB"
    },
    {
     "id": "r",
     "nombre": "R",
-    "uso": "Hombro derecho",
+    "uso": "Botón superior der.",
     "fisico": "RB"
    },
    {
@@ -1173,44 +1364,44 @@
   ],
   "cajas": {
    "l": [
-    84,
-    88.9,
-    132,
-    61.1
+    94,
+    93.5,
+    126,
+    42.5
    ],
    "r": [
-    484,
-    88.9,
-    132,
-    61.1
+    480,
+    93.5,
+    126,
+    42.5
    ],
    "cruceta": [
-    109,
-    161,
-    74,
-    74
+    110,
+    158,
+    80,
+    80
    ],
    "start": [
-    160,
-    270,
-    28,
-    11
+    167,
+    271,
+    26,
+    10
    ],
    "select": [
-    160,
-    306,
-    28,
-    11
+    167,
+    299,
+    26,
+    10
    ],
    "b": [
-    507.8,
+    505.8,
     191.8,
     40.4,
     40.4
    ],
    "a": [
     555.8,
-    169.8,
+    167.8,
     40.4,
     40.4
    ]
@@ -1245,19 +1436,19 @@
    {
     "id": "x",
     "nombre": "X",
-    "uso": "Acción lateral",
+    "uso": "Acción",
     "fisico": "B"
    },
    {
     "id": "y",
     "nombre": "Y",
-    "uso": "Acción superior",
+    "uso": "Acción",
     "fisico": "Y"
    },
    {
     "id": "z",
     "nombre": "Z",
-    "uso": "Botón de hombro der.",
+    "uso": "Botón hombro derecho",
     "fisico": "RB"
    },
    {
@@ -1300,83 +1491,83 @@
   "cajas": {
    "l": [
     118,
-    69.1,
-    141.3,
-    58.9
+    76.7,
+    130,
+    49.3
    ],
    "r": [
-    440.7,
-    69.1,
-    141.3,
-    58.9
+    452,
+    76.7,
+    130,
+    49.3
    ],
    "z": [
-    457.3,
-    94.6,
-    112.2,
-    29.4
+    466,
+    94.2,
+    102,
+    31.8
    ],
    "stick": [
-    148,
-    134,
-    88,
-    88
+    136,
+    154,
+    84,
+    84
    ],
    "cruceta": [
-    234,
-    256,
-    64,
-    64
+    229,
+    253,
+    66,
+    66
    ],
    "start": [
-    338.5,
-    184.5,
-    23,
-    23
+    334.8,
+    190.8,
+    30.4,
+    30.4
    ],
    "c": [
-    400,
-    254,
+    402,
+    252,
     68,
     68
    ],
    "a": [
-    474.8,
-    154.8,
-    62.4,
-    62.4
+    481.8,
+    165.8,
+    64.4,
+    64.4
    ],
    "b": [
-    434.3,
-    206.3,
-    35.4,
-    35.4
-   ],
-   "x": [
-    535.9,
-    148.5,
-    33.6,
-    77.9
+    441.8,
+    213.8,
+    36.4,
+    36.4
    ],
    "y": [
-    462.8,
-    122.5,
-    81.1,
-    34.5
+    464.4,
+    135.3,
+    70.9,
+    31.1
+   ],
+   "x": [
+    545.7,
+    154.4,
+    28.7,
+    72.4
    ]
   },
   "halos": {
    "l": "#9c9aff",
    "r": "#9c9aff",
-   "z": "#d5d0ff",
+   "z": "#c9c4ff",
    "stick": "#ffffff",
    "cruceta": "#ffffff",
    "start": "#ffffff",
-   "c": "#ffe266",
-   "a": "#4be8b9",
-   "b": "#ff6e6e",
-   "x": "#ffffff",
-   "y": "#ffffff"
+   "c": "#ffe27a",
+   "a": "#6ef2cb",
+   "b": "#ff8a8a",
+   "y": "#ffffff",
+   "x": "#ffffff"
   }
  },
  "xbox360": {
@@ -1387,55 +1578,73 @@
    {
     "id": "a",
     "nombre": "A",
-    "uso": "Confirmar / Salto",
+    "uso": "Aceptar / Salto",
     "fisico": "A"
    },
    {
     "id": "b",
     "nombre": "B",
-    "uso": "Atrás / Cancelar",
+    "uso": "Cancelar / Agacharse",
     "fisico": "B"
    },
    {
     "id": "x",
     "nombre": "X",
-    "uso": "Acción / Recargar",
+    "uso": "Recargar / Acción",
     "fisico": "X"
    },
    {
     "id": "y",
     "nombre": "Y",
-    "uso": "Cambiar / Extra",
+    "uso": "Cambiar arma / Menú",
     "fisico": "Y"
    },
    {
     "id": "lb",
     "nombre": "LB",
-    "uso": "Hombro izquierdo",
+    "uso": "Botón superior izq.",
     "fisico": "LB"
    },
    {
     "id": "rb",
     "nombre": "RB",
-    "uso": "Hombro derecho",
+    "uso": "Botón superior der.",
     "fisico": "RB"
    },
    {
     "id": "lt",
     "nombre": "LT",
-    "uso": "Gatillo izquierdo",
+    "uso": "Gatillo analógico izq.",
     "fisico": "LT"
    },
    {
     "id": "rt",
     "nombre": "RT",
-    "uso": "Gatillo derecho",
+    "uso": "Gatillo analógico der.",
     "fisico": "RT"
+   },
+   {
+    "id": "stickL",
+    "nombre": "Stick izq. (LS)",
+    "uso": "Movimiento",
+    "fisico": "Stick izq."
+   },
+   {
+    "id": "stickR",
+    "nombre": "Stick der. (RS)",
+    "uso": "Cámara",
+    "fisico": "Stick der."
+   },
+   {
+    "id": "cruceta",
+    "nombre": "Cruceta",
+    "uso": "Direcciones / Accesos",
+    "fisico": "Cruceta"
    },
    {
     "id": "back",
     "nombre": "Back / View",
-    "uso": "Mapa / Vista",
+    "uso": "Mapa / Opciones",
     "fisico": "View"
    },
    {
@@ -1445,102 +1654,96 @@
     "fisico": "Menu"
    },
    {
-    "id": "lstick",
-    "nombre": "Stick izquierdo",
-    "uso": "Movimiento",
-    "fisico": "Stick izq."
-   },
-   {
-    "id": "rstick",
-    "nombre": "Stick derecho",
-    "uso": "Cámara",
-    "fisico": "Stick der."
-   },
-   {
-    "id": "cruceta",
-    "nombre": "Cruceta",
-    "uso": "Accesos rápidos",
-    "fisico": "Cruceta"
+    "id": "guide",
+    "nombre": "Botón Guía",
+    "uso": "Menú del sistema",
+    "fisico": "Guide"
    }
   ],
   "cajas": {
    "lt": [
     148,
-    48,
-    94,
-    24
+    60,
+    96,
+    22
    ],
    "rt": [
-    458,
-    48,
-    94,
-    24
+    456,
+    60,
+    96,
+    22
    ],
    "lb": [
-    138,
-    80.2,
-    116,
-    17.8
+    132,
+    86.2,
+    126,
+    31.8
    ],
    "rb": [
-    446,
-    80.2,
-    116,
-    17.8
+    442,
+    86.2,
+    126,
+    31.8
    ],
-   "lstick": [
-    161,
-    149,
-    74,
-    74
-   ],
-   "rstick": [
-    391,
-    233,
+   "stickL": [
+    157,
+    157,
     74,
     74
    ],
    "cruceta": [
-    236,
-    234,
-    72,
-    72
+    231,
+    235,
+    74,
+    74
+   ],
+   "stickR": [
+    395,
+    235,
+    74,
+    74
+   ],
+   "guide": [
+    326.8,
+    160.8,
+    46.4,
+    46.4
    ],
    "back": [
-    291.8,
-    183.8,
-    28.4,
-    28.4
+    282.8,
+    172.8,
+    26.4,
+    26.4
    ],
    "start": [
-    379.8,
-    183.8,
-    28.4,
-    28.4
+    390.8,
+    172.8,
+    26.4,
+    26.4
    ],
    "y": [
-    483.8,
-    121.8,
-    40.4,
-    40.4
+    488.8,
+    134.8,
+    38.4,
+    38.4
    ],
    "x": [
-    439.8,
-    165.8,
-    40.4,
-    40.4
+    450.8,
+    172.8,
+    38.4,
+    38.4
    ],
    "b": [
-    527.8,
-    165.8,
-    40.4,
-    40.4
+    526.8,
+    172.8,
+    38.4,
+    38.4
    ],
    "a": [
-    483.8,
-    209.8,
-    40.4,
-    40.4
+    488.8,
+    210.8,
+    38.4,
+    38.4
    ]
   },
   "halos": {
@@ -1548,25 +1751,26 @@
    "rt": "#9c9aff",
    "lb": "#9c9aff",
    "rb": "#9c9aff",
-   "lstick": "#9c9aff",
-   "rstick": "#9c9aff",
+   "stickL": "#9c9aff",
    "cruceta": "#9c9aff",
-   "back": "#ffffff",
-   "start": "#ffffff",
+   "stickR": "#9c9aff",
+   "guide": "#7be3a8",
+   "back": "#9c9aff",
+   "start": "#9c9aff",
    "y": "#ffe27a",
    "x": "#87b2ff",
    "b": "#ff8c7a",
-   "a": "#78e0a4"
+   "a": "#7be3a8"
   }
  },
- "nds": {
+ "ds3ds": {
   "nombre": "DS / 3DS",
   "anio": 2004,
   "categoria": "Portátil",
   "botones": [
    {
     "id": "stick",
-    "nombre": "Botón deslizante",
+    "nombre": "Circle Pad",
     "uso": "Movimiento analógico",
     "fisico": "Stick izq."
    },
@@ -1579,37 +1783,37 @@
    {
     "id": "a",
     "nombre": "A",
-    "uso": "Aceptar",
+    "uso": "Aceptar / Acción",
     "fisico": "B"
    },
    {
     "id": "b",
     "nombre": "B",
-    "uso": "Atrás",
+    "uso": "Cancelar / Volver",
     "fisico": "A"
    },
    {
     "id": "x",
     "nombre": "X",
-    "uso": "Acción superior",
+    "uso": "Menú / Acción",
     "fisico": "Y"
    },
    {
     "id": "y",
     "nombre": "Y",
-    "uso": "Acción izquierda",
+    "uso": "Objeto / Acción",
     "fisico": "X"
    },
    {
     "id": "l",
     "nombre": "L",
-    "uso": "Hombro izquierdo",
+    "uso": "Gatillo izq.",
     "fisico": "LB"
    },
    {
     "id": "r",
     "nombre": "R",
-    "uso": "Hombro derecho",
+    "uso": "Gatillo der.",
     "fisico": "RB"
    },
    {
@@ -1623,81 +1827,107 @@
     "nombre": "Start",
     "uso": "Pausa",
     "fisico": "Menu"
+   },
+   {
+    "id": "home",
+    "nombre": "Home",
+    "uso": "Menú principal",
+    "fisico": "Guide"
+   },
+   {
+    "id": "touch",
+    "nombre": "Pantalla táctil",
+    "uso": "Interacción táctil",
+    "fisico": "Ratón / Touch"
    }
   ],
   "cajas": {
    "l": [
-    86,
-    76,
-    116,
-    26
+    176,
+    206,
+    44,
+    14
    ],
    "r": [
-    498,
-    76,
-    116,
-    26
+    480,
+    206,
+    44,
+    14
+   ],
+   "touch": [
+    262,
+    238,
+    176,
+    122
    ],
    "stick": [
-    123,
-    143,
+    191,
+    239,
+    54,
+    54
+   ],
+   "cruceta": [
+    187,
+    305,
     62,
     62
    ],
-   "cruceta": [
-    121,
-    241,
-    66,
-    66
-   ],
    "x": [
-    527.8,
-    153.8,
-    36.4,
-    36.4
-   ],
-   "a": [
-    567.8,
-    193.8,
-    36.4,
-    36.4
-   ],
-   "b": [
-    527.8,
-    233.8,
-    36.4,
-    36.4
+    466.8,
+    240.8,
+    30.4,
+    30.4
    ],
    "y": [
-    487.8,
-    193.8,
-    36.4,
-    36.4
+    440.8,
+    266.8,
+    30.4,
+    30.4
+   ],
+   "a": [
+    492.8,
+    266.8,
+    30.4,
+    30.4
+   ],
+   "b": [
+    466.8,
+    292.8,
+    30.4,
+    30.4
    ],
    "select": [
-    266,
-    341,
-    64,
-    18
+    273,
+    377,
+    42,
+    14
+   ],
+   "home": [
+    328,
+    377,
+    44,
+    14
    ],
    "start": [
-    370,
-    341,
-    64,
-    18
+    385,
+    377,
+    42,
+    14
    ]
   },
   "halos": {
-   "l": "#6d6af5",
-   "r": "#6d6af5",
-   "stick": "#9c9aff",
-   "cruceta": "#9c9aff",
+   "l": "#9c9aff",
+   "r": "#9c9aff",
+   "touch": "#6d6af5",
+   "stick": "#ffffff",
+   "cruceta": "#ffffff",
    "x": "#9c9aff",
+   "y": "#9c9aff",
    "a": "#9c9aff",
    "b": "#9c9aff",
-   "y": "#9c9aff",
-   "select": "#9c9aff",
-   "start": "#9c9aff"
+   "select": "#ffffff",
+   "home": "#ffffff",
+   "start": "#ffffff"
   }
  },
  "psp": {
@@ -1708,55 +1938,61 @@
    {
     "id": "cruceta",
     "nombre": "Cruceta",
-    "uso": "Direcciones / Menús",
+    "uso": "Direcciones",
     "fisico": "Cruceta"
    },
    {
     "id": "stick",
-    "nombre": "Pad analógico",
-    "uso": "Movimiento",
+    "nombre": "Stick deslizante",
+    "uso": "Movimiento analógico",
     "fisico": "Stick izq."
    },
    {
     "id": "cruz",
-    "nombre": "Cruz (✕)",
-    "uso": "Confirmar",
+    "nombre": "Cruz (×)",
+    "uso": "Aceptar / Acción",
     "fisico": "A"
    },
    {
     "id": "circulo",
     "nombre": "Círculo (○)",
-    "uso": "Atrás",
+    "uso": "Cancelar",
     "fisico": "B"
    },
    {
     "id": "cuadrado",
     "nombre": "Cuadrado (□)",
-    "uso": "Acción",
+    "uso": "Ataque / Acción",
     "fisico": "X"
    },
    {
     "id": "triangulo",
     "nombre": "Triángulo (△)",
-    "uso": "Opciones",
+    "uso": "Menú / Especial",
     "fisico": "Y"
    },
    {
     "id": "l",
     "nombre": "L",
-    "uso": "Hombro izquierdo",
+    "uso": "Gatillo acrílico izq.",
     "fisico": "LB"
    },
    {
     "id": "r",
     "nombre": "R",
-    "uso": "Hombro derecho",
+    "uso": "Gatillo acrílico der.",
     "fisico": "RB"
+   },
+   {
+    "id": "home",
+    "nombre": "Home",
+    "uso": "Menú del sistema",
+    "fisico": "Guide"
    },
    {
     "id": "select",
     "nombre": "Select",
-    "uso": "Selección",
+    "uso": "Opciones",
     "fisico": "View"
    },
    {
@@ -1768,77 +2004,84 @@
   ],
   "cajas": {
    "l": [
-    84,
-    97.7,
-    122,
-    50.3
+    94,
+    96.6,
+    110,
+    37.4
    ],
    "r": [
-    494,
-    97.7,
-    122,
-    50.3
+    496,
+    96.6,
+    110,
+    37.4
    ],
    "cruceta": [
-    99,
-    153,
-    66,
-    66
+    98,
+    158,
+    76,
+    76
    ],
    "stick": [
-    114,
-    254,
-    36,
-    36
+    112,
+    256,
+    52,
+    52
    ],
    "triangulo": [
-    551,
-    141,
-    34,
-    34
+    544.8,
+    148.8,
+    34.4,
+    34.4
    ],
    "circulo": [
-    591,
-    181,
-    34,
-    34
+    578.8,
+    182.8,
+    34.4,
+    34.4
    ],
    "cruz": [
-    551,
-    221,
-    34,
-    34
+    544.8,
+    216.8,
+    34.4,
+    34.4
    ],
    "cuadrado": [
-    511,
-    181,
-    34,
-    34
+    510.8,
+    182.8,
+    34.4,
+    34.4
+   ],
+   "home": [
+    222,
+    314,
+    36,
+    12
    ],
    "select": [
-    386,
-    308,
-    42,
+    400,
+    314,
+    36,
     12
    ],
    "start": [
-    450,
-    308,
-    42,
+    448,
+    314,
+    36,
     12
    ]
   },
   "halos": {
    "l": "#9c9aff",
    "r": "#9c9aff",
-   "cruceta": "#9c9aff",
-   "stick": "#9c9aff",
-   "triangulo": "#46c99b",
-   "circulo": "#ff7474",
-   "cruz": "#7aa6ff",
-   "cuadrado": "#f082c7",
-   "select": "#9c9aff",
-   "start": "#9c9aff"
+   "cruceta": "#ffffff",
+   "stick": "#ffffff",
+   "triangulo": "#5be0b3",
+   "circulo": "#ff7d7d",
+   "cruz": "#87b2ff",
+   "cuadrado": "#f094d9",
+   "home": "#ffffff",
+   "select": "#ffffff",
+   "start": "#ffffff"
   }
  },
  "wii": {
@@ -1848,51 +2091,51 @@
   "botones": [
    {
     "id": "a",
-    "nombre": "A",
-    "uso": "Botón principal",
+    "nombre": "A (Mando)",
+    "uso": "Acción principal",
     "fisico": "A"
    },
    {
     "id": "b",
-    "nombre": "B (gatillo)",
-    "uso": "Gatillo trasero mando",
+    "nombre": "B (Gatillo)",
+    "uso": "Disparo / Agarrar",
     "fisico": "RT"
    },
    {
     "id": "cruceta",
     "nombre": "Cruceta",
-    "uso": "Direcciones",
+    "uso": "Direcciones / Cámara",
     "fisico": "Cruceta"
    },
    {
-    "id": "minus",
-    "nombre": "Menos (-)",
-    "uso": "Atrás / Opciones",
+    "id": "menos",
+    "nombre": "Menos (−)",
+    "uso": "Opciones / Atrás",
     "fisico": "View"
    },
    {
     "id": "home",
     "nombre": "Home",
     "uso": "Menú del sistema",
-    "fisico": "Home"
+    "fisico": "Guide"
    },
    {
-    "id": "plus",
+    "id": "mas",
     "nombre": "Más (+)",
     "uso": "Pausa",
     "fisico": "Menu"
    },
    {
     "id": "b1",
-    "nombre": "1",
-    "uso": "Acción inferior 1",
+    "nombre": "Botón 1",
+    "uso": "Acción 1",
     "fisico": "X"
    },
    {
     "id": "b2",
-    "nombre": "2",
-    "uso": "Acción inferior 2",
-    "fisico": "B"
+    "nombre": "Botón 2",
+    "uso": "Acción 2",
+    "fisico": "Y"
    },
    {
     "id": "stick",
@@ -1903,96 +2146,96 @@
    {
     "id": "c",
     "nombre": "C (Nunchuk)",
-    "uso": "Botón frontal sup.",
+    "uso": "Centrar cámara",
     "fisico": "LB"
    },
    {
     "id": "z",
     "nombre": "Z (Nunchuk)",
-    "uso": "Gatillo frontal inf.",
+    "uso": "Apuntar / Escudo",
     "fisico": "LT"
    }
   ],
   "cajas": {
    "stick": [
-    187,
-    113,
+    189,
+    127,
     66,
     66
    ],
    "c": [
-    180,
-    42,
-    80,
-    24
+    196,
+    232,
+    52,
+    22
    ],
    "z": [
-    174,
-    206,
-    92,
-    30
+    192,
+    268,
+    60,
+    28
    ],
    "cruceta": [
-    431,
-    73,
-    58,
-    58
+    437,
+    83,
+    62,
+    62
    ],
    "a": [
-    437.8,
-    143.8,
+    445.8,
+    159.8,
     44.4,
     44.4
    ],
-   "minus": [
-    414.8,
-    200.8,
-    26.4,
-    26.4
+   "b": [
+    526,
+    156,
+    38,
+    52
+   ],
+   "menos": [
+    425.8,
+    219.8,
+    24.4,
+    24.4
    ],
    "home": [
-    446.8,
-    200.8,
+    454.8,
+    218.8,
     26.4,
     26.4
    ],
-   "plus": [
-    478.8,
-    200.8,
-    26.4,
-    26.4
+   "mas": [
+    485.8,
+    219.8,
+    24.4,
+    24.4
    ],
    "b1": [
-    442.8,
-    284.8,
+    450.8,
+    272.8,
     34.4,
     34.4
    ],
    "b2": [
-    442.8,
-    326.8,
+    450.8,
+    312.8,
     34.4,
     34.4
-   ],
-   "b": [
-    530,
-    136,
-    76,
-    44
    ]
   },
   "halos": {
-   "stick": "#6d6af5",
-   "c": "#6d6af5",
-   "z": "#6d6af5",
-   "cruceta": "#6d6af5",
-   "a": "#6d6af5",
-   "minus": "#6d6af5",
+   "stick": "#9c9aff",
+   "c": "#9c9aff",
+   "z": "#9c9aff",
+   "cruceta": "#9c9aff",
+   "a": "#9c9aff",
+   "b": "#9c9aff",
+   "menos": "#9c9aff",
    "home": "#87b2ff",
-   "plus": "#6d6af5",
-   "b1": "#6d6af5",
-   "b2": "#6d6af5",
-   "b": "#6d6af5"
+   "mas": "#9c9aff",
+   "b1": "#9c9aff",
+   "b2": "#9c9aff"
   }
  },
  "psvita": {
@@ -2003,62 +2246,62 @@
    {
     "id": "cruceta",
     "nombre": "Cruceta",
-    "uso": "Direcciones / Menús",
+    "uso": "Direcciones",
     "fisico": "Cruceta"
    },
    {
-    "id": "lstick",
-    "nombre": "Stick izquierdo",
+    "id": "stickL",
+    "nombre": "Stick izq.",
     "uso": "Movimiento",
     "fisico": "Stick izq."
    },
    {
-    "id": "rstick",
-    "nombre": "Stick derecho",
+    "id": "stickR",
+    "nombre": "Stick der.",
     "uso": "Cámara",
     "fisico": "Stick der."
    },
    {
     "id": "cruz",
-    "nombre": "Cruz (✕)",
-    "uso": "Confirmar / Acción",
+    "nombre": "Cruz (×)",
+    "uso": "Aceptar / Acción",
     "fisico": "A"
    },
    {
     "id": "circulo",
     "nombre": "Círculo (○)",
-    "uso": "Atrás / Cancelar",
+    "uso": "Cancelar",
     "fisico": "B"
    },
    {
     "id": "cuadrado",
     "nombre": "Cuadrado (□)",
-    "uso": "Acción secundaria",
+    "uso": "Ataque / Acción",
     "fisico": "X"
    },
    {
     "id": "triangulo",
     "nombre": "Triángulo (△)",
-    "uso": "Opciones / Menú",
+    "uso": "Menú / Especial",
     "fisico": "Y"
    },
    {
     "id": "l",
     "nombre": "L",
-    "uso": "Gatillo superior izq.",
+    "uso": "Gatillo acrílico izq.",
     "fisico": "LB"
    },
    {
     "id": "r",
     "nombre": "R",
-    "uso": "Gatillo superior der.",
+    "uso": "Gatillo acrílico der.",
     "fisico": "RB"
    },
    {
     "id": "home",
-    "nombre": "Home",
+    "nombre": "Botón Home",
     "uso": "Menú del sistema",
-    "fisico": "Home"
+    "fisico": "Guide"
    },
    {
     "id": "select",
@@ -2071,95 +2314,108 @@
     "nombre": "Start",
     "uso": "Pausa",
     "fisico": "Menu"
+   },
+   {
+    "id": "touch",
+    "nombre": "Pantalla OLED táctil",
+    "uso": "Interacción táctil",
+    "fisico": "Ratón / Touch"
    }
   ],
   "cajas": {
    "l": [
-    74,
-    85.9,
-    152,
-    60.1
+    86,
+    94,
+    120,
+    40
    ],
    "r": [
-    474,
-    85.9,
-    152,
-    60.1
+    494,
+    94,
+    120,
+    40
+   ],
+   "touch": [
+    200,
+    134,
+    300,
+    178
    ],
    "cruceta": [
     92,
-    144,
+    150,
     72,
     72
    ],
-   "lstick": [
-    115,
-    241,
-    54,
-    54
+   "stickL": [
+    119,
+    245,
+    50,
+    50
    ],
-   "rstick": [
+   "stickR": [
     531,
-    241,
-    54,
-    54
-   ],
-   "home": [
-    158,
-    298,
-    36,
-    16
+    245,
+    50,
+    50
    ],
    "triangulo": [
-    557,
-    131,
-    30,
-    30
+    555.8,
+    139.8,
+    32.4,
+    32.4
    ],
    "circulo": [
-    591,
-    165,
-    30,
-    30
+    585.8,
+    169.8,
+    32.4,
+    32.4
    ],
    "cruz": [
-    557,
-    199,
-    30,
-    30
+    555.8,
+    199.8,
+    32.4,
+    32.4
    ],
    "cuadrado": [
-    523,
-    165,
-    30,
-    30
+    525.8,
+    169.8,
+    32.4,
+    32.4
+   ],
+   "home": [
+    154,
+    312.5,
+    28,
+    11
    ],
    "select": [
-    490,
-    301,
-    36,
-    14
+    500,
+    312.5,
+    28,
+    11
    ],
    "start": [
     538,
-    301,
-    36,
-    14
+    312.5,
+    28,
+    11
    ]
   },
   "halos": {
-   "l": "#66c7ff",
-   "r": "#66c7ff",
-   "cruceta": "#66c7ff",
-   "lstick": "#66c7ff",
-   "rstick": "#66c7ff",
-   "home": "#66c7ff",
-   "triangulo": "#46c99b",
-   "circulo": "#ff7474",
-   "cruz": "#7aa6ff",
-   "cuadrado": "#f082c7",
-   "select": "#66c7ff",
-   "start": "#66c7ff"
+   "l": "#9c9aff",
+   "r": "#9c9aff",
+   "touch": "#6d6af5",
+   "cruceta": "#ffffff",
+   "stickL": "#ffffff",
+   "stickR": "#ffffff",
+   "triangulo": "#5be0b3",
+   "circulo": "#ff7d7d",
+   "cruz": "#87b2ff",
+   "cuadrado": "#f094d9",
+   "home": "#ffffff",
+   "select": "#ffffff",
+   "start": "#ffffff"
   }
  },
  "wiiu": {
@@ -2168,14 +2424,14 @@
   "categoria": "Sobremesa",
   "botones": [
    {
-    "id": "lstick",
-    "nombre": "Stick izquierdo",
+    "id": "stickL",
+    "nombre": "Stick izq. (L3)",
     "uso": "Movimiento",
     "fisico": "Stick izq."
    },
    {
-    "id": "rstick",
-    "nombre": "Stick derecho",
+    "id": "stickR",
+    "nombre": "Stick der. (R3)",
     "uso": "Cámara",
     "fisico": "Stick der."
    },
@@ -2188,158 +2444,158 @@
    {
     "id": "a",
     "nombre": "A",
-    "uso": "Confirmar",
+    "uso": "Aceptar / Acción",
     "fisico": "B"
    },
    {
     "id": "b",
     "nombre": "B",
-    "uso": "Atrás",
+    "uso": "Cancelar / Saltar",
     "fisico": "A"
    },
    {
     "id": "x",
     "nombre": "X",
-    "uso": "Acción superior",
+    "uso": "Acción",
     "fisico": "Y"
    },
    {
     "id": "y",
     "nombre": "Y",
-    "uso": "Acción izquierda",
+    "uso": "Acción",
     "fisico": "X"
    },
    {
     "id": "l",
-    "nombre": "L",
-    "uso": "Hombro izquierdo",
-    "fisico": "LB"
+    "nombre": "L / ZL",
+    "uso": "Hombro y gatillo izq.",
+    "fisico": "LB / LT"
    },
    {
     "id": "r",
-    "nombre": "R",
-    "uso": "Hombro derecho",
-    "fisico": "RB"
+    "nombre": "R / ZR",
+    "uso": "Hombro y gatillo der.",
+    "fisico": "RB / RT"
    },
    {
-    "id": "zl",
-    "nombre": "ZL",
-    "uso": "Gatillo trasero izq.",
-    "fisico": "LT"
-   },
-   {
-    "id": "zr",
-    "nombre": "ZR",
-    "uso": "Gatillo trasero der.",
-    "fisico": "RT"
-   },
-   {
-    "id": "plus",
-    "nombre": "Más (+)",
+    "id": "mas",
+    "nombre": "Más (+) / Start",
     "uso": "Pausa",
     "fisico": "Menu"
    },
    {
-    "id": "minus",
-    "nombre": "Menos (-)",
+    "id": "menos",
+    "nombre": "Menos (−) / Select",
     "uso": "Opciones",
     "fisico": "View"
+   },
+   {
+    "id": "home",
+    "nombre": "Home",
+    "uso": "Menú principal",
+    "fisico": "Guide"
+   },
+   {
+    "id": "touch",
+    "nombre": "Pantalla táctil",
+    "uso": "Segunda pantalla",
+    "fisico": "Ratón / Touch"
    }
   ],
   "cajas": {
-   "zl": [
-    84,
-    54,
-    96,
-    22
-   ],
-   "zr": [
-    520,
-    54,
-    96,
-    22
-   ],
    "l": [
-    74,
-    82,
-    112,
+    78,
+    66,
+    110,
     22
    ],
    "r": [
-    514,
-    82,
-    112,
+    512,
+    66,
+    110,
     22
    ],
-   "lstick": [
-    87,
-    133,
-    66,
-    66
+   "touch": [
+    202,
+    120,
+    296,
+    184
    ],
-   "rstick": [
-    547,
-    133,
-    66,
-    66
+   "stickL": [
+    89,
+    121,
+    62,
+    62
    ],
    "cruceta": [
-    85,
-    231,
-    70,
-    70
+    84,
+    214,
+    72,
+    72
+   ],
+   "stickR": [
+    549,
+    121,
+    62,
+    62
    ],
    "x": [
-    562.8,
-    208.8,
-    34.4,
-    34.4
-   ],
-   "a": [
-    598.8,
-    244.8,
-    34.4,
-    34.4
-   ],
-   "b": [
-    562.8,
-    280.8,
-    34.4,
-    34.4
+    563.8,
+    201.8,
+    32.4,
+    32.4
    ],
    "y": [
-    526.8,
-    244.8,
-    34.4,
-    34.4
+    531.8,
+    233.8,
+    32.4,
+    32.4
    ],
-   "plus": [
-    538.8,
-    330.8,
+   "a": [
+    595.8,
+    233.8,
+    32.4,
+    32.4
+   ],
+   "b": [
+    563.8,
+    265.8,
+    32.4,
+    32.4
+   ],
+   "mas": [
+    520.8,
+    312.8,
     26.4,
     26.4
    ],
-   "minus": [
-    582.8,
-    330.8,
+   "menos": [
+    554.8,
+    312.8,
     26.4,
     26.4
+   ],
+   "home": [
+    333.8,
+    319.8,
+    32.4,
+    32.4
    ]
   },
   "halos": {
-   "zl": "#9c9aff",
-   "zr": "#9c9aff",
    "l": "#9c9aff",
    "r": "#9c9aff",
-   "lstick": "#9c9aff",
-   "rstick": "#9c9aff",
-   "cruceta": "#9c9aff",
+   "touch": "#6d6af5",
+   "stickL": "#ffffff",
+   "cruceta": "#ffffff",
+   "stickR": "#ffffff",
    "x": "#9c9aff",
+   "y": "#9c9aff",
    "a": "#9c9aff",
    "b": "#9c9aff",
-   "y": "#9c9aff",
-   "plus": "#9c9aff",
-   "minus": "#9c9aff"
+   "mas": "#9c9aff",
+   "menos": "#9c9aff",
+   "home": "#87b2ff"
   }
  },
  "ps4": {
@@ -2349,38 +2605,80 @@
   "botones": [
    {
     "id": "cruz",
-    "nombre": "Cruz (✕)",
-    "uso": "Confirmar / Acción",
+    "nombre": "Cruz (×)",
+    "uso": "Aceptar / Acción",
     "fisico": "A"
    },
    {
     "id": "circulo",
     "nombre": "Círculo (○)",
-    "uso": "Atrás / Cancelar",
+    "uso": "Cancelar / Esquivar",
     "fisico": "B"
    },
    {
     "id": "cuadrado",
     "nombre": "Cuadrado (□)",
-    "uso": "Acción secundaria",
+    "uso": "Ataque / Recargar",
     "fisico": "X"
    },
    {
     "id": "triangulo",
     "nombre": "Triángulo (△)",
-    "uso": "Menú / Cámara",
+    "uso": "Menú / Especial",
     "fisico": "Y"
    },
    {
+    "id": "l1",
+    "nombre": "L1",
+    "uso": "Botón superior izq.",
+    "fisico": "LB"
+   },
+   {
+    "id": "r1",
+    "nombre": "R1",
+    "uso": "Botón superior der.",
+    "fisico": "RB"
+   },
+   {
+    "id": "l2",
+    "nombre": "L2",
+    "uso": "Gatillo analógico izq.",
+    "fisico": "LT"
+   },
+   {
+    "id": "r2",
+    "nombre": "R2",
+    "uso": "Gatillo analógico der.",
+    "fisico": "RT"
+   },
+   {
+    "id": "cruceta",
+    "nombre": "Cruceta",
+    "uso": "Direcciones",
+    "fisico": "Cruceta"
+   },
+   {
+    "id": "stickL",
+    "nombre": "Stick izq. (L3)",
+    "uso": "Movimiento",
+    "fisico": "Stick izq."
+   },
+   {
+    "id": "stickR",
+    "nombre": "Stick der. (R3)",
+    "uso": "Cámara",
+    "fisico": "Stick der."
+   },
+   {
     "id": "touchpad",
-    "nombre": "Panel Táctil",
-    "uso": "Mapa / Clic táctil",
-    "fisico": "Touchpad"
+    "nombre": "Panel táctil",
+    "uso": "Mapa / Gestos / Clic",
+    "fisico": "Touch / View"
    },
    {
     "id": "share",
     "nombre": "Share",
-    "uso": "Compartir / Captura",
+    "uso": "Capturar / Compartir",
     "fisico": "View"
    },
    {
@@ -2391,32 +2689,352 @@
    },
    {
     "id": "home",
+    "nombre": "Botón Home",
+    "uso": "Menú del sistema",
+    "fisico": "Guide"
+   }
+  ],
+  "cajas": {
+   "l2": [
+    132,
+    56,
+    102,
+    22
+   ],
+   "r2": [
+    466,
+    56,
+    102,
+    22
+   ],
+   "l1": [
+    124,
+    82,
+    116,
+    24
+   ],
+   "r1": [
+    460,
+    82,
+    116,
+    24
+   ],
+   "touchpad": [
+    270,
+    120,
+    160,
+    78
+   ],
+   "share": [
+    242,
+    135,
+    12,
+    26
+   ],
+   "options": [
+    446,
+    135,
+    12,
+    26
+   ],
+   "cruceta": [
+    134,
+    152,
+    84,
+    84
+   ],
+   "stickL": [
+    234,
+    232,
+    72,
+    72
+   ],
+   "stickR": [
+    394,
+    232,
+    72,
+    72
+   ],
+   "home": [
+    333.8,
+    247.8,
+    32.4,
+    32.4
+   ],
+   "triangulo": [
+    504.8,
+    134.8,
+    38.4,
+    38.4
+   ],
+   "circulo": [
+    544.8,
+    174.8,
+    38.4,
+    38.4
+   ],
+   "cruz": [
+    504.8,
+    214.8,
+    38.4,
+    38.4
+   ],
+   "cuadrado": [
+    464.8,
+    174.8,
+    38.4,
+    38.4
+   ]
+  },
+  "halos": {
+   "l2": "#7cd4ff",
+   "r2": "#7cd4ff",
+   "l1": "#7cd4ff",
+   "r1": "#7cd4ff",
+   "touchpad": "#7cd4ff",
+   "share": "#ffffff",
+   "options": "#ffffff",
+   "cruceta": "#ffffff",
+   "stickL": "#7cd4ff",
+   "stickR": "#7cd4ff",
+   "home": "#7cd4ff",
+   "triangulo": "#5be0b3",
+   "circulo": "#ff7d7d",
+   "cruz": "#87b2ff",
+   "cuadrado": "#f094d9"
+  }
+ },
+ "switch": {
+  "nombre": "Nintendo Switch",
+  "anio": 2017,
+  "categoria": "Híbrida",
+  "botones": [
+   {
+    "id": "stickL",
+    "nombre": "Stick izq. (L3)",
+    "uso": "Movimiento",
+    "fisico": "Stick izq."
+   },
+   {
+    "id": "stickR",
+    "nombre": "Stick der. (R3)",
+    "uso": "Cámara",
+    "fisico": "Stick der."
+   },
+   {
+    "id": "cruceta",
+    "nombre": "Botones direccionales",
+    "uso": "Direcciones / Accesos",
+    "fisico": "Cruceta"
+   },
+   {
+    "id": "a",
+    "nombre": "A",
+    "uso": "Aceptar / Acción",
+    "fisico": "B"
+   },
+   {
+    "id": "b",
+    "nombre": "B",
+    "uso": "Cancelar / Volver",
+    "fisico": "A"
+   },
+   {
+    "id": "x",
+    "nombre": "X",
+    "uso": "Menú / Acción",
+    "fisico": "Y"
+   },
+   {
+    "id": "y",
+    "nombre": "Y",
+    "uso": "Acción secundaria",
+    "fisico": "X"
+   },
+   {
+    "id": "l",
+    "nombre": "L / ZL",
+    "uso": "Hombro y gatillo izq.",
+    "fisico": "LB / LT"
+   },
+   {
+    "id": "r",
+    "nombre": "R / ZR",
+    "uso": "Hombro y gatillo der.",
+    "fisico": "RB / RT"
+   },
+   {
+    "id": "menos",
+    "nombre": "Menos (−)",
+    "uso": "Mapa / Opciones",
+    "fisico": "View"
+   },
+   {
+    "id": "mas",
+    "nombre": "Más (+)",
+    "uso": "Pausa",
+    "fisico": "Menu"
+   },
+   {
+    "id": "captura",
+    "nombre": "Captura",
+    "uso": "Foto / Vídeo",
+    "fisico": "Share"
+   },
+   {
+    "id": "home",
     "nombre": "Home",
     "uso": "Menú principal",
-    "fisico": "Home"
+    "fisico": "Guide"
+   }
+  ],
+  "cajas": {
+   "l": [
+    54,
+    87.4,
+    88,
+    36.6
+   ],
+   "r": [
+    558,
+    87.4,
+    88,
+    36.6
+   ],
+   "menos": [
+    125,
+    119,
+    18,
+    6
+   ],
+   "stickL": [
+    73,
+    139,
+    58,
+    58
+   ],
+   "cruceta": [
+    67,
+    217,
+    70,
+    70
+   ],
+   "captura": [
+    118,
+    304,
+    18,
+    18
+   ],
+   "mas": [
+    557,
+    113,
+    18,
+    18
+   ],
+   "x": [
+    583.8,
+    131.8,
+    28.4,
+    28.4
+   ],
+   "y": [
+    557.8,
+    157.8,
+    28.4,
+    28.4
+   ],
+   "a": [
+    609.8,
+    157.8,
+    28.4,
+    28.4
+   ],
+   "b": [
+    583.8,
+    183.8,
+    28.4,
+    28.4
+   ],
+   "stickR": [
+    569,
+    227,
+    58,
+    58
+   ],
+   "home": [
+    557.8,
+    298.8,
+    28.4,
+    28.4
+   ]
+  },
+  "halos": {
+   "l": "#54d1ff",
+   "r": "#ff8080",
+   "menos": "#ffffff",
+   "stickL": "#ffffff",
+   "cruceta": "#ffffff",
+   "captura": "#ffffff",
+   "mas": "#ffffff",
+   "x": "#ffffff",
+   "y": "#ffffff",
+   "a": "#ffffff",
+   "b": "#ffffff",
+   "stickR": "#ffffff",
+   "home": "#ffffff"
+  }
+ },
+ "ps5": {
+  "nombre": "PlayStation 5",
+  "anio": 2020,
+  "categoria": "Sobremesa",
+  "botones": [
+   {
+    "id": "cruz",
+    "nombre": "Cruz (×)",
+    "uso": "Aceptar / Acción",
+    "fisico": "A"
+   },
+   {
+    "id": "circulo",
+    "nombre": "Círculo (○)",
+    "uso": "Cancelar / Esquivar",
+    "fisico": "B"
+   },
+   {
+    "id": "cuadrado",
+    "nombre": "Cuadrado (□)",
+    "uso": "Ataque / Recargar",
+    "fisico": "X"
+   },
+   {
+    "id": "triangulo",
+    "nombre": "Triángulo (△)",
+    "uso": "Menú / Especial",
+    "fisico": "Y"
    },
    {
     "id": "l1",
     "nombre": "L1",
-    "uso": "Hombro izquierdo",
+    "uso": "Botón superior izq.",
     "fisico": "LB"
    },
    {
     "id": "r1",
     "nombre": "R1",
-    "uso": "Hombro derecho",
+    "uso": "Botón superior der.",
     "fisico": "RB"
    },
    {
     "id": "l2",
     "nombre": "L2",
-    "uso": "Gatillo izquierdo",
+    "uso": "Gatillo adaptativo izq.",
     "fisico": "LT"
    },
    {
     "id": "r2",
     "nombre": "R2",
-    "uso": "Gatillo derecho",
+    "uso": "Gatillo adaptativo der.",
     "fisico": "RT"
    },
    {
@@ -2426,332 +3044,330 @@
     "fisico": "Cruceta"
    },
    {
-    "id": "lstick",
-    "nombre": "Stick izquierdo",
+    "id": "stickL",
+    "nombre": "Stick izq. (L3)",
     "uso": "Movimiento",
     "fisico": "Stick izq."
    },
    {
-    "id": "rstick",
-    "nombre": "Stick derecho",
+    "id": "stickR",
+    "nombre": "Stick der. (R3)",
     "uso": "Cámara",
     "fisico": "Stick der."
+   },
+   {
+    "id": "touchpad",
+    "nombre": "Panel táctil",
+    "uso": "Mapa / Gestos / Clic",
+    "fisico": "Touch / View"
+   },
+   {
+    "id": "create",
+    "nombre": "Create",
+    "uso": "Capturar / Grabar",
+    "fisico": "View"
+   },
+   {
+    "id": "options",
+    "nombre": "Options",
+    "uso": "Pausa / Opciones",
+    "fisico": "Menu"
+   },
+   {
+    "id": "mute",
+    "nombre": "Silenciar mic.",
+    "uso": "Activar / Silenciar voz",
+    "fisico": "Mic"
+   },
+   {
+    "id": "home",
+    "nombre": "Botón Home",
+    "uso": "Menú del sistema",
+    "fisico": "Guide"
    }
   ],
   "cajas": {
    "l2": [
-    134,
-    48,
-    106,
-    24
+    136,
+    54,
+    102,
+    22
    ],
    "r2": [
-    460,
-    48,
-    106,
-    24
+    462,
+    54,
+    102,
+    22
    ],
    "l1": [
-    134,
-    83.1,
-    110,
-    16.9
+    124,
+    77.5,
+    118,
+    30.5
    ],
    "r1": [
-    456,
-    83.1,
-    110,
-    16.9
+    458,
+    77.5,
+    118,
+    30.5
    ],
    "touchpad": [
-    264,
-    104,
-    172,
-    102
+    262,
+    114,
+    176,
+    78
    ],
-   "share": [
-    239,
-    128,
-    12,
-    32
+   "create": [
+    231.2,
+    128.3,
+    13.7,
+    23.4
    ],
    "options": [
-    449,
-    128,
-    12,
-    32
-   ],
-   "home": [
-    337,
-    259,
-    26,
-    26
+    455.2,
+    128.3,
+    13.7,
+    23.4
    ],
    "cruceta": [
-    136,
-    154,
+    132,
+    150,
     84,
     84
    ],
+   "stickL": [
+    232,
+    230,
+    72,
+    72
+   ],
+   "stickR": [
+    396,
+    230,
+    72,
+    72
+   ],
+   "home": [
+    334.8,
+    238.8,
+    30.4,
+    30.4
+   ],
+   "mute": [
+    337,
+    282,
+    26,
+    8
+   ],
    "triangulo": [
-    503.5,
-    133.5,
-    37,
-    37
+    506.8,
+    132.8,
+    38.4,
+    38.4
    ],
    "circulo": [
-    545.5,
-    177.5,
-    37,
-    37
+    546.8,
+    172.8,
+    38.4,
+    38.4
    ],
    "cruz": [
-    503.5,
-    221.5,
-    37,
-    37
+    506.8,
+    212.8,
+    38.4,
+    38.4
    ],
    "cuadrado": [
-    461.5,
-    177.5,
-    37,
-    37
-   ],
-   "lstick": [
-    229,
-    237,
-    70,
-    70
-   ],
-   "rstick": [
-    401,
-    237,
-    70,
-    70
+    466.8,
+    172.8,
+    38.4,
+    38.4
    ]
   },
   "halos": {
-   "l2": "#66c7ff",
-   "r2": "#66c7ff",
-   "l1": "#66c7ff",
-   "r1": "#66c7ff",
-   "touchpad": "#66c7ff",
-   "share": "#66c7ff",
-   "options": "#66c7ff",
-   "home": "#66c7ff",
-   "cruceta": "#66c7ff",
-   "triangulo": "#46c99b",
-   "circulo": "#ff7474",
-   "cruz": "#7aa6ff",
-   "cuadrado": "#f082c7",
-   "lstick": "#66c7ff",
-   "rstick": "#66c7ff"
+   "l2": "#6ccbff",
+   "r2": "#6ccbff",
+   "l1": "#6ccbff",
+   "r1": "#6ccbff",
+   "touchpad": "#6ccbff",
+   "create": "#ffffff",
+   "options": "#ffffff",
+   "cruceta": "#6ccbff",
+   "stickL": "#6ccbff",
+   "stickR": "#6ccbff",
+   "home": "#6ccbff",
+   "mute": "#ffffff",
+   "triangulo": "#5be0b3",
+   "circulo": "#ff7d7d",
+   "cruz": "#6ccbff",
+   "cuadrado": "#f094d9"
   }
  },
- "switch": {
-  "nombre": "Switch",
-  "anio": 2017,
-  "categoria": "Híbrida",
+ "pc": {
+  "nombre": "PC (Teclado + Ratón)",
+  "anio": 1981,
+  "categoria": "PC",
   "botones": [
    {
-    "id": "a",
-    "nombre": "A",
-    "uso": "Confirmar",
-    "fisico": "B"
-   },
-   {
-    "id": "b",
-    "nombre": "B",
-    "uso": "Atrás / Cancelar",
-    "fisico": "A"
-   },
-   {
-    "id": "x",
-    "nombre": "X",
-    "uso": "Acción superior",
-    "fisico": "Y"
-   },
-   {
-    "id": "y",
-    "nombre": "Y",
-    "uso": "Acción izquierda",
-    "fisico": "X"
-   },
-   {
-    "id": "l",
-    "nombre": "L",
-    "uso": "Hombro izquierdo",
-    "fisico": "LB"
-   },
-   {
-    "id": "r",
-    "nombre": "R",
-    "uso": "Hombro derecho",
-    "fisico": "RB"
-   },
-   {
-    "id": "zl",
-    "nombre": "ZL",
-    "uso": "Gatillo izquierdo",
-    "fisico": "LT"
-   },
-   {
-    "id": "zr",
-    "nombre": "ZR",
-    "uso": "Gatillo derecho",
-    "fisico": "RT"
-   },
-   {
-    "id": "minus",
-    "nombre": "Menos (-)",
-    "uso": "Opciones",
-    "fisico": "View"
-   },
-   {
-    "id": "plus",
-    "nombre": "Más (+)",
-    "uso": "Pausa",
-    "fisico": "Menu"
-   },
-   {
-    "id": "captura",
-    "nombre": "Captura",
-    "uso": "Captura de pantalla",
-    "fisico": "Share"
-   },
-   {
-    "id": "home",
-    "nombre": "Home",
-    "uso": "Menú principal",
-    "fisico": "Home"
-   },
-   {
-    "id": "lstick",
-    "nombre": "Stick izquierdo",
-    "uso": "Movimiento",
+    "id": "wasd",
+    "nombre": "W A S D",
+    "uso": "Movimiento del personaje",
     "fisico": "Stick izq."
    },
    {
-    "id": "rstick",
-    "nombre": "Stick derecho",
-    "uso": "Cámara",
-    "fisico": "Stick der."
+    "id": "espacio",
+    "nombre": "Espacio",
+    "uso": "Saltar / Acción principal",
+    "fisico": "A"
    },
    {
-    "id": "cruceta",
-    "nombre": "Botones direccionales",
-    "uso": "Direcciones",
-    "fisico": "Cruceta"
+    "id": "shift",
+    "nombre": "Shift izq.",
+    "uso": "Correr / Sprint",
+    "fisico": "L3"
+   },
+   {
+    "id": "ctrl",
+    "nombre": "Ctrl izq.",
+    "uso": "Agacharse / Sigilo",
+    "fisico": "B"
+   },
+   {
+    "id": "e",
+    "nombre": "Tecla E",
+    "uso": "Interactuar / Usar",
+    "fisico": "X"
+   },
+   {
+    "id": "r",
+    "nombre": "Tecla R",
+    "uso": "Recargar / Especial",
+    "fisico": "Y"
+   },
+   {
+    "id": "tab",
+    "nombre": "Tab",
+    "uso": "Inventario / Mapa",
+    "fisico": "View"
+   },
+   {
+    "id": "esc",
+    "nombre": "Esc",
+    "uso": "Pausa / Menú",
+    "fisico": "Menu"
+   },
+   {
+    "id": "mouseL",
+    "nombre": "Clic izquierdo",
+    "uso": "Disparo / Ataque primario",
+    "fisico": "RT"
+   },
+   {
+    "id": "mouseR",
+    "nombre": "Clic derecho",
+    "uso": "Apuntar / Acción secundaria",
+    "fisico": "LT"
+   },
+   {
+    "id": "wheel",
+    "nombre": "Rueda central",
+    "uso": "Cambiar arma / Zoom",
+    "fisico": "RB / LB"
+   },
+   {
+    "id": "mouseSide",
+    "nombre": "Botones laterales",
+    "uso": "Cuerpo a cuerpo / Extra",
+    "fisico": "R3"
    }
   ],
   "cajas": {
-   "zl": [
-    148,
-    42,
-    90,
-    22
+   "esc": [
+    56,
+    116,
+    40,
+    30
    ],
-   "zr": [
-    462,
-    42,
-    90,
-    22
+   "tab": [
+    56,
+    156,
+    58,
+    32
    ],
-   "l": [
-    136,
-    71.5,
-    102,
-    24.5
+   "e": [
+    208,
+    156,
+    38,
+    32
    ],
    "r": [
-    462,
-    71.5,
-    102,
-    24.5
+    252,
+    156,
+    38,
+    32
    ],
-   "minus": [
-    228,
-    104,
-    20,
-    7
+   "wasd": [
+    132,
+    156,
+    126,
+    72
    ],
-   "lstick": [
-    167,
-    135,
-    62,
-    62
+   "shift": [
+    56,
+    236,
+    88,
+    32
    ],
-   "cruceta": [
-    161,
-    215,
-    74,
-    74
+   "ctrl": [
+    56,
+    280,
+    58,
+    32
    ],
-   "captura": [
-    224,
-    296,
-    20,
-    20
+   "espacio": [
+    170,
+    280,
+    206,
+    32
    ],
-   "plus": [
-    453,
+   "mouseL": [
+    526,
     98,
-    18,
-    18
+    63,
+    86
    ],
-   "x": [
-    486.8,
-    118.8,
-    30.4,
-    30.4
+   "mouseR": [
+    599,
+    98,
+    63,
+    86
    ],
-   "a": [
-    514.8,
-    146.8,
-    30.4,
-    30.4
+   "wheel": [
+    586,
+    120,
+    16,
+    46
    ],
-   "b": [
-    486.8,
-    174.8,
-    30.4,
-    30.4
-   ],
-   "y": [
-    458.8,
-    146.8,
-    30.4,
-    30.4
-   ],
-   "rstick": [
-    471,
-    219,
-    62,
-    62
-   ],
-   "home": [
-    452.8,
-    292.8,
-    26.4,
-    26.4
+   "mouseSide": [
+    513,
+    204,
+    9,
+    58
    ]
   },
   "halos": {
-   "zl": "#3cc6ff",
-   "zr": "#ff6b6b",
-   "l": "#3cc6ff",
-   "r": "#ff6b6b",
-   "minus": "#ffffff",
-   "lstick": "#ffffff",
-   "cruceta": "#ffffff",
-   "captura": "#ffffff",
-   "plus": "#ffffff",
-   "x": "#ffffff",
-   "a": "#ffffff",
-   "b": "#ffffff",
-   "y": "#ffffff",
-   "rstick": "#ffffff",
-   "home": "#ffffff"
+   "esc": "#ff8c7a",
+   "tab": "#9c9aff",
+   "e": "#7be3a8",
+   "r": "#ffe27a",
+   "wasd": "#9c9aff",
+   "shift": "#87b2ff",
+   "ctrl": "#87b2ff",
+   "espacio": "#9c9aff",
+   "mouseL": "#6ccbff",
+   "mouseR": "#ff8c7a",
+   "wheel": "#ffe27a",
+   "mouseSide": "#7be3a8"
   }
  }
 }
