@@ -112,6 +112,7 @@ func _pintar() -> void:
 			fila.add_child(nombre)
 			_extra.add_child(fila)
 			_linea("A: cambiar el nombre · ◀▶: color", Tema.TEXTO_SUAVE)
+			_linea("¿Ya usas Plaii en otro equipo? X: entrar con tu cuenta · Start: traerlo de otro equipo de casa", Tema.ACENTO)
 		"iidb":
 			_titulo.text = "Carátulas"
 			_texto.text = "Las cajas ya salen solas, sin cuenta (libretro-thumbnails). Opcional: con una clave gratuita de iiDB salen además iconos cuadrados, fondos y datos de cada juego. Abre la página en el móvil con este código, copia tu clave y pégala aquí (X) o escríbela (A). Si no, Y para saltar."
@@ -177,7 +178,7 @@ func ayuda() -> Array:
 			else:
 				a += [["Y", "Saltar"], ["A", "Elegir carpeta"]]
 		"perfil":
-			a += [["◀▶", "Color"], ["Y", "Siguiente"], ["A", "Nombre"]]
+			a += [["◀▶", "Color"], ["X", "Mi cuenta"], ["Start", "De otro equipo"], ["Y", "Siguiente"], ["A", "Nombre"]]
 		"iidb":
 			a += [["X", "Pegar"], ["Y", "Saltar"], ["A", "Escribir"]]
 		"tema":
@@ -220,6 +221,10 @@ func entrada(event: InputEvent) -> void:
 	var p: String = PASOS[paso]
 	if event.is_action_pressed("accion_y") and p in ["biblioteca", "perfil", "iidb"]:
 		_siguiente()
+	elif (event.is_action_pressed("accion_x") or event.is_action_pressed("filtro")) and p == "perfil":
+		var v := VentanaCuenta.new(app, "entrar" if event.is_action_pressed("accion_x") else "recibir")
+		app.abrir_modal(v)
+		v.tree_exited.connect(func(): if is_inside_tree(): _pintar())
 	elif event.is_action_pressed("accion_x") and p == "biblioteca":
 		_elegir_carpeta()
 	elif event.is_action_pressed("accion_x") and p == "iidb":

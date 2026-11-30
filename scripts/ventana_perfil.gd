@@ -84,6 +84,11 @@ func _construir() -> void:
 	_fila("steam", "Steam: %s" % txt_steam, "mando")
 	_fila("steam_clave", "Clave de la Steam Web API (opcional): %s" % ("puesta" if Config.clave("steam") != "" else "no hace falta para este equipo"), "mando")
 	_fila("nube", "Nube: %s" % app.nube.descripcion(), "disco")
+	if CuentaPlaii.conectada():
+		_fila("cuenta", "Cuenta de Plaii: %s · A cierra la sesión" % CuentaPlaii.usuario(), "usuario")
+	else:
+		_fila("cuenta", "Cuenta de Plaii: entrar (para llevar el perfil a cualquier equipo)…", "usuario")
+	_fila("enviar", "Pasar mi perfil a otro equipo (código)…", "mando")
 	if Infantil.es_actual():
 		var q := Infantil.quedan()
 		_fila("infantil", "Perfil infantil · %s · ajustes con el PIN…" % ("sin límite" if q < 0 else "quedan %d min hoy" % ceili(q / 60.0)), "estrella")
@@ -160,6 +165,17 @@ func _hacer(id: String) -> void:
 		"steam_clave":
 			app.escribir("Clave de la Steam Web API (steamcommunity.com/dev/apikey)", "", true).aceptado.connect(
 				VentanaPerfil._clave.bind(app, "steam"))
+		"cuenta":
+			if CuentaPlaii.conectada():
+				app.cuenta.cerrar_sesion()
+				app.mostrar_estado("Sesión de la cuenta cerrada en este equipo (tu perfil sigue guardado en ella).")
+				_construir()
+			else:
+				var vc := VentanaCuenta.new(app, "entrar")
+				app.abrir_modal(vc)
+				vc.tree_exited.connect(func(): if is_inside_tree(): _construir())
+		"enviar":
+			app.abrir_modal(VentanaCuenta.new(app, "enviar"))
 		"nube":
 			var v := VentanaNube.new(app)
 			app.abrir_modal(v)

@@ -49,6 +49,7 @@ var avatar: PanelContainer
 var avatar_letra: Label
 var logros: Logros
 var nube: Nube
+var cuenta: CuentaPlaii
 var steam: Steam
 var amigos: Amigos           # Social (RetroAchievements y Steam)
 var discord: Discord         # «Jugando a … en Plaii» en Discord
@@ -94,6 +95,14 @@ func _ready() -> void:
 	add_child(sonidos)
 	nube = Nube.new()
 	add_child(nube)
+	cuenta = CuentaPlaii.new()
+	add_child(cuenta)
+	# Lo ligero del perfil se sube a su cuenta de Plaii cada pocos minutos si cambió.
+	var t_cuenta := Timer.new()
+	t_cuenta.wait_time = 180.0
+	t_cuenta.autostart = true
+	t_cuenta.timeout.connect(subir_cuenta)
+	add_child(t_cuenta)
 	steam = Steam.new()
 	add_child(steam)
 	steam.biblioteca_cambiada.connect(func(): _escanear_tiendas())
@@ -753,6 +762,7 @@ func aplicar_tema() -> void:
 
 
 func perfil_cambiado() -> void:
+	_cuenta_huella = ""
 	await sincronizar_nube(false)
 	if _tema_del_perfil():
 		if get_tree().current_scene == self:
@@ -769,6 +779,24 @@ func perfil_cambiado() -> void:
 	if actual == INICIO:
 		secciones[INICIO].refrescar()
 	favoritos_cambiados.emit()
+
+
+## Sube a la cuenta de Plaii lo ligero del perfil (nombre, foto, favoritos, dónde está la nube) si
+## cambió desde la última vez.
+var _cuenta_huella := ""
+
+
+func subir_cuenta() -> void:
+	if not CuentaPlaii.conectada():
+		return
+	var d := CuentaPlaii.datos_locales()
+	d.erase("fecha")
+	var foto := Perfiles.ruta_foto(Perfiles.actual)
+	var h := (JSON.stringify(d) + str(FileAccess.get_modified_time(foto) if FileAccess.file_exists(foto) else 0)).sha256_text()
+	if h == _cuenta_huella:
+		return
+	if await cuenta.subir() == "":
+		_cuenta_huella = h
 
 
 ## Sincroniza el perfil con su nube y, si ha bajado algo, vuelve a leer sus datos.

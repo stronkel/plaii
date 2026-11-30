@@ -1,0 +1,337 @@
+class_name CuentaPlaii
+extends Node
+## Cuenta de Plaii: una cuenta de Matrix (por defecto en matrix.org; vale cualquier servidor) que
+## identifica al perfil en cualquier equipo. Será también la cuenta de la Plaza.
+##
+## Entrar: con QR (OAuth 2.0 «código de dispositivo», RFC 8628, en servidores con Matrix
+## Authentication Service como matrix.org): se escanea con el móvil y se aprueba allí, sin escribir
+## contraseñas con el mando. En servidores antiguos, usuario y contraseña (la contraseña no se guarda).
+##
+## Qué guarda en la cuenta (datos de cuenta «net.plaii.perfil», solo los ve el dueño): nombre, color,
+## foto, tema, favoritos, «Jugar a continuación» y DÓNDE está la nube del perfil (proveedor, cuenta,
+## carpeta remota). Nunca claves ni permisos: la nube se vuelve a autorizar una vez en cada equipo.
+
+signal codigo(url_completa: String, codigo_usuario: String, url: String)
+signal estado(texto: String)
+signal cambiada
+
+const TIPO_DATOS := "net.plaii.perfil"
+const SERVIDOR := "matrix.org"
+const CLIENTE_URI := "https://github.com/stronkel/plaii"
+const ARCHIVOS := ["favoritos.json", "pendientes.json"]
+
+var _cancelado := false
+
+
+# ---------- Sesión (en perfil.json del perfil, como la de RetroAchievements) ----------
+
+static func sesion() -> Dictionary:
+	var s = Perfiles.obtener(["cuenta"], {})
+	return s if typeof(s) == TYPE_DICTIONARY else {}
+
+
+static func conectada() -> bool:
+	return str(sesion().get("acceso", "")) != ""
+
+
+static func usuario() -> String:
+	return str(sesion().get("usuario", ""))
+
+
+func cerrar_sesion() -> void:
+	var s := sesion()
+	if not s.is_empty() and str(s.get("revocar", "")) != "":
+		_http(str(s.revocar), HTTPClient.METHOD_POST, {"Content-Type": "application/x-www-form-urlencoded"},
+			"token=%s&client_id=%s" % [str(s.get("acceso", "")).uri_encode(), str(s.get("cliente", "")).uri_encode()])
+	Perfiles.poner(["cuenta"], null)
+	cambiada.emit()
+
+
+func cancelar() -> void:
+	_cancelado = true
+
+
+# ---------- Descubrir el servidor ----------
+
+## «matrix.org» → https://matrix-client.matrix.org (por .well-known). Ajustes → «servicios.matrix»
+## lo cambia (pruebas o servidor propio).
+func base_url(servidor: String) -> String:
+	var fijo := str(Config.obtener(["servicios", "matrix"], ""))
+	if fijo != "":
+		return fijo.trim_suffix("/")
+	var s := servidor.strip_edges().trim_prefix("https://").trim_prefix("http://").trim_suffix("/")
+	if s == "":
+		s = SERVIDOR
+	var r := await _http("https://%s/.well-known/matrix/client" % s, HTTPClient.METHOD_GET)
+	if r.codigo == 200 and typeof(r.json) == TYPE_DICTIONARY:
+		var b = r.json.get("m.homeserver", {}).get("base_url", "")
+		if str(b) != "":
+			return str(b).trim_suffix("/")
+	return "https://" + s
+
+
+func _metadatos(base: String) -> Dictionary:
+	for ruta in ["/_matrix/client/v1/auth_metadata", "/_matrix/client/unstable/org.matrix.msc2965/auth_metadata"]:
+		var r := await _http(base + ruta, HTTPClient.METHOD_GET)
+		if r.codigo == 200 and typeof(r.json) == TYPE_DICTIONARY:
+			return r.json
+	return {}
+
+
+# ---------- Entrar ----------
+
+## Devuelve "" si entró, o el motivo. Con QR emite `codigo` para enseñarlo.
+func entrar(servidor := "") -> String:
+	_cancelado = false
+	estado.emit("Buscando el servidor…")
+	var base := await base_url(servidor)
+	var meta := await _metadatos(base)
+	if meta.is_empty():
+		return "clave"   # servidor sin OAuth: usuario y contraseña
+	if not "urn:ietf:params:oauth:grant-type:device_code" in Array(meta.get("grant_types_supported", [])) or str(meta.get("device_authorization_endpoint", "")) == "":
+		return "Ese servidor no permite entrar con código desde otro dispositivo."
+	# Registro del cliente (dinámico: cada instalación de Plaii se registra a sí misma).
+	var reg := await _http(str(meta.registration_endpoint), HTTPClient.METHOD_POST, {"Content-Type": "application/json"}, JSON.stringify({
+		"client_name": "Plaii", "client_uri": CLIENTE_URI, "application_type": "native",
+		"grant_types": ["urn:ietf:params:oauth:grant-type:device_code", "refresh_token"],
+		"token_endpoint_auth_method": "none", "response_types": []}))
+	if reg.codigo >= 300 or typeof(reg.json) != TYPE_DICTIONARY or str(reg.json.get("client_id", "")) == "":
+		return "El servidor no aceptó a Plaii como aplicación (%d)." % reg.codigo
+	var cliente := str(reg.json.client_id)
+	var disp := _id_dispositivo()
+	var estables := "urn:matrix:client:api:*" in Array(meta.get("scopes_supported", []))
+	var ambito := ("urn:matrix:client:api:* urn:matrix:client:device:%s" if estables else
+		"urn:matrix:org.matrix.msc2967.client:api:* urn:matrix:org.matrix.msc2967.client:device:%s") % disp
+	var dc := await _http(str(meta.device_authorization_endpoint), HTTPClient.METHOD_POST, {"Content-Type": "application/x-www-form-urlencoded"},
+		"client_id=%s&scope=%s" % [cliente.uri_encode(), ambito.uri_encode()])
+	if dc.codigo != 200 or typeof(dc.json) != TYPE_DICTIONARY:
+		return "El servidor no dio código (%d)." % dc.codigo
+	codigo.emit(str(dc.json.get("verification_uri_complete", dc.json.get("verification_uri", ""))), str(dc.json.get("user_code", "")), str(dc.json.get("verification_uri", "")))
+	estado.emit("Escanea el código con el móvil y acepta allí.")
+	var espera := float(dc.json.get("interval", 5))
+	var limite := Time.get_ticks_msec() + int(dc.json.get("expires_in", 600)) * 1000
+	while Time.get_ticks_msec() < limite:
+		await get_tree().create_timer(espera).timeout
+		if _cancelado:
+			return "Cancelado."
+		var t := await _http(str(meta.token_endpoint), HTTPClient.METHOD_POST, {"Content-Type": "application/x-www-form-urlencoded"},
+			"grant_type=urn:ietf:params:oauth:grant-type:device_code&device_code=%s&client_id=%s" % [str(dc.json.device_code).uri_encode(), cliente.uri_encode()])
+		if t.codigo == 200 and typeof(t.json) == TYPE_DICTIONARY:
+			return await _guardar_sesion(base, {"acceso": str(t.json.access_token), "refresco": str(t.json.get("refresh_token", "")),
+				"caduca": Time.get_unix_time_from_system() + float(t.json.get("expires_in", 300)) - 30, "cliente": cliente,
+				"token_url": str(meta.token_endpoint), "revocar": str(meta.get("revocation_endpoint", "")), "dispositivo": disp})
+		var err := str(t.json.get("error", "")) if typeof(t.json) == TYPE_DICTIONARY else ""
+		if err == "slow_down":
+			espera += 5
+		elif err not in ["authorization_pending", ""]:
+			return "No se aceptó (%s)." % err
+	return "Se acabó el tiempo para aceptar."
+
+
+## Servidores sin OAuth (los de antes): usuario y contraseña; la contraseña no se guarda.
+func entrar_clave(servidor: String, usuario_t: String, clave: String) -> String:
+	var base := await base_url(servidor)
+	var r := await _http(base + "/_matrix/client/v3/login", HTTPClient.METHOD_POST, {"Content-Type": "application/json"}, JSON.stringify({
+		"type": "m.login.password", "identifier": {"type": "m.id.user", "user": usuario_t}, "password": clave,
+		"initial_device_display_name": "Plaii (%s)" % OS.get_name()}))
+	if r.codigo != 200 or typeof(r.json) != TYPE_DICTIONARY:
+		return "Usuario o contraseña incorrectos." if r.codigo == 403 else "El servidor no respondió (%d)." % r.codigo
+	return await _guardar_sesion(base, {"acceso": str(r.json.access_token), "dispositivo": str(r.json.get("device_id", ""))})
+
+
+func _guardar_sesion(base: String, s: Dictionary) -> String:
+	s["base"] = base
+	var w := await _http(base + "/_matrix/client/v3/account/whoami", HTTPClient.METHOD_GET, {"Authorization": "Bearer " + str(s.acceso)})
+	if w.codigo != 200 or typeof(w.json) != TYPE_DICTIONARY:
+		return "El servidor no confirmó la cuenta (%d)." % w.codigo
+	s["usuario"] = str(w.json.user_id)
+	_sesion_temporal = s
+	return ""
+
+
+## Tras entrar, la sesión se guarda en el perfil que toque (el actual o uno nuevo).
+var _sesion_temporal := {}
+
+
+func sesion_pendiente() -> Dictionary:
+	return _sesion_temporal
+
+
+func guardar_en_perfil_actual(s: Dictionary = {}) -> void:
+	Perfiles.poner(["cuenta"], s if not s.is_empty() else _sesion_temporal)
+	_sesion_temporal = {}
+	cambiada.emit()
+
+
+static func _id_dispositivo() -> String:
+	const LETRAS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	var s := "PLAII"
+	for _i in 8:
+		s += LETRAS[r.randi_range(0, LETRAS.length() - 1)]
+	return s
+
+
+# ---------- Token ----------
+
+func _acceso(s: Dictionary) -> String:
+	if str(s.get("refresco", "")) != "" and Time.get_unix_time_from_system() >= float(s.get("caduca", 0)):
+		var t := await _http(str(s.token_url), HTTPClient.METHOD_POST, {"Content-Type": "application/x-www-form-urlencoded"},
+			"grant_type=refresh_token&refresh_token=%s&client_id=%s" % [str(s.refresco).uri_encode(), str(s.cliente).uri_encode()])
+		if t.codigo == 200 and typeof(t.json) == TYPE_DICTIONARY:
+			s["acceso"] = str(t.json.access_token)
+			s["refresco"] = str(t.json.get("refresh_token", s.refresco))
+			s["caduca"] = Time.get_unix_time_from_system() + float(t.json.get("expires_in", 300)) - 30
+			if is_same(s, sesion()) or str(s.get("usuario", "")) == usuario():
+				Perfiles.poner(["cuenta"], s)
+		else:
+			return ""
+	return str(s.get("acceso", ""))
+
+
+# ---------- Datos del perfil en la cuenta ----------
+
+## Lo que viaja: nada secreto. La nube, solo dónde está.
+static func datos_locales() -> Dictionary:
+	var d := {"nombre": str(Perfiles.actual.get("nombre", "")), "color": str(Perfiles.actual.get("color", "")),
+		"tema": Perfiles.obtener(["tema"], null), "musica": Perfiles.obtener(["musica"], null), "fecha": int(Time.get_unix_time_from_system())}
+	var n = Perfiles.obtener(["nube"], {})
+	if typeof(n) == TYPE_DICTIONARY and str(n.get("proveedor", "")) != "":
+		d["nube"] = {"proveedor": str(n.proveedor), "cuenta": str(n.get("cuenta", "")),
+			"remoto": str(n.get("remoto", Perfiles.actual.get("id", ""))), "carpeta": str(n.get("carpeta", ""))}
+	for a in ARCHIVOS:
+		var f := Perfiles.archivo(a)
+		if FileAccess.file_exists(f):
+			d[a.get_basename()] = JSON.parse_string(FileAccess.get_file_as_string(f))
+	return d
+
+
+## Sube el perfil actual a su cuenta (y la foto, si cambió). Devuelve "" si fue bien.
+func subir(s: Dictionary = {}) -> String:
+	if s.is_empty():
+		s = sesion()
+	var tok := await _acceso(s)
+	if tok == "":
+		return "La sesión de la cuenta caducó: vuelve a entrar en Mi perfil."
+	var d := datos_locales()
+	var foto := Perfiles.ruta_foto(Perfiles.actual)
+	if FileAccess.file_exists(foto):
+		var bytes := FileAccess.get_file_as_bytes(foto)
+		var huella := Marshalls.raw_to_base64(bytes).sha256_text()
+		if huella != str(s.get("foto_huella", "")) or str(s.get("foto_mxc", "")) == "":
+			var up := await _http(str(s.base) + "/_matrix/media/v3/upload?filename=avatar.png", HTTPClient.METHOD_POST,
+				{"Authorization": "Bearer " + tok, "Content-Type": "image/png"}, "", bytes)
+			if up.codigo == 200 and typeof(up.json) == TYPE_DICTIONARY:
+				s["foto_mxc"] = str(up.json.content_uri)
+				s["foto_huella"] = huella
+				Perfiles.poner(["cuenta"], s)
+		d["foto"] = str(s.get("foto_mxc", ""))
+	var r := await _http(str(s.base) + "/_matrix/client/v3/user/%s/account_data/%s" % [str(s.usuario).uri_encode(), TIPO_DATOS],
+		HTTPClient.METHOD_PUT, {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, JSON.stringify(d))
+	return "" if r.codigo == 200 else "No se pudo guardar en la cuenta (%d)." % r.codigo
+
+
+## Baja lo guardado en la cuenta: {} si no hay nada.
+func bajar(s: Dictionary) -> Dictionary:
+	var tok := await _acceso(s)
+	if tok == "":
+		return {}
+	var r := await _http(str(s.base) + "/_matrix/client/v3/user/%s/account_data/%s" % [str(s.usuario).uri_encode(), TIPO_DATOS],
+		HTTPClient.METHOD_GET, {"Authorization": "Bearer " + tok})
+	return r.json if r.codigo == 200 and typeof(r.json) == TYPE_DICTIONARY else {}
+
+
+## Crea (o reutiliza, si ya hay uno con esta cuenta) el perfil de este equipo con lo de la cuenta,
+## lo activa y le guarda la sesión. Devuelve el perfil.
+func aplicar_en_equipo(s: Dictionary, d: Dictionary) -> Dictionary:
+	var p := {}
+	for q in Perfiles.lista:
+		Perfiles.cambiar(q.id)
+		if str(Perfiles.obtener(["cuenta", "usuario"], "")) == str(s.usuario):
+			p = q
+			break
+	# Un perfil sin usar (el que se crea solo en un equipo nuevo) se aprovecha.
+	if p.is_empty():
+		for q in Perfiles.lista:
+			var dq := Perfiles.base().path_join(str(q.id))
+			if not FileAccess.file_exists(dq.path_join("actividad.json")) and not FileAccess.file_exists(dq.path_join("favoritos.json")):
+				Perfiles.cambiar(q.id)
+				if str(Perfiles.obtener(["cuenta", "usuario"], "")) == "":
+					p = q
+					break
+	if p.is_empty():
+		var nombre := str(d.get("nombre", ""))
+		if nombre == "":
+			nombre = str(s.usuario).get_slice(":", 0).trim_prefix("@")
+		p = Perfiles.crear(nombre, str(d.get("color", Perfiles.COLORES[Perfiles.lista.size() % Perfiles.COLORES.size()])))
+	Perfiles.cambiar(p.id)
+	if str(d.get("nombre", "")) != "" or str(d.get("color", "")) != "":
+		Perfiles.editar(p.id, str(d.get("nombre", p.nombre)), str(d.get("color", p.color)))
+	for clave in ["tema", "musica"]:
+		if d.get(clave) != null:
+			Perfiles.poner([clave], d[clave])
+	for a in ARCHIVOS:
+		var v = d.get(a.get_basename())
+		if v != null:
+			var f := FileAccess.open(Perfiles.archivo(a), FileAccess.WRITE)
+			if f:
+				f.store_string(JSON.stringify(v))
+	# La nube: solo dónde está (falta autorizarla en este equipo).
+	var n = d.get("nube", {})
+	var nube_local = Perfiles.obtener(["nube"], {})
+	if typeof(n) == TYPE_DICTIONARY and str(n.get("proveedor", "")) != "" and (typeof(nube_local) != TYPE_DICTIONARY or str(nube_local.get("proveedor", "")) == ""):
+		Perfiles.poner(["nube_pendiente"], n)
+	# Foto.
+	var mxc := str(d.get("foto", ""))
+	if mxc.begins_with("mxc://"):
+		var partes := mxc.trim_prefix("mxc://").split("/", true, 1)
+		var tok := await _acceso(s)
+		var r := await _http(str(s.base) + "/_matrix/client/v1/media/download/%s/%s" % [partes[0], partes[1]], HTTPClient.METHOD_GET, {"Authorization": "Bearer " + tok})
+		if r.codigo == 200 and r.cuerpo.size() > 0:
+			var tmp := ProjectSettings.globalize_path("user://avatar_cuenta.png")
+			var fa := FileAccess.open(tmp, FileAccess.WRITE)
+			if fa:
+				fa.store_buffer(r.cuerpo)
+				fa.close()
+				Perfiles.poner_foto(p, tmp)
+				DirAccess.remove_absolute(tmp)
+	s["foto_mxc"] = mxc
+	Perfiles.poner(["cuenta"], s)
+	Perfiles.recargar_actual()
+	Favoritos.recargar()
+	cambiada.emit()
+	return p
+
+
+## ¿El perfil actual sabe dónde está su nube pero aún no está conectada en este equipo?
+static func nube_pendiente() -> Dictionary:
+	var n = Perfiles.obtener(["nube_pendiente"], {})
+	return n if typeof(n) == TYPE_DICTIONARY else {}
+
+
+# ---------- HTTP ----------
+
+func _http(url: String, metodo: int, cabeceras: Dictionary = {}, texto := "", binario := PackedByteArray()) -> Dictionary:
+	var h := HTTPRequest.new()
+	h.timeout = 30
+	add_child(h)
+	var cab := PackedStringArray()
+	for k in cabeceras:
+		cab.append("%s: %s" % [k, cabeceras[k]])
+	cab.append("Accept: application/json")
+	var err: int
+	if binario.size() > 0:
+		err = h.request_raw(url, cab, metodo, binario)
+	else:
+		err = h.request(url, cab, metodo, texto)
+	if err != OK:
+		h.queue_free()
+		return {"codigo": 0, "json": null, "cuerpo": PackedByteArray()}
+	var r: Array = await h.request_completed
+	h.queue_free()
+	var cuerpo: PackedByteArray = r[3]
+	var j = null
+	if cuerpo.size() > 0 and cuerpo.size() < 2_000_000 and (cuerpo[0] == 0x7B or cuerpo[0] == 0x5B):   # { o [
+		j = JSON.parse_string(cuerpo.get_string_from_utf8())
+	return {"codigo": int(r[1]), "json": j, "cuerpo": cuerpo}

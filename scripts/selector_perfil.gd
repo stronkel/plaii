@@ -95,9 +95,10 @@ func _pintar() -> void:
 		if app:
 			app.actualizar_ayuda()
 		return
-	var total := Perfiles.lista.size() + 1
+	var total := Perfiles.lista.size() + 3
 	for i in total:
-		var nuevo: bool = i == Perfiles.lista.size()
+		var extra := i - Perfiles.lista.size()   # 0 nuevo · 1 mi cuenta · 2 de otro equipo
+		var nuevo: bool = extra >= 0
 		var p: Dictionary = {} if nuevo else Perfiles.lista[i]
 		var activo: bool = i == seleccion
 		var v := VBoxContainer.new()
@@ -119,14 +120,20 @@ func _pintar() -> void:
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			circulo.add_child(tr)
 		else:
-			var letra := Tema.etiqueta(64, Color.WHITE if not nuevo else Tema.ACENTO, true)
-			letra.text = "+" if nuevo else Perfiles.inicial(p)
-			letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			circulo.add_child(letra)
+			if extra >= 1:
+				var ic := Tema.icono("usuario" if extra == 1 else "mando", 64, Tema.ACENTO)
+				ic.size_flags_horizontal = SIZE_SHRINK_CENTER
+				ic.size_flags_vertical = SIZE_SHRINK_CENTER
+				circulo.add_child(ic)
+			else:
+				var letra := Tema.etiqueta(64, Color.WHITE if not nuevo else Tema.ACENTO, true)
+				letra.text = "+" if nuevo else Perfiles.inicial(p)
+				letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				circulo.add_child(letra)
 		v.add_child(circulo)
 		var n := Tema.etiqueta(20, Tema.TEXTO if activo else Tema.TEXTO_SUAVE, true)
-		n.text = "Nuevo" if nuevo else str(p.nombre)
+		n.text = ["Nuevo", "Mi cuenta", "De otro equipo"][extra] if nuevo else str(p.nombre)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(n)
 		if activo:
@@ -151,7 +158,8 @@ func ayuda() -> Array:
 		res.append(["X", "Editar"])
 		if not Perfiles.lista[seleccion].get("principal", false):
 			res.append(["Y", "¿Seguro? Y otra vez" if _confirmar_borrado else "Borrar"])
-	res.append(["A", "Crear" if seleccion == Perfiles.lista.size() else "Jugar"])
+	var ex := seleccion - Perfiles.lista.size()
+	res.append(["A", ["Crear", "Entrar", "Traer"][ex] if ex >= 0 else "Jugar"])
 	return res
 
 
@@ -166,7 +174,7 @@ func rueda(paso: int) -> void:
 func mover(d: Vector2i) -> void:
 	if editando != "":
 		return
-	seleccion = clampi(seleccion + d.x, 0, Perfiles.lista.size())
+	seleccion = clampi(seleccion + d.x, 0, Perfiles.lista.size() + 2)
 	_confirmar_borrado = false
 	_pintar()
 
@@ -209,6 +217,17 @@ func entrada(event: InputEvent) -> void:
 func _aceptar() -> void:
 	if seleccion == Perfiles.lista.size():
 		_empezar_edicion("nuevo", "", Perfiles.lista.size() % Perfiles.COLORES.size())
+		return
+	if seleccion > Perfiles.lista.size():
+		var v := VentanaCuenta.new(app, "entrar" if seleccion == Perfiles.lista.size() + 1 else "recibir")
+		app.abrir_modal(v)
+		v.tree_exited.connect(func():
+			if is_inside_tree():
+				seleccion = 0
+				for i in Perfiles.lista.size():
+					if Perfiles.lista[i].id == Perfiles.actual.get("id"):
+						seleccion = i
+				_pintar())
 		return
 	var p: Dictionary = Perfiles.lista[seleccion]
 	if p.id != Perfiles.actual.get("id"):

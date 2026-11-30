@@ -57,7 +57,14 @@ func _ready() -> void:
 func _menu_principal() -> void:
 	_titulo.text = "Nube de %s" % Perfiles.actual.get("nombre", "")
 	acciones = []
-	if Nube.proveedor() == "":
+	var pend := CuentaPlaii.nube_pendiente()
+	if Nube.proveedor() == "" and not pend.is_empty():
+		_info.text = "Tus partidas están en %s%s. Conéctala aquí una vez y se bajan solas." % [Nube.NOMBRES.get(str(pend.proveedor), ""),
+			(" · " + str(pend.cuenta)) if str(pend.get("cuenta", "")) != "" else ""]
+		var p0 := str(pend.proveedor)
+		acciones.append({"texto": "Conectar %s" % Nube.NOMBRES.get(p0, p0) + ("" if nube.tiene_claves(p0) else " (faltan sus claves en nube.json)"), "accion": p0, "activo": nube.tiene_claves(p0)})
+		acciones.append({"texto": "Usar otra nube", "accion": "olvidar_pendiente", "activo": true})
+	elif Nube.proveedor() == "":
 		_info.text = "Guarda en tu nube los datos de este perfil (favoritos, logros, botones, cuenta de RetroAchievements) y sus partidas y estados. En otro dispositivo, conectas la misma cuenta y te llevas todo."
 		for p in ["google", "dropbox", "carpeta"]:
 			var sin_claves: bool = not nube.tiene_claves(p)
@@ -152,8 +159,12 @@ func _elegir() -> void:
 				await _tras_conectar()
 			else:
 				_menu_principal()
+		"olvidar_pendiente":
+			Perfiles.poner(["nube_pendiente"], null)
+			_menu_principal()
 		"carpeta":
-			app.elegir_carpeta("Carpeta sincronizada (OneDrive, Drive para escritorio, iCloud…)", "", func(r: String):
+			var inicial := str(CuentaPlaii.nube_pendiente().get("carpeta", ""))
+			app.elegir_carpeta("Carpeta sincronizada (OneDrive, Drive para escritorio, iCloud…)", inicial if DirAccess.dir_exists_absolute(inicial) else "", func(r: String):
 				nube.conectar_carpeta(r)
 				_tras_conectar())
 		"sincronizar":
@@ -184,6 +195,17 @@ func _esperar(texto: String) -> void:
 ## Tras conectar: si en la nube ya hay perfiles, se elige cuál es este; si no, se sube.
 func _tras_conectar() -> void:
 	_esperando = false
+	# Venía de la cuenta de Plaii: ya se sabe qué perfil de la nube es.
+	var pend := CuentaPlaii.nube_pendiente()
+	if not pend.is_empty():
+		Perfiles.poner(["nube", "remoto"], str(pend.get("remoto", Perfiles.actual.get("id"))))
+		Perfiles.poner(["nube_pendiente"], null)
+		_esperar("Bajando tus partidas…")
+		await app.sincronizar_nube()
+		_esperando = false
+		app.subir_cuenta()
+		_menu_principal()
+		return
 	var remotos: Array = await nube.perfiles_remotos()
 	if remotos.is_empty():
 		_esperar("Subiendo este perfil a la nube…")

@@ -163,6 +163,28 @@ si hay más de un perfil, Plaii pregunta quién juega.
 - **Perfil infantil**: Mi perfil → «Perfil infantil» con PIN (se guarda solo su huella SHA-256). Minutos
   al día, juegos permitidos (Start → «Permitir» en cada juego desde un perfil adulto), sin Ajustes ni Media.
 
+## Tu perfil en otros equipos
+
+Dos formas de que, al instalar Plaii en un equipo nuevo, aparezca tu perfil con su foto, nombre,
+favoritos y la nube donde están tus partidas:
+
+- **Cuenta de Plaii** («¿Quién juega?» → «Mi cuenta», o en el asistente X): una cuenta de Matrix
+  (matrix.org por defecto; la misma que usará la Plaza). Se entra con un QR que se escanea con el
+  móvil (OAuth «código de dispositivo»; sin escribir contraseñas con el mando). En la cuenta se guarda
+  lo ligero del perfil (datos de cuenta `net.plaii.perfil`, solo los ve el dueño): nombre, color, foto,
+  tema, favoritos, «Jugar a continuación» y **dónde** está su nube. Nunca claves ni permisos: en el
+  equipo nuevo Plaii dice «Tus partidas están en Google Drive · Conectar ahora», la autorizas una vez y
+  se bajan. Se sube sola cada pocos minutos si cambió. En servidores sin OAuth, usuario y contraseña
+  (la contraseña no se guarda). `servicios.matrix` en `dispositivo.json` cambia el servidor (pruebas).
+- **Desde otro equipo de casa** (Mi perfil → «Pasar mi perfil a otro equipo»; en el nuevo, «¿Quién
+  juega?» → «De otro equipo»): un código de 8 letras, válido 10 minutos y para un solo envío. Va por
+  la red local (UDP 47290 para encontrarse, TCP 47291), cifrado con AES-256 y una clave sacada del
+  código, y lleva todo, también la nube ya conectada y `nube.json`, porque va de un equipo tuyo a otro
+  sin pasar por nadie. La sesión de la cuenta de Plaii no se copia (cada equipo entra con la suya).
+  Windows puede pedir permiso en el cortafuegos la primera vez.
+
+Con la biblioteca en el NAS no hace falta ninguna de las dos: los perfiles ya están ahí.
+
 ## Experiencia de consola
 
 Al arrancar, una intro con el logo de Plaii (cualquier botón la salta). Sonidos al moverse, aceptar,

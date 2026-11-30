@@ -119,7 +119,7 @@ func _init(p_app: Node) -> void:
 	_estado.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_estado)
 	_panel_raiz = PanelContainer.new()
-	_panel_raiz.add_theme_stylebox_override("panel", Tema.caja(Tema.FONDO, 0, 12))
+	_panel_raiz.add_theme_stylebox_override("panel", Tema.caja(Tema.FONDO, 0, 0, 0, Tema.ACENTO, 12))
 	add_child(_panel_raiz)
 	_panel_scroll = ScrollContainer.new()
 	_panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
