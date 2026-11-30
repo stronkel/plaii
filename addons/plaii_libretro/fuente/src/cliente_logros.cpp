@@ -1,3 +1,4 @@
+#include <cstring>
 #include "cliente_logros.h"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -6,6 +7,7 @@
 #include <vector>
 
 #include "lector_chd.h"
+#include "lector_comprimidos.h"
 
 using namespace godot;
 
@@ -20,6 +22,7 @@ ClienteLogros::ClienteLogros() {
 	// Discos: CHD con libchdr; BIN/CUE/ISO con el lector de rcheevos.
 	static rc_hash_callbacks_t hash{};
 	plaii_lector_discos(&hash.cdreader);
+	plaii_lector_archivos(&hash.filereader);
 	rc_client_set_hash_callbacks(cliente, &hash);
 }
 
@@ -137,6 +140,13 @@ void ClienteLogros::descargar_juego() {
 
 uint32_t ClienteLogros::cb_leer(uint32_t direccion, uint8_t *buffer, uint32_t n, rc_client_t *) {
 	if (!activo) return 0;
+	// Mientras el núcleo aún no ha dado su memoria (PPSSPP la da al arrancar el juego, después de
+	// cargarlo), se contesta con ceros: si se contestara «no existe», rcheevos desactivaría para
+	// siempre los logros al comprobar sus direcciones al cargar.
+	if (activo->regiones.total_size == 0) {
+		memset(buffer, 0, n);
+		return n;
+	}
 	return rc_libretro_memory_read(&activo->regiones, direccion, buffer, n);
 }
 
@@ -231,6 +241,9 @@ String ClienteLogros::hash_de(int consola, const String &ruta) {
 	static rc_hash_cdreader_t lector{};
 	plaii_lector_discos(&lector);
 	rc_hash_init_custom_cdreader(&lector);
+	static rc_hash_filereader_t archivos{};
+	plaii_lector_archivos(&archivos);
+	rc_hash_init_custom_filereader(&archivos);
 	char h[33] = {0};
 	if (!rc_hash_generate_from_file(h, (uint32_t)consola, ruta.utf8().get_data())) return String();
 	return String(h);
