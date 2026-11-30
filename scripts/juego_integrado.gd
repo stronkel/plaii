@@ -340,12 +340,13 @@ func _pintar_fps(delta: float) -> void:
 	var vp := get_viewport().get_viewport_rid()
 	var modo_vs: String = {DisplayServer.VSYNC_ENABLED: "sí", DisplayServer.VSYNC_ADAPTIVE: "adaptativa",
 		DisplayServer.VSYNC_DISABLED: "no", DisplayServer.VSYNC_MAILBOX: "mailbox"}.get(DisplayServer.window_get_vsync_mode(), "?")
-	_fps_etiqueta.text += "\nmonitor %s Hz · V-Sync %s · vuelta máx %.1f ms · juego.gd %.1f ms (máx %.1f) · dibujo CPU %.1f ms · GPU %.1f ms · lógica Godot %.1f ms" % [
+	_fps_etiqueta.text += "\nmonitor %s Hz · V-Sync %s · vuelta máx %.1f ms · juego.gd %.1f ms (máx %.1f) · dibujo CPU %.1f ms · GPU %.1f ms · lógica Godot %.1f ms · %d llamadas de dibujo" % [
 		str(roundi(DisplayServer.screen_get_refresh_rate())) if DisplayServer.screen_get_refresh_rate() > 0 else "?", modo_vs, _vuelta_max * 1000.0,
 		_proceso_us / 1000.0, _proceso_max_us / 1000.0,
 		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
 		RenderingServer.viewport_get_measured_render_time_gpu(vp),
-		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0]
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))]
 	_vuelta_max = 0.0
 	_proceso_max_us = 0
 

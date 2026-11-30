@@ -709,3 +709,9 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 - La línea de fps de la v26 dejó claro el problema: el núcleo va a 59 fps con la imagen compartida y le sobra tiempo; quien se queda en 30 es la ventana de Plaii (28–31 «de pantalla").
 - Segunda línea de diagnóstico: Hz del monitor, modo de V-Sync, vuelta más larga de Plaii, lo que tarda el script del juego, el dibujo en CPU y en GPU y la lógica de Godot.
 - Pausa → «Imagen y formato» → «Sincronía vertical (V-Sync)»: sí / adaptativa / no (`interfaz.vsync`). Se aplica al momento y al salir del juego vuelve a «sí».
+
+## Versión 28
+
+- Con la v27 se vio la causa de los ~30 fps: el núcleo iba a 60 y el script del juego tardaba 0,2 ms, pero la lógica y el dibujo de Godot tardaban 30–50 ms por vuelta. La interfaz de debajo (fondo animado, secciones, dock, reloj) seguía viva y se dibujaba tapada por el juego. El V-Sync no influía.
+- Ahora, mientras hay un núcleo integrado en marcha, los elementos visuales de la app se ocultan y se paran (`_congelar_interfaz`), y se restauran al salir. Los servicios (sonido, logros, Discord, nube, mandos) siguen.
+- La línea de diagnóstico añade las llamadas de dibujo por frame.

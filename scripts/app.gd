@@ -806,6 +806,7 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir: Variant = f
 	elif seguir is bool and seguir and j.cargar_estado("auto"):
 		j._avisar("Sigues donde lo dejaste")
 	integrado = j
+	_congelar_interfaz(j)
 	sonidos.actualizar_musica(true)
 	if logros.conectado:
 		j.logros = logros
@@ -816,7 +817,34 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir: Variant = f
 	discord.jugando(sistema_id, juego)
 	j.terminado.connect(func(_e):
 		integrado = null
+		_descongelar_interfaz()
 		_partida_terminada())
+
+
+## Con un núcleo integrado en marcha, la interfaz de debajo (fondo animado, secciones, dock, reloj…)
+## se oculta y se para: aunque el juego la tape, Godot seguía procesándola y dibujándola en cada
+## vuelta (en el PC de Antonio, ~30 ms por frame: el juego a 60 y la ventana a 30).
+var _congelados: Array = []
+
+
+func _congelar_interfaz(excepto: Node) -> void:
+	_descongelar_interfaz()
+	for c in get_children():
+		if c == excepto or not (c is CanvasItem) or c == aviso:
+			continue
+		_congelados.append([c, c.visible, c.process_mode])
+		c.visible = false
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _descongelar_interfaz() -> void:
+	for e in _congelados:
+		if not is_instance_valid(e[0]):
+			continue
+		var c: CanvasItem = e[0]
+		c.visible = e[1]
+		c.process_mode = e[2]
+	_congelados.clear()
 
 
 # ---------- Media: discos, reproductor y apps ----------
