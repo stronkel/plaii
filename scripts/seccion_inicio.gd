@@ -82,6 +82,9 @@ func _ready() -> void:
 
 
 func al_mostrar() -> void:
+	if en_avatar:
+		en_avatar = false
+		app.marcar_avatar(false)
 	refrescar()
 
 
@@ -100,6 +103,8 @@ func titulo() -> String:
 
 
 func ayuda() -> Array:
+	if en_avatar:
+		return [["B", "Volver"], ["A", "Mi perfil"]]
 	var c := _sel_carrusel()
 	if not en_iconos and c.get("tipo", "") == "juego":
 		return [["Y", "Ficha"], ["X", "Favorito"], ["Start", "Opciones"], ["B", "Salir"], ["A", "Jugar"]]
@@ -258,7 +263,28 @@ func _sel_carrusel() -> Dictionary:
 	return juegos_carrusel[carrusel.seleccion]
 
 
+## ▲ desde el carrusel: el avatar de arriba (A abre «Mi perfil»).
+var en_avatar := false
+
+
+func _salir_avatar() -> void:
+	en_avatar = false
+	app.marcar_avatar(false)
+	carrusel.activar(true)
+
+
 func mover(d: Vector2i) -> void:
+	if en_avatar:
+		if d.y > 0:
+			_salir_avatar()
+			_actualizar_detalle()
+		return
+	if d.y < 0 and not en_iconos:
+		en_avatar = true
+		carrusel.activar(false)
+		app.marcar_avatar(true)
+		app.actualizar_ayuda()
+		return
 	if d.y > 0 and not en_iconos and not iconos.vacia():
 		en_iconos = true
 		carrusel.activar(false)
@@ -276,6 +302,15 @@ func mover(d: Vector2i) -> void:
 
 
 func entrada(event: InputEvent) -> bool:
+	if en_avatar:
+		if event.is_action_pressed("ui_accept"):
+			app.abrir_perfiles()
+			return true
+		if event.is_action_pressed("ui_cancel"):
+			_salir_avatar()
+			_actualizar_detalle()
+			return true
+		return false
 	if event.is_action_pressed("ui_accept"):
 		if en_iconos:
 			if iconos.seleccion < accesos.size():

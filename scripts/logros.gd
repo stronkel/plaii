@@ -21,6 +21,9 @@ var usuario: Dictionary = {}
 var _clave_juego := ""          # «sistema|ruta» del juego en marcha
 var _juego_info: Dictionary = {}
 var _registro: Dictionary = {}
+var diagnostico := ""          # última partida: hash, consola, memoria (Ajustes → Diagnóstico)
+var _ruta_juego := ""
+var _consola_juego := 0
 var _texturas: Dictionary = {}  # url -> Texture2D
 var _descargando: Dictionary = {}  # url -> [Callable]
 
@@ -114,6 +117,8 @@ func empezar_juego(nucleo, sistema_id: String, ruta_rom: String, juego: Dictiona
 		juego_listo.emit({"motivo": "RetroAchievements no tiene logros para esta consola."})
 		return
 	_clave_juego = sistema_id + "|" + str(juego.ruta)
+	_ruta_juego = ruta_rom
+	_consola_juego = CONSOLAS[sistema_id]
 	cliente.cargar_juego(nucleo, CONSOLAS[sistema_id], ruta_rom)
 
 
@@ -131,9 +136,15 @@ func hay_juego() -> bool:
 	return not _juego_info.is_empty()
 
 
+func _hash() -> String:
+	return str(cliente.hash_de(_consola_juego, _ruta_juego)) if cliente and _ruta_juego != "" else ""
+
+
 func _on_juego_cargado(ok: bool, mensaje: String) -> void:
 	if not ok or _clave_juego == "":
-		juego_listo.emit({"motivo": "RetroAchievements no reconoce esta versión del juego%s." % ((" (%s)" % mensaje) if mensaje != "" else "")})
+		var h := _hash()
+		diagnostico = "RetroAchievements: no reconocido. Consola %d · archivo %s · hash %s · mensaje: %s" % [_consola_juego, _ruta_juego.get_file(), h if h != "" else "(no se pudo calcular)", mensaje]
+		juego_listo.emit({"motivo": "RetroAchievements no reconoce este archivo (hash %s%s). Compáralo en la ficha del juego en retroachievements.org → «Supported Game Files»." % [h if h != "" else "?", (" · " + mensaje) if mensaje != "" else ""]})
 		return
 	_juego_info = cliente.juego()
 	if _juego_info.is_empty() or int(_juego_info.get("total", 0)) == 0:
@@ -141,6 +152,10 @@ func _on_juego_cargado(ok: bool, mensaje: String) -> void:
 		juego_listo.emit({"motivo": "Este juego aún no tiene logros en RetroAchievements."})
 		return
 	_guardar_juego()
+	diagnostico = "RetroAchievements: %s (id %d) · hash %s · memoria: %s" % [_juego_info.get("titulo", ""), int(_juego_info.get("id", 0)), _hash(), str(cliente.regiones_info())]
+	# Sin memoria del núcleo los logros no pueden saltar nunca: se avisa en vez de callar.
+	if str(cliente.regiones_info()).begins_with("0 regiones") or " total 0" in str(cliente.regiones_info()):
+		_juego_info["sin_memoria"] = true
 	juego_listo.emit(_juego_info)
 
 

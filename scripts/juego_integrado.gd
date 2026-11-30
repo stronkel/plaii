@@ -657,7 +657,8 @@ func _guardar_diagnostico(error: String) -> void:
 	ultimo_diagnostico = {"sistema": sistema_id, "juego": str(juego.get("nombre", "")), "error": error,
 		"nucleo": str(nucleo.nombre_nucleo()) if nucleo.has_method("nombre_nucleo") else "",
 		"render": str(nucleo.info_render()) if nucleo.has_method("info_render") else "",
-		"registro": Array(nucleo.registro()) if nucleo.has_method("registro") else []}
+		"registro": Array(nucleo.registro()) if nucleo.has_method("registro") else [],
+		"logros": logros.diagnostico if logros else ""}
 
 
 ## Segunda pantalla: en DS/3DS, la pantalla del juego que le toca; en el resto, un menú rápido.
@@ -1046,6 +1047,9 @@ func al_juego_con_logros(info: Dictionary) -> void:
 		_avisar(str(info.motivo))
 		return
 	if info.is_empty():
+		return
+	if info.get("sin_memoria", false):
+		_avisar("RetroAchievements reconoce el juego, pero este núcleo no deja leer su memoria: los logros no saltarán. Mándame Ajustes → Diagnóstico.")
 		return
 	_avisar("RetroAchievements: %d de %d logros · %s" % [info.desbloqueados, info.total,
 		"hardcore" if Logros.hardcore() else "modo normal"])

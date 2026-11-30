@@ -749,3 +749,9 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
   - El resto es editable sobre el dibujo del teclado.
   - La extensión envía las teclas con código físico (para juegos con DirectInput) y gana el botón lateral del ratón y F1–F12.
 - **Botones desde la pausa del juego**: «Mandos ›» → «Botones de <consola>» abre el editor con el dibujo, ya en esa consola; se aplica al volver.
+
+## Versión 32
+
+- Teclado en pantalla: la cruceta y el stick por fin mueven por las teclas (con repetición). El teclado se marca «ocupado» para que LB/RB no cambien de sección, y eso hacía que la App no le pasara las direcciones; ahora las lee él.
+- Inicio: ▲ desde el carrusel lleva al avatar (aro de color); A abre «Mi perfil». También desde Home → «Mi perfil».
+- RetroAchievements: si no reconoce el juego, el aviso dice el hash MD5 del archivo para compararlo en la web (ficha del juego → «Supported Game Files»). Si lo reconoce pero el núcleo no deja leer su memoria, también se avisa. Todo queda en Ajustes → Diagnóstico → «Última partida integrada».

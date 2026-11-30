@@ -284,6 +284,8 @@ func ir_a(indice: int) -> void:
 	if indice == actual:
 		return
 	if actual >= 0:
+		if actual == INICIO and secciones[INICIO].en_avatar:
+			secciones[INICIO]._salir_avatar()
 		secciones[actual].visible = false
 		if sonidos:
 			sonidos.tocar("seccion")
@@ -666,6 +668,22 @@ func _pintar_avatar() -> void:
 	var c := Perfiles.circulo(Perfiles.actual, 52, 3)
 	c.mouse_filter = MOUSE_FILTER_IGNORE
 	avatar.add_child(c)
+
+
+## El avatar elegido con el mando (▲ desde Inicio): aro de color y algo más grande.
+func marcar_avatar(si: bool) -> void:
+	avatar.pivot_offset = avatar.size / 2
+	var t := avatar.create_tween()
+	t.tween_property(avatar, "scale", Vector2.ONE * (1.2 if si else 1.0), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var s := Tema.caja(Color(0, 0, 0, 0), 30, 6)
+	if si:
+		s.border_color = Tema.ACENTO
+		s.set_border_width_all(4)
+		s.expand_margin_left = 5
+		s.expand_margin_right = 5
+		s.expand_margin_top = 5
+		s.expand_margin_bottom = 5
+	avatar.add_theme_stylebox_override("panel", s)
 
 
 func abrir_perfiles() -> void:

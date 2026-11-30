@@ -146,9 +146,36 @@ func _pintar_campo() -> void:
 	_campo.text = visible_txt.substr(0, cursor) + marca + visible_txt.substr(cursor)
 
 
+## La cruceta, el stick izquierdo o las flechas mueven por las teclas (con repetición al mantener).
+## La App no navega en una ventana «ocupada», así que lo hace el propio teclado.
+var _dir := Vector2i.ZERO
+var _rep := 0.0
+
+
 func _process(delta: float) -> void:
 	_parpadeo += delta
 	_pintar_campo()
+	if app and app.has_method("tapado") and app.tapado(self):
+		return
+	var d := Vector2i.ZERO
+	if Input.is_action_pressed("ui_left"):
+		d.x = -1
+	elif Input.is_action_pressed("ui_right"):
+		d.x = 1
+	elif Input.is_action_pressed("ui_up"):
+		d.y = -1
+	elif Input.is_action_pressed("ui_down"):
+		d.y = 1
+	if d != _dir:
+		_dir = d
+		_rep = 0.35
+		if d != Vector2i.ZERO:
+			mover(d)
+	elif d != Vector2i.ZERO:
+		_rep -= delta
+		if _rep <= 0.0:
+			_rep = 0.08
+			mover(d)
 
 
 func titulo() -> String:

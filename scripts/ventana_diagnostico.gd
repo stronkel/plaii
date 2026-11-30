@@ -85,6 +85,8 @@ func lineas(bb: bool) -> Array:
 		res.append("")
 		res.append("Última partida integrada: %s (%s) con %s" % [d.juego, d.sistema, d.nucleo])
 		res.append("  Vídeo: %s" % d.render)
+		if str(d.get("logros", "")) != "":
+			res.append("  " + str(d.logros))
 		if str(d.error) != "":
 			res.append("  Error: %s" % d.error)
 		res.append("  Lo que dijo el núcleo:")
