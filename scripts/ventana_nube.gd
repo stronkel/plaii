@@ -64,11 +64,18 @@ func _menu_principal() -> void:
 		var p0 := str(pend.proveedor)
 		acciones.append({"texto": "Conectar %s" % Nube.NOMBRES.get(p0, p0) + ("" if nube.tiene_claves(p0) else " (faltan sus claves en nube.json)"), "accion": p0, "activo": nube.tiene_claves(p0)})
 		acciones.append({"texto": "Usar otra nube", "accion": "olvidar_pendiente", "activo": true})
+	if Nube.proveedor() == "":
+		# Lo más sencillo, sin claves: las carpetas que ya sincroniza el sistema.
+		for c in Nube.carpetas_sincronizadas():
+			acciones.append({"texto": "%s · %s" % [c.nombre, c.ruta], "accion": "carpeta_lista", "dato": c.ruta, "activo": true})
+	if not pend.is_empty() and Nube.proveedor() == "":
+		pass
 	elif Nube.proveedor() == "":
-		_info.text = "Guarda en tu nube los datos de este perfil (favoritos, logros, botones, cuenta de RetroAchievements) y sus partidas y estados. En otro dispositivo, conectas la misma cuenta y te llevas todo."
-		for p in ["google", "dropbox", "carpeta"]:
-			var sin_claves: bool = not nube.tiene_claves(p)
-			acciones.append({"texto": Nube.NOMBRES[p] + (" (faltan sus claves en nube.json)" if sin_claves else ""), "accion": p, "activo": not sin_claves})
+		_info.text = "Guarda en tu nube los datos de este perfil y sus partidas y estados. Lo más sencillo, sin claves: una carpeta que ya sincronice el sistema (la app de escritorio de Google Drive, OneDrive, Dropbox) o una carpeta del NAS. Plaii crea dentro «Plaii/» y, en otro equipo con tu cuenta, la encuentra solo."
+		acciones.append({"texto": "Otra carpeta (NAS, disco, …)", "accion": "carpeta", "activo": true})
+		for p in ["google", "dropbox"]:
+			if nube.tiene_claves(p):
+				acciones.append({"texto": Nube.NOMBRES[p] + " (por internet, sin app de escritorio)", "accion": p, "activo": true})
 	else:
 		_info.text = "Conectada: %s.\nCarpeta en la nube: Plaii/%s" % [nube.descripcion(), nube._remoto()]
 		acciones = [
@@ -159,6 +166,9 @@ func _elegir() -> void:
 				await _tras_conectar()
 			else:
 				_menu_principal()
+		"carpeta_lista":
+			nube.conectar_carpeta(str(a.dato))
+			_tras_conectar()
 		"olvidar_pendiente":
 			Perfiles.poner(["nube_pendiente"], null)
 			_menu_principal()

@@ -65,8 +65,73 @@ func _remoto() -> String:
 # ---------- Conectar ----------
 
 func conectar_carpeta(ruta: String) -> void:
-	Perfiles.poner(["nube"], {"proveedor": "carpeta", "carpeta": ruta, "cuenta": ruta.get_file()})
+	var tipo := tipo_carpeta(ruta)
+	Perfiles.poner(["nube"], {"proveedor": "carpeta", "carpeta": ruta, "tipo": tipo,
+		"cuenta": str(TIPOS_CARPETA.get(tipo, ruta.get_file()))})
 	sesion_cambiada.emit()
+
+
+## Carpetas sincronizadas: con ellas la nube funciona SIN claves ni apps registradas (la app de
+## escritorio de Google Drive, OneDrive o Dropbox, o el NAS por la red, ya sincronizan sola).
+const TIPOS_CARPETA := {"google_escritorio": "Google Drive (app de escritorio)", "onedrive": "OneDrive",
+	"dropbox_escritorio": "Dropbox (app de escritorio)", "icloud": "iCloud Drive", "red": "Carpeta en la red (NAS)"}
+
+
+static func tipo_carpeta(ruta: String) -> String:
+	var r := ruta.replace("\\", "/").to_lower()
+	if "google drive" in r or "/mi unidad" in r or "/my drive" in r or "googledrive" in r:
+		return "google_escritorio"
+	if "onedrive" in r:
+		return "onedrive"
+	if "dropbox" in r:
+		return "dropbox_escritorio"
+	if "icloud" in r:
+		return "icloud"
+	if r.begins_with("//") or r.begins_with("/mnt/") or r.begins_with("/run/media/") or "/gvfs/" in r:
+		return "red"
+	return ""
+
+
+## Las carpetas sincronizadas que hay en este equipo: [{tipo, nombre, ruta}].
+static func carpetas_sincronizadas() -> Array:
+	var res: Array = []
+	var casa := OS.get_environment("USERPROFILE") if OS.get_name() == "Windows" else OS.get_environment("HOME")
+	var candidatas: Array = []
+	if OS.get_name() == "Windows":
+		# Google Drive para escritorio monta una unidad (G: suele ser) con «Mi unidad» / «My Drive».
+		for letra in "DEFGHIJKLMNOPQRSTUVWXYZ":
+			for sub in ["Mi unidad", "My Drive"]:
+				candidatas.append("%s:/%s" % [letra, sub])
+		for v in ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]:
+			if OS.get_environment(v) != "":
+				candidatas.append(OS.get_environment(v).replace("\\", "/"))
+		candidatas.append(casa.replace("\\", "/").path_join("iCloudDrive"))
+	candidatas += [casa.path_join("Google Drive"), casa.path_join("Google Drive/My Drive"), casa.path_join("OneDrive"),
+		casa.path_join("Dropbox"), casa.path_join("Library/Mobile Documents/com~apple~CloudDocs")]
+	for c in candidatas:
+		if DirAccess.dir_exists_absolute(c):
+			var t := tipo_carpeta(c)
+			if t == "" and "icloud" in c.to_lower() or "clouddocs" in c.to_lower():
+				t = "icloud"
+			res.append({"tipo": t, "nombre": str(TIPOS_CARPETA.get(t, c.get_file())), "ruta": c})
+	return res
+
+
+## En un equipo nuevo, con lo que dice la cuenta (proveedor carpeta de cierto tipo y perfil remoto),
+## busca la misma carpeta aquí y la conecta sola. Devuelve la ruta o "".
+func conectar_carpeta_como(pendiente: Dictionary) -> String:
+	var remoto := str(pendiente.get("remoto", ""))
+	var buscar: Array = []
+	if DirAccess.dir_exists_absolute(str(pendiente.get("carpeta", ""))):
+		buscar.append({"ruta": str(pendiente.carpeta)})
+	buscar += carpetas_sincronizadas().filter(func(c): return str(pendiente.get("tipo", "")) == "" or c.tipo == str(pendiente.get("tipo", "")))
+	for c in buscar:
+		if remoto != "" and DirAccess.dir_exists_absolute(str(c.ruta).path_join("Plaii/perfiles").path_join(remoto)):
+			conectar_carpeta(str(c.ruta))
+			Perfiles.poner(["nube", "remoto"], remoto)
+			Perfiles.poner(["nube_pendiente"], null)
+			return str(c.ruta)
+	return ""
 
 
 func desconectar() -> void:

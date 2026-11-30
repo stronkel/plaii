@@ -34,7 +34,7 @@ static func imagen_propia(id: String) -> Texture2D:
 	if _propias.has(id):
 		return _propias[id]
 	var t: Texture2D = null
-	var base := str(Config.obtener(["rutas", "biblioteca"], ""))
+	var base := PaqueteArte.dir_temas().get_base_dir()
 	if base != "":
 		for ext in ["png", "jpg", "webp"]:
 			var r := base.path_join("temas/sistemas/%s.%s" % [id, ext])
@@ -61,7 +61,7 @@ static func marco(id: String) -> Texture2D:
 	if _marcos.has(id):
 		return _marcos[id]
 	var t: Texture2D = null
-	var base := str(Config.obtener(["rutas", "biblioteca"], ""))
+	var base := PaqueteArte.dir_temas().get_base_dir()
 	if base != "":
 		t = _cargar(base.path_join("temas/marcos/%s.png" % id))
 	if t == null and str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si":

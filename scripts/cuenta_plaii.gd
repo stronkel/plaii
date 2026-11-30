@@ -198,7 +198,7 @@ static func datos_locales() -> Dictionary:
 		"tema": Perfiles.obtener(["tema"], null), "musica": Perfiles.obtener(["musica"], null), "fecha": int(Time.get_unix_time_from_system())}
 	var n = Perfiles.obtener(["nube"], {})
 	if typeof(n) == TYPE_DICTIONARY and str(n.get("proveedor", "")) != "":
-		d["nube"] = {"proveedor": str(n.proveedor), "cuenta": str(n.get("cuenta", "")),
+		d["nube"] = {"proveedor": str(n.proveedor), "cuenta": str(n.get("cuenta", "")), "tipo": str(n.get("tipo", Nube.tipo_carpeta(str(n.get("carpeta", ""))))),
 			"remoto": str(n.get("remoto", Perfiles.actual.get("id", ""))), "carpeta": str(n.get("carpeta", ""))}
 	for a in ARCHIVOS:
 		var f := Perfiles.archivo(a)

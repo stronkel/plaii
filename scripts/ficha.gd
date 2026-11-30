@@ -210,6 +210,17 @@ func _pintar() -> void:
 		origen.append(str(datos.publisher))
 	if not origen.is_empty():
 		lineas.append(" · ".join(origen))
+	var mas: Array[String] = []
+	if str(datos.get("genre", "")) != "":
+		mas.append(str(datos.genre))
+	if str(datos.get("franchise", "")) != "":
+		mas.append("saga " + str(datos.franchise))
+	if int(datos.get("players", 0)) > 1:
+		mas.append("hasta %d jugadores" % int(datos.players))
+	if str(datos.get("region", "")) != "":
+		mas.append(str(datos.region))
+	if not mas.is_empty():
+		lineas.append(" · ".join(mas))
 	if sistema_id == "windows":
 		lineas.append("Ejecutable: %s" % str(WindowsClasico.leer(juego.ruta).get("exe", "?")))
 	elif Integrado.puede(sistema_id):

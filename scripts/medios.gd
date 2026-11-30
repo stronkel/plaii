@@ -236,12 +236,28 @@ func _descargar(t: Dictionary) -> void:
 		urls = r.urls
 		if not r.get("info", {}).is_empty():
 			_guardar_info(t.sistema_id, t.juego, r.info)
+	# Sin clave: datos de la base de libretro (por hash: nombre exacto, año, género, saga…).
+	var juego_lr: Dictionary = t.juego
+	if _libretro_activo() and BaseLibretro.tiene(t.sistema_id):
+		var e := await _en_base_libretro(t.sistema_id, t.juego)
+		if not e.is_empty():
+			# Se completa lo que hubiera (iiDB no da género ni saga) sin pisarlo.
+			var datos: Dictionary = info(t.sistema_id, t.juego).duplicate()
+			var nuevos := BaseLibretro.a_info(e)
+			for k in nuevos:
+				if not datos.has(k) or str(datos.get("fuente", "")) == "libretro":
+					datos[k] = nuevos[k]
+			if datos.hash() != info(t.sistema_id, t.juego).hash():
+				_guardar_info(t.sistema_id, t.juego, datos)
+			# Con el nombre exacto No-Intro/Redump las carátulas aciertan a la primera.
+			juego_lr = t.juego.duplicate()
+			juego_lr["archivo"] = str(e.get("name", "")) + ".x"
 	# Sin clave: libretro-thumbnails (cajas y capturas; también si iiDB no tenía el juego).
 	if _libretro_activo() and MiniaturasLibretro.tiene(t.sistema_id):
 		for tipo in ["cover", "hero"]:
 			if urls.has(tipo) or (tipo == "hero" and not "hero" in pedidos):
 				continue
-			var u := await _buscar_en_libretro(t.sistema_id, t.juego, tipo)
+			var u := await _buscar_en_libretro(t.sistema_id, juego_lr, tipo)
 			if u != "":
 				urls[tipo] = {"url": u, "ext": "png"}
 	for tipo in ["cover", "hero"]:
@@ -295,6 +311,17 @@ func _extension(url: String, preferida: String) -> String:
 	if ext == "jpeg":
 		ext = "jpg"
 	return ext if ext in EXTENSIONES else "png"
+
+
+## Entrada de la base de libretro para este juego ({} si no está). El índice se prepara en un hilo.
+func _en_base_libretro(sistema_id: String, juego: Dictionary) -> Dictionary:
+	var idx: Dictionary = await BaseLibretro.indice(sistema_id, func(url: String):
+		var r := await _http(url, HTTPClient.METHOD_GET, PackedStringArray(), "")
+		return r)
+	if idx.is_empty():
+		return {}
+	var ident := await _calcular_identidad(str(juego.get("ruta", "")))
+	return BaseLibretro.buscar(idx, ident, str(juego.get("nombre", "")))
 
 
 ## URL de la imagen en libretro-thumbnails o "" (nombre exacto y, si no, el parecido de la lista).

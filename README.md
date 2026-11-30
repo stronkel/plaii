@@ -163,6 +163,22 @@ si hay más de un perfil, Plaii pregunta quién juega.
 - **Perfil infantil**: Mi perfil → «Perfil infantil» con PIN (se guarda solo su huella SHA-256). Minutos
   al día, juegos permitidos (Start → «Permitir» en cada juego desde un perfil adulto), sin Ajustes ni Media.
 
+## Datos de los juegos sin clave
+
+La base de datos de libretro (la de RetroArch, un `.rdb` por consola en GitHub) se baja una vez por
+consola a `user://libretro_db/` y se renueva al mes. Por hash (o nombre) da el nombre exacto
+No-Intro/Redump, año, desarrolladora, distribuidora, género, saga, jugadores y región; la ficha los
+enseña y las carátulas de libretro-thumbnails aciertan más con el nombre exacto. iiDB sigue siendo
+opcional (iconos cuadrados y fondos) y, si está, sus datos mandan.
+
+## Paquete de iconos y marcos
+
+Selector de consolas → Start → «Importar un paquete de iconos y marcos (.zip o carpeta)». Lee archivos
+como `Platform icon 692 (GameCube).png`, `Platform border 4725 (GameCube).png` o
+`Platform hero 1195 (Valve Steam).jpg` y los pone en `<biblioteca>/temas/sistemas`, `temas/marcos` y
+`temas/heroes`, que mandan sobre todo. El paquete entero queda en `temas/paquete/` para las consolas
+que Plaii aún no tiene. Al terminar dice qué consolas se quedan sin icono o sin marco.
+
 ## Tu perfil en otros equipos
 
 Dos formas de que, al instalar Plaii en un equipo nuevo, aparezca tu perfil con su foto, nombre,
@@ -184,6 +200,10 @@ favoritos y la nube donde están tus partidas:
   Windows puede pedir permiso en el cortafuegos la primera vez.
 
 Con la biblioteca en el NAS no hace falta ninguna de las dos: los perfiles ya están ahí.
+
+Nube sin configurar nada: si la nube del perfil es una carpeta que sincroniza el propio sistema (app
+de escritorio de Google Drive, OneDrive, Dropbox, iCloud o una carpeta del NAS), en el equipo nuevo
+Plaii la busca sola al entrar con la cuenta y baja las partidas.
 
 ## Experiencia de consola
 

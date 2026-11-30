@@ -144,6 +144,16 @@ func _tras_entrar(s: Dictionary) -> void:
 		return
 	await app.cuenta.aplicar_en_equipo(s, d)
 	app.perfil_cambiado()
+	# Si la nube es una carpeta sincronizada (Drive de escritorio, OneDrive, NAS…) y está también en
+	# este equipo, se conecta sola y se bajan las partidas.
+	var pend := CuentaPlaii.nube_pendiente()
+	if str(pend.get("proveedor", "")) == "carpeta" and app.nube.conectar_carpeta_como(pend) != "":
+		_titulo.text = "Hola, %s" % Perfiles.actual.get("nombre", "")
+		_texto.text = "Bajando tus partidas de %s…" % app.nube.descripcion()
+		await app.sincronizar_nube()
+		_texto.text = "Listo: tu perfil y tus partidas ya están en este equipo."
+		_poner_acciones([["Hecho", cerrar]])
+		return
 	_ofrecer_nube()
 
 

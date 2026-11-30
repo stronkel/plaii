@@ -64,6 +64,7 @@ func _construir() -> void:
 	_fila("marco", "Marco: %s  ◀ ▶" % _texto(im, "ninguno"))
 	var marcos_si := str(Config.obtener(["interfaz", "marcos"], "si")) == "si"
 	_fila("marcos", "Marcos en las carátulas: %s" % ("sí" if marcos_si else "no"))
+	_fila("importar", "Importar un paquete de iconos y marcos (.zip o carpeta)…")
 	_fila("carpeta", "Poner mis propias imágenes (abre la carpeta)")
 	var nota := Tema.etiqueta(13, Tema.TEXTO_SUAVE)
 	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -121,6 +122,17 @@ func _hacer(paso: int) -> void:
 			Emblemas.olvidar()
 			app.arte_plataforma.listo.emit()
 			_construir()
+		"importar":
+			app.elegir_carpeta("Paquete de iconos y marcos (.zip o carpeta)", OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), func(r: String):
+				var res := PaqueteArte.importar(r)
+				if res.has("error"):
+					app.mostrar_estado(str(res.error), true)
+					return
+				app.mostrar_estado("Paquete puesto en %d consolas%s." % [res.puestos.size(), (" · faltan: " + ", ".join(res.faltan)) if not res.faltan.is_empty() else ""])
+				if app.arte_plataforma:
+					app.arte_plataforma.listo.emit()
+				if is_inside_tree():
+					_construir(), "archivo", PackedStringArray(["zip"]))
 		"carpeta":
 			var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
 			var d := bib.path_join("temas") if bib != "" else ProjectSettings.globalize_path("user://temas")
