@@ -148,6 +148,7 @@ func _on_juego_cargado(ok: bool, mensaje: String) -> void:
 	if not ok or _clave_juego == "":
 		var h := _hash()
 		diagnostico = "RetroAchievements: no reconocido. Consola %d · archivo %s · hash %s · mensaje: %s" % [_consola_juego, _ruta_juego.get_file(), h if h != "" else "(no se pudo calcular)", mensaje]
+		print("[logros] ", diagnostico)
 		juego_listo.emit({"motivo": "RetroAchievements no reconoce este archivo (hash %s%s). Compáralo en la ficha del juego en retroachievements.org → «Supported Game Files»." % [h if h != "" else "?", (" · " + mensaje) if mensaje != "" else ""]})
 		_decir_versiones(_consola_juego, _nombre_juego)
 		return
@@ -163,6 +164,7 @@ func _on_juego_cargado(ok: bool, mensaje: String) -> void:
 		return
 	_guardar_juego()
 	diagnostico = "RetroAchievements: %s (id %d) · hash %s · memoria: %s" % [_juego_info.get("titulo", ""), int(_juego_info.get("id", 0)), _hash(), str(cliente.regiones_info())]
+	print("[logros] cargado: ", diagnostico, " · ", int(_juego_info.get("desbloqueados", 0)), "/", int(_juego_info.get("total", 0)))
 	juego_listo.emit(_juego_info)
 
 
@@ -171,12 +173,14 @@ func _on_juego_cargado(ok: bool, mensaje: String) -> void:
 func sin_memoria() -> bool:
 	var r := str(cliente.regiones_info()) if cliente else ""
 	diagnostico = diagnostico.get_slice(" · memoria:", 0) + " · memoria: " + r
+	print("[logros] memoria a los 15 s: ", r)
 	return r.begins_with("0 regiones") or " total 0" in r
 
 
 func _on_evento(tipo: String, datos: Dictionary) -> void:
 	match tipo:
 		"logro":
+			print("[logros] conseguido: ", datos.get("titulo", ""), " (", datos.get("id", ""), ")")
 			if _clave_juego != "":
 				_juego_info = cliente.juego()
 				_guardar_juego()
