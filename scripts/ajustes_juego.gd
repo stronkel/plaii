@@ -9,7 +9,7 @@ static var _cargado := ""
 
 static func archivo() -> String:
 	var b := str(Config.obtener(["rutas", "biblioteca"], ""))
-	return b.path_join("juegos.json") if b != "" and DirAccess.dir_exists_absolute(b) else ProjectSettings.globalize_path("user://juegos.json")
+	return b.path_join("juegos.json") if b != "" and DirAccess.dir_exists_absolute(b) else Datos.u("juegos.json")
 
 
 static func _cargar() -> void:

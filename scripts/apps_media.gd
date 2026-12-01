@@ -127,6 +127,6 @@ static func abrir(url: String, tele := false) -> Dictionary:
 	if nav.get("ruta") == "flatpak":
 		pid = OS.create_process("flatpak", ["run", nav.flatpak] + args)
 	else:
-		args.append("--user-data-dir=" + ProjectSettings.globalize_path("user://navegador"))
+		args.append("--user-data-dir=" + Datos.u("navegador"))
 		pid = OS.create_process(nav.ruta, args)
 	return {"ok": pid > 0, "pid": pid, "error": "" if pid > 0 else "No se pudo abrir el navegador."}

@@ -14,7 +14,7 @@ static var _indices := {}   # sistema → {md5: {}, crc: {}, nombre: {}}
 
 
 static func dir() -> String:
-	return ProjectSettings.globalize_path("user://libretro_db")
+	return Datos.u("libretro_db")
 
 
 static func tiene(sistema_id: String) -> bool:

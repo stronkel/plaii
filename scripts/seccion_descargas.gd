@@ -339,7 +339,7 @@ func _instalar_remoto(p: Dictionary) -> void:
 	app.mostrar_estado("Descargando «%s»…" % str(p.get("nombre", "")))
 	var http := HTTPRequest.new()
 	add_child(http)
-	var destino := ProjectSettings.globalize_path("user://paquete_descargado.zip")
+	var destino := Datos.u("paquete_descargado.zip")
 	http.download_file = destino
 	http.request(str(p.url))
 	var r: Array = await http.request_completed

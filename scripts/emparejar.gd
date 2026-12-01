@@ -138,7 +138,7 @@ func _empaquetar() -> PackedByteArray:
 			claves[k] = Config.clave(k)
 	if not claves.is_empty():
 		res["claves"] = claves
-	for ruta in [OS.get_executable_path().get_base_dir().path_join("nube.json"), "user://nube.json"]:
+	for ruta in [OS.get_executable_path().get_base_dir().path_join("nube.json"), Datos.u("nube.json")]:
 		if FileAccess.file_exists(ruta):
 			res["nube_claves"] = FileAccess.get_file_as_string(ruta)
 			break
@@ -243,8 +243,8 @@ func _instalar(d: Dictionary) -> void:
 			cambio = true
 	if cambio:
 		Config.guardar()
-	if d.has("nube_claves") and not FileAccess.file_exists("user://nube.json"):
-		var fn := FileAccess.open("user://nube.json", FileAccess.WRITE)
+	if d.has("nube_claves") and not FileAccess.file_exists(Datos.u("nube.json")):
+		var fn := FileAccess.open(Datos.u("nube.json"), FileAccess.WRITE)
 		if fn:
 			fn.store_string(str(d.nube_claves))
 	Perfiles.cambiar(str(p.id))

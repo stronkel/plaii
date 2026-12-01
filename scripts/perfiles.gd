@@ -18,7 +18,7 @@ static func base() -> String:
 	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
 	if bib != "" and DirAccess.dir_exists_absolute(bib):
 		return bib.path_join("perfiles")
-	return ProjectSettings.globalize_path("user://perfiles")
+	return Datos.u("perfiles")
 
 
 ## Lee la lista (o crea el perfil principal con los datos que ya hubiera) y elige el último usado.
@@ -27,7 +27,7 @@ static func cargar() -> void:
 	DirAccess.make_dir_recursive_absolute(_base)
 	var indice := _base.path_join("perfiles.json")
 	# Si la biblioteca se creó después, se traen los perfiles que había en este equipo.
-	var local := ProjectSettings.globalize_path("user://perfiles")
+	var local := Datos.u("perfiles")
 	if not FileAccess.file_exists(indice) and _base != local and FileAccess.file_exists(local.path_join("perfiles.json")):
 		_copiar_carpeta(local, _base)
 	lista = []
@@ -56,7 +56,7 @@ static func _crear_principal() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	# Lo que ya había en este equipo pasa a este perfil.
 	for archivo in ["favoritos.json", "actividad.json", "logros.json"]:
-		var viejo := ProjectSettings.globalize_path("user://" + archivo)
+		var viejo := Datos.u(archivo)
 		if FileAccess.file_exists(viejo) and not FileAccess.file_exists(dir.path_join(archivo)):
 			DirAccess.copy_absolute(viejo, dir.path_join(archivo))
 	var datos := {}

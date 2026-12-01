@@ -13,7 +13,7 @@ var aviso_emulador := false   # el servidor no conoce a Plaii como emulador: sol
 const CONSOLAS := {"gb": 4, "gbc": 6, "gba": 5, "nes": 7, "snes": 3, "md": 1, "ms": 11, "gg": 15,
 	"pce": 8, "pcecd": 76, "ps1": 12, "ps2": 21, "gc": 16, "psp": 41,
 	"n64": 2, "nds": 18, "dc": 40, "saturn": 39, "neogeo": 27, "arcade": 27}
-const DIR_INSIGNIAS := "user://logros/insignias"
+static var DIR_INSIGNIAS := Datos.u("logros/insignias")
 const VERSION := "0.11"
 
 var cliente   # ClienteLogros (de la extensión) o null
@@ -273,7 +273,7 @@ func _ra_web(api: String, params: Dictionary) -> Variant:
 func versiones_admitidas(consola: int, nombre: String) -> Array:
 	if not con_web():
 		return []
-	var cache := "user://ra_listas/%d.json" % consola
+	var cache := Datos.u("ra_listas/%d.json" % consola)
 	var lista = null
 	if FileAccess.file_exists(cache) and Time.get_unix_time_from_system() - FileAccess.get_modified_time(cache) < 7 * 86400:
 		lista = JSON.parse_string(FileAccess.get_file_as_string(cache))
@@ -281,7 +281,7 @@ func versiones_admitidas(consola: int, nombre: String) -> Array:
 		lista = await _ra_web("API_GetGameList.php", {"i": consola, "f": 1})
 		if typeof(lista) != TYPE_ARRAY:
 			return []
-		DirAccess.make_dir_recursive_absolute("user://ra_listas")
+		DirAccess.make_dir_recursive_absolute(Datos.u("ra_listas"))
 		var f := FileAccess.open(cache, FileAccess.WRITE)
 		if f:
 			f.store_string(JSON.stringify(lista.map(func(g): return {"ID": g.get("ID"), "Title": g.get("Title")})))

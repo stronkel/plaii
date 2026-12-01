@@ -13,7 +13,7 @@ static func destino() -> String:
 	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
 	if bib != "" and DirAccess.dir_exists_absolute(bib):
 		return bib.path_join("herramientas/dgVoodoo2")
-	return ProjectSettings.globalize_path("user://dgVoodoo2")
+	return Datos.u("dgVoodoo2")
 
 
 func descargar() -> void:
@@ -39,7 +39,7 @@ func descargar() -> void:
 	if zip.is_empty():
 		terminado.emit(false, "No se pudo descargar dgVoodoo2.")
 		return
-	var tmp := ProjectSettings.globalize_path("user://dgVoodoo2.zip")
+	var tmp := Datos.u("dgVoodoo2.zip")
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	f.store_buffer(zip)
 	f.close()

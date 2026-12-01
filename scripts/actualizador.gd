@@ -93,7 +93,7 @@ func instalar(app: Node) -> void:
 		return
 	ocupado = true
 	estado.emit("Bajando la versión %s…" % nueva.version)
-	var zip := ProjectSettings.globalize_path("user://actualizacion/%s" % nueva.nombre)
+	var zip := Datos.u("actualizacion/%s" % nueva.nombre)
 	DirAccess.make_dir_recursive_absolute(zip.get_base_dir())
 	# GitHub contesta con una redirección a un enlace firmado: se pide sin seguirla y se baja el
 	# archivo de ese enlace sin el token (el almacén rechaza peticiones que lo llevan).

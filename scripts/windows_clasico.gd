@@ -43,7 +43,7 @@ static func anadir(exe: String, nombre: String) -> String:
 
 static func dir_dgvoodoo() -> String:
 	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
-	for base in [bib.path_join("herramientas/dgVoodoo2"), ProjectSettings.globalize_path("user://dgVoodoo2")]:
+	for base in [bib.path_join("herramientas/dgVoodoo2"), Datos.u("dgVoodoo2")]:
 		for sub in ["MS/x86", "x86", ""]:
 			if FileAccess.file_exists(base.path_join(sub).path_join("DDraw.dll")):
 				return base.path_join(sub)

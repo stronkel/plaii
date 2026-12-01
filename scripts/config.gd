@@ -26,7 +26,7 @@ func _ready() -> void:
 ## Orden de búsqueda: user:// → junto al ejecutable → res://config (modo editor).
 func _candidatas_dispositivo() -> Array[String]:
 	return [
-		"user://" + NOMBRE_DISPOSITIVO,
+		Datos.u(NOMBRE_DISPOSITIVO),
 		OS.get_executable_path().get_base_dir().path_join(NOMBRE_DISPOSITIVO),
 		"res://config/" + NOMBRE_DISPOSITIVO,
 	]
@@ -71,7 +71,7 @@ func guardar() -> String:
 	var editable := ruta_dispositivo != "" and not (ruta_dispositivo.begins_with("res://") and not OS.has_feature("editor"))
 	if editable:
 		candidatas.append(ruta_dispositivo)
-	candidatas.append("user://" + NOMBRE_DISPOSITIVO)
+	candidatas.append(Datos.u(NOMBRE_DISPOSITIVO))
 	for ruta in candidatas:
 		var f := FileAccess.open(ruta, FileAccess.WRITE)
 		if f:

@@ -27,7 +27,7 @@ const TIPOS := {"icon": "sistemas", "border": "marcos", "hero": "heroes"}
 
 static func dir_temas() -> String:
 	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
-	return bib.path_join("temas") if bib != "" and DirAccess.dir_exists_absolute(bib) else ProjectSettings.globalize_path("user://temas")
+	return bib.path_join("temas") if bib != "" and DirAccess.dir_exists_absolute(bib) else Datos.u("temas")
 
 
 ## «Platform border 4725 (GameCube).png» → {tipo: "border", id: 4725, plataforma: "gamecube"} o {}.

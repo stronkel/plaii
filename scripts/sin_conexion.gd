@@ -17,7 +17,7 @@ var _cancelar := false
 
 static func carpeta() -> String:
 	var propia := str(Config.obtener(["rutas", "sin_conexion"], ""))
-	return propia if propia != "" else ProjectSettings.globalize_path("user://sin_conexion")
+	return propia if propia != "" else Datos.u("sin_conexion")
 
 
 ## Ruta relativa del juego dentro de la biblioteca (gba/Zelda.gba), o "" si no está en ella.

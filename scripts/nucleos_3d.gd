@@ -157,7 +157,7 @@ func descargar(sistema_id: String) -> bool:
 
 func _descargar(sistema_id: String) -> bool:
 	var info: Dictionary = lista()[sistema_id]
-	var destino := ProjectSettings.globalize_path("user://nucleos")
+	var destino := Datos.u("nucleos")
 	DirAccess.make_dir_recursive_absolute(destino)
 	progreso.emit("Descargando %s…" % info.nombre)
 	var zip := await _bajar(url_nucleo(info.nucleo))
@@ -174,7 +174,7 @@ func _descargar(sistema_id: String) -> bool:
 
 
 func _bajar(url: String) -> String:
-	var tmp := ProjectSettings.globalize_path("user://descargas")
+	var tmp := Datos.u("descargas")
 	DirAccess.make_dir_recursive_absolute(tmp)
 	var archivo := tmp.path_join(url.get_file())
 	var http := HTTPRequest.new()

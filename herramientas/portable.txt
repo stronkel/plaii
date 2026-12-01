@@ -1,0 +1,7 @@
+Plaii portable
+
+Mientras este archivo esté junto a Plaii.exe, Plaii guarda todo (perfiles, partidas, ajustes,
+carátulas…) en la carpeta «datos» de al lado, y no en %APPDATA%\Plaii. Así puedes llevarte la
+carpeta entera a un pendrive o a otro PC.
+
+Si lo borras, Plaii vuelve a usar %APPDATA%\Plaii (la carpeta «datos» no se toca).

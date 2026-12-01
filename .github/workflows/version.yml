@@ -95,22 +95,40 @@ jobs:
           # que aún no tiene permiso para repartirse en abierto. La privada lo lleva suelto en
           # incluido/consolas (una actualización pública no lo borra: se copia encima sin borrar).
           mkdir -p publico
-          (cd salida/windows && zip -qr ../../publico/Plaii-windows-$VERSION.zip .)
-          (cd salida/linux && zip -qr ../../publico/Plaii-linux-steamdeck-$VERSION.zip .)
+          sudo apt-get install -y -qq nsis > /dev/null
+          # Por cada destino (público sin el paquete de consolas; privado con él):
+          #  · Plaii-windows / Plaii-linux-steamdeck: lo que baja el actualizador de dentro de Plaii.
+          #  · Plaii-instalador-windows-…exe: instalador (en %LOCALAPPDATA%\Plaii, sin administrador).
+          #  · Plaii-portatil-win64-…zip: con portable.txt (datos junto al programa). Su nombre no lleva
+          #    «windows» para que el actualizador de la v46/v47 no lo coja y cambie dónde se guardan los datos.
+          empaquetar() {
+            d=$1
+            (cd salida/windows && zip -qr $d/Plaii-windows-$VERSION.zip .)
+            (cd salida/linux && zip -qr $d/Plaii-linux-steamdeck-$VERSION.zip .)
+            makensis -V2 -DVERSION=$VERSION -DORIGEN=$PWD/salida/windows -DSALIDA=$d/Plaii-instalador-windows-$VERSION.exe herramientas/instalador.nsi
+            cp herramientas/portable.txt salida/windows/
+            (cd salida/windows && zip -qr $d/Plaii-portatil-win64-$VERSION.zip .)
+            rm salida/windows/portable.txt
+          }
+          empaquetar $PWD/publico
           for so in windows linux; do mkdir -p salida/$so/incluido && cp -r incluido/consolas salida/$so/incluido/; done
-          (cd salida/windows && zip -qr ../../Plaii-windows-$VERSION.zip .)
-          (cd salida/linux && zip -qr ../../Plaii-linux-steamdeck-$VERSION.zip .)
+          empaquetar $PWD
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$VERSION" Plaii-*.zip --title "Plaii $VERSION" --notes "$(git log -1 --pretty=%B)" --target "$GITHUB_SHA"
+          gh release create "v$VERSION" Plaii-*.zip Plaii-*.exe --title "Plaii $VERSION" --notes "$(git log -1 --pretty=%B)" --target "$GITHUB_SHA"
       - name: Publicar en abierto (para que cualquiera se actualice desde Plaii)
         env:
           GH_TOKEN: ${{ secrets.PLAII_VERSIONES_TOKEN }}
         run: |
           if [ -z "$GH_TOKEN" ]; then echo "Sin PLAII_VERSIONES_TOKEN: no se publica en abierto"; exit 0; fi
-          gh release create "v$VERSION" publico/*.zip -R stronkel/plaii-versiones --title "Plaii $VERSION" --notes "$(git log -1 --pretty=%s)"
+          printf '%s\n' "**¿Qué bajo?**" "" \
+            "- **Windows:** \`Plaii-instalador-windows-$VERSION.exe\` (recomendado). Sin instalar: \`Plaii-portatil-win64-$VERSION.zip\` (descomprimir y abrir Plaii.exe; guarda todo en su carpeta)." \
+            "- **Steam Deck / Linux:** \`Plaii-linux-steamdeck-$VERSION.zip\`." \
+            "- \`Plaii-windows-$VERSION.zip\`: lo usa Plaii para actualizarse solo; no hace falta bajarlo." "" \
+            "Novedades: $(git log -1 --pretty=%s)" > notas.md
+          gh release create "v$VERSION" publico/* -R stronkel/plaii-versiones --title "Plaii $VERSION" --notes-file notas.md
 
   # Android: APK con la extensión, el plugin de la segunda pantalla y sin núcleos (se descargan
   # dentro de Plaii). Si algo falla aquí, las versiones de PC salen igual.

@@ -339,6 +339,17 @@ godot --headless --path . --export-release "Linux" build/linux/Plaii.x86_64
 Arranca a pantalla completa (F11 o Alt+Intro: ventana) y guarda sus datos en `%APPDATA%\Plaii`
 (Linux: `~/.local/share/Plaii`).
 
+**Descargas de cada versión** (GitHub Actions; en el repo público `stronkel/plaii-versiones`):
+- `Plaii-instalador-windows-NN.exe`: instalador NSIS (`herramientas/instalador.nsi`). Instala para el
+  usuario, sin administrador, en `%LOCALAPPDATA%\Plaii`, con accesos directos y desinstalador en
+  «Aplicaciones». Desinstalar deja partidas, perfiles y ajustes.
+- `Plaii-portatil-win64-NN.zip`: lleva `portable.txt`. Con ese archivo junto al .exe, todos los
+  datos van a la carpeta `datos` de al lado (`scripts/datos.gd`; toda ruta de datos pasa por
+  `Datos.u()`, nunca `user://` directo). Sirve igual en Linux creando `portable.txt` a mano.
+  El nombre no lleva «windows» a propósito: el actualizador de la v46/v47 coge el último zip con
+  «windows» y, si trajera `portable.txt`, cambiaría dónde se guardan los datos.
+- `Plaii-windows-NN.zip` / `Plaii-linux-steamdeck-NN.zip`: lo que baja el actualizador de Plaii.
+
 ## Ratón
 
 Todo se puede hacer también con ratón: clic para elegir y clic sobre lo ya elegido para abrir o jugar;

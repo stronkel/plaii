@@ -26,7 +26,7 @@ static func carpetas_nucleos() -> Array[String]:
 	if propia != "":
 		res.append(propia)
 	res.append(OS.get_executable_path().get_base_dir().path_join("nucleos"))
-	res.append(ProjectSettings.globalize_path("user://nucleos"))
+	res.append(Datos.u("nucleos"))
 	return res
 
 
@@ -56,7 +56,7 @@ static func etiqueta(sistema_id: String) -> String:
 static func dir_bios(sistema_id: String) -> String:
 	var base := str(Config.obtener(["rutas", "bios"], ""))
 	if base == "":
-		base = ProjectSettings.globalize_path("user://bios")
+		base = Datos.u("bios")
 	var dir := base.path_join(sistema_id)
 	DirAccess.make_dir_recursive_absolute(dir)
 	return dir
@@ -79,7 +79,7 @@ static func bios_que_falta(sistema_id: String) -> String:
 static func dir_guardado(sistema_id: String) -> String:
 	var base := str(Config.obtener(["rutas", "saves"], ""))
 	if base == "":
-		base = ProjectSettings.globalize_path("user://saves")
+		base = Datos.u("saves")
 	var dir := base.path_join(Perfiles.subcarpeta()).path_join(sistema_id)
 	DirAccess.make_dir_recursive_absolute(dir)
 	return dir
@@ -98,7 +98,7 @@ static func preparar_rom(ruta: String) -> String:
 		return ""
 	var datos := zip.read_file(mayor.nombre)
 	zip.close()
-	var dir := ProjectSettings.globalize_path("user://temporal")
+	var dir := Datos.u("temporal")
 	DirAccess.make_dir_recursive_absolute(dir)
 	# Mismo nombre base que el .zip, para que la partida guardada se llame igual.
 	var destino := dir.path_join(ruta.get_file().get_basename() + "." + mayor.nombre.get_extension())
@@ -138,7 +138,7 @@ static func dir_capturas() -> String:
 	if base == "" and str(Config.obtener(["rutas", "biblioteca"], "")) != "":
 		base = str(Config.obtener(["rutas", "biblioteca"], "")).path_join("capturas")
 	if base == "":
-		base = ProjectSettings.globalize_path("user://capturas")
+		base = Datos.u("capturas")
 	return base.path_join(Perfiles.subcarpeta())
 
 

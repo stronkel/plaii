@@ -108,7 +108,7 @@ func _guardar() -> void:
 		var l := FileAccess.get_file_as_string(log).split("\n")
 		texto += "\n\n== Final del registro ==\n" + "\n".join(l.slice(maxi(0, l.size() - 120)))
 	var destino := str(Config.obtener(["rutas", "biblioteca"], ""))
-	destino = destino if destino != "" and DirAccess.dir_exists_absolute(destino) else ProjectSettings.globalize_path("user://")
+	destino = destino if destino != "" and DirAccess.dir_exists_absolute(destino) else Datos.u("")
 	var ruta := destino.path_join("plaii-diagnostico-%s.txt" % Time.get_datetime_string_from_system().replace(":", "-"))
 	var f := FileAccess.open(ruta, FileAccess.WRITE)
 	if f:

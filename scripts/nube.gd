@@ -21,7 +21,7 @@ var _servidor: TCPServer
 
 
 func _ready() -> void:
-	for ruta in [OS.get_executable_path().get_base_dir().path_join("nube.json"), "user://nube.json", "res://config/nube.json"]:
+	for ruta in [OS.get_executable_path().get_base_dir().path_join("nube.json"), Datos.u("nube.json"), "res://config/nube.json"]:
 		if FileAccess.file_exists(ruta):
 			var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
 			if typeof(d) == TYPE_DICTIONARY:
@@ -268,7 +268,7 @@ func _locales() -> Dictionary:
 func _dir_saves() -> String:
 	var base := str(Config.obtener(["rutas", "saves"], ""))
 	if base == "":
-		base = ProjectSettings.globalize_path("user://saves")
+		base = Datos.u("saves")
 	return base.path_join(Perfiles.subcarpeta())
 
 
@@ -608,7 +608,7 @@ func perfiles_remotos() -> Array:
 		var nombre: String = id
 		var color := "#6d6af5"
 		if lista.has("perfil/perfil.json"):
-			var tmp := ProjectSettings.globalize_path("user://nube_tmp.json")
+			var tmp := Datos.u("nube_tmp.json")
 			if await _bajar("perfil/perfil.json", lista["perfil/perfil.json"], tmp):
 				var d = JSON.parse_string(FileAccess.get_file_as_string(tmp))
 				if typeof(d) == TYPE_DICTIONARY:

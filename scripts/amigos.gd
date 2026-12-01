@@ -203,7 +203,7 @@ func imagen(url: String) -> Texture2D:
 	if _imagenes.has(url):
 		return _imagenes[url]
 	_imagenes[url] = null
-	var ruta := "user://cache/social/%s.img" % url.md5_text()
+	var ruta := Datos.u("cache/social/%s.img" % url.md5_text())
 	if FileAccess.file_exists(ruta):
 		var t := _textura(FileAccess.get_file_as_bytes(ruta))
 		_imagenes[url] = t
@@ -223,7 +223,7 @@ func _bajar(url: String, ruta: String) -> void:
 	http.queue_free()
 	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200:
 		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://cache/social"))
+	DirAccess.make_dir_recursive_absolute(Datos.u("cache/social"))
 	var f := FileAccess.open(ruta, FileAccess.WRITE)
 	if f:
 		f.store_buffer(r[3])

@@ -9,7 +9,7 @@ extends Node
 signal cambiado(sistema_id: String)
 
 const CADA_S := 15.0
-const ARCHIVO := "user://huellas.json"
+static var ARCHIVO := Datos.u("huellas.json")
 const PROFUNDIDAD := 2
 
 var activo := true

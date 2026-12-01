@@ -348,7 +348,7 @@ func _construir() -> void:
 		_pintar(filas.size() - 1)
 	seleccion = clampi(seleccion, 0, filas.size() - 1)
 	_marcar()
-	_ruta_guardado.text = "Se guarda en: %s" % (Config.ruta_dispositivo if Config.ruta_dispositivo != "" else "user://dispositivo.json (al primer cambio)")
+	_ruta_guardado.text = "Se guarda en: %s" % (Config.ruta_dispositivo if Config.ruta_dispositivo != "" else Datos.u("dispositivo.json (al primer cambio)"))
 
 
 func _pintar(i: int) -> void:

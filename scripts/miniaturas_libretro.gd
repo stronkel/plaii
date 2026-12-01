@@ -99,7 +99,7 @@ static func mejor(lista: PackedStringArray, buscado: String, region: String) -> 
 
 
 static func archivo_lista(sistema_id: String, tipo: String) -> String:
-	return "user://cache/libretro/%s_%s.txt" % [sistema_id, CARPETAS.get(tipo, "Named_Boxarts")]
+	return Datos.u("cache/libretro/%s_%s.txt" % [sistema_id, CARPETAS.get(tipo, "Named_Boxarts")])
 
 
 ## Nombres de la lista cacheada (vacío si no hay o caducó).
@@ -122,7 +122,7 @@ static func leer_indice(html: String) -> PackedStringArray:
 
 
 static func guardar_lista(sistema_id: String, tipo: String, lista: PackedStringArray) -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://cache/libretro"))
+	DirAccess.make_dir_recursive_absolute(Datos.u("cache/libretro"))
 	var f := FileAccess.open(archivo_lista(sistema_id, tipo), FileAccess.WRITE)
 	if f:
 		f.store_string("\n".join(lista))

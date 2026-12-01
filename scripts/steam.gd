@@ -198,7 +198,7 @@ func actualizar_biblioteca() -> void:
 
 ## Sin clave: los juegos que el Steam de este equipo tiene en su biblioteca (también los no
 ## instalados), con el nombre de la tienda de Steam (pública, sin clave; se guarda para siempre).
-const NOMBRES_CACHE := "user://steam_nombres.json"
+static var NOMBRES_CACHE := Datos.u("steam_nombres.json")
 const TIENDA := "https://store.steampowered.com/api/appdetails?filters=basic&appids=%s"
 var _leyendo_biblioteca := false
 var estado_biblioteca := {}   # {total, leidos}: para Ajustes → Diagnóstico

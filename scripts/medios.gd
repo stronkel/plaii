@@ -20,8 +20,8 @@ const SLOT_IIDB := {"icon": "icon", "cover": "boxart", "hero": "hero", "banner":
 const SLOTS_OPCIONALES := ["banner", "hero"]
 static var _iidb_rechazados: Dictionary = {}
 const MAX_DESCARGAS := 2
-const ARCHIVO_SIN_CARATULA := "user://sin_caratula.json"
-const DIR_LOCAL := "user://medios"
+static var ARCHIVO_SIN_CARATULA := Datos.u("sin_caratula.json")
+static var DIR_LOCAL := Datos.u("medios")
 const INTERVALO_IIDB_MS := 1100  # la cuenta normal de iiDB admite 1 petición por segundo
 const PAUSA_LIMITE_S := 3.0       # espera tras un 429 antes de reintentar
 

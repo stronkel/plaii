@@ -20,7 +20,7 @@ var _pidiendo := false
 
 static func dir_cache() -> String:
 	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
-	var d := bib.path_join("temas/iidb") if bib != "" and DirAccess.dir_exists_absolute(bib) else ProjectSettings.globalize_path("user://temas/iidb")
+	var d := bib.path_join("temas/iidb") if bib != "" and DirAccess.dir_exists_absolute(bib) else Datos.u("temas/iidb")
 	return d
 
 

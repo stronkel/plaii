@@ -143,7 +143,7 @@ func _hacer(paso: int) -> void:
 					_construir(), "archivo", PackedStringArray(["zip"]))
 		"carpeta":
 			var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
-			var d := bib.path_join("temas") if bib != "" else ProjectSettings.globalize_path("user://temas")
+			var d := bib.path_join("temas") if bib != "" else Datos.u("temas")
 			DirAccess.make_dir_recursive_absolute(d.path_join("sistemas"))
 			DirAccess.make_dir_recursive_absolute(d.path_join("marcos"))
 			OS.shell_open(d)

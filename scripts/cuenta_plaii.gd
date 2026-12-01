@@ -289,7 +289,7 @@ func aplicar_en_equipo(s: Dictionary, d: Dictionary) -> Dictionary:
 		var tok := await _acceso(s)
 		var r := await _http(str(s.base) + "/_matrix/client/v1/media/download/%s/%s" % [partes[0], partes[1]], HTTPClient.METHOD_GET, {"Authorization": "Bearer " + tok})
 		if r.codigo == 200 and r.cuerpo.size() > 0:
-			var tmp := ProjectSettings.globalize_path("user://avatar_cuenta.png")
+			var tmp := Datos.u("avatar_cuenta.png")
 			var fa := FileAccess.open(tmp, FileAccess.WRITE)
 			if fa:
 				fa.store_buffer(r.cuerpo)

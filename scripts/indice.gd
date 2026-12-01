@@ -6,7 +6,7 @@ extends RefCounted
 
 
 static func _ruta(sistema_id: String) -> String:
-	return "user://indice_%s.json" % sistema_id
+	return Datos.u("indice_%s.json" % sistema_id)
 
 
 ## Copia compartida en la biblioteca (<biblioteca>/indice), con rutas portables: un dispositivo nuevo

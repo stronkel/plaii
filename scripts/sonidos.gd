@@ -97,7 +97,7 @@ static func carpeta_personal() -> String:
 	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
 	if bib != "":
 		return bib.path_join("musica")
-	return ProjectSettings.globalize_path("user://musica")
+	return Datos.u("musica")
 
 
 static func preparar_carpeta_personal() -> String:

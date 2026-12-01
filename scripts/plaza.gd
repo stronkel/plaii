@@ -21,7 +21,7 @@ var _grande: TextureRect
 
 static func dir_base() -> String:
 	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
-	return bib.path_join("plaza") if bib != "" and DirAccess.dir_exists_absolute(bib) else ProjectSettings.globalize_path("user://plaza")
+	return bib.path_join("plaza") if bib != "" and DirAccess.dir_exists_absolute(bib) else Datos.u("plaza")
 
 
 static func todos() -> Array:
