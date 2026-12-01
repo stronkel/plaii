@@ -19,7 +19,6 @@ var _lista: VBoxContainer
 var _tween: Tween
 var _ruta_guardado: Label
 var apartado := ""       # "" = lista de apartados; si no, el apartado abierto
-var _sel_apartados := 0
 
 ## Apartados de Ajustes: [id, nombre, icono, descripción].
 const APARTADOS := [
@@ -55,32 +54,75 @@ static func _grupo(def: Dictionary) -> String:
 	return "juego"
 
 
+## Columna lateral: Mandos (va a su sección) y los apartados.
+const LATERAL_MANDOS := ["mandos", "Mandos y jugadores", "mando", "Conectar, orden de los mandos y botones de cada consola"]
+
+var zona := "lateral"          # "lateral" (apartados) o "filas"
+var _sel_lat := 1              # 0 = Mandos; 1.. = APARTADOS
+var _items_lat: Array = []     # [{panel, icono, etiqueta}]
+var _descripcion: Label
+
+
 func _init(p_app: Node) -> void:
 	super(p_app)
-	var columna := VBoxContainer.new()
-	columna.set_anchors_preset(PRESET_FULL_RECT)
-	columna.add_theme_constant_override("separation", 8)
-	add_child(columna)
+	var fila := HBoxContainer.new()
+	fila.set_anchors_preset(PRESET_FULL_RECT)
+	fila.add_theme_constant_override("separation", 28)
+	add_child(fila)
 
+	# Lateral
+	var lat := VBoxContainer.new()
+	lat.custom_minimum_size.x = 290
+	lat.add_theme_constant_override("separation", 4)
+	fila.add_child(lat)
+	var opciones_lat: Array = [LATERAL_MANDOS] + APARTADOS
+	for k in opciones_lat.size():
+		var a: Array = opciones_lat[k]
+		var item := PanelContainer.new()
+		var caja := HBoxContainer.new()
+		caja.add_theme_constant_override("separation", 14)
+		item.add_child(caja)
+		var ic := Tema.icono(a[2], 26, Tema.TEXTO_SUAVE)
+		caja.add_child(ic)
+		var et := Tema.etiqueta(19, Tema.TEXTO_SUAVE, true)
+		et.text = a[1]
+		caja.add_child(et)
+		Tema.clicable(item, _on_lateral_pulsado.bind(k))
+		lat.add_child(item)
+		_items_lat.append({"panel": item, "icono": ic, "etiqueta": et})
+	var hueco := Control.new()
+	hueco.size_flags_vertical = SIZE_EXPAND_FILL
+	lat.add_child(hueco)
+	_ruta_guardado = Tema.etiqueta(12, Tema.TEXTO_TENUE)   # dónde se guarda (lo enseña Diagnóstico)
+	_ruta_guardado.visible = false
+	lat.add_child(_ruta_guardado)
+
+	# Contenido
+	var columna := VBoxContainer.new()
+	columna.size_flags_horizontal = SIZE_EXPAND_FILL
+	columna.add_theme_constant_override("separation", 8)
+	fila.add_child(columna)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.focus_mode = FOCUS_NONE
 	columna.add_child(_scroll)
-
 	var relleno := MarginContainer.new()
 	relleno.size_flags_horizontal = SIZE_EXPAND_FILL
 	for lado in ["left", "right", "top", "bottom"]:
-		relleno.add_theme_constant_override("margin_" + lado, 12)
+		relleno.add_theme_constant_override("margin_" + lado, 10)
 	_scroll.add_child(relleno)
 	_lista = VBoxContainer.new()
 	_lista.size_flags_horizontal = SIZE_EXPAND_FILL
-	_lista.add_theme_constant_override("separation", 10)
+	_lista.add_theme_constant_override("separation", 6)
 	relleno.add_child(_lista)
-
-	_ruta_guardado = Tema.etiqueta(14, Tema.TEXTO_SUAVE)
-	columna.add_child(_ruta_guardado)
+	_descripcion = Tema.etiqueta(15, Tema.TEXTO_SUAVE)
+	_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_descripcion.custom_minimum_size = Vector2(200, 40)
+	columna.add_child(_descripcion)
+	if OS.has_environment("PLAII_AJUSTES_PLANOS"):
+		zona = "filas"
 
 
 func al_mostrar() -> void:
@@ -88,16 +130,17 @@ func al_mostrar() -> void:
 
 
 func titulo() -> String:
-	for a in APARTADOS:
-		if a[0] == apartado:
-			return "Ajustes · " + a[1]
-	return "Ajustes"
+	if OS.has_environment("PLAII_AJUSTES_PLANOS"):
+		return "Ajustes"
+	return "Ajustes · " + _opcion_lat(_sel_lat)[1]
 
 
 func ayuda() -> Array:
 	if editando:
 		return [["B", "Cancelar"], ["Steam+X", "Teclado (Deck)"], ["Intro", "Guardar"]]
-	var b := ["B", "Inicio" if apartado == "" else "Volver"]
+	if zona == "lateral":
+		return [["B", "Inicio"], ["A", "Abrir"]]
+	var b := ["B", "Apartados"]
 	var def: Dictionary = filas[seleccion].def if seleccion < filas.size() else {}
 	match def.get("tipo", ""):
 		"texto":
@@ -105,13 +148,23 @@ func ayuda() -> Array:
 				return [b, ["Y", "Borrar"], ["X", "Pegar"], ["A", "Elegir…"]]
 			return [b, ["Y", "Borrar"], ["X", "Pegar"], ["A", "Escribir"]]
 		"opciones":
-			return [b, ["◀ ▶", "Cambiar"]]
+			return [b, ["A", "Cambiar"] if _binaria(def) else ["◀ ▶", "Cambiar"]]
 		_:
-			return [b, ["A", "Abrir" if str(def.get("accion", "")).begins_with("apartado") else "Ejecutar"]]
+			return [b, ["A", "Abrir"]]
 
 
 func ocupado() -> bool:
 	return editando
+
+
+static func _opcion_lat(k: int) -> Array:
+	return LATERAL_MANDOS if k == 0 else APARTADOS[k - 1]
+
+
+## Opción de sí / no: se pinta como interruptor.
+static func _binaria(def: Dictionary) -> bool:
+	var o: Array = def.get("opciones", [])
+	return o.size() == 2 and "si" in o and "no" in o
 
 
 # ---------- Definición de las filas ----------
@@ -291,95 +344,234 @@ func _emuladores_usados() -> Array:
 
 # ---------- Construcción y presentación ----------
 
+## Grupo de cada fila dentro de su apartado (cabecera de cada tarjeta), en el orden de GRUPOS.
+const GRUPOS := {
+	"biblioteca": ["Carpetas", "Añadir juegos", "Carátulas", "Organización"],
+	"perfil": ["Perfiles", "Nube", "Social"],
+	"cuentas": ["Carátulas y datos", "Steam", "RetroAchievements", "Apps y servicios"],
+	"pantalla": ["Pantalla", "Aspecto", "Juegos y menús"],
+	"sonido": ["Música y sonidos", "Mi música"],
+	"juego": ["Emulación", "Imagen", "En el juego"],
+}
+
+
+static func _subgrupo(def: Dictionary, ap: String) -> String:
+	var accion: String = def.get("accion", "")
+	var ruta: Array = def.get("ruta", [])
+	var r0: String = ruta[0] if ruta.size() > 0 else ""
+	var r1: String = ruta[1] if ruta.size() > 1 else ""
+	match ap:
+		"biblioteca":
+			if r1 in ["biblioteca", "roms", "media"] or accion in ["crear_biblioteca", "buscar_biblioteca"]:
+				return "Carpetas"
+			if accion in ["importar", "abrir_bandeja", "anadir_windows"] or r1 == "no_instalados":
+				return "Añadir juegos"
+			if r0 == "region_preferida" or r1 == "caratulas_libretro" or accion == "carátulas":
+				return "Carátulas"
+			return "Organización"
+		"perfil":
+			if accion in ["perfiles", "asistente"]:
+				return "Perfiles"
+			if accion == "nube":
+				return "Nube"
+			return "Social"
+		"cuentas":
+			if r1 in ["iidb", "steamgriddb"]:
+				return "Carátulas y datos"
+			if r0 == "steam" or r1 == "steam":
+				return "Steam"
+			if r1 in ["ra_web", "ra_hardcore"] or accion == "ra":
+				return "RetroAchievements"
+			return "Apps y servicios"
+		"pantalla":
+			if r1 in ["pantalla", "modo_tele", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla"]:
+				return "Pantalla"
+			if r0 == "tema" or r1 in ["fondo", "fondo_movimiento", "intro"]:
+				return "Aspecto"
+			return "Juegos y menús"
+		"sonido":
+			if accion == "mi_musica" or r1 == "musica" and r0 == "rutas":
+				return "Mi música"
+			return "Música y sonidos"
+		"juego":
+			if r1 in ["filtro_imagen", "formato", "escala_entera"]:
+				return "Imagen"
+			if r1 in ["integrado", "modo_3d", "hilo_nucleo"] or accion in ["nucleos", "modo_3d_reset", "bios"] or accion.begins_with("nucleos"):
+				return "Emulación"
+			return "En el juego"
+		"emuladores":
+			return str(def.etiqueta).get_slice(" · ", 0)
+	return ""
+
+
 func _construir() -> void:
-	for f in filas:
-		f.panel.queue_free()
+	for c in _lista.get_children():
+		c.queue_free()
 	filas.clear()
-	var defs: Array = []
-	if OS.has_environment("PLAII_AJUSTES_PLANOS"):   # pruebas automáticas: todas las filas seguidas
-		defs = _definiciones()
-	elif apartado == "":
-		defs.append({"tipo": "accion", "etiqueta": "Mandos y jugadores   ·   conectar, orden de los mandos, botones de cada consola", "accion": "ir_mandos"})
-		for a in APARTADOS:
-			defs.append({"tipo": "accion", "etiqueta": "%s   ·   %s" % [a[1], a[3]], "accion": "apartado:" + a[0]})
+	var planos := OS.has_environment("PLAII_AJUSTES_PLANOS")   # pruebas automáticas: todas las filas seguidas
+	var ap: String = "" if planos else str(_opcion_lat(_sel_lat)[0])
+	apartado = ap
+	# Grupos: [[cabecera, [defs]]]
+	var grupos: Array = []
+	if planos:
+		grupos.append(["", _definiciones()])
+	elif ap == "mandos" or ap == "diagnostico":
+		grupos.append(["", [{"tipo": "accion", "etiqueta": "Abrir " + str(_opcion_lat(_sel_lat)[1]).to_lower(),
+			"accion": "ir_mandos" if ap == "mandos" else "diagnostico", "pista": _opcion_lat(_sel_lat)[3]}]])
 	else:
-		defs.append({"tipo": "accion", "etiqueta": "‹  Volver a Ajustes", "accion": "volver"})
+		var orden: Array = GRUPOS.get(ap, [])
+		var por_grupo := {}
 		for d in _definiciones():
-			if _grupo(d) == apartado:
-				defs.append(d)
-	for def in defs:
-		var panel := PanelContainer.new()
-		var caja := HBoxContainer.new()
-		caja.add_theme_constant_override("separation", 16)
-		panel.add_child(caja)
-
-		var etiqueta := Tema.etiqueta(19, Tema.TEXTO, true)
-		etiqueta.text = def.etiqueta
-		etiqueta.custom_minimum_size.x = ANCHO_ETIQUETA if def.tipo != "accion" else 0
-		caja.add_child(etiqueta)
-
-		var valor := LineEdit.new()
-		valor.size_flags_horizontal = SIZE_EXPAND_FILL
-		valor.editable = false
-		valor.focus_mode = FOCUS_NONE
-		valor.mouse_filter = MOUSE_FILTER_IGNORE
-		valor.add_theme_font_size_override("font_size", 19)
-		for estilo in ["normal", "read_only", "focus"]:
-			var se := Tema.caja(Tema.SUPERFICIE_2, 12, 0, 2 if estilo == "focus" else 0, Tema.ACENTO, 0)
-			se.content_margin_left = 14
-			se.content_margin_right = 14
-			se.content_margin_top = 6
-			se.content_margin_bottom = 6
-			valor.add_theme_stylebox_override(estilo, se)
-		valor.add_theme_color_override("font_color", Tema.TEXTO)
-		valor.add_theme_color_override("font_uneditable_color", Tema.TEXTO)
-		valor.add_theme_color_override("font_placeholder_color", Tema.TEXTO_TENUE)
-		valor.add_theme_color_override("caret_color", Tema.ACENTO)
-		valor.visible = def.tipo != "accion"
-		valor.text_submitted.connect(func(_t): _terminar_edicion(true))
-		caja.add_child(valor)
-
-		var estado := Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
-		caja.add_child(estado)
-
-		Tema.clicable(panel, _on_fila_pulsada.bind(filas.size()))
-		_lista.add_child(panel)
-		filas.append({"def": def, "panel": panel, "valor": valor, "estado": estado})
-		_pintar(filas.size() - 1)
-	seleccion = clampi(seleccion, 0, filas.size() - 1)
+			if _grupo(d) != ap:
+				continue
+			var g := _subgrupo(d, ap)
+			if not por_grupo.has(g):
+				por_grupo[g] = []
+				if not g in orden:
+					orden = orden + [g]
+			por_grupo[g].append(d)
+		for g in orden:
+			if por_grupo.has(g):
+				grupos.append([g, por_grupo[g]])
+	for g in grupos:
+		if g[0] != "":
+			var cab := Tema.etiqueta(16, Tema.TEXTO_SUAVE, true)
+			cab.text = g[0]
+			var m := MarginContainer.new()
+			m.add_theme_constant_override("margin_left", 10)
+			m.add_theme_constant_override("margin_top", 10 if _lista.get_child_count() > 0 else 0)
+			m.add_child(cab)
+			_lista.add_child(m)
+		var tarjeta := PanelContainer.new()
+		var st := Tema.caja(Tema.SUPERFICIE, 18, 8)
+		st.set_content_margin_all(6)
+		tarjeta.add_theme_stylebox_override("panel", st)
+		_lista.add_child(tarjeta)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 2)
+		tarjeta.add_child(col)
+		for def in g[1]:
+			col.add_child(_fila(def, g[0]))
+	seleccion = clampi(seleccion, 0, maxi(filas.size() - 1, 0))
 	_marcar()
 	_ruta_guardado.text = "Se guarda en: %s" % (Config.ruta_dispositivo if Config.ruta_dispositivo != "" else Datos.u("dispositivo.json (al primer cambio)"))
+
+
+## Una fila: nombre a la izquierda; a la derecha el valor, ◀ opción ▶, un interruptor o «›».
+func _fila(def: Dictionary, grupo: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var caja := HBoxContainer.new()
+	caja.add_theme_constant_override("separation", 14)
+	panel.add_child(caja)
+	var nombre := str(def.etiqueta)
+	if grupo != "" and nombre.begins_with(grupo + " · "):
+		nombre = nombre.trim_prefix(grupo + " · ")
+		nombre = nombre.left(1).to_upper() + nombre.substr(1)
+	var etiqueta := Tema.etiqueta(18, Tema.TEXTO_SUAVE, true)
+	etiqueta.text = nombre
+	etiqueta.size_flags_horizontal = SIZE_EXPAND_FILL
+	etiqueta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	etiqueta.custom_minimum_size.x = 160
+	caja.add_child(etiqueta)
+
+	var estado := Tema.etiqueta(15, Tema.TEXTO_SUAVE, true)
+
+	var valor := LineEdit.new()
+	valor.editable = false
+	valor.focus_mode = FOCUS_NONE
+	valor.mouse_filter = MOUSE_FILTER_IGNORE
+	valor.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	valor.custom_minimum_size.x = 340
+	valor.add_theme_font_size_override("font_size", 17)
+	for e in ["normal", "read_only"]:
+		var sv := StyleBoxEmpty.new()
+		sv.content_margin_left = 6
+		sv.content_margin_right = 6
+		valor.add_theme_stylebox_override(e, sv)
+	var sf := Tema.caja(Tema.SUPERFICIE_2, 10, 0, 2, Tema.ACENTO, 0)
+	sf.content_margin_left = 12
+	sf.content_margin_right = 12
+	sf.content_margin_top = 4
+	sf.content_margin_bottom = 4
+	valor.add_theme_stylebox_override("focus", sf)
+	valor.add_theme_color_override("font_color", Tema.TEXTO_SUAVE)
+	valor.add_theme_color_override("font_uneditable_color", Tema.TEXTO_SUAVE)
+	valor.add_theme_color_override("font_placeholder_color", Tema.TEXTO_TENUE)
+	valor.add_theme_color_override("caret_color", Tema.ACENTO)
+	valor.text_submitted.connect(func(_t): _terminar_edicion(true))
+	valor.visible = def.tipo == "texto"
+	caja.add_child(valor)
+	caja.add_child(estado)
+
+	var opcion := Tema.etiqueta(17, Tema.TEXTO_SUAVE, true)
+	opcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	caja.add_child(opcion)
+
+	var interruptor := Interruptor.new()
+	interruptor.visible = def.tipo == "opciones" and _binaria(def)
+	caja.add_child(interruptor)
+
+	Tema.clicable(panel, _on_fila_pulsada.bind(filas.size()))
+	filas.append({"def": def, "panel": panel, "valor": valor, "estado": estado, "etiqueta": etiqueta,
+		"opcion": opcion, "interruptor": interruptor})
+	_pintar(filas.size() - 1)
+	return panel
 
 
 func _pintar(i: int) -> void:
 	var f: Dictionary = filas[i]
 	var def: Dictionary = f.def
+	var sel: bool = i == seleccion and zona == "filas"
+	f.opcion.visible = false
 	match def.tipo:
 		"texto":
 			var v: String = _leer(def)
 			if def.get("secreto", false) and v != "":
-				f.valor.text = "•••• •••• " + v.right(4)
+				f.valor.text = v.left(4) + "••••••••••••"
 			else:
 				f.valor.text = v
-			f.valor.placeholder_text = def.get("detectado", "") if def.get("detectado", "") != "" else def.get("pista", "")
+			f.valor.placeholder_text = def.get("detectado", "") if def.get("detectado", "") != "" else "Sin configurar"
 			_estado_ruta(f, def, v)
 			if v == "" and def.get("detectado", "") != "":
 				f.estado.text = "✓"
 				f.estado.add_theme_color_override("font_color", COLOR_OK)
 		"opciones":
 			var v: String = _leer(def)
-			var nombre: String = def.get("nombres", {}).get(v, v)
-			f.valor.text = "‹  %s  ›" % (nombre if nombre != "" else "Sin preferencia")
+			if _binaria(def):
+				f.interruptor.poner(v == "si")
+			else:
+				var nombre: String = def.get("nombres", {}).get(v, v)
+				nombre = nombre if nombre != "" else "Sin preferencia"
+				# Lo que va entre paréntesis o tras «:» se lee abajo, en la descripción.
+				var corto := nombre.get_slice(" (", 0).get_slice(":", 0)
+				f.opcion.text = ("◀  %s  ▶" % corto) if sel else corto
+				f.opcion.visible = true
 		"accion":
-			pass
+			f.opcion.text = "›"
+			f.opcion.visible = true
+
+
+## Texto de ayuda de la fila elegida (abajo).
+func _texto_descripcion() -> String:
+	if zona == "lateral":
+		return str(_opcion_lat(_sel_lat)[3])
+	if filas.is_empty():
+		return ""
+	var def: Dictionary = filas[seleccion].def
+	if def.tipo == "opciones":
+		var v := _leer(def)
+		var n: String = str(def.get("nombres", {}).get(v, v))
+		return n if n not in ["Sí", "No", ""] else str(def.get("pista", ""))
+	return str(def.get("pista", ""))
 
 
 func _estado_ruta(f: Dictionary, def: Dictionary, v: String) -> void:
 	f.estado.text = ""
+	f.valor.add_theme_color_override("font_placeholder_color", Tema.TEXTO_TENUE)
 	if v == "":
 		if def.ruta == ["rutas", "roms"] or def.ruta == ["claves", "iidb"]:
-			f.estado.text = "falta"
-			f.estado.add_theme_color_override("font_color", COLOR_MAL)
+			f.valor.placeholder_text = "Falta"
+			f.valor.add_theme_color_override("font_placeholder_color", COLOR_MAL)
 		return
 	var tipo: String = def.get("es_ruta", "")
 	if tipo == "":
@@ -395,27 +587,62 @@ func _estado_ruta(f: Dictionary, def: Dictionary, v: String) -> void:
 	f.estado.add_theme_color_override("font_color", COLOR_OK if existe else COLOR_MAL)
 
 
+
 func _marcar() -> void:
 	for i in filas.size():
-		var sel := i == seleccion
-		var s := Tema.caja(Tema.SUPERFICIE, 16, 10 if sel else 4, 3 if sel else 0, Tema.ACENTO)
+		var sel: bool = i == seleccion and zona == "filas"
+		var st: StyleBoxFlat
 		if sel:
-			s.shadow_color = Color(Tema.ACENTO, 0.25)
-		s.content_margin_left = 20
-		s.content_margin_right = 20
-		s.content_margin_top = 12
-		s.content_margin_bottom = 12
-		filas[i].panel.add_theme_stylebox_override("panel", s)
+			st = Tema.caja(Tema.SUPERFICIE, 14, 12, 3, Tema.ACENTO)
+			st.shadow_color = Color(Tema.ACENTO, 0.22)
+			st.shadow_offset = Vector2.ZERO
+			st.expand_margin_left = 4
+			st.expand_margin_right = 4
+		else:
+			st = StyleBoxFlat.new()
+			st.draw_center = false
+		st.content_margin_left = 22
+		st.content_margin_right = 22
+		st.content_margin_top = 13
+		st.content_margin_bottom = 13
+		filas[i].panel.add_theme_stylebox_override("panel", st)
+		filas[i].etiqueta.add_theme_color_override("font_color", Tema.TEXTO if sel else Tema.TEXTO_SUAVE)
+		for c in [filas[i].opcion]:
+			c.add_theme_color_override("font_color", Tema.TEXTO if sel else Tema.TEXTO_SUAVE)
+		_pintar(i)
+	for k in _items_lat.size():
+		var it: Dictionary = _items_lat[k]
+		var activo := k == _sel_lat
+		var st2: StyleBoxFlat
+		if activo and zona == "lateral":
+			st2 = Tema.caja(Tema.SUPERFICIE, 14, 10, 3, Tema.ACENTO)
+			st2.shadow_color = Color(Tema.ACENTO, 0.22)
+			st2.shadow_offset = Vector2.ZERO
+		else:
+			st2 = StyleBoxFlat.new()
+			st2.draw_center = false
+		st2.content_margin_left = 16
+		st2.content_margin_right = 16
+		st2.content_margin_top = 11
+		st2.content_margin_bottom = 11
+		it.panel.add_theme_stylebox_override("panel", st2)
+		var col := Tema.TEXTO if activo else Tema.TEXTO_SUAVE
+		it.etiqueta.add_theme_color_override("font_color", col)
+		it.icono.modulate = Tema.ACENTO if activo else Tema.TEXTO_SUAVE
+	_descripcion.text = _texto_descripcion()
 	_asegurar_visible.call_deferred()
 	app.actualizar_ayuda()
 
 
 func _asegurar_visible() -> void:
-	if filas.is_empty():
+	await get_tree().process_frame
+	if filas.is_empty() or zona != "filas":
+		if zona == "lateral":
+			_scroll.scroll_vertical = 0
 		return
 	var panel: Control = filas[seleccion].panel
-	var arriba := panel.position.y
-	var abajo := arriba + panel.size.y
+	var arriba := panel.global_position.y - _lista.global_position.y - 44   # con la cabecera del grupo
+	var abajo := panel.global_position.y - _lista.global_position.y + panel.size.y + 24
 	var actual := _scroll.scroll_vertical
 	var objetivo := actual
 	if arriba < actual:
@@ -427,12 +654,22 @@ func _asegurar_visible() -> void:
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(_scroll, "scroll_vertical", objetivo, 0.15)
+	_tween.tween_property(_scroll, "scroll_vertical", maxi(objetivo, 0), 0.15)
 
 
 # ---------- Entrada ----------
 
 func mover(d: Vector2i) -> void:
+	if zona == "lateral":
+		if d.y != 0:
+			var n := clampi(_sel_lat + d.y, 0, _items_lat.size() - 1)
+			if n != _sel_lat:
+				_sel_lat = n
+				seleccion = 0
+				_construir()
+		elif d.x > 0:
+			_entrar()
+		return
 	if filas.is_empty():
 		return
 	if d.y != 0:
@@ -443,17 +680,39 @@ func mover(d: Vector2i) -> void:
 		var actual: String = _leer(def)
 		var i := wrapi(def.opciones.find(actual) + d.x, 0, def.opciones.size())
 		_guardar_valor(def, def.opciones[i])
+		_marcar()
+	elif d.x < 0 and not OS.has_environment("PLAII_AJUSTES_PLANOS"):
+		_volver()
+
+
+## Del lateral a las filas (Mandos y Diagnóstico se abren directamente).
+func _entrar() -> void:
+	var id: String = _opcion_lat(_sel_lat)[0]
+	if id == "mandos":
+		app.ir_a(app.MANDOS)
+		return
+	if id == "diagnostico":
+		app.abrir_modal(VentanaDiagnostico.new(app))
+		return
+	if filas.is_empty():
+		return
+	zona = "filas"
+	seleccion = 0
+	_marcar()
 
 
 func _volver() -> void:
-	apartado = ""
-	seleccion = _sel_apartados
-	_construir()
-	app.actualizar_ayuda()
+	zona = "lateral"
+	_marcar()
 
 
 func entrada(event: InputEvent) -> bool:
-	if apartado != "" and event.is_action_pressed("ui_cancel") and not editando:
+	if zona == "lateral":
+		if event.is_action_pressed("ui_accept"):
+			_entrar()
+			return true
+		return false
+	if event.is_action_pressed("ui_cancel") and not editando and not OS.has_environment("PLAII_AJUSTES_PLANOS"):
 		_volver()
 		return true
 	if filas.is_empty():
@@ -495,11 +754,28 @@ func _input(event: InputEvent) -> void:
 		_terminar_edicion(false)
 
 
+## Ratón en el lateral: elige el apartado; otro clic (o Mandos / Diagnóstico) lo abre.
+func _on_lateral_pulsado(k: int) -> void:
+	if editando:
+		return
+	if k != _sel_lat:
+		_sel_lat = k
+		seleccion = 0
+		zona = "lateral"
+		_construir()
+		var id: String = _opcion_lat(k)[0]
+		if id == "mandos" or id == "diagnostico":
+			_entrar()
+	else:
+		_entrar()
+
+
 ## Ratón: un clic selecciona la fila; otro clic la edita / la cambia / la ejecuta.
 func _on_fila_pulsada(i: int) -> void:
 	if editando:
 		return
-	if i != seleccion:
+	if i != seleccion or zona != "filas":
+		zona = "filas"
 		seleccion = i
 		_marcar()
 	else:
@@ -593,19 +869,8 @@ func _guardar_valor(def: Dictionary, valor: String) -> void:
 
 
 func _ejecutar(accion: String) -> void:
-	if accion.begins_with("apartado:"):
-		var id := accion.get_slice(":", 1)
-		if id == "diagnostico":
-			app.abrir_modal(VentanaDiagnostico.new(app))
-			return
-		_sel_apartados = seleccion
-		apartado = id
-		seleccion = 1
-		_construir()
-		app.actualizar_ayuda()
-		return
-	if accion == "volver":
-		_volver()
+	if accion == "diagnostico":
+		app.abrir_modal(VentanaDiagnostico.new(app))
 		return
 	match accion:
 		"crear_biblioteca":
@@ -698,3 +963,36 @@ func _ejecutar(accion: String) -> void:
 			app.medios.olvidar_sin_caratula()
 			app.configuracion_cambiada()
 			app.mostrar_estado("Se volverán a buscar las carátulas que faltaban.")
+
+
+## Interruptor de sí / no.
+class Interruptor extends Control:
+	var encendido := false
+	var _t := 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(52, 30)
+		size_flags_vertical = SIZE_SHRINK_CENTER
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func poner(si: bool) -> void:
+		if si == encendido and is_inside_tree():
+			return
+		encendido = si
+		if is_inside_tree():
+			create_tween().tween_method(func(x: float):
+				_t = x
+				queue_redraw(), _t, 1.0 if si else 0.0, 0.12)
+		else:
+			_t = 1.0 if si else 0.0
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, custom_minimum_size)
+		var fondo := Tema.TEXTO_TENUE.lerp(Tema.OK, _t)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = fondo
+		sb.set_corner_radius_all(15)
+		sb.anti_aliasing = true
+		draw_style_box(sb, r)
+		var x := lerpf(15.0, r.size.x - 15.0, _t)
+		draw_circle(Vector2(x, 15), 12.0, Color.WHITE, true, -1.0, true)

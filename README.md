@@ -25,7 +25,7 @@ Descargas.
   cambian solas: disco, USB, «Jugar a continuación», último logro, Vídeo y apps, la Plaza, streaming.
   Cruceta por el mosaico (▲ arriba del todo: tu perfil), A abre, X apunta/quita de «Jugar a
   continuación», Y busca en toda la biblioteca, Start opciones del juego.
-- **Tus páginas de Inicio** (LT/RT): rejilla de 6 × 3 con tarjetas de 1×1, 2×1, 1×2, 2×2, 3×1, 3×2,
+- **Tus páginas de Inicio** (LT/RT, o ◀ ▶ al llegar al borde, o las flechas laterales con el ratón): rejilla de 6 × 3 con tarjetas de 1×1, 2×1, 1×2, 2×2, 3×1, 3×2,
   1×3 o 2×3: juegos, consolas, apps de vídeo y «Vídeo y apps». Se anclan con Start → «Anclar a Inicio»
   (en un juego, en el menú de una consola) o Y en una app de Vídeo y apps. **View** edita la página:
   A coge y suelta, la cruceta mueve, Y cambia el tamaño, X quita, LT/RT con una cogida la lleva a la
@@ -79,6 +79,9 @@ Descargas.
   logros (conseguidos primero, con fecha); A en un logro abre su detalle (descripción, puntos, fecha,
   progreso y rareza). X juega.
 - **Ajustes**: carpeta de ROMs y de medios, claves de iiDB y SteamGridDB, región, emuladores y streaming.
+  Columna de apartados a la izquierda (▲▼ elige, A o ▶ entra, B vuelve) y, a la derecha, tarjetas
+  por grupo con filas «nombre · valor»: interruptor en las de sí/no, ◀ opción ▶ en las de varias,
+  «›» en las acciones. Abajo, la explicación de la fila elegida.
   Todo se guarda al momento en `dispositivo.json` de este equipo (nunca en el repo).
   - **A** escribe (en la Steam Deck, Steam + X abre el teclado), **X pega del portapapeles**, **Y borra**.
   - Pegar es la forma cómoda de poner la clave de iiDB: cópiala de accounts.iisu.network y pulsa X.

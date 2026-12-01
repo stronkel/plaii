@@ -24,6 +24,8 @@ var _bienvenida: PanelContainer
 var pagina := 0                 # 0 = la automática; 1… las del usuario
 var vista_pagina: PaginaInicio
 var _puntos: HBoxContainer
+var _marco: Panel              # contorno de selección (fuera de la tarjeta: encaja con su forma)
+var _flechas: Array = []       # [◀, ▶] para pasar de página con el ratón
 
 
 func _init(p_app: Node) -> void:
@@ -45,7 +47,18 @@ func _init(p_app: Node) -> void:
 	_puntos.offset_bottom = -4
 	_puntos.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_puntos)
+	_marco = Panel.new()
+	_marco.mouse_filter = MOUSE_FILTER_IGNORE
+	_marco.z_index = 1
+	_marco.visible = false
+	_lienzo.add_child(_marco)
+	for paso in [-1, 1]:
+		var f := FlechaPagina.new(paso)
+		f.pulsada.connect(_paso_flecha)
+		add_child(f)
+		_flechas.append(f)
 	resized.connect(_colocar)
+	resized.connect(_colocar_flechas)
 
 
 func _ready() -> void:
@@ -85,6 +98,7 @@ func _al_cambiar_paginas() -> void:
 
 
 func _pintar_puntos(n: int) -> void:
+	_colocar_flechas()
 	for c in _puntos.get_children():
 		_puntos.remove_child(c)
 		c.queue_free()
@@ -96,6 +110,42 @@ func _pintar_puntos(n: int) -> void:
 			p.add_theme_stylebox_override("panel", Tema.pildora(Tema.ACENTO if i == pagina else Color(Tema.TEXTO_SUAVE, 0.45), 5, 0))
 			p.mouse_filter = MOUSE_FILTER_IGNORE
 			_puntos.add_child(p)
+
+
+## ◀ ▶ a los lados (ratón): solo si hay página en ese lado.
+func _colocar_flechas() -> void:
+	var n := InicioPaginas.cargar().size()
+	for f in _flechas:
+		f.visible = n > 0 and ((f.paso < 0 and pagina > 0) or (f.paso > 0 and pagina < n))
+		f.size = Vector2(44, 64)
+		f.position = Vector2(4 if f.paso < 0 else size.x - 48, (size.y - ALTO_PUNTOS) / 2.0 - 32)
+
+
+func _paso_flecha(paso: int) -> void:
+	if en_avatar:
+		_salir_avatar()
+	_pasar_a(pagina + paso)
+
+
+## Página de al lado sin dar la vuelta (cruceta, teclado y flechas); los gatillos sí la dan.
+func _pasar_a(destino: int) -> bool:
+	var n := InicioPaginas.cargar().size()
+	if n == 0 or destino < 0 or destino > n or (pagina > 0 and vista_pagina.editando):
+		return false
+	var de := pagina
+	pagina = destino
+	vista_pagina.sel = 0
+	_mostrar_pagina()
+	if pagina == 0 and de > pagina:
+		# Volviendo desde la derecha: se queda en la tarjeta más a la derecha.
+		var mejor := sel
+		for i in tarjetas.size():
+			if tarjetas[i].get("rect", Rect2()).end.x > tarjetas[mejor].get("rect", Rect2()).end.x + 1:
+				mejor = i
+		sel = mejor
+		_marcar()
+	app.sonidos.tocar("mover")
+	return true
 
 
 func _cambiar_pagina(paso: int) -> void:
@@ -514,6 +564,7 @@ func _colocar() -> void:
 				n.position = Vector2(x0 + j * (w + HUECO), y0 + alto_arriba + HUECO)
 				n.size = Vector2(w, alto_anchas)
 		t["rect"] = Rect2(n.position, n.size * n.scale)
+	_poner_marco()
 
 
 func _marcar() -> void:
@@ -524,19 +575,23 @@ func _marcar() -> void:
 			t.nodo.seleccionar(activa)
 		else:
 			t.nodo.modulate = Color.WHITE
-			var marco: Panel = t.get("marco")
-			if marco == null:
-				marco = Panel.new()
-				marco.add_theme_stylebox_override("panel", Tema.seleccion(26 if t.tipo in ["seguir", "bienvenida"] else 22))
-				marco.set_anchors_preset(PRESET_FULL_RECT)
-				marco.mouse_filter = MOUSE_FILTER_IGNORE
-				marco.z_index = 1
-				t.nodo.add_child(marco)
-				t["marco"] = marco
-			marco.visible = activa
+	_poner_marco()
 	if app.actual == app.INICIO:
 		app.titulo.text = titulo()
 	app.actualizar_ayuda()
+
+
+## El contorno va en el lienzo, encima del rectángulo entero de la tarjeta elegida (no dentro de
+## ella: dentro de un PanelContainer heredaba sus márgenes y quedaba más pequeño que la tarjeta).
+func _poner_marco() -> void:
+	var t := _sel()
+	var ver: bool = not en_avatar and not t.is_empty() and not (t.nodo is Tarjeta) and t.has("rect")
+	_marco.visible = ver
+	if ver:
+		_marco.add_theme_stylebox_override("panel", Tema.seleccion(26 if t.tipo in ["seguir", "bienvenida"] else 22))
+		_marco.position = t.rect.position
+		_marco.size = t.rect.size
+		_lienzo.move_child(_marco, -1)
 
 
 func _sel() -> Dictionary:
@@ -584,9 +639,12 @@ func mover(d: Vector2i) -> void:
 			_salir_avatar()
 		return
 	if pagina > 0:
-		if not vista_pagina.mover(d) and d.y < 0 and not vista_pagina.editando:
-			en_avatar = true
-			app.marcar_avatar(true)
+		if not vista_pagina.mover(d) and not vista_pagina.editando:
+			if d.y < 0:
+				en_avatar = true
+				app.marcar_avatar(true)
+			elif d.x != 0:
+				_pasar_a(pagina + d.x)
 		return
 	if tarjetas.is_empty():
 		return
@@ -598,6 +656,11 @@ func mover(d: Vector2i) -> void:
 		if i == sel:
 			continue
 		var r: Rect2 = tarjetas[i].get("rect", Rect2())
+		# Solo cuenta lo que está entero más allá del borde (arriba desde «Seguir jugando» no
+		# son los juegos de su derecha, que empiezan a su misma altura: es el perfil).
+		if (d.y < 0 and r.end.y > actual.position.y + 4) or (d.y > 0 and r.position.y < actual.end.y - 4) \
+				or (d.x < 0 and r.end.x > actual.position.x + 4) or (d.x > 0 and r.position.x < actual.end.x - 4):
+			continue
 		var o := r.get_center() - c
 		var adelante := o.x * d.x + o.y * d.y
 		if adelante <= 4.0:
@@ -610,6 +673,8 @@ func mover(d: Vector2i) -> void:
 	if mejor >= 0:
 		sel = mejor
 		_marcar()
+	elif d.x != 0:
+		_pasar_a(pagina + d.x)
 	elif d.y < 0:
 		en_avatar = true
 		app.marcar_avatar(true)
@@ -705,3 +770,39 @@ func entrada(event: InputEvent) -> bool:
 		app.abrir_modal(MenuJuego.new(app, self, t.sistema, t.juego))
 		return true
 	return false
+
+
+## Flecha lateral para pasar de página con el ratón.
+class FlechaPagina extends Control:
+	signal pulsada(paso: int)
+	var paso := 1
+	var _encima := false
+
+	func _init(p_paso: int) -> void:
+		paso = p_paso
+		visible = false
+		mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		mouse_entered.connect(func():
+			_encima = true
+			queue_redraw())
+		mouse_exited.connect(func():
+			_encima = false
+			queue_redraw())
+
+	func _gui_input(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			pulsada.emit(paso)
+
+	func _draw() -> void:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(Tema.SUPERFICIE, 0.95 if _encima else 0.7)
+		sb.set_corner_radius_all(16)
+		sb.shadow_color = Tema.SOMBRA
+		sb.shadow_size = 6
+		sb.anti_aliasing = true
+		draw_style_box(sb, Rect2(Vector2.ZERO, size))
+		var c := size / 2.0
+		var w := 9.0 * paso
+		var col := Tema.ACENTO if _encima else Tema.TEXTO_SUAVE
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-w, -13), c + Vector2(-w, 13), c + Vector2(w, 0)]), col)

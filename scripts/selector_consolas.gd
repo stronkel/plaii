@@ -152,11 +152,47 @@ static func heroe(id: String) -> Texture2D:
 	return t
 
 
+## Sin fondo propio de la consola: el arte (hero o banner) del último juego jugado de esa consola
+## o, si no, del primero que lo tenga. Así ninguna consola se queda sin fondo.
+static var _de_juego := {}
+
+
+func _fondo_de(id: String) -> Texture2D:
+	var t := heroe(id)
+	if t != null:
+		return t
+	if _de_juego.has(id):
+		return _de_juego[id]
+	var lista: Array = []
+	var por_ruta := {}
+	for j in Indice.cargar(id):
+		por_ruta[str(j.get("ruta", ""))] = j
+	for r in Actividad.recientes(80):
+		if r.sistema == id and por_ruta.has(r.ruta):
+			lista.append(por_ruta[r.ruta])
+	lista.append_array(Indice.cargar(id).slice(0, 24))
+	for j in lista:
+		for tipo in ["hero", "banner"]:
+			var ruta: String = app.medios._buscar_local(id, j, tipo)
+			if ruta == "":
+				continue
+			var img := Image.load_from_file(ruta)
+			if img == null:
+				continue
+			if img.get_width() > 1920:
+				img.resize(1920, int(1920.0 * img.get_height() / img.get_width()))
+			t = ImageTexture.create_from_image(img)
+			_de_juego[id] = t
+			return t
+	_de_juego[id] = null
+	return null
+
+
 func _poner_fondo(id: String) -> void:
 	if id == _fondo_id:
 		return
 	_fondo_id = id
-	var t := heroe(id)
+	var t := _fondo_de(id)
 	var tw := _fondo.create_tween()
 	tw.tween_property(_fondo, "modulate:a", 0.0, 0.12)
 	tw.tween_callback(func(): _fondo.texture = t)
