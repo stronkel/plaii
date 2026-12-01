@@ -372,6 +372,7 @@ scripts/carrusel.gd             # carrusel horizontal en bucle (Inicio)
 scripts/fila_iconos.gd          # fila de iconos redondos (sistemas y streaming en Inicio)
 scripts/lista_vertical.gd       # lista vertical estilo XMB (sistemas y juegos)
 iconos/*.svg                    # iconos propios
+iconos/dock/*.svg               # iconos en relieve del dock (herramientas/generar_iconos_dock.py)
 scripts/seccion.gd              # base de las secciones
 scripts/seccion_inicio.gd       # Inicio: carrusel + iconos de sistemas y streaming
 scripts/seccion_juegos.gd       # Juegos: sistemas → juegos, vistas lista y cuadrícula, escaneo en segundo plano
