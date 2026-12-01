@@ -66,6 +66,11 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/${GODOT}.stable
           unzip -q plantillas.tpz -d tmp && mv tmp/templates/* ~/.local/share/godot/export_templates/${GODOT}.stable/
           echo "GODOT_BIN=$PWD/Godot_v${GODOT}-stable_linux.x86_64" >> $GITHUB_ENV
+      - name: Apps de nube de Plaii (secreto PLAII_NUBE_JSON, opcional)
+        env:
+          NUBE: ${{ secrets.PLAII_NUBE_JSON }}
+        run: |
+          if [ -n "$NUBE" ]; then printf '%s' "$NUBE" > config/nube.json; echo "nube.json incluido"; fi
       - name: Exportar
         run: |
           mkdir -p salida/windows salida/linux
@@ -170,6 +175,11 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> $GITHUB_ENV
           mkdir -p ~/.config/godot
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.7.tres
+      - name: Apps de nube de Plaii (secreto PLAII_NUBE_JSON, opcional)
+        env:
+          NUBE: ${{ secrets.PLAII_NUBE_JSON }}
+        run: |
+          if [ -n "$NUBE" ]; then printf '%s' "$NUBE" > config/nube.json; echo "nube.json incluido"; fi
       - name: Exportar APK
         run: |
           $GODOT_BIN --headless --path . --import || true

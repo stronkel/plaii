@@ -239,6 +239,15 @@ que Plaii aún no tiene. Al terminar dice qué consolas se quedan sin icono o si
 
 ## Tu perfil en otros equipos
 
+Las claves de servicios (iiDB, SteamGridDB, Steam, RetroAchievements, Discord) viajan con el perfil
+en `claves.json` (carpeta del perfil: en el NAS si hay biblioteca, y en la nube del perfil); nunca en
+la cuenta de Plaii (Matrix no cifra). Gana la última cambiada (`scripts/claves_viajeras.gd`).
+
+Apps registradas para la nube: Google (proyecto «Plaii», cliente «TVs y dispositivos de entrada
+limitada», permiso `drive.file`, en producción) y Dropbox (app «Plaii», carpeta de aplicación, PKCE,
+vuelta a `http://127.0.0.1:53682/`). Sus datos van en el secreto `PLAII_NUBE_JSON` de GitHub Actions,
+que genera `config/nube.json` al compilar. Página y privacidad: https://stronkel.github.io/plaii-versiones/
+
 Con la cuenta de Plaii viajan también las páginas de Inicio y dónde está la biblioteca: cada equipo
 trae al arrancar lo que se cambió en otro (gana lo último guardado). Si este equipo no tiene biblioteca
 y la ruta de la cuenta existe aquí (el NAS montado igual), se usa sola. El arte de consola de un

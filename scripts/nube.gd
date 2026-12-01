@@ -10,7 +10,7 @@ signal estado(texto: String)
 signal sesion_cambiada
 signal codigo_google(codigo: String, url: String)
 
-const ARCHIVOS_PERFIL := ["perfil.json", "favoritos.json", "actividad.json", "logros.json"]
+const ARCHIVOS_PERFIL := ["perfil.json", "favoritos.json", "actividad.json", "logros.json", "inicio.json", "claves.json"]
 const NOMBRES := {"": "Ninguna", "carpeta": "Carpeta sincronizada", "google": "Google Drive", "dropbox": "Dropbox"}
 const PUERTO_DROPBOX := 53682
 
@@ -106,6 +106,8 @@ static func carpetas_sincronizadas() -> Array:
 			if OS.get_environment(v) != "":
 				candidatas.append(OS.get_environment(v).replace("\\", "/"))
 		candidatas.append(casa.replace("\\", "/").path_join("iCloudDrive"))
+	# Dropbox con la app de Plaii: su carpeta propia (Apps/Plaii) es la misma que usa la conexión directa.
+	candidatas += [casa.path_join("Dropbox/Apps/Plaii"), casa.path_join("Dropbox/Aplicaciones/Plaii")]
 	candidatas += [casa.path_join("Google Drive"), casa.path_join("Google Drive/My Drive"), casa.path_join("OneDrive"),
 		casa.path_join("Dropbox"), casa.path_join("Library/Mobile Documents/com~apple~CloudDocs")]
 	for c in candidatas:

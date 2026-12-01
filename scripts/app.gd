@@ -99,6 +99,7 @@ func _ready() -> void:
 	add_child(mando_pc)
 	medios.aviso.connect(func(t): mostrar_estado(t, true))
 	Perfiles.cargar()
+	ClavesViajeras.sincronizar()
 	_tema_del_perfil()
 	sonidos = Sonidos.new()
 	add_child(sonidos)
@@ -885,6 +886,8 @@ func aplicar_tema() -> void:
 func perfil_cambiado() -> void:
 	_cuenta_huella = ""
 	await sincronizar_nube(false)
+	if ClavesViajeras.sincronizar():
+		configuracion_cambiada()
 	await traer_cuenta()
 	if _tema_del_perfil():
 		if get_tree().current_scene == self:
@@ -939,6 +942,9 @@ func sincronizar_nube(recargar := true) -> void:
 	var r: Dictionary = await nube.sincronizar()
 	if r.get("bajados", 0) > 0:
 		Perfiles.recargar_actual()
+		if ClavesViajeras.sincronizar():
+			medios.olvidar_sin_caratula()
+			configuracion_cambiada()
 		if recargar:
 			_pintar_avatar()
 			logros.cambiar_perfil()

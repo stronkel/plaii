@@ -859,6 +859,8 @@ func _guardar_valor(def: Dictionary, valor: String) -> void:
 	else:
 		valor = valor.strip_edges()
 	Config.poner(def.ruta, valor)
+	if def.ruta[0] == "claves":
+		ClavesViajeras.sincronizar()   # al perfil: llega a los demás aparatos por el NAS o la nube
 	var ruta := Config.guardar()
 	_pintar(seleccion)
 	_ruta_guardado.text = "Se guarda en: %s" % ruta
