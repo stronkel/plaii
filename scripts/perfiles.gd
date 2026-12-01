@@ -114,6 +114,18 @@ static func archivo(nombre: String) -> String:
 	return dir.path_join(nombre)
 
 
+## ¿Algún perfil de este equipo tiene ya su cuenta de Plaii conectada?
+static func alguno_con_cuenta() -> bool:
+	if actual.is_empty():
+		cargar()
+	for p in lista:
+		var r := _base.path_join(str(p.id)).path_join("perfil.json")
+		var d = JSON.parse_string(FileAccess.get_file_as_string(r)) if FileAccess.file_exists(r) else null
+		if typeof(d) == TYPE_DICTIONARY and typeof(d.get("cuenta")) == TYPE_DICTIONARY and str(d.cuenta.get("acceso", "")) != "":
+			return true
+	return false
+
+
 ## Subcarpeta de partidas y capturas: "" para el principal, el id para los demás.
 static func subcarpeta() -> String:
 	if actual.is_empty():

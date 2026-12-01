@@ -6,6 +6,8 @@ extends Control
 ##  · "recibir": traer el perfil de otro equipo de casa con su código.
 ##  · "enviar":  enseñar el código para pasar este perfil a otro equipo.
 
+signal cerrada
+
 var app: Node
 var modo := ""
 var _titulo: Label
@@ -35,6 +37,7 @@ func _init(p_app: Node, p_modo: String) -> void:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", Tema.caja(Tema.FONDO, 28, 26, 0, Tema.ACENTO, 22))
 	centro.add_child(panel)
+	AjusteVentana.aplicar(self, panel)   # nunca se corta por abajo
 	var col := VBoxContainer.new()
 	col.custom_minimum_size.x = 640
 	col.add_theme_constant_override("separation", 14)
@@ -68,7 +71,7 @@ func _init(p_app: Node, p_modo: String) -> void:
 
 func _ready() -> void:
 	match modo:
-		"entrar":
+		"entrar", "inicio":
 			_entrar()
 		"recibir":
 			_pedir_codigo()
@@ -79,9 +82,10 @@ func _ready() -> void:
 # ---------- Cuenta ----------
 
 func _entrar() -> void:
-	_titulo.text = "Entrar con tu cuenta de Plaii"
-	_texto.text = "Tu cuenta de Plaii es una cuenta de Matrix (la misma que usará la Plaza). Si no tienes, créala gratis en el móvil al escanear: matrix.org → «Crear cuenta»."
-	_poner_acciones([])
+	_titulo.text = "Bienvenido a Plaii: entra con tu cuenta" if modo == "inicio" else "Entrar con tu cuenta de Plaii"
+	_texto.text = ("Con tu cuenta, este equipo se pone tu nombre, tu foto y tus partidas. Se hace una vez: se queda conectada en las siguientes versiones.\n" if modo == "inicio" else "") \
+		+ "Tu cuenta de Plaii es una cuenta de Matrix (la misma que usará la Plaza). Si no tienes, créala gratis en el móvil al escanear: matrix.org → «Crear cuenta»."
+	_poner_acciones(_acciones_inicio())
 	_ocupada = true
 	var c: CuentaPlaii = app.cuenta
 	if not c.codigo.is_connected(_al_codigo):
@@ -193,7 +197,18 @@ func _al_codigo(url: String, cod: String, url_corta: String) -> void:
 	_codigo.text = cod
 	_codigo.visible = cod != ""
 	_texto.text = "Escanea el código con el móvil y acepta allí. O abre %s y escribe el código de la derecha." % url_corta
-	_poner_acciones([["Cancelar", func(): app.cuenta.cancelar(); cerrar()]])
+	_poner_acciones([["Cancelar", func(): app.cuenta.cancelar(); cerrar()]] if modo != "inicio" else _acciones_inicio())
+
+
+## Al arrancar: se puede dejar para luego, o no volver a preguntar (se puede entrar en Mi perfil).
+func _acciones_inicio() -> Array:
+	if modo != "inicio":
+		return []
+	return [["Ahora no", func(): app.cuenta.cancelar(); cerrar()], ["No volver a preguntar", func():
+		Config.poner(["interfaz", "pedir_cuenta"], "no")
+		Config.guardar()
+		app.cuenta.cancelar()
+		cerrar()]]
 
 
 func _al_estado(t: String) -> void:
@@ -301,11 +316,12 @@ func cerrar() -> void:
 	if _ocupada:
 		app.cuenta.cancelar()
 	app.cerrar_modal(self)
+	cerrada.emit()
 	queue_free()
 
 
 func titulo() -> String:
-	return "Tu perfil en otros equipos"
+	return "Tu cuenta de Plaii" if modo == "inicio" else "Tu perfil en otros equipos"
 
 
 func ayuda() -> Array:

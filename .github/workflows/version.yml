@@ -105,6 +105,7 @@ jobs:
     needs: exportar
     runs-on: ubuntu-24.04
     continue-on-error: true
+    timeout-minutes: 45   # la exportación del APK se quedaba colgada 6 h (hasta que GitHub la cancelaba)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -33,6 +33,7 @@ func _init(p_app: Node, p_seccion: Node, p_sistema: String, p_juego: Dictionary)
 	panel.custom_minimum_size = Vector2(470, 0)
 	panel.position = Vector2(-500, -260)
 	add_child(panel)
+	AjusteVentana.aplicar(self, panel)   # nunca se corta por abajo
 	_caja = VBoxContainer.new()
 	_caja.add_theme_constant_override("separation", 6)
 	panel.add_child(_caja)

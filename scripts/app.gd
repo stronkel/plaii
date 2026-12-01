@@ -62,6 +62,7 @@ var discord: Discord         # «Jugando a … en Plaii» en Discord
 var lector: LectorDiscos     # disco metido en el lector (juego, película, música)
 var lector_usb: LectorUsb    # memorias USB y discos externos conectados
 var vigia: VigiaBiblioteca   # nota juegos añadidos o quitados sin reescanear todo
+var actualizador: Actualizador
 var medio_activo := false    # lo abierto es un reproductor o una app de Media (Home lo cierra)
 var mando_teclado: MandoTeclado   # el mando como teclado y ratón dentro de las apps de Media
 var _copia_disco: CopiaDisco
@@ -126,6 +127,10 @@ func _ready() -> void:
 	lector = LectorDiscos.new()
 	add_child(lector)
 	lector.cambiado.connect(_disco_cambiado)
+	actualizador = Actualizador.new()
+	add_child(actualizador)
+	actualizador.estado.connect(func(t): mostrar_estado(t))
+	_mirar_actualizacion.call_deferred()
 	vigia = VigiaBiblioteca.new()
 	add_child(vigia)
 	vigia.cambiado.connect(func(id):
@@ -168,15 +173,12 @@ func _ready() -> void:
 		add_child(intro)
 		intro.terminada.connect(func():
 			sonidos.actualizar_musica(_jugando())
-			if Asistente.hace_falta():
-				abrir_modal(Asistente.new(self))
-			elif Perfiles.lista.size() > 1:
-				abrir_modal(SelectorPerfil.new(self, true)))
+			_primeros_pasos())
 		intro.iniciar.call_deferred(sonidos)
 	else:
 		sonidos.actualizar_musica()
-		if Asistente.hace_falta() and get_tree().current_scene == self:
-			abrir_modal.call_deferred(Asistente.new(self))
+		if get_tree().current_scene == self:
+			_primeros_pasos.call_deferred()
 	var reloj_bandeja := Timer.new()
 	reloj_bandeja.wait_time = INTERVALO_BANDEJA
 	reloj_bandeja.autostart = true
@@ -315,6 +317,37 @@ func _actualizar_reloj() -> void:
 # ---------- Secciones ----------
 
 ## LB/RB: la sección anterior o siguiente del dock (desde una sección de dentro, contando su madre).
+## Una vez al día, al arrancar: ¿hay versión nueva? (sin molestar si no se puede comprobar)
+func _mirar_actualizacion() -> void:
+	if get_tree().current_scene != self or OS.has_feature("editor"):
+		return
+	var hoy := Time.get_date_string_from_system()
+	if str(Config.obtener(["interfaz", "ultima_comprobacion"], "")) == hoy:
+		return
+	await get_tree().create_timer(8.0).timeout
+	await actualizador.comprobar()
+	Config.poner(["interfaz", "ultima_comprobacion"], hoy)
+	Config.guardar()
+	if not actualizador.nueva.is_empty():
+		mostrar_estado("Hay una versión nueva de Plaii (%s): Descargas → Actualizaciones." % actualizador.nueva.version)
+
+
+## Al arrancar: lo primero, entrar con la cuenta de Plaii si ningún perfil de este equipo la tiene
+## (una vez; luego se queda conectada). Después, el asistente de la biblioteca o «¿Quién juega?».
+func _primeros_pasos() -> void:
+	var siguiente := func():
+		if Asistente.hace_falta():
+			abrir_modal(Asistente.new(self))
+		elif Perfiles.lista.size() > 1:
+			abrir_modal(SelectorPerfil.new(self, true))
+	if not Perfiles.alguno_con_cuenta() and str(Config.obtener(["interfaz", "pedir_cuenta"], "si")) != "no":
+		var v := VentanaCuenta.new(self, "inicio")
+		v.cerrada.connect(siguiente, CONNECT_DEFERRED)
+		abrir_modal(v)
+		return
+	siguiente.call()
+
+
 func ir_paso(paso: int) -> void:
 	var pos := DOCK.find(MADRE.get(actual, actual))
 	for _i in DOCK.size():

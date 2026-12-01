@@ -133,7 +133,7 @@ func _empaquetar() -> PackedByteArray:
 	var res := {"version": 1, "perfil": {"id": _perfil_id, "nombre": str(p.get("nombre", "")), "color": str(p.get("color", ""))}, "archivos": archivos}
 	# Claves de servicios de este equipo (van directas al otro equipo, cifradas con el código).
 	var claves := {}
-	for k in ["iidb", "steamgriddb", "steam", "ra_web", "discord_app"]:
+	for k in ["iidb", "steamgriddb", "steam", "ra_web", "discord_app", "github"]:
 		if Config.clave(k) != "":
 			claves[k] = Config.clave(k)
 	if not claves.is_empty():

@@ -8,7 +8,6 @@ extends Seccion
 
 const PESTANAS := ["emuladores", "paquetes", "sonidos", "actualizaciones"]
 const NOMBRES := {"emuladores": "Emuladores", "paquetes": "Paquetes de consola", "sonidos": "Sonidos y música", "actualizaciones": "Actualizaciones"}
-const REPO_RELEASES := "https://api.github.com/repos/stronkel/plaii/releases/latest"
 
 var pestana := "emuladores"
 var sel := 0
@@ -232,7 +231,11 @@ func _filas_sonidos() -> void:
 
 func _filas_actualizaciones() -> void:
 	var v := str(ProjectSettings.get_setting("application/config/version", "?"))
-	filas.append({"texto": "Plaii versión %s" % v, "sub": _actualizacion if _actualizacion != "" else "Las versiones nuevas se publican como zip en GitHub (Releases). A comprueba si hay una más nueva.",
+	var act: Actualizador = app.actualizador
+	if not act.nueva.is_empty():
+		filas.append({"texto": "Instalar la versión %s" % act.nueva.version, "sub": "Se baja (%s), Plaii se cierra, se copia encima y se vuelve a abrir. Tus partidas, perfiles y ajustes no se tocan." % String.humanize_size(int(act.nueva.tam)),
+			"estado": "nueva", "ok": true, "accion": "instalar", "verbo": "Instalar", "icono": "descargas"})
+	filas.append({"texto": "Plaii versión %s" % v, "sub": _actualizacion if _actualizacion != "" else "A comprueba si hay una más nueva (GitHub Releases; con el repositorio privado hace falta el token de Ajustes → Claves).",
 		"accion": "comprobar", "verbo": "Comprobar", "icono": "descargas"})
 	filas.append({"texto": "Volver a buscar las carátulas que faltan", "sub": "Se olvidan los «no encontrado» y se vuelven a pedir (libretro, iiDB si está conectada).",
 		"accion": "caratulas", "verbo": "Buscar", "icono": "galeria"})
@@ -273,6 +276,8 @@ func _hacer() -> void:
 			_pintar()
 		"comprobar":
 			_comprobar_version()
+		"instalar":
+			app.actualizador.instalar(app)
 		"caratulas":
 			app.medios.olvidar_sin_caratula()
 			app.configuracion_cambiada()
@@ -349,13 +354,7 @@ func _instalar_remoto(p: Dictionary) -> void:
 func _comprobar_version() -> void:
 	_actualizacion = "Comprobando…"
 	_pintar()
-	var d = await _pedir(REPO_RELEASES)
-	var v := str(ProjectSettings.get_setting("application/config/version", "0"))
-	if typeof(d) != TYPE_DICTIONARY:
-		_actualizacion = "No se pudo comprobar (sin conexión o repositorio privado). Las versiones nuevas están en GitHub → Releases."
-	else:
-		var nueva := str(d.get("tag_name", "")).trim_prefix("v")
-		_actualizacion = ("Hay una versión nueva: %s. Bájala de GitHub → Releases." % nueva) if nueva.to_int() > v.to_int() else "Tienes la última versión."
+	_actualizacion = await app.actualizador.comprobar()
 	if is_visible_in_tree():
 		_pintar()
 

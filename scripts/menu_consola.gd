@@ -32,6 +32,7 @@ func _init(p_app: Node, p_id: String) -> void:
 	panel.add_theme_stylebox_override("panel", Tema.caja(Tema.FONDO, 28, 18, 0, Tema.ACENTO, 22))
 	panel.custom_minimum_size = Vector2(680, 0)
 	centro.add_child(panel)
+	AjusteVentana.aplicar(self, panel)   # nunca se corta por abajo
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 22)
 	panel.add_child(h)

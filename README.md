@@ -412,6 +412,21 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 `indice_<sistema>.json`, `actividad.json` (tiempo de cada partida), `sin_caratula.json`
 (juegos que SteamGridDB no tiene, para no volver a buscarlos) y `medios/` (carátulas si el NAS no es escribible).
 
+## Cuenta al arrancar y actualizaciones
+
+- **Primera vez en un equipo**: si ningún perfil tiene su cuenta de Plaii, lo primero que sale es
+  entrar con ella (QR con el móvil). Se hace una vez: la sesión se queda en el perfil y sigue en las
+  versiones siguientes. «Ahora no» la deja para el siguiente arranque; «No volver a preguntar», para
+  siempre (se puede entrar en Mi perfil).
+- **Actualizaciones dentro de Plaii** (Descargas → Actualizaciones, y un aviso al arrancar una vez al
+  día): GitHub Actions publica cada versión en Releases. El repositorio es privado, así que GitHub
+  solo deja verlas con un **token de solo lectura**: github.com → Settings → Developer settings →
+  Fine-grained tokens → «Only select repositories: plaii» → Permissions → Contents: Read-only. Se pega
+  en Ajustes → Claves («Token de GitHub para las actualizaciones») y viaja al emparejar equipos.
+  Instalar baja el zip, cierra Plaii, copia lo nuevo encima y lo vuelve a abrir; partidas, perfiles y
+  ajustes no se tocan. Si un día las versiones van a un repositorio público, sobra el token
+  (`interfaz.repo_versiones` en `dispositivo.json`).
+
 ## Rendimiento (v43)
 
 - Los índices de cada consola se leen una vez y quedan en memoria (se vuelven a leer si el archivo

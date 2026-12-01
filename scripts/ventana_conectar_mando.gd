@@ -22,6 +22,7 @@ func _init(p_app: Node) -> void:
 	panel.custom_minimum_size = Vector2(860, 0)
 	panel.position = Vector2(-430, -230)
 	add_child(panel)
+	AjusteVentana.aplicar(self, panel)   # nunca se corta por abajo
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 14)
 	panel.add_child(col)

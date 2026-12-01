@@ -145,6 +145,8 @@ func _definiciones() -> Array:
 			"pista": "accounts.iisu.network → perfil → copiar clave, y pegar aquí con X"},
 		{"tipo": "texto", "etiqueta": "Clave de SteamGridDB (opcional)", "ruta": ["claves", "steamgriddb"], "secreto": true,
 			"pista": "steamgriddb.com → Preferences → API"},
+		{"tipo": "texto", "etiqueta": "Token de GitHub para las actualizaciones", "ruta": ["claves", "github"], "secreto": true,
+			"pista": "github.com → Settings → Developer settings → Fine-grained tokens: solo el repo plaii, Contents de solo lectura"},
 		{"tipo": "texto", "etiqueta": "Clave de la Steam Web API (logros de Steam)", "ruta": ["claves", "steam"], "secreto": true, "al_cambiar": "steam_cambiado",
 			"pista": "steamcommunity.com/dev/apikey → copiar la clave y pegar aquí con X"},
 		{"tipo": "texto", "etiqueta": "Cuenta de Steam de %s" % Perfiles.actual.get("nombre", ""), "ruta": ["steam", "cuenta"], "perfil": true,

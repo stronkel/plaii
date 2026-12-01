@@ -32,6 +32,7 @@ func _init(p_app: Node, p_origen: String, p_rutas: Array = []) -> void:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", Tema.caja(Tema.FONDO, 28, 18, 0, Tema.ACENTO, 26))
 	centro.add_child(panel)
+	AjusteVentana.aplicar(self, panel)   # nunca se corta por abajo
 	var col := VBoxContainer.new()
 	col.custom_minimum_size.x = 660
 	col.add_theme_constant_override("separation", 10)
