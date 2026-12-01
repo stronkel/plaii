@@ -73,6 +73,29 @@ static func buscar(idx: Dictionary, identidad: Dictionary, nombre: String) -> Di
 	return {}
 
 
+## Juego por su número de serie de disco («SLES_503.30» → «SLES-50330»): {} si no está.
+static func por_serie(idx: Dictionary, serie: String) -> Dictionary:
+	if idx.is_empty() or serie == "":
+		return {}
+	if not idx.has("_series"):
+		var t := {}
+		for i in idx.get("entradas", []).size():
+			var s := _limpiar_serie(str(idx.entradas[i].get("serial", "")))
+			if s != "":
+				t[s] = i
+		idx["_series"] = t
+	var k := _limpiar_serie(serie)
+	return idx.entradas[int(idx._series[k])] if idx._series.has(k) else {}
+
+
+static func _limpiar_serie(s: String) -> String:
+	var r := ""
+	for c in s.to_upper():
+		if (c >= "A" and c <= "Z") or (c >= "0" and c <= "9"):
+			r += c
+	return r
+
+
 ## «Legend of Zelda, The - The Minish Cap (Europe) (En,Fr)» y «The Legend of Zelda: The Minish Cap»
 ## quedan igual: sin región, sin artículos movidos, sin signos.
 static func normalizar(n: String) -> String:

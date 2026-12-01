@@ -10,8 +10,8 @@ extends Seccion
 ## Detrás de esta página automática van las del usuario (PaginaInicio), con LT/RT; View las edita.
 ## En pantallas anchas caben más juegos al lado de «Seguir jugando».
 
-const MAX_PEQUENAS := 12        # se ven las que quepan (4 en 16:9, más en pantallas anchas)
-const MAX_ANCHAS := 4
+const MAX_PEQUENAS := 4
+const MAX_ANCHAS := 3
 const ALTO_PUNTOS := 26.0
 const HUECO := 24.0
 
@@ -117,8 +117,6 @@ func titulo() -> String:
 	match t.get("tipo", ""):
 		"juego", "seguir":
 			return str(t.juego.nombre)
-		"disco":
-			return str(t.disco.etiqueta)
 	return str(t.get("titulo", "Inicio"))
 
 
@@ -164,17 +162,11 @@ func refrescar() -> void:
 			_pequena(g)
 	# Tarjetas anchas, por prioridad.
 	var anchas: Array = []
-	var disco: Dictionary = app.lector.disco if app.lector else {}
-	if not disco.is_empty():
-		anchas.append({"tipo": "disco", "disco": disco, "titulo": str(disco.etiqueta),
-			"sub": "%s en el lector · A %s" % [LectorDiscos.nombre_tipo(disco.tipo), "jugar" if LectorDiscos.es_juego(disco) else "ver"],
-			"etiqueta": "DISCO", "color": Color("#e0a42f"), "icono": "disco"})
-	var usb: Dictionary = app.lector_usb.ultimo() if app.lector_usb else {}
-	if not usb.is_empty():
-		var n := int(usb.get("juegos", 0))
-		anchas.append({"tipo": "usb", "usb": usb, "titulo": str(usb.etiqueta),
-			"sub": ("%d %s · A abrir" % [n, "juego" if n == 1 else "juegos"]) if n > 0 else "Conectado · A ver qué tiene",
-			"etiqueta": "USB", "color": Color("#2f8fd8"), "icono": "usb"})
+	# Siempre a la vista, aunque estén vacíos (en transparente): el lector de discos y lo que
+	# conectes por USB (pen drive o disco duro externo).
+	if not juegos.is_empty():
+		_dispositivo("disco", app.lector.disco if app.lector else {})
+		_dispositivo("usb", app.lector_usb.ultimo() if app.lector_usb else {})
 	var pend := Pendientes.juegos()
 	if not pend.is_empty():
 		anchas.append({"tipo": "pendiente", "sistema": pend[0].sistema, "juego": pend[0].juego, "titulo": str(pend[0].juego.nombre),
@@ -347,6 +339,72 @@ func _pequena(g: Dictionary) -> void:
 	_agregar(t, {"tipo": "juego", "sistema": g.sistema, "juego": g.juego})
 
 
+## Tarjeta del lector de discos o del USB. Vacía: transparente, con lo que pasaría al meter algo.
+func _dispositivo(tipo: String, datos: Dictionary) -> void:
+	var p := PanelContainer.new()
+	p.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var vacio := datos.is_empty()
+	var color := Color("#e0a42f") if tipo == "disco" else Color("#2f8fd8")
+	var s := Tema.caja(Color(color, 0.22) if vacio else color, 22, 0 if vacio else 6)
+	if vacio:
+		s.border_color = Color(color, 0.7)
+		s.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", s)
+	var capa := Control.new()   # carátula del juego del disco, cuando se sabe
+	capa.mouse_filter = MOUSE_FILTER_IGNORE
+	p.add_child(capa)
+	var m := MarginContainer.new()
+	for lado in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + lado, 12)
+	m.mouse_filter = MOUSE_FILTER_IGNORE
+	p.add_child(m)
+	var v := VBoxContainer.new()
+	v.mouse_filter = MOUSE_FILTER_IGNORE
+	m.add_child(v)
+	var ic := Tema.icono("disco" if tipo == "disco" else "usb", 34, color.darkened(0.15) if vacio else Color.WHITE)
+	v.add_child(ic)
+	var hueco := Control.new()
+	hueco.size_flags_vertical = SIZE_EXPAND_FILL
+	hueco.mouse_filter = MOUSE_FILTER_IGNORE
+	v.add_child(hueco)
+	var t := Tema.etiqueta(15, Color(Tema.TEXTO, 0.8) if vacio else Color.WHITE, true)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 100
+	t.max_lines_visible = 2
+	var sub := Tema.etiqueta(12, Color(Tema.TEXTO, 0.65) if vacio else Color(1, 1, 1, 0.85), true)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.custom_minimum_size.x = 100
+	sub.max_lines_visible = 2
+	if tipo == "disco":
+		if vacio:
+			t.text = "Sin disco"
+			sub.text = "Mete uno en el lector"
+		else:
+			t.text = str(datos.get("nombre_juego", datos.etiqueta))
+			sub.text = LectorDiscos.nombre_tipo(datos.tipo) + (" · " + str(datos.serie) if str(datos.get("serie", "")) != "" else "")
+			if datos.has("caratula"):
+				ArteTarjeta.poner(capa, datos.caratula, 1.0)
+				capa.modulate = Color(0.75, 0.75, 0.75)
+	else:
+		if vacio:
+			t.text = "Sin USB"
+			sub.text = "Pen drive o disco duro externo"
+		else:
+			var n := int(datos.get("juegos", 0))
+			t.text = str(datos.etiqueta)
+			sub.text = ("%d %s" % [n, "juego" if n == 1 else "juegos"]) if n > 0 else "Sin juegos reconocidos"
+	t.add_theme_constant_override("outline_size", 0 if vacio else 3)
+	t.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.35))
+	v.add_child(t)
+	v.add_child(sub)
+	var datos_t := {"tipo": tipo, "vacio": vacio, "titulo": t.text}
+	if tipo == "disco":
+		datos_t["disco"] = datos
+	else:
+		datos_t["usb"] = datos
+	_agregar(p, datos_t)
+
+
 func _ancha(a: Dictionary) -> void:
 	var p := PanelContainer.new()
 	var s := Tema.caja(a.color, 22, 6)
@@ -415,18 +473,15 @@ func _colocar() -> void:
 	if tarjetas.is_empty() or size.x < 10:
 		return
 	var hay_anchas := tarjetas.any(func(t): return t.get("ancha", false))
-	var hay_peq := tarjetas.any(func(t): return t.tipo == "juego")
+	var hay_peq := tarjetas.any(func(t): return t.tipo in ["juego", "disco", "usb"])
 	var alto_anchas := 92.0 if hay_anchas else 0.0
 	var disp := Vector2(size.x - 80, size.y - 16 - ALTO_PUNTOS)
 	var alto_arriba := disp.y - alto_anchas - (HUECO if hay_anchas else 0.0)
 	# Ancho que pediría la fila de arriba con ese alto; si no cabe, se reduce el alto.
 	var lado := (alto_arriba - HUECO) / 2.0
 	var ancho_grande := alto_arriba * 16.0 / 9.0
-	# En pantallas anchas caben más columnas de juegos pequeños (2 en 16:10/16:9; hasta 6).
-	var n_peq := tarjetas.filter(func(t): return t.tipo == "juego").size()
-	var cols := 2
-	while cols < 6 and cols * 2 < n_peq and ancho_grande + (cols + 1) * (lado + HUECO) + HUECO <= disp.x:
-		cols += 1
+	# Al lado: 2 × 2 juegos y una columna con el disco y el USB.
+	var cols := 3 if tarjetas.any(func(t): return t.tipo == "disco") else 2
 	var ancho_total := ancho_grande + ((lado * cols + HUECO * cols) if hay_peq else 0.0)
 	if ancho_total > disp.x:
 		var f := disp.x / ancho_total
@@ -444,9 +499,11 @@ func _colocar() -> void:
 			"seguir", "bienvenida":
 				n.position = Vector2(x0, y0)
 				n.size = Vector2(ancho_grande if hay_peq else ancho_total, alto_arriba)
+			"disco", "usb":
+				n.position = Vector2(x0 + ancho_grande + HUECO + 2 * (lado + HUECO), y0 + (0 if t.tipo == "disco" else 1) * (lado + HUECO))
+				n.size = Vector2(lado, lado)
 			"juego":
-				n.visible = k < cols * 2   # las que no caben, no se ven (ni se eligen)
-				n.position = Vector2(x0 + ancho_grande + HUECO + (k % cols) * (lado + HUECO), y0 + (k / cols) * (lado + HUECO))
+				n.position = Vector2(x0 + ancho_grande + HUECO + (k % 2) * (lado + HUECO), y0 + (k / 2) * (lado + HUECO))
 				n.size = Vector2(200, 200)
 				var base := maxf(n.size.x, n.get_combined_minimum_size().x)
 				n.scale = Vector2.ONE * (lado / base)
@@ -456,7 +513,7 @@ func _colocar() -> void:
 				var w := (ancho_total - HUECO * (anchas.size() - 1)) / anchas.size()
 				n.position = Vector2(x0 + j * (w + HUECO), y0 + alto_arriba + HUECO)
 				n.size = Vector2(w, alto_anchas)
-		t["rect"] = Rect2(n.position, n.size * n.scale) if n.visible else Rect2(-99999, -99999, 1, 1)
+		t["rect"] = Rect2(n.position, n.size * n.scale)
 
 
 func _marcar() -> void:
@@ -574,9 +631,15 @@ func _abrir() -> void:
 		"juego", "pendiente":
 			app.jugar(t.sistema, t.juego)
 		"disco":
-			app.abrir_disco(t.disco)
+			if t.get("vacio", false):
+				app.mostrar_estado("Mete un disco en el lector: juegos de PlayStation y PS2, películas o música.")
+			else:
+				app.abrir_disco(t.disco)
 		"usb":
-			app.abrir_modal(ExploradorUsb.new(app, t.usb))
+			if t.get("vacio", false):
+				app.mostrar_estado("Conecta un pen drive o un disco duro externo y aparecerá aquí.")
+			else:
+				app.abrir_modal(ExploradorUsb.new(app, t.usb))
 		"logro":
 			app.ir_a(app.TROFEOS)
 		"plaza":

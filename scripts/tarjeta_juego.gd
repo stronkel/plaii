@@ -5,8 +5,8 @@ extends Control
 ## Trofeos: filtro con X (por conseguir / conseguidos / todos) y la lista de la web si hay cuenta.
 ## Capturas: A abre el visor. Partidas: A sigue desde esa ranura. B cierra.
 
-const PESTANAS := ["trofeos", "capturas", "partidas", "comunidad"]
-const NOMBRES := {"trofeos": "Trofeos", "capturas": "Capturas y vídeos", "partidas": "Partidas", "comunidad": "Comunidad"}
+const PESTANAS := ["trofeos", "capturas", "partidas", "datos", "comunidad"]
+const NOMBRES := {"trofeos": "Trofeos", "capturas": "Capturas y vídeos", "partidas": "Partidas", "datos": "Datos", "comunidad": "Comunidad"}
 const FILTROS := ["por_conseguir", "conseguidos", "todos"]
 const NOMBRES_FILTRO := {"por_conseguir": "Por conseguir", "conseguidos": "Conseguidos", "todos": "Todos"}
 
@@ -133,6 +133,7 @@ func _pintar() -> void:
 		"trofeos": _pintar_trofeos()
 		"capturas": _pintar_capturas()
 		"partidas": _pintar_partidas()
+		"datos": _pintar_datos()
 		"comunidad": _pintar_comunidad()
 	sel = clampi(sel, 0, maxi(_items.size() - 1, 0))
 	_marcar()
@@ -303,6 +304,60 @@ func _pintar_partidas() -> void:
 		_vacio("Sin estados guardados todavía. Al salir del juego se guarda uno automático; en la pausa (Estados) tienes 4 ranuras.")
 
 
+func _pintar_datos() -> void:
+	_resumen.text = str(Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id))
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 24)
+	_caja.add_child(fila)
+	var caja := TextureRect.new()
+	caja.custom_minimum_size = Vector2(240, 340)
+	caja.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	caja.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	caja.texture = app.medios.textura(Medios.clave_de(sistema_id, juego, "cover"))
+	if caja.texture == null:
+		caja.texture = app.medios.textura(Medios.clave_de(sistema_id, juego, "icon"))
+	fila.add_child(caja)
+	var rejilla := GridContainer.new()
+	rejilla.columns = 2
+	rejilla.add_theme_constant_override("h_separation", 22)
+	rejilla.add_theme_constant_override("v_separation", 8)
+	rejilla.size_flags_horizontal = SIZE_EXPAND_FILL
+	fila.add_child(rejilla)
+	var d: Dictionary = app.medios.info(sistema_id, juego)
+	var act := Actividad.de_juego(sistema_id, str(juego.get("ruta", "")))
+	var ruta := str(juego.get("ruta", ""))
+	var tam := FileAccess.open(ruta, FileAccess.READ).get_length() if FileAccess.file_exists(ruta) else 0
+	var pares: Array = [
+		["Año", d.get("year", "")], ["Género", d.get("genre", "")], ["Desarrolla", d.get("developer", "")],
+		["Distribuye", d.get("publisher", "")], ["Saga", d.get("franchise", "")], ["Jugadores", d.get("players", "")],
+		["Región", d.get("region", "")], ["Serie", d.get("serial", "")],
+		["Tiempo jugado", Actividad.duracion(act.total) if act.partidas > 0 else "sin jugar"],
+		["Veces jugado", act.partidas if act.partidas > 0 else ""], ["Última vez", str(act.ultima).replace("T", " ").left(16)],
+		["Emulador", Integrado.etiqueta(sistema_id) if Integrado.puede(sistema_id) else "el instalado"],
+		["Archivo", ruta.get_file()], ["Tamaño", String.humanize_size(tam) if tam > 0 else ""],
+		["Favorito", "sí" if Favoritos.es_favorito(sistema_id, ruta) else ""],
+	]
+	for par in pares:
+		var v = par[1]
+		if v == null or str(v) == "" or str(v) == "0":
+			continue
+		var k := Tema.etiqueta(15, Tema.TEXTO_SUAVE, true)
+		k.text = str(par[0])
+		rejilla.add_child(k)
+		var val := Tema.etiqueta(16, Tema.TEXTO, true)
+		val.text = str(int(v)) if typeof(v) == TYPE_FLOAT else str(v)
+		val.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		val.custom_minimum_size.x = 380
+		rejilla.add_child(val)
+	var p := PanelContainer.new()
+	var l := Tema.etiqueta(16, Tema.TEXTO, true)
+	l.text = "A: ficha completa (cambiar nombre o carátula, saga, identificar…)"
+	p.add_child(l)
+	_caja.add_child(p)
+	_items.append(p)
+	_datos.append({"ficha": true})
+
+
 func _pintar_comunidad() -> void:
 	_resumen.text = ""
 	_vacio("La comunidad de cada juego (publicaciones, dibujos y capturas de tus amigos) llega con la nueva Plaza.\nMientras tanto, la Plaza de casa está en Inicio.")
@@ -337,6 +392,9 @@ func _hacer() -> void:
 	var d: Dictionary = _datos[sel]
 	if d.has("visor"):
 		app.abrir_modal(VisorImagenes.new(app, d.rutas, str(juego.get("nombre", "")), int(d.visor)))
+	elif d.has("ficha"):
+		cerrar()
+		app.abrir_ficha(sistema_id, juego)
 	elif d.has("ranura"):
 		cerrar()
 		app.jugar(sistema_id, juego, str(d.ranura))

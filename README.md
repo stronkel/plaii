@@ -33,6 +33,10 @@ Descargas.
   capturas) y la parte que se ve, con el marco de la forma exacta de la tarjeta; se guarda en la
   carpeta del juego (NAS). View en la página automática crea tu primera página. Se guardan en el
   perfil (viajan con su nube). En pantallas anchas las tarjetas se estiran a lo ancho.
+- **Disco y USB siempre a la vista** en la primera página de Inicio, al lado de los juegos: si no hay
+  nada, en transparente («Sin disco», «Sin USB»). Con un juego de PlayStation o PS2 metido, Plaii lee su
+  número de serie y saca su nombre y su caja de la base de libretro (sin claves). El USB incluye pen
+  drives y discos duros externos (en Windows, los discos por USB que se ven como fijos).
 - **Arte sin deformar**: cualquier imagen que no tenga la forma de su hueco (una caja alta en una
   tarjeta ancha…) se pone entera sobre su propia copia desenfocada, en lugar de recortarla o estirarla.
 - **Descargas** (Centro de descargas): emuladores (núcleos de libretro, BIOS), paquetes de consola

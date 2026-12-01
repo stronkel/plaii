@@ -89,19 +89,28 @@ static func detectar(conocidos: Dictionary, sistemas: Dictionary, raiz_bib: Stri
 
 static func _windows() -> Array:
 	var salida := []
-	var ps := "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=2' | Select-Object DeviceID,VolumeName,FileSystem | ConvertTo-Json -Compress"
+	# Pen drives (unidades extraíbles) y discos duros externos por USB (Windows los ve como fijos).
+	var ps := "$r = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=2' | Select-Object DeviceID,VolumeName,FileSystem); " \
+		+ "try { Get-Disk | Where-Object BusType -eq 'USB' | Get-Partition | Where-Object DriveLetter | ForEach-Object { " \
+		+ "$v = Get-Volume -DriveLetter $_.DriveLetter; $r += [pscustomobject]@{DeviceID=('' + $_.DriveLetter + ':'); " \
+		+ "VolumeName=$v.FileSystemLabel; FileSystem=$v.FileSystem; Externo=$true} } } catch {}; ConvertTo-Json -Compress -InputObject $r"
 	if OS.execute("powershell", ["-NoProfile", "-NonInteractive", "-Command", ps], salida) != 0 or salida.is_empty():
 		return []
 	var d = JSON.parse_string(str(salida[0]))
 	if d == null:
 		return []
 	var res: Array = []
+	var vistos := {}
 	for u in (d if typeof(d) == TYPE_ARRAY else [d]):
+		if typeof(u) != TYPE_DICTIONARY:
+			continue
 		var letra := str(u.get("DeviceID", ""))
-		if letra == "" or u.get("FileSystem") == null:
-			continue   # lector de tarjetas vacío
-		var etiqueta := str(u.get("VolumeName", ""))
-		res.append({"unidad": letra, "raiz": letra + "\\", "etiqueta": etiqueta if etiqueta != "" else "USB (%s)" % letra})
+		if letra == "" or u.get("FileSystem") == null or vistos.has(letra):
+			continue   # lector de tarjetas vacío (o repetido)
+		vistos[letra] = true
+		var etiqueta := str(u.get("VolumeName", "")) if u.get("VolumeName") != null else ""
+		var por_defecto := ("Disco externo (%s)" if u.get("Externo", false) else "USB (%s)") % letra
+		res.append({"unidad": letra, "raiz": letra + "\\", "etiqueta": etiqueta if etiqueta != "" else por_defecto})
 	return res
 
 

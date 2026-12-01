@@ -374,6 +374,16 @@ func _extension(url: String, preferida: String) -> String:
 
 
 ## Entrada de la base de libretro para este juego ({} si no está). El índice se prepara en un hilo.
+## Nombre del juego de un disco por su número de serie (base de libretro, sin claves). "" si no se sabe.
+func nombre_por_serie(sistema_id: String, serie: String) -> String:
+	if serie == "" or not BaseLibretro.tiene(sistema_id):
+		return ""
+	var idx: Dictionary = await BaseLibretro.indice(sistema_id, func(url: String):
+		var r := await _http(url, HTTPClient.METHOD_GET, PackedStringArray(), "")
+		return r)
+	return str(BaseLibretro.por_serie(idx, serie).get("name", ""))
+
+
 func _en_base_libretro(sistema_id: String, juego: Dictionary) -> Dictionary:
 	var idx: Dictionary = await BaseLibretro.indice(sistema_id, func(url: String):
 		var r := await _http(url, HTTPClient.METHOD_GET, PackedStringArray(), "")

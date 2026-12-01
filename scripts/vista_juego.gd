@@ -57,7 +57,7 @@ func _init(p_app: Node, p_seccion: Node) -> void:
 	_velo.stretch_mode = TextureRect.STRETCH_SCALE
 	_velo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_velo.mouse_filter = MOUSE_FILTER_IGNORE
-	_velo.material = _material_fundido()
+	_velo.visible = false   # el velo lo hace ya el sombreado del fondo (medido en pantalla)
 	add_child(_velo)
 	_fila = Control.new()
 	_fila.mouse_filter = MOUSE_FILTER_IGNORE
@@ -87,14 +87,28 @@ func _init(p_app: Node, p_seccion: Node) -> void:
 	resized.connect(func(): _colocar(); _pintar_fila())
 
 
-## La imagen llega hasta los bordes de la pantalla y abajo del todo, y se difumina por arriba.
+## La imagen llega hasta los bordes de la pantalla y abajo del todo, se difumina por arriba y se
+## oscurece a la izquierda (texto) y abajo (tarjetas). Todo medido en la PANTALLA (SCREEN_UV), no en
+## la imagen: con KEEP_ASPECT_COVERED en una pantalla muy ancha la imagen se recorta por arriba y
+## por abajo, y medido en la imagen el difuminado y el velo desaparecían (lo que se veía en 32:9).
 static func _material_fundido() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """shader_type canvas_item;
-uniform float fundido = 0.32;
+uniform float arriba = 0.0;      // borde de arriba del fondo (fracción de la pantalla)
+uniform float fundido = 0.2;     // alto del difuminado de arriba
+uniform float izquierda = 0.5;   // hasta dónde llega el velo de la izquierda
+uniform float abajo = 0.55;      // desde dónde empieza el velo de abajo
+uniform bool velo = true;
 void fragment() {
-	COLOR = texture(TEXTURE, UV) * COLOR;
-	COLOR.a *= smoothstep(0.0, fundido, UV.y);
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	c.a *= smoothstep(arriba, arriba + fundido, SCREEN_UV.y);
+	if (velo) {
+		float izq = 1.0 - smoothstep(0.0, izquierda, SCREEN_UV.x);
+		float baj = smoothstep(abajo, 1.0, SCREEN_UV.y);
+		float d = clamp(0.14 + max(izq * 0.78, baj * 0.8), 0.0, 0.9);
+		c.rgb = mix(c.rgb, vec3(0.04, 0.05, 0.09), d);
+	}
+	COLOR = c;
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
@@ -122,6 +136,11 @@ func _colocar() -> void:
 		n.set_anchors_preset(PRESET_TOP_LEFT)
 		n.position = Vector2(-g.x, arriba_fondo)
 		n.size = Vector2(pantalla.x, pantalla.y - g.y - arriba_fondo)
+	var m := _fondo.material as ShaderMaterial
+	m.set_shader_parameter("arriba", (g.y + arriba_fondo) / pantalla.y)
+	m.set_shader_parameter("fundido", 150.0 / pantalla.y)
+	# El velo de la izquierda cubre el bloque de texto (unos 1000 px), sea cual sea el ancho.
+	m.set_shader_parameter("izquierda", clampf(1050.0 / pantalla.x, 0.3, 0.95))
 	var alto_t := clampf(size.y * 0.3, 128.0, 196.0)
 	var y_t := size.y - alto_t - 14
 	var ancho := size.x - 80
@@ -154,6 +173,7 @@ func _colocar() -> void:
 	var arriba := 14 + _lado + 14
 	_info.position = Vector2(40, arriba)
 	_info.size = Vector2(760, maxf(y_t - 14 - arriba, 10.0))
+	(_fondo.material as ShaderMaterial).set_shader_parameter("abajo", clampf((g.y + y_t - 120.0) / pantalla.y, 0.3, 0.9))
 
 
 func _juego() -> Dictionary:
@@ -394,26 +414,61 @@ func _pintar_tarjetas(id: String, j: Dictionary, es_saga: bool) -> void:
 			fila.add_child(tr)
 			_miniatura(str(c.ruta), tr, turno)
 	# Partidas.
-	var vp := _tarjeta_panel("partidas", "PARTIDAS", Color("#c5c3ff"), 1.0)
-	var lineas: Array = []
+	# Partidas: las miniaturas de los estados (en segundo plano), con su fecha.
+	var vp := _tarjeta_panel("partidas", "PARTIDAS", Color("#c5c3ff"), 1.15)
+	var ranuras: Array = []
 	if Integrado.puede(id):
 		for r in ["auto"] + JuegoIntegrado.RANURAS:
 			var inf := Integrado.info_ranura(id, j, r, false)
 			if inf.existe:
-				lineas.append("%s · %s" % ["Automático" if r == "auto" else "Ranura " + r, inf.fecha])
-	var lp := _blanca(15, 0.9)
-	lp.text = "\n".join(lineas.slice(0, 4)) if not lineas.is_empty() else ("Sin estados guardados." if Integrado.puede(id) else "Este juego se abre con su emulador o tienda.")
-	lp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vp.add_child(lp)
-	# Datos.
-	var vd := _tarjeta_panel("datos", "DATOS", Color("#9bd770"), 1.0)
+				ranuras.append([r, inf.fecha])
+	if ranuras.is_empty():
+		var lp := _blanca(15, 0.9)
+		lp.text = "Sin estados guardados. Al salir se guarda uno automático." if Integrado.puede(id) else "Este juego se abre con su emulador o su tienda."
+		lp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vp.add_child(lp)
+	else:
+		vp.get_child(0).text = "PARTIDAS · %d" % ranuras.size()
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 8)
+		fila.size_flags_vertical = SIZE_EXPAND_FILL
+		fila.mouse_filter = MOUSE_FILTER_IGNORE
+		vp.add_child(fila)
+		var turno := _turno
+		for par in ranuras.slice(0, 3):
+			var c := VBoxContainer.new()
+			c.size_flags_horizontal = SIZE_EXPAND_FILL
+			c.add_theme_constant_override("separation", 2)
+			c.mouse_filter = MOUSE_FILTER_IGNORE
+			fila.add_child(c)
+			var tr := TextureRect.new()
+			tr.custom_minimum_size = Vector2(40, 0)
+			tr.size_flags_vertical = SIZE_EXPAND_FILL
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.mouse_filter = MOUSE_FILTER_IGNORE
+			c.add_child(tr)
+			var png := Integrado.dir_estados(id, j).path_join("ranura_%s.png" % par[0])
+			if FileAccess.file_exists(png):
+				_miniatura(png, tr, turno)
+			var l := _blanca(11, 0.85)
+			l.text = ("Auto · " if par[0] == "auto" else "%s · " % par[0]) + str(par[1])
+			l.clip_text = true
+			c.add_child(l)
+	# Datos: lo que se sabe del juego y de cómo lo juegas.
+	var vd := _tarjeta_panel("datos", "DATOS", Color("#9bd770"), 1.15)
 	var datos: Dictionary = app.medios.info(id, j)
 	var dl: Array = []
-	for par in [["publisher", "Distribuye"], ["franchise", "Saga"], ["players", "Jugadores"], ["region", "Región"]]:
-		if str(datos.get(par[0], "")) != "" and str(datos.get(par[0], "")) != "0":
-			dl.append("%s: %s" % [par[1], str(datos[par[0]])])
-	var ld := _blanca(14, 0.9)
-	ld.text = "\n".join(dl) if not dl.is_empty() else "Ficha completa con A."
+	for par in [["genre", "Género"], ["developer", "Desarrolla"], ["publisher", "Distribuye"], ["franchise", "Saga"], ["players", "Jugadores"], ["region", "Región"]]:
+		var dv = datos.get(par[0])
+		if dv == null or str(dv) == "" or str(dv) == "0":
+			continue
+		dl.append("%s: %s" % [par[1], str(int(dv)) if typeof(dv) == TYPE_FLOAT else str(dv)])
+	var act := Actividad.de_juego(id, str(j.get("ruta", "")))
+	if act.partidas > 0:
+		dl.append("Jugado %d %s · última: %s" % [act.partidas, "vez" if act.partidas == 1 else "veces", str(act.ultima).get_slice("T", 0)])
+	var ld := _blanca(13, 0.92)
+	ld.text = "\n".join(dl.slice(0, 6)) if not dl.is_empty() else "A: todos los datos del juego."
 	ld.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vd.add_child(ld)
 	_colocar()
@@ -533,10 +588,7 @@ func activar() -> bool:
 					app.abrir_modal(MenuJuego.new(app, seccion, id, j))
 		"tarjetas":
 			var clave: String = _tarjetas.get_child(tarjeta).get_meta("clave", "")
-			if clave == "datos":
-				app.abrir_ficha(id, j)
-			else:
-				app.abrir_modal(TarjetaJuego.new(app, id, j, clave))
+			app.abrir_modal(TarjetaJuego.new(app, id, j, clave))
 	return true
 
 

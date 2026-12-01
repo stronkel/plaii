@@ -6,7 +6,7 @@ extends VBoxContainer
 const TAM := 60
 ## Color de cada sección, por su icono.
 const COLORES := {"inicio": "#6d6af5", "juegos": "#f08a24", "play": "#e5484d", "galeria": "#1f9e8f",
-	"trofeo": "#e0a42f", "usuario": "#c2448f", "mando": "#2f7fe0", "ajustes": "#5b6478"}
+	"trofeo": "#e0a42f", "usuario": "#c2448f", "mando": "#2f7fe0", "ajustes": "#5b6478", "descargas": "#3a6fd8"}
 
 signal pulsada(indice: int)
 
@@ -16,6 +16,8 @@ var _colores: Array = []   # [Color]
 var _dentros: Array = []   # [PanelContainer] círculo interior de cada botón
 var _nombres: Array = []
 var _nombre: Label
+var _activa := -1
+var _latido: Tween              # el icono activo «respira» mientras está elegido
 
 
 func _init(nombres: Array, iconos: Array) -> void:
@@ -107,8 +109,29 @@ func marcar(indice: int) -> void:
 		_dentros[i].add_theme_stylebox_override("panel", s2)
 		_botones[i].modulate = Color.WHITE if activa else Color(1, 1, 1, 0.82)
 		var b: Control = _botones[i]
-		var t := b.create_tween()
-		t.tween_property(b, "scale", Vector2.ONE * (1.14 if activa else 1.0), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var ic: Control = _iconos[i]
+		ic.pivot_offset = ic.size / 2
+		if activa and i != _activa:
+			# Al llegar: la burbuja salta y se asienta, y el icono da un pequeño meneo.
+			var t := b.create_tween()
+			t.tween_property(b, "scale", Vector2.ONE * 1.26, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			t.tween_property(b, "scale", Vector2.ONE * 1.14, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			var ti := ic.create_tween()
+			ti.tween_property(ic, "rotation_degrees", -14.0, 0.08)
+			ti.tween_property(ic, "rotation_degrees", 9.0, 0.1)
+			ti.tween_property(ic, "rotation_degrees", 0.0, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			if _latido:
+				_latido.kill()
+			_latido = ic.create_tween().set_loops()
+			_latido.tween_interval(0.6)
+			_latido.tween_property(ic, "scale", Vector2.ONE * 1.1, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_latido.tween_property(ic, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		elif not activa:
+			var t := b.create_tween()
+			t.tween_property(b, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			ic.scale = Vector2.ONE
+			ic.rotation_degrees = 0.0
+	_activa = indice
 	_nombre.add_theme_color_override("font_color", _colores[indice].darkened(0.1))
 	_nombre.text = ("%s  ·  %s  ·  %s" % [Mandos.etiqueta("LB"), _nombres[indice], Mandos.etiqueta("RB")]) \
 		if str(Config.obtener(["interfaz", "pistas"], "minimas")) == "todas" else _nombres[indice]

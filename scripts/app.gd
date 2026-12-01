@@ -1068,6 +1068,32 @@ func _disco_cambiado(disco: Dictionary) -> void:
 			secciones[INICIO].elegir_disco()
 	if actual == MEDIA:
 		secciones[MEDIA].refrescar()
+	if LectorDiscos.es_juego(disco) and str(disco.get("serie", "")) != "":
+		_identificar_disco(disco)
+
+
+## Qué juego es el disco metido: nombre por su número de serie (base de libretro) y su caja.
+func _identificar_disco(disco: Dictionary) -> void:
+	var sistema := str(disco.tipo)
+	var nombre: String = await medios.nombre_por_serie(sistema, str(disco.serie))
+	if nombre == "" or lector.disco.get("serie", "") != disco.get("serie", ""):
+		return
+	lector.disco["nombre_juego"] = nombre.get_slice(" (", 0)
+	var j := {"nombre": lector.disco.nombre_juego, "archivo": nombre + ".iso", "ruta": "disco:" + str(disco.serie)}
+	var clave := Medios.clave_de(sistema, j, "cover")
+	var listo := func(tex: Texture2D):
+		lector.disco["caratula"] = tex
+		if actual == INICIO and not _jugando():
+			secciones[INICIO].refrescar()
+	var tex: Texture2D = medios.textura(clave)
+	if tex:
+		listo.call(tex)
+	else:
+		medios.caratula_lista.connect(func(c, t): if c == clave and lector.disco.get("serie", "") == disco.get("serie", ""): listo.call(t))
+		medios.pedir(sistema, j, "cover")
+	if actual == INICIO and not _jugando():
+		secciones[INICIO].refrescar()
+	mostrar_estado("Disco: %s" % lector.disco.nombre_juego)
 
 
 ## A sobre el disco (en Inicio o en Media): jugar, ver o escuchar.
