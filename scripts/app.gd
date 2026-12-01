@@ -328,8 +328,10 @@ func _mirar_actualizacion() -> void:
 	await actualizador.comprobar()
 	Config.poner(["interfaz", "ultima_comprobacion"], hoy)
 	Config.guardar()
-	if not actualizador.nueva.is_empty():
-		mostrar_estado("Hay una versión nueva de Plaii (%s): Descargas → Actualizaciones." % actualizador.nueva.version)
+	if not actualizador.nueva.is_empty() and not _jugando():
+		abrir_modal(VentanaAviso.new(self, "Hay una versión nueva de Plaii",
+			"Versión %s (tienes la %d). Se baja, Plaii se cierra un momento y se vuelve a abrir ya actualizado. Tus partidas, perfiles y ajustes no se tocan.\nTambién puedes hacerlo luego desde Descargas → Actualizaciones." % [actualizador.nueva.version, Actualizador.version_actual()],
+			[["Actualizar ahora", func(): actualizador.instalar(self)], ["Más tarde", func(): pass]]))
 
 
 ## Al arrancar: lo primero, entrar con la cuenta de Plaii si ningún perfil de este equipo la tiene

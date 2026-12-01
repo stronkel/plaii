@@ -418,14 +418,16 @@ Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
   entrar con ella (QR con el móvil). Se hace una vez: la sesión se queda en el perfil y sigue en las
   versiones siguientes. «Ahora no» la deja para el siguiente arranque; «No volver a preguntar», para
   siempre (se puede entrar en Mi perfil).
-- **Actualizaciones dentro de Plaii** (Descargas → Actualizaciones, y un aviso al arrancar una vez al
-  día): GitHub Actions publica cada versión en Releases. El repositorio es privado, así que GitHub
-  solo deja verlas con un **token de solo lectura**: github.com → Settings → Developer settings →
-  Fine-grained tokens → «Only select repositories: plaii» → Permissions → Contents: Read-only. Se pega
-  en Ajustes → Claves («Token de GitHub para las actualizaciones») y viaja al emparejar equipos.
-  Instalar baja el zip, cierra Plaii, copia lo nuevo encima y lo vuelve a abrir; partidas, perfiles y
-  ajustes no se tocan. Si un día las versiones van a un repositorio público, sobra el token
-  (`interfaz.repo_versiones` en `dispositivo.json`).
+- **Actualizaciones dentro de Plaii, para cualquiera**: al arrancar (una vez al día) Plaii mira si hay
+  versión nueva y pregunta «Actualizar ahora / Más tarde»; también en Descargas → Actualizaciones.
+  Se baja el zip, Plaii se cierra, copia lo nuevo encima y se vuelve a abrir; partidas, perfiles y
+  ajustes no se tocan. Las versiones salen del repositorio **público** `stronkel/plaii-versiones`
+  (solo los zips; el código sigue privado), que GitHub Actions rellena en cada subida si existe el
+  secreto `PLAII_VERSIONES_TOKEN` (token con permiso de escritura solo en ese repo). Esas versiones
+  públicas no llevan el paquete de iconos y marcos de consola (pendiente de permiso para repartirlo);
+  las privadas lo llevan suelto en `incluido/consolas` junto al programa, y una actualización pública
+  no lo borra. Con un token de GitHub de solo lectura del repo privado (Ajustes → Claves) se miran
+  también las versiones privadas.
 
 ## Rendimiento (v43)
 

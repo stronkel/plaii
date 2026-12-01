@@ -1,10 +1,9 @@
 class_name Actualizador
 extends Node
-## Actualizaciones de Plaii desde el propio programa. Las versiones las publica GitHub Actions en
-## Releases del repo (Plaii-windows-NN.zip, Plaii-linux-steamdeck-NN.zip). Como el repo es privado,
-## GitHub solo las enseña con un token de solo lectura (claves.github, puesto una vez en Ajustes o
-## traído al emparejar equipos). Si algún día las versiones van a un repo público, basta con cambiar
-## REPO (o interfaz.repo_versiones) y sobra el token.
+## Actualizaciones de Plaii desde el propio programa, para cualquiera que lo tenga. GitHub Actions
+## publica cada versión en el repo PÚBLICO stronkel/plaii-versiones (solo los zips; el código sigue
+## privado), que se lee sin claves. Si ahí no hay nada y hay un token de GitHub de solo lectura
+## (claves.github), se mira también el repo privado (versiones con el paquete de consolas).
 ## Instalar: se baja el zip, se descomprime aparte y, al cerrar Plaii, un pequeño guion copia los
 ## archivos nuevos encima y vuelve a abrir Plaii. Las partidas, perfiles y ajustes no se tocan
 ## (viven en la carpeta de datos del usuario, no junto al programa).
@@ -12,10 +11,12 @@ extends Node
 signal estado(texto: String)
 signal hay_nueva(version: String)
 
-const REPO := "stronkel/plaii"
+const REPO := "stronkel/plaii-versiones"      # público: sin token
+const REPO_PRIVADO := "stronkel/plaii"          # con token (claves.github)
 
 var nueva := {}          # {version, asset_url, nombre} si hay una más nueva
 var ocupado := false
+var _token := false      # si la versión encontrada es del repo privado (hace falta el token)
 
 
 func repo() -> String:
@@ -33,25 +34,36 @@ static func _numero(tag: String) -> int:
 func _cabeceras(binario := false) -> PackedStringArray:
 	var c := PackedStringArray(["User-Agent: Plaii", "Accept: " + ("application/octet-stream" if binario else "application/vnd.github+json")])
 	var t := Config.clave("github")
-	if t != "":
+	if t != "" and _token:   # al repo público no se le manda nunca el token
 		c.append("Authorization: Bearer " + t)
 	return c
 
 
 ## Mira la última versión publicada. Devuelve un texto para enseñar.
 func comprobar() -> String:
+	var t := await _comprobar_en(repo(), false)
+	if nueva.is_empty() and Config.clave("github") != "":
+		var t2 := await _comprobar_en(REPO_PRIVADO, true)
+		if not nueva.is_empty() or t.begins_with("Sin") or t.begins_with("Aún"):
+			return t2
+	return t
+
+
+func _comprobar_en(repositorio: String, con_token: bool) -> String:
+	_token = con_token
 	var http := HTTPRequest.new()
 	http.timeout = 15.0
 	add_child(http)
 	var api := str(Config.obtener(["servicios", "github"], "https://api.github.com"))   # local en pruebas
-	http.request("%s/repos/%s/releases/latest" % [api, repo()], _cabeceras())
+	http.request("%s/repos/%s/releases/latest" % [api, repositorio], _cabeceras())
 	var r: Array = await http.request_completed
 	http.queue_free()
 	if r[0] != HTTPRequest.RESULT_SUCCESS:
 		return "Sin conexión con GitHub."
 	if r[1] == 404 or r[1] == 401:
-		return "El repositorio es privado: pon en Ajustes → Claves un token de GitHub de solo lectura (o pásalo al emparejar equipos)." if Config.clave("github") == "" \
-			else "El token de GitHub no sirve para este repositorio (¿caducado o sin permiso de lectura?)."
+		if con_token:
+			return "El token de GitHub no sirve para el repositorio (¿caducado o sin permiso de lectura?)."
+		return "Aún no hay versiones publicadas para actualizar desde Plaii."
 	if r[1] != 200:
 		return "GitHub respondió %d." % r[1]
 	var d = JSON.parse_string((r[3] as PackedByteArray).get_string_from_utf8())

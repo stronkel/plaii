@@ -91,6 +91,13 @@ jobs:
             sed -e "s|{VERSION}|$VERSION|" -e "s|{PLATAFORMA}|$PLAT|" -e "s|{ABRIR}|$ABRIR|" -e "s|{NOVEDADES}|$NOVEDADES|" \
               herramientas/LEEME-plantilla.txt > salida/$so/LEEME.txt
           done
+          # Versión pública (repo stronkel/plaii-versiones): sin el paquete de iconos y marcos de consola,
+          # que aún no tiene permiso para repartirse en abierto. La privada lo lleva suelto en
+          # incluido/consolas (una actualización pública no lo borra: se copia encima sin borrar).
+          mkdir -p publico
+          (cd salida/windows && zip -qr ../../publico/Plaii-windows-$VERSION.zip .)
+          (cd salida/linux && zip -qr ../../publico/Plaii-linux-steamdeck-$VERSION.zip .)
+          for so in windows linux; do mkdir -p salida/$so/incluido && cp -r incluido/consolas salida/$so/incluido/; done
           (cd salida/windows && zip -qr ../../Plaii-windows-$VERSION.zip .)
           (cd salida/linux && zip -qr ../../Plaii-linux-steamdeck-$VERSION.zip .)
       - name: Publicar
@@ -98,6 +105,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v$VERSION" Plaii-*.zip --title "Plaii $VERSION" --notes "$(git log -1 --pretty=%B)" --target "$GITHUB_SHA"
+      - name: Publicar en abierto (para que cualquiera se actualice desde Plaii)
+        env:
+          GH_TOKEN: ${{ secrets.PLAII_VERSIONES_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "Sin PLAII_VERSIONES_TOKEN: no se publica en abierto"; exit 0; fi
+          gh release create "v$VERSION" publico/*.zip -R stronkel/plaii-versiones --title "Plaii $VERSION" --notes "$(git log -1 --pretty=%s)"
 
   # Android: APK con la extensión, el plugin de la segunda pantalla y sin núcleos (se descargan
   # dentro de Plaii). Si algo falla aquí, las versiones de PC salen igual.

@@ -76,8 +76,15 @@ static func marco(id: String) -> Texture2D:
 	return t
 
 
-## Arte de consola que viene dentro de Plaii (res://incluido/consolas/<tipo>/<id>.png|jpg).
+## Arte de consola que viene con Plaii: suelto junto al programa (<carpeta de Plaii>/incluido/consolas/
+## <tipo>/<id>.png|jpg; así una actualización que no lo traiga no lo borra) o dentro (res://incluido/…).
 static func incluida(tipo: String, id: String) -> Texture2D:
+	var junto := OS.get_executable_path().get_base_dir().path_join("incluido/consolas")
+	if not OS.has_feature("editor") and DirAccess.dir_exists_absolute(junto):
+		for ext in ["png", "jpg"]:
+			var t := _cargar(junto.path_join("%s/%s.%s" % [tipo, id, ext]))
+			if t:
+				return t
 	for ext in ["png", "jpg"]:
 		var r := "res://incluido/consolas/%s/%s.%s" % [tipo, id, ext]
 		if ResourceLoader.exists(r):
