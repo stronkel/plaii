@@ -7,9 +7,12 @@ extends Seccion
 ##     último logro, la Plaza (dibujos) y el streaming.
 ## ▲▼◀▶ se mueve por el mosaico (▲ arriba del todo: el avatar) · A abre · X «Jugar a continuación» ·
 ## Y buscar · Start opciones del juego · B salir.
+## Detrás de esta página automática van las del usuario (PaginaInicio), con LT/RT; View las edita.
+## En pantallas anchas caben más juegos al lado de «Seguir jugando».
 
-const MAX_PEQUENAS := 4
-const MAX_ANCHAS := 3
+const MAX_PEQUENAS := 12        # se ven las que quepan (4 en 16:9, más en pantallas anchas)
+const MAX_ANCHAS := 4
+const ALTO_PUNTOS := 26.0
 const HUECO := 24.0
 
 var tarjetas: Array = []      # [{tipo, nodo: Control, ...datos}]
@@ -18,6 +21,9 @@ var en_avatar := false
 var _imagenes := {}           # clave de imagen → [TextureRect o Tarjeta]
 var _lienzo: Control
 var _bienvenida: PanelContainer
+var pagina := 0                 # 0 = la automática; 1… las del usuario
+var vista_pagina: PaginaInicio
+var _puntos: HBoxContainer
 
 
 func _init(p_app: Node) -> void:
@@ -26,6 +32,19 @@ func _init(p_app: Node) -> void:
 	_lienzo.set_anchors_preset(PRESET_FULL_RECT)
 	_lienzo.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_lienzo)
+	vista_pagina = PaginaInicio.new(p_app)
+	vista_pagina.offset_bottom = -ALTO_PUNTOS
+	vista_pagina.visible = false
+	add_child(vista_pagina)
+	vista_pagina.cambiada.connect(_al_cambiar_paginas)
+	_puntos = HBoxContainer.new()
+	_puntos.alignment = BoxContainer.ALIGNMENT_CENTER
+	_puntos.add_theme_constant_override("separation", 8)
+	_puntos.set_anchors_preset(PRESET_BOTTOM_WIDE)
+	_puntos.offset_top = -ALTO_PUNTOS + 4
+	_puntos.offset_bottom = -4
+	_puntos.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_puntos)
 	resized.connect(_colocar)
 
 
@@ -37,12 +56,63 @@ func _ready() -> void:
 func al_mostrar() -> void:
 	if en_avatar:
 		_salir_avatar()
-	refrescar()
+	_mostrar_pagina()
+
+
+## Enseña la página `pagina` (la automática o una del usuario) y los puntos de abajo.
+func _mostrar_pagina() -> void:
+	var n := InicioPaginas.cargar().size()
+	pagina = clampi(pagina, 0, n)
+	_lienzo.visible = pagina == 0
+	vista_pagina.visible = pagina > 0
+	if pagina == 0:
+		refrescar()
+	else:
+		vista_pagina.mostrar(pagina - 1)
+	_pintar_puntos(n)
+	app.actualizar_ayuda()
+
+
+func _al_cambiar_paginas() -> void:
+	var n := InicioPaginas.cargar().size()
+	if vista_pagina.indice >= n:   # se ha borrado la página
+		pagina = n
+		vista_pagina.editando = false
+		_mostrar_pagina()
+		return
+	pagina = vista_pagina.indice + 1
+	_pintar_puntos(n)
+
+
+func _pintar_puntos(n: int) -> void:
+	for c in _puntos.get_children():
+		_puntos.remove_child(c)
+		c.queue_free()
+	if n > 0:
+		for i in n + 1:
+			var p := Panel.new()
+			p.custom_minimum_size = Vector2(26 if i == pagina else 10, 10)
+			p.size_flags_vertical = SIZE_SHRINK_CENTER
+			p.add_theme_stylebox_override("panel", Tema.pildora(Tema.ACENTO if i == pagina else Color(Tema.TEXTO_SUAVE, 0.45), 5, 0))
+			p.mouse_filter = MOUSE_FILTER_IGNORE
+			_puntos.add_child(p)
+
+
+func _cambiar_pagina(paso: int) -> void:
+	var n := InicioPaginas.cargar().size()
+	if n == 0:
+		app.mostrar_estado("Ancla juegos, consolas o apps (Start → «Anclar a Inicio») y tendrás tus propias páginas aquí.")
+		return
+	pagina = wrapi(pagina + paso, 0, n + 1)
+	vista_pagina.sel = 0
+	_mostrar_pagina()
 
 
 func titulo() -> String:
 	if en_avatar:
 		return "Mi perfil"
+	if pagina > 0:
+		return vista_pagina.titulo()
 	var t := _sel()
 	match t.get("tipo", ""):
 		"juego", "seguir":
@@ -55,6 +125,8 @@ func titulo() -> String:
 func ayuda() -> Array:
 	if en_avatar:
 		return [["B", "Volver"], ["A", "Mi perfil"]]
+	if pagina > 0:
+		return vista_pagina.ayuda()
 	var t := _sel()
 	if t.get("tipo", "") in ["juego", "seguir"]:
 		return [["Y", "Buscar"], ["X", "Jugar a continuación"], ["Start", "Opciones"], ["B", "Salir"], ["A", "Jugar"]]
@@ -112,6 +184,8 @@ func refrescar() -> void:
 	if not ultimo.is_empty():
 		anchas.append({"tipo": "logro", "titulo": "«%s»" % ultimo.titulo, "sub": str(ultimo.juego),
 			"etiqueta": "ÚLTIMO LOGRO", "color": Color("#1f9e8f"), "icono": "trofeo"})
+	anchas.append({"tipo": "media", "titulo": "Vídeo y apps", "sub": "Películas, música, YouTube, Jellyfin…",
+		"etiqueta": "VÍDEO Y APPS", "color": Color("#e5484d"), "icono": "play"})
 	anchas.append({"tipo": "plaza", "titulo": "La Plaza", "sub": Plaza.resumen(), "etiqueta": "DIBUJOS",
 		"color": Color("#c2448f"), "icono": "galeria"})
 	if not Streaming.configuradas().is_empty():
@@ -132,9 +206,9 @@ func refrescar() -> void:
 
 
 func _buscar_juego(sistema_id: String, ruta: String) -> Dictionary:
-	for j in Indice.cargar(sistema_id):
-		if j.ruta == ruta:
-			return j
+	var j := Indice.buscar(sistema_id, ruta)
+	if not j.is_empty():
+		return j
 	return {"nombre": ruta.get_file().get_basename(), "archivo": ruta.get_file(), "ruta": ruta}
 
 
@@ -167,6 +241,7 @@ func _poner_tex(destino: Object, tex: Texture2D) -> void:
 	if destino is Tarjeta:
 		destino.poner_textura(tex)
 	elif destino is TextureRect:
+		ArteTarjeta.poner(destino, null, 1.0)   # quita la caja de reserva si la había
 		destino.texture = tex
 
 
@@ -249,11 +324,12 @@ func _fondo_seguir(g: Dictionary, fondo: TextureRect) -> void:
 		if im:
 			fondo.texture = ImageTexture.create_from_image(im)
 	if fondo.texture == null:
-		for tipo in ["cover", "icon"]:
+		for tipo in ["banner", "cover", "icon"]:
 			var t2: Texture2D = app.medios.textura(Medios.clave_de(g.sistema, g.juego, tipo))
 			if t2:
-				fondo.texture = t2
-				fondo.modulate = Color(1, 1, 1, 0.8)
+				# Caja o icono en una tarjeta 16:9: entera sobre su copia desenfocada (nada recortado).
+				fondo.texture = null
+				ArteTarjeta.poner(fondo, t2, 16.0 / 9.0)
 				break
 	# El héroe puede llegar más tarde (descarga): entonces sustituye a lo de reserva.
 	if not _imagenes.has(clave):
@@ -313,6 +389,7 @@ func _poner_bienvenida() -> void:
 	l.text = "¡Hola! Aún no has jugado a nada.\nRB: Biblioteca para elegir consola y juego." if Config.configurado() \
 		else "¡Hola! Para empezar, ve a Ajustes y crea tu biblioteca (o pon la carpeta de ROMs del NAS)."
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 360   # con ajuste de línea y sin ancho, pedía 2000 px de alto
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	p.add_child(l)
@@ -340,12 +417,17 @@ func _colocar() -> void:
 	var hay_anchas := tarjetas.any(func(t): return t.get("ancha", false))
 	var hay_peq := tarjetas.any(func(t): return t.tipo == "juego")
 	var alto_anchas := 92.0 if hay_anchas else 0.0
-	var disp := Vector2(size.x - 80, size.y - 16)
+	var disp := Vector2(size.x - 80, size.y - 16 - ALTO_PUNTOS)
 	var alto_arriba := disp.y - alto_anchas - (HUECO if hay_anchas else 0.0)
 	# Ancho que pediría la fila de arriba con ese alto; si no cabe, se reduce el alto.
 	var lado := (alto_arriba - HUECO) / 2.0
 	var ancho_grande := alto_arriba * 16.0 / 9.0
-	var ancho_total := ancho_grande + ((lado * 2 + HUECO * 2) if hay_peq else 0.0)
+	# En pantallas anchas caben más columnas de juegos pequeños (2 en 16:10/16:9; hasta 6).
+	var n_peq := tarjetas.filter(func(t): return t.tipo == "juego").size()
+	var cols := 2
+	while cols < 6 and cols * 2 < n_peq and ancho_grande + (cols + 1) * (lado + HUECO) + HUECO <= disp.x:
+		cols += 1
+	var ancho_total := ancho_grande + ((lado * cols + HUECO * cols) if hay_peq else 0.0)
 	if ancho_total > disp.x:
 		var f := disp.x / ancho_total
 		alto_arriba *= f
@@ -363,7 +445,8 @@ func _colocar() -> void:
 				n.position = Vector2(x0, y0)
 				n.size = Vector2(ancho_grande if hay_peq else ancho_total, alto_arriba)
 			"juego":
-				n.position = Vector2(x0 + ancho_grande + HUECO + (k % 2) * (lado + HUECO), y0 + (k / 2) * (lado + HUECO))
+				n.visible = k < cols * 2   # las que no caben, no se ven (ni se eligen)
+				n.position = Vector2(x0 + ancho_grande + HUECO + (k % cols) * (lado + HUECO), y0 + (k / cols) * (lado + HUECO))
 				n.size = Vector2(200, 200)
 				var base := maxf(n.size.x, n.get_combined_minimum_size().x)
 				n.scale = Vector2.ONE * (lado / base)
@@ -373,7 +456,7 @@ func _colocar() -> void:
 				var w := (ancho_total - HUECO * (anchas.size() - 1)) / anchas.size()
 				n.position = Vector2(x0 + j * (w + HUECO), y0 + alto_arriba + HUECO)
 				n.size = Vector2(w, alto_anchas)
-		t["rect"] = Rect2(n.position, n.size * n.scale)
+		t["rect"] = Rect2(n.position, n.size * n.scale) if n.visible else Rect2(-99999, -99999, 1, 1)
 
 
 func _marcar() -> void:
@@ -405,6 +488,8 @@ func _sel() -> Dictionary:
 
 ## Para el fondo con la imagen del juego: {sistema, juego} o {}.
 func juego_actual() -> Dictionary:
+	if pagina > 0:
+		return {} if en_avatar else vista_pagina.juego_actual()
 	var t := _sel()
 	if en_avatar or not t.get("tipo", "") in ["juego", "seguir", "pendiente"]:
 		return {}
@@ -422,6 +507,13 @@ func elegir_disco(tipo := "disco") -> void:
 
 # ---------- Navegación ----------
 
+func _puntos_sin_rehacer() -> void:
+	for i in _puntos.get_child_count():
+		var p: Panel = _puntos.get_child(i)
+		p.custom_minimum_size.x = 26 if i == pagina else 10
+		p.add_theme_stylebox_override("panel", Tema.pildora(Tema.ACENTO if i == pagina else Color(Tema.TEXTO_SUAVE, 0.45), 5, 0))
+
+
 func _salir_avatar() -> void:
 	en_avatar = false
 	app.marcar_avatar(false)
@@ -433,6 +525,11 @@ func mover(d: Vector2i) -> void:
 	if en_avatar:
 		if d.y > 0:
 			_salir_avatar()
+		return
+	if pagina > 0:
+		if not vista_pagina.mover(d) and d.y < 0 and not vista_pagina.editando:
+			en_avatar = true
+			app.marcar_avatar(true)
 		return
 	if tarjetas.is_empty():
 		return
@@ -484,6 +581,8 @@ func _abrir() -> void:
 			app.ir_a(app.TROFEOS)
 		"plaza":
 			app.abrir_modal(Plaza.new(app))
+		"media":
+			app.ir_a(app.MEDIA)
 		"streaming":
 			app.jugar_streaming(t.id)
 		"bienvenida":
@@ -499,6 +598,32 @@ func entrada(event: InputEvent) -> bool:
 			_salir_avatar()
 			return true
 		return false
+	# LT/RT: página (con una tarjeta cogida en modo editar, la lleva a la página de al lado).
+	var gatillo := event.is_action_pressed("sistema_anterior") or event.is_action_pressed("sistema_siguiente")
+	if gatillo and not (pagina > 0 and vista_pagina.cogida):
+		_cambiar_pagina(-1 if event.is_action_pressed("sistema_anterior") else 1)
+		return true
+	if pagina > 0:
+		var usado := vista_pagina.entrada(event)
+		if usado:
+			pagina = vista_pagina.indice + 1
+			_puntos_sin_rehacer()
+		elif event.is_action_pressed("ui_cancel"):
+			pagina = 0   # B en una página tuya: vuelve a la primera
+			_mostrar_pagina()
+			usado = true
+		return usado
+	if event.is_action_pressed("reescanear"):
+		# View en la página automática: a editar la primera tuya (se crea si no hay).
+		var ps := InicioPaginas.cargar()
+		if ps.is_empty():
+			ps.append({"nombre": "Página 2", "tarjetas": []})
+			InicioPaginas.guardar(ps)
+		pagina = 1
+		_mostrar_pagina()
+		vista_pagina.editar(true)
+		app.mostrar_estado("Esta página es tuya: ancla cosas con Start → «Anclar a Inicio» y colócalas aquí.")
+		return true
 	if event.is_action_pressed("ui_accept"):
 		_abrir()
 		return true

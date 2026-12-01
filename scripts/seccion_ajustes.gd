@@ -297,6 +297,7 @@ func _construir() -> void:
 	if OS.has_environment("PLAII_AJUSTES_PLANOS"):   # pruebas automáticas: todas las filas seguidas
 		defs = _definiciones()
 	elif apartado == "":
+		defs.append({"tipo": "accion", "etiqueta": "Mandos y jugadores   ·   conectar, orden de los mandos, botones de cada consola", "accion": "ir_mandos"})
 		for a in APARTADOS:
 			defs.append({"tipo": "accion", "etiqueta": "%s   ·   %s" % [a[1], a[3]], "accion": "apartado:" + a[0]})
 	else:
@@ -689,6 +690,8 @@ func _ejecutar(accion: String) -> void:
 				m.tree_exited.connect(_construir)
 		"reescanear":
 			app.reescanear()
+		"ir_mandos":
+			app.ir_a(app.MANDOS)
 		"carátulas":
 			app.medios.olvidar_sin_caratula()
 			app.configuracion_cambiada()

@@ -87,17 +87,20 @@ func ayuda() -> Array:
 	if fuente() == "steam":
 		if en_logros:
 			return [["B", "Juegos"], ["A", "Ver logro"]]
-		return [["B", "Inicio"], ["View", "RetroAchievements"]] + ([["Y", "Actualizar"]] if Steam.configurado() else []) + [["A", "Ver logros"]]
+		return [["B", "Inicio"], ["View", "RetroAchievements"]] + ([["Y", "Actualizar"]] if Steam.configurado() else []) + [["Start", "Amigos"], ["A", "Ver logros"]]
 	if not app.logros.disponible():
 		return [["B", "Inicio"]]
 	if not app.logros.conectado:
 		return [["B", "Inicio"], ["View", "Steam"], ["A", "Conectar cuenta"]]
 	if en_logros:
 		return [["B", "Juegos"], ["X", "Jugar"], ["A", "Ver logro"]]
-	return [["B", "Inicio"], ["View", "Steam"], ["X", "Jugar"], ["A", "Ver logros"]]
+	return [["B", "Inicio"], ["View", "Steam"], ["X", "Jugar"], ["Start", "Amigos"], ["A", "Ver logros"]]
 
 
 func entrada(event: InputEvent) -> bool:
+	if event.is_action_pressed("filtro"):
+		app.ir_a(app.SOCIAL)   # Amigos: dentro de Trofeos (como en las consolas)
+		return true
 	if event.is_action_pressed("reescanear"):
 		Config.poner(["interfaz", "trofeos"], "ra" if fuente() == "steam" else "steam")
 		Config.guardar()

@@ -8,8 +8,8 @@ extends Control
 
 signal favoritos_cambiados
 
-const NOMBRES := ["Inicio", "Juegos", "Media", "Galería", "Trofeos", "Social", "Mandos", "Ajustes"]
-const ICONOS := ["inicio", "juegos", "play", "galeria", "trofeo", "usuario", "mando", "ajustes"]
+const NOMBRES := ["Inicio", "Biblioteca", "Vídeo y apps", "Galería", "Trofeos", "Amigos", "Mandos", "Ajustes", "Descargas"]
+const ICONOS := ["inicio", "juegos", "play", "galeria", "trofeo", "usuario", "mando", "ajustes", "descargas"]
 const INICIO := 0
 const JUEGOS := 1
 const MEDIA := 2
@@ -18,8 +18,14 @@ const TROFEOS := 4
 const SOCIAL := 5
 const MANDOS := 6
 const AJUSTES := 7
+const DESCARGAS := 8
+## Las seis del dock (como en las consolas). Las otras se abren desde dentro de una de ellas y el
+## dock marca a su «madre»: Vídeo y apps desde Inicio, Amigos desde Trofeos, Mandos desde Ajustes.
+const DOCK := [INICIO, JUEGOS, GALERIA, TROFEOS, DESCARGAS, AJUSTES]
+const MADRE := {MEDIA: INICIO, SOCIAL: TROFEOS, MANDOS: AJUSTES}
+const SIN_INFANTIL := [MEDIA, AJUSTES, DESCARGAS]
 ## Música de cada sección (paquetes de 5 temas: inicio, juegos, galería, trofeos, ajustes).
-const MUSICA_SECCION := [0, 1, 2, 2, 3, 3, 4, 4]
+const MUSICA_SECCION := [0, 1, 2, 2, 3, 3, 4, 4, 4]
 const RETARDO_REPETICION := 0.35
 const INTERVALO_REPETICION := 0.08
 const DURACION_AVISO := 3.5
@@ -55,6 +61,7 @@ var amigos: Amigos           # Social (RetroAchievements y Steam)
 var discord: Discord         # «Jugando a … en Plaii» en Discord
 var lector: LectorDiscos     # disco metido en el lector (juego, película, música)
 var lector_usb: LectorUsb    # memorias USB y discos externos conectados
+var vigia: VigiaBiblioteca   # nota juegos añadidos o quitados sin reescanear todo
 var medio_activo := false    # lo abierto es un reproductor o una app de Media (Home lo cierra)
 var mando_teclado: MandoTeclado   # el mando como teclado y ratón dentro de las apps de Media
 var _copia_disco: CopiaDisco
@@ -119,6 +126,14 @@ func _ready() -> void:
 	lector = LectorDiscos.new()
 	add_child(lector)
 	lector.cambiado.connect(_disco_cambiado)
+	vigia = VigiaBiblioteca.new()
+	add_child(vigia)
+	vigia.cambiado.connect(func(id):
+		var sj = secciones[JUEGOS]
+		if sj.cargado and not sj.en_consolas and sj._sistema_actual() == id:
+			sj.refrescar_juegos()
+		if actual == INICIO and not _jugando():
+			secciones[INICIO].refrescar())
 	lector_usb = LectorUsb.new()
 	add_child(lector_usb)
 	lector_usb.conectado.connect(func(u):
@@ -243,7 +258,7 @@ func _construir_ui() -> void:
 	var contenedor := Control.new()
 	contenedor.size_flags_vertical = SIZE_EXPAND_FILL
 	columna.add_child(contenedor)
-	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionMedia.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionSocial.new(self), SeccionMandos.new(self), SeccionAjustes.new(self)]:
+	for s in [SeccionInicio.new(self), SeccionJuegos.new(self), SeccionMedia.new(self), SeccionGaleria.new(self), SeccionTrofeos.new(self), SeccionSocial.new(self), SeccionMandos.new(self), SeccionAjustes.new(self), SeccionDescargas.new(self)]:
 		s.visible = false
 		contenedor.add_child(s)
 		secciones.append(s)
@@ -256,10 +271,10 @@ func _construir_ui() -> void:
 	izq.alignment = BoxContainer.ALIGNMENT_BEGIN
 	abajo.add_child(izq)
 	pistas_izq = _caja_pistas(izq)
-	barra = BarraSecciones.new(NOMBRES, ICONOS)
+	barra = BarraSecciones.new(DOCK.map(func(i): return NOMBRES[i]), DOCK.map(func(i): return ICONOS[i]))
 	barra.pulsada.connect(func(i):
 		if not _jugando() and not ficha.visible and not secciones[actual].ocupado():
-			ir_a(i))
+			ir_a(DOCK[i]))
 	abajo.add_child(barra)
 	var der := HBoxContainer.new()
 	der.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -299,17 +314,22 @@ func _actualizar_reloj() -> void:
 
 # ---------- Secciones ----------
 
+## LB/RB: la sección anterior o siguiente del dock (desde una sección de dentro, contando su madre).
+func ir_paso(paso: int) -> void:
+	var pos := DOCK.find(MADRE.get(actual, actual))
+	for _i in DOCK.size():
+		pos = wrapi(pos + paso, 0, DOCK.size())
+		if not (Infantil.es_actual() and DOCK[pos] in SIN_INFANTIL):
+			break
+	ir_a(DOCK[pos])
+
+
 func ir_a(indice: int) -> void:
-	indice = wrapi(indice, 0, secciones.size())
-	# Perfil infantil: sin Ajustes ni Media (con LB/RB se salta a la siguiente).
-	if Infantil.es_actual() and NOMBRES[indice] in ["Ajustes", "Media"]:
-		var n := secciones.size()
-		var paso := 1 if wrapi(indice - actual, 0, n) == 1 else (-1 if wrapi(actual - indice, 0, n) == 1 else 0)
-		if paso == 0:
-			mostrar_estado("Esa parte no está en este perfil.")
-			return
-		while NOMBRES[indice] in ["Ajustes", "Media"]:
-			indice = wrapi(indice + paso, 0, n)
+	indice = clampi(indice, 0, secciones.size() - 1)
+	# Perfil infantil: sin Ajustes, Descargas ni Vídeo y apps.
+	if Infantil.es_actual() and indice in SIN_INFANTIL:
+		mostrar_estado("Esa parte no está en este perfil.")
+		return
 	if indice == actual:
 		return
 	if actual >= 0:
@@ -320,7 +340,7 @@ func ir_a(indice: int) -> void:
 			sonidos.tocar("seccion")
 	actual = indice
 	secciones[actual].visible = true
-	barra.marcar(actual)
+	barra.marcar(DOCK.find(MADRE.get(actual, actual)))
 	if sonidos:
 		sonidos.seccion(MUSICA_SECCION[actual])
 	mostrar_estado("")
@@ -411,7 +431,7 @@ func _escanear_tiendas(con_comprados := false) -> void:
 		var cambiados: Array = []
 		for id in ids:
 			var r := Biblioteca.escanear_sistema(raiz, id, sistemas)
-			if r.ok and not Indice.iguales(Indice.cargar(id), r.juegos):
+			if r.ok and not Indice.iguales(Indice.ver(id), r.juegos):
 				Indice.guardar(id, r.juegos)
 				cambiados.append(id)
 		_tiendas_leidas.call_deferred(cambiados))
@@ -626,7 +646,7 @@ func _input(event: InputEvent) -> void:
 	# El tipo de mando en uso decide cómo se rotulan los botones (A, ✕, B…).
 	if event is InputEventJoypadButton and event.pressed and Mandos.notar_uso(event.device):
 		actualizar_ayuda()
-		barra.marcar(actual)
+		barra.marcar(DOCK.find(MADRE.get(actual, actual)))
 	if event is InputEventMouseButton and event.pressed and not _jugando() and actual >= 0:
 		var destino = _destino()
 		var ocupada: bool = destino.has_method("ocupado") and destino.ocupado()
@@ -666,13 +686,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if s.ocupado():
 		return
 	if event.is_action_pressed("seccion_anterior"):
-		ir_a(actual - 1)
+		ir_paso(-1)
 	elif event.is_action_pressed("seccion_siguiente"):
-		ir_a(actual + 1)
+		ir_paso(1)
 	elif s.entrada(event):
 		pass
 	elif event.is_action_pressed("ui_cancel"):
-		if actual != INICIO:
+		if MADRE.has(actual):
+			ir_a(MADRE[actual])
+		elif actual != INICIO:
 			ir_a(INICIO)
 		else:
 			_pedir_salida()
@@ -704,8 +726,20 @@ func _navegar(delta: float) -> void:
 			tiempo_repeticion = INTERVALO_REPETICION
 
 
+var _estaba_jugando := false
+
+
 func _process(delta: float) -> void:
-	if _jugando():
+	var jugando := _jugando()
+	if jugando != _estaba_jugando:
+		# Al jugar se para todo lo de fondo: descargas, lector de discos, USB y vigilancia de carpetas.
+		_estaba_jugando = jugando
+		medios.en_pausa = jugando
+		if lector:
+			lector.activo = not jugando
+		if vigia:
+			vigia.activo = not jugando
+	if jugando:
 		if pid_activo > 0 and not OS.is_process_running(pid_activo):
 			_partida_terminada()
 		return
@@ -1148,7 +1182,7 @@ func modo_tele_cambiado() -> void:
 
 func pistas_cambiadas() -> void:
 	actualizar_ayuda()
-	barra.marcar(actual)
+	barra.marcar(DOCK.find(MADRE.get(actual, actual)))
 
 
 ## Ajustes → Pantalla → medallas: se rehacen las tarjetas de Inicio y Juegos.

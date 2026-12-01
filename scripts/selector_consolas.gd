@@ -200,9 +200,9 @@ func _colocar(animar: bool) -> void:
 	var id: String = ids[sel]
 	_poner_fondo(id)
 	_nombre.text = str(Config.sistemas.get(id, {}).get("nombre", id))
-	var n := Indice.cargar(id).size()
+	var n := Indice.cuantos(id)
 	var segundos := 0
-	for j in Indice.cargar(id):
+	for j in Indice.ver(id):
 		segundos += int(Actividad.de_juego(id, j.ruta).total)
 	_datos.text = "%d juegos%s" % [n, (" · " + Actividad.duracion(segundos) + " jugadas") if segundos > 0 else ""]
 	_info.size = Vector2(size.x, 120)

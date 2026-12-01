@@ -16,23 +16,67 @@ static func _ruta_compartida(sistema_id: String) -> String:
 	return "" if bib == "" else bib.path_join("indice").path_join(sistema_id + ".json")
 
 
+## Índices ya leídos, por archivo: [fecha de modificación, juegos]. Leer un índice de 3000 juegos
+## cuesta ~8 ms (más en la Deck) y se pedía muchas veces seguidas (tira de consolas, Inicio…).
+## Si el archivo cambia (otro equipo reescanea en el NAS), se vuelve a leer.
+static var _cache: Dictionary = {}
+static var _cerrojo := Mutex.new()
+
+
 static func cargar(sistema_id: String) -> Array:
+	return _leer(sistema_id).duplicate(true)   # copia: quien la recibe puede cambiarla
+
+
+## Solo para leer (no cambiar): la lista compartida, sin copiarla.
+static func ver(sistema_id: String) -> Array:
+	return _leer(sistema_id)
+
+
+## Un juego por su ruta (copia), o {}.
+static func buscar(sistema_id: String, ruta: String) -> Dictionary:
+	for j in _leer(sistema_id):
+		if j.ruta == ruta:
+			return j.duplicate(true)
+	return {}
+
+
+## Cuántos juegos tiene (sin copiar nada).
+static func cuantos(sistema_id: String) -> int:
+	return _leer(sistema_id).size()
+
+
+static func _leer(sistema_id: String) -> Array:
 	var ruta := _ruta(sistema_id)
+	var compartida := false
 	if not FileAccess.file_exists(ruta):
-		var compartida := _ruta_compartida(sistema_id)
-		if compartida == "" or not FileAccess.file_exists(compartida):
+		ruta = _ruta_compartida(sistema_id)
+		compartida = true
+		if ruta == "" or not FileAccess.file_exists(ruta):
 			return []
-		var d = JSON.parse_string(FileAccess.get_file_as_string(compartida))
-		if typeof(d) != TYPE_ARRAY:
-			return []
-		for j in d:
+	var fecha := FileAccess.get_modified_time(ruta)
+	_cerrojo.lock()
+	var e = _cache.get(ruta)
+	_cerrojo.unlock()
+	if e != null and e[0] == fecha:
+		return e[1]
+	var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+	var lista: Array = d if typeof(d) == TYPE_ARRAY else []
+	if compartida:
+		for j in lista:
 			j.ruta = Biblioteca.a_local(str(j.ruta))
-		return d
-	var datos = JSON.parse_string(FileAccess.get_file_as_string(ruta))
-	return datos if typeof(datos) == TYPE_ARRAY else []
+	_cerrojo.lock()
+	_cache[ruta] = [fecha, lista]
+	_cerrojo.unlock()
+	return lista
 
 
 static func guardar(sistema_id: String, juegos: Array) -> void:
+	_cerrojo.lock()
+	_cache.erase(_ruta(sistema_id))
+	var rc := _ruta_compartida(sistema_id)
+	if rc != "":
+		_cache.erase(rc)
+	_cerrojo.unlock()
 	var f := FileAccess.open(_ruta(sistema_id), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(juegos))

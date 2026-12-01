@@ -57,7 +57,7 @@ func _init(p_app: Node) -> void:
 	_rejilla.add_theme_constant_override("h_separation", 24)
 	_rejilla.add_theme_constant_override("v_separation", 24)
 	centro.add_child(_rejilla)
-	sistemas = [""] + Config.ids_con_juegos().filter(func(id): return not Indice.cargar(id).is_empty())
+	sistemas = [""] + Config.ids_con_juegos().filter(func(id): return Indice.cuantos(id) > 0)
 	_cargar()
 
 

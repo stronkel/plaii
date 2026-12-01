@@ -193,12 +193,12 @@ func pintar() -> void:
 	if tex == null:
 		app.medios.pedir(id, real, "banner")
 		tex = app.medios.textura(Medios.clave_de(id, real, "hero"))
-	if tex == null:
-		var caps := SeccionGaleria.capturas_de(id, real)
-		if not caps.is_empty():
-			var im := Image.load_from_file(str(caps[0].ruta))
-			if im:
-				tex = ImageTexture.create_from_image(im)
+	var caps_fondo: Array = SeccionGaleria.capturas_de(id, real) if tex == null else []
+	if tex == null and not caps_fondo.is_empty():
+		# Una captura tuya de fondo: se carga en segundo plano (y queda guardada).
+		tex = seccion._miniaturas.get(str(caps_fondo[0].ruta) + "#fondo")
+		if tex == null:
+			_cargar_imagen(str(caps_fondo[0].ruta), 1280, _turno, func(t): _fondo.texture = t, "#fondo")
 	if tex == null:
 		tex = app.medios.textura(Medios.clave_de(id, real, "cover"))
 		app.medios.pedir(id, real, "hero")
@@ -217,7 +217,7 @@ func pintar() -> void:
 		_boton("jugar", "Instalar", true)
 	else:
 		_boton("jugar", "▶  Jugar", true)
-		if Integrado.puede(id) and Integrado.info_ranura(id, j, "auto").existe:
+		if Integrado.puede(id) and Integrado.info_ranura(id, j, "auto", false).existe:
 			_boton("seguir", "Seguir donde lo dejé", false)
 	_boton("opciones", "⋯", false)
 	boton = clampi(boton, 0, _acciones_botones.size() - 1)
@@ -398,7 +398,7 @@ func _pintar_tarjetas(id: String, j: Dictionary, es_saga: bool) -> void:
 	var lineas: Array = []
 	if Integrado.puede(id):
 		for r in ["auto"] + JuegoIntegrado.RANURAS:
-			var inf := Integrado.info_ranura(id, j, r)
+			var inf := Integrado.info_ranura(id, j, r, false)
 			if inf.existe:
 				lineas.append("%s · %s" % ["Automático" if r == "auto" else "Ranura " + r, inf.fecha])
 	var lp := _blanca(15, 0.9)
@@ -424,14 +424,33 @@ func _miniatura(ruta: String, destino: TextureRect, turno: int) -> void:
 	if t:
 		destino.texture = t
 		return
-	var im := Image.load_from_file(ruta)
-	if im == null or turno != _turno:
+	_cargar_imagen(ruta, 360, turno, func(tx): if is_instance_valid(destino): destino.texture = tx)
+
+
+## Carga y reduce una imagen en un hilo de trabajo (nada de tirones al moverse); al terminar, si
+## sigue siendo el mismo juego, llama a `listo` con la textura. Queda guardada en la sección.
+func _cargar_imagen(ruta: String, ancho: int, turno: int, listo: Callable, sufijo := "") -> void:
+	var res := {}
+	var tarea := WorkerThreadPool.add_task(func():
+		var im := Image.load_from_file(ruta)
+		if im and im.get_width() > ancho:
+			im.resize(ancho, maxi(1, int(float(ancho) * im.get_height() / im.get_width())), Image.INTERPOLATE_BILINEAR)
+		res["img"] = im)
+	while not WorkerThreadPool.is_task_completed(tarea):
+		await get_tree().process_frame
+		if not is_instance_valid(self):
+			WorkerThreadPool.wait_for_task_completion(tarea)
+			return
+	WorkerThreadPool.wait_for_task_completion(tarea)
+	var im: Image = res.get("img")
+	if im == null:
 		return
-	if im.get_width() > 480:
-		im.resize(480, int(480.0 * im.get_height() / im.get_width()))
-	t = ImageTexture.create_from_image(im)
-	seccion._miniaturas[ruta] = t
-	destino.texture = t
+	var t := ImageTexture.create_from_image(im)
+	if seccion._miniaturas.size() > 150:
+		seccion._miniaturas.clear()   # tope de memoria: se vuelven a cargar si hace falta
+	seccion._miniaturas[ruta + sufijo] = t
+	if turno == _turno:
+		listo.call(t)
 
 
 func _marcar() -> void:

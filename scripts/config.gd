@@ -92,7 +92,7 @@ func ids_sistemas() -> Array:
 func ids_con_juegos(tambien := "") -> Array:
 	var res: Array = []
 	for id in sistemas.keys():
-		if id == tambien or not Indice.cargar(id).is_empty():
+		if id == tambien or Indice.cuantos(id) > 0:
 			res.append(id)
 	return res if not res.is_empty() else sistemas.keys()
 

@@ -134,6 +134,24 @@ func _carpetas_juego(sistema_id: String, juego: Dictionary) -> Array[String]:
 	return carpetas
 
 
+## Arte que el usuario ha encuadrado a mano para una tarjeta (p. ej. «tarjeta_2x1»): ruta o "".
+func arte_propio(sistema_id: String, juego: Dictionary, nombre: String) -> String:
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		var r := carpeta.path_join(nombre + ".png")
+		if FileAccess.file_exists(r):
+			return ProjectSettings.globalize_path(r)
+	return ""
+
+
+## Guarda el encuadre en la carpeta del juego (en el NAS si se puede: lo ven todos los equipos).
+func guardar_arte_propio(sistema_id: String, juego: Dictionary, nombre: String, img: Image) -> bool:
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		DirAccess.make_dir_recursive_absolute(carpeta)
+		if img.save_png(carpeta.path_join(nombre + ".png")) == OK:
+			return true
+	return false
+
+
 func _archivo_local(sistema_id: String, juego: Dictionary, tipo: String) -> String:
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		for ext in EXTENSIONES:
@@ -245,7 +263,17 @@ func _recortar_cache() -> void:
 
 # ---------- Descargas: iiDB (por hash) → SteamGridDB (por nombre) ----------
 
+## Mientras se juega no se descarga ni se decodifica nada nuevo (no roba CPU ni red al juego).
+var en_pausa := false:
+	set(v):
+		en_pausa = v
+		if not v:
+			_siguiente_descarga.call_deferred()
+
+
 func _siguiente_descarga() -> void:
+	if en_pausa:
+		return
 	while _descargando < MAX_DESCARGAS and not _cola.is_empty():
 		_descargando += 1
 		_descargar(_cola.pop_front())

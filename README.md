@@ -13,13 +13,32 @@ El estilo sale de `scripts/tema.gd`, para poder ofrecer temas en la fase 2.
 
 ## Secciones (dock inferior)
 
-Se cambia de sección con **LB / RB** (teclado: Q / E). **B** vuelve atrás; en Inicio, dos veces sale.
+Seis secciones, como en las consolas: **Inicio · Biblioteca · Galería · Trofeos · Descargas ·
+Ajustes**. Se cambia con **LB / RB** (teclado: Q / E). Tres más se abren desde dentro y el dock marca
+a su «madre»: **Vídeo y apps** (tarjeta en Inicio), **Amigos** (Start en Trofeos) y **Mandos y
+jugadores** (primera fila de Ajustes). **B** vuelve atrás (desde esas tres, a su madre); en Inicio,
+dos veces sale. **LT / RT** cambian de página en Inicio, de consola en la Biblioteca y de pestaña en
+Descargas.
 
-- **Inicio** en mosaico, sin agobiar: «Seguir jugando» en grande (último juego, con su fondo), hasta 4
-  recientes o favoritos al lado y, abajo, hasta 3 tarjetas anchas que cambian solas: disco metido,
-  «Jugar a continuación», último logro, la Plaza (dibujos) y streaming. Cruceta por el mosaico (▲ arriba
-  del todo: tu perfil), A abre, X apunta/quita de «Jugar a continuación», Y busca en toda la biblioteca,
-  Start opciones del juego.
+- **Inicio**, primera página automática: «Seguir jugando» en grande (último juego, con su fondo), al
+  lado recientes o favoritos (4 en 16:9; más en pantallas anchas) y, abajo, tarjetas anchas que
+  cambian solas: disco, USB, «Jugar a continuación», último logro, Vídeo y apps, la Plaza, streaming.
+  Cruceta por el mosaico (▲ arriba del todo: tu perfil), A abre, X apunta/quita de «Jugar a
+  continuación», Y busca en toda la biblioteca, Start opciones del juego.
+- **Tus páginas de Inicio** (LT/RT): rejilla de 6 × 3 con tarjetas de 1×1, 2×1, 1×2, 2×2, 3×1, 3×2,
+  1×3 o 2×3: juegos, consolas, apps de vídeo y «Vídeo y apps». Se anclan con Start → «Anclar a Inicio»
+  (en un juego, en el menú de una consola) o Y en una app de Vídeo y apps. **View** edita la página:
+  A coge y suelta, la cruceta mueve, Y cambia el tamaño, X quita, LT/RT con una cogida la lleva a la
+  página de al lado y **Start encuadra su arte**: eliges la imagen (banner, fondo, caja, icono o tus
+  capturas) y la parte que se ve, con el marco de la forma exacta de la tarjeta; se guarda en la
+  carpeta del juego (NAS). View en la página automática crea tu primera página. Se guardan en el
+  perfil (viajan con su nube). En pantallas anchas las tarjetas se estiran a lo ancho.
+- **Arte sin deformar**: cualquier imagen que no tenga la forma de su hueco (una caja alta en una
+  tarjeta ancha…) se pone entera sobre su propia copia desenfocada, en lugar de recortarla o estirarla.
+- **Descargas** (Centro de descargas): emuladores (núcleos de libretro, BIOS), paquetes de consola
+  (el incluido, importar un .zip o carpeta, o de un repositorio con autor y licencia), sonidos y música
+  de los menús, y actualizaciones de Plaii. Abajo, lo que se está descargando. Todo lo de fondo
+  (descargas, lector de discos, USB, vigilancia de carpetas) se para mientras juegas.
 - **La Plaza**: dibujos e ilustraciones de los perfiles de la biblioteca (en `<biblioteca>/plaza/`, así
   los ven todos los equipos de casa). X abre el **estudio de dibujo**, Y sube una imagen tuya, Start la
   pone de foto de perfil.
@@ -388,6 +407,16 @@ Ajustes lo guarda donde lo encontró (o en `user://` si allí no se puede escrib
 Archivos en `user://` (en Windows: `%APPDATA%\Godot\app_userdata\Plaii\`):
 `indice_<sistema>.json`, `actividad.json` (tiempo de cada partida), `sin_caratula.json`
 (juegos que SteamGridDB no tiene, para no volver a buscarlos) y `medios/` (carátulas si el NAS no es escribible).
+
+## Rendimiento (v43)
+
+- Los índices de cada consola se leen una vez y quedan en memoria (se vuelven a leer si el archivo
+  cambia, p. ej. otro equipo reescanea en el NAS): cambiar de consola ya no lee las ~30 del disco.
+- La vista Juego carga capturas y fondos en hilos de trabajo, a tamaño de miniatura, y no lee las
+  miniaturas de los estados al moverse.
+- Vigilancia de carpetas: cada 15 s se mira solo la fecha de la carpeta de cada consola y de sus
+  subcarpetas; si cambia, se reescanea esa consola. Al abrir una consola que no ha cambiado no se
+  escanea. Las huellas se guardan en `user://huellas.json`.
 
 ## Limitaciones conocidas
 

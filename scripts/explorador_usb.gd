@@ -161,8 +161,7 @@ func _marcar() -> void:
 			s.border_color = Tema.ACENTO
 			s.set_border_width_all(3)
 		_paneles[i].add_theme_stylebox_override("panel", s)
-	if sel < _paneles.size():
-		_scroll.ensure_control_visible.call_deferred(_paneles[sel])
+	_asegurar_visible.call_deferred()
 	app.actualizar_ayuda()
 
 
@@ -276,3 +275,8 @@ func entrada(event: InputEvent) -> void:
 		_copiar(false)
 	elif event.is_action_pressed("filtro"):
 		_copiar(true)
+
+
+func _asegurar_visible() -> void:
+	if sel < _paneles.size() and is_instance_valid(_paneles[sel]) and _scroll.is_ancestor_of(_paneles[sel]):
+		_scroll.ensure_control_visible(_paneles[sel])

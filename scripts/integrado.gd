@@ -118,14 +118,14 @@ static func dir_estados(sistema_id: String, juego: Dictionary) -> String:
 
 
 ## Datos de una ranura («1»…«4» o «auto»): {existe, fecha, miniatura (Texture2D o null)}.
-static func info_ranura(sistema_id: String, juego: Dictionary, ranura: String) -> Dictionary:
+static func info_ranura(sistema_id: String, juego: Dictionary, ranura: String, con_miniatura := true) -> Dictionary:
 	var base := dir_estados(sistema_id, juego).path_join("ranura_" + ranura)
 	if not FileAccess.file_exists(base + ".state"):
 		return {"existe": false, "fecha": "", "miniatura": null}
 	var t := FileAccess.get_modified_time(base + ".state")
 	var f := Time.get_datetime_dict_from_unix_time(t + int(Time.get_time_zone_from_system().bias) * 60)
 	var tex: Texture2D = null
-	if FileAccess.file_exists(base + ".png"):
+	if con_miniatura and FileAccess.file_exists(base + ".png"):
 		var img := Image.load_from_file(base + ".png")
 		if img:
 			tex = ImageTexture.create_from_image(img)

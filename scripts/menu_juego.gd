@@ -66,6 +66,7 @@ func _construir() -> void:
 		_fila("ficha", "Ficha del juego", "lista")
 		_fila("favorito", "Quitar de favoritos" if Favoritos.es_favorito(sistema_id, juego.ruta) else "Añadir a favoritos", "estrella")
 		_fila("pendiente", "Quitar de «Jugar a continuación»" if Pendientes.esta(sistema_id, juego.ruta) else "Añadir a «Jugar a continuación»", "reloj")
+		_fila("anclar", "Ya está en Inicio" if InicioPaginas.esta(_tarjeta_inicio()) else "Anclar a Inicio", "inicio")
 		_fila("nombre", "Cambiar nombre…", "lista")
 		_fila("caratula", "Elegir otra carátula…", "galeria")
 		if especial in ["", "windows"]:
@@ -85,6 +86,10 @@ func _construir() -> void:
 		_fila("filtro", "Mostrar: ◀ %s ▶" % SeccionJuegos.nombre_filtro(seccion.filtro()), "lista")
 	sel = clampi(sel, 0, filas.size() - 1)
 	_pintar()
+
+
+func _tarjeta_inicio() -> Dictionary:
+	return {"tipo": "juego", "sistema": sistema_id, "ruta": str(juego.get("ruta", "")), "nombre": str(juego.get("nombre", ""))}
 
 
 func _hay_estados() -> bool:
@@ -167,6 +172,10 @@ func _hacer(id: String) -> void:
 			_refrescar(seccion)
 		"filtro":
 			_filtro(1)
+		"anclar":
+			var n := InicioPaginas.anclar(_tarjeta_inicio())
+			app.mostrar_estado(("%s anclado en la página %d de Inicio (LT/RT en Inicio)." % [juego.nombre, n + 1]) if n > 0 else "Ya estaba en Inicio (o no queda sitio).")
+			_construir()
 		"pendiente":
 			var queda := Pendientes.alternar(sistema_id, juego)
 			app.mostrar_estado("%s %s «Jugar a continuación»." % [juego.nombre, "apuntado en" if queda else "quitado de"])

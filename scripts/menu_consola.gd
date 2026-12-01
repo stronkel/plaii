@@ -66,6 +66,7 @@ func _construir() -> void:
 	_fila("marco", "Marco: %s  ◀ ▶" % ("el de Plaii · %d más en iiDB" % int(im.total) if inc_m else _texto(im, "ninguno")))
 	var marcos_si := str(Config.obtener(["interfaz", "marcos"], "si")) == "si"
 	_fila("marcos", "Marcos en las carátulas: %s" % ("sí" if marcos_si else "no"))
+	_fila("anclar", "Ya está en Inicio" if InicioPaginas.esta({"tipo": "consola", "sistema": id}) else "Anclar a Inicio")
 	_fila("importar", "Importar un paquete de iconos y marcos (.zip o carpeta)…")
 	_fila("carpeta", "Poner mis propias imágenes (abre la carpeta)")
 	var nota := Tema.etiqueta(13, Tema.TEXTO_SUAVE)
@@ -123,6 +124,10 @@ func _hacer(paso: int) -> void:
 			Config.guardar()
 			Emblemas.olvidar()
 			app.arte_plataforma.listo.emit()
+			_construir()
+		"anclar":
+			var n := InicioPaginas.anclar({"tipo": "consola", "sistema": id})
+			app.mostrar_estado(("Anclada en la página %d de Inicio." % (n + 1)) if n > 0 else "Ya estaba en Inicio (o no queda sitio).")
 			_construir()
 		"importar":
 			app.elegir_carpeta("Paquete de iconos y marcos (.zip o carpeta)", OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), func(r: String):

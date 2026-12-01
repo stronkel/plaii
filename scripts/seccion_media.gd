@@ -53,6 +53,7 @@ func ayuda() -> Array:
 	var r := [["B", "Inicio"]]
 	if sel < _items.size() and _items[sel].tipo == "app":
 		r.append(["X", "Quitar"])
+		r.append(["Y", "Anclar a Inicio"])
 	r.append(["Start", "Añadir web"])
 	r.append(["A", "Abrir"])
 	return r
@@ -204,6 +205,10 @@ func entrada(event: InputEvent) -> bool:
 		return true
 	if event.is_action_pressed("filtro"):
 		_anadir()
+		return true
+	if event.is_action_pressed("accion_y") and sel < _items.size() and _items[sel].tipo == "app":
+		var n := InicioPaginas.anclar({"tipo": "app", "app": _items[sel].app})
+		app.mostrar_estado(("Anclada en la página %d de Inicio." % (n + 1)) if n > 0 else "Ya estaba en Inicio (o no queda sitio).")
 		return true
 	return false
 

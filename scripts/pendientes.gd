@@ -38,8 +38,7 @@ static func quitar(sistema_id: String, ruta: String) -> void:
 static func juegos() -> Array:
 	var res: Array = []
 	for e in lista():
-		for j in Indice.cargar(str(e.sistema)):
-			if j.ruta == e.ruta:
-				res.append({"sistema": str(e.sistema), "juego": j})
-				break
+		var j := Indice.buscar(str(e.sistema), str(e.ruta))
+		if not j.is_empty():
+			res.append({"sistema": str(e.sistema), "juego": j})
 	return res

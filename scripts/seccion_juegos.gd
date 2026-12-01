@@ -158,7 +158,7 @@ func _sistema_inicial() -> String:
 	if guardado in ids_sistemas:
 		return guardado
 	for id in ids_sistemas:
-		if not Indice.cargar(id).is_empty():
+		if Indice.cuantos(id) > 0:
 			return id
 	return "gba"
 
@@ -509,13 +509,13 @@ func _construir_barra() -> void:
 		icono.tooltip_text = str(Config.sistemas[id].nombre)
 		Emblemas.llenar(icono, id, lado)
 		if not activo:
-			icono.modulate = Color(1, 1, 1, 0.9) if Indice.cargar(id).size() > 0 else Color(1, 1, 1, 0.4)
+			icono.modulate = Color(1, 1, 1, 0.9) if Indice.cuantos(id) > 0 else Color(1, 1, 1, 0.4)
 		Tema.clicable(icono, _ir_a_sistema.bind(i))
 		fila.add_child(icono)
 		if activo:
 			activo_nodo = icono
 			var nombre := Tema.etiqueta(22, Tema.TEXTO, true)
-			var n := Indice.cargar(id).size()
+			var n := Indice.cuantos(id)
 			nombre.text = str(Config.sistemas[id].nombre) + ("  ·  %d" % n if n > 0 else "")
 			nombre.size_flags_vertical = SIZE_SHRINK_CENTER
 			nombre.mouse_filter = MOUSE_FILTER_IGNORE
@@ -590,7 +590,9 @@ func abrir_sistema(id: String) -> void:
 	juegos = _filtrar(juegos_todos)
 	seleccion = 0
 	_construir_juegos()
-	_reescanear()                # y se actualiza en segundo plano
+	# Se reescanea en segundo plano solo si la carpeta ha cambiado desde la última vez.
+	if app.vigia == null or juegos_todos.is_empty() or app.vigia.cambio(id):
+		_reescanear()
 
 
 ## Tras cambiar la configuración (rutas, claves): vuelve a leer y a pedir carátulas.
@@ -968,6 +970,17 @@ func _actualizar_favoritos() -> void:
 		vista_juego.pintar()
 
 
+## Han cambiado los juegos de la consola abierta (vigilancia de carpetas): se rehace sin perder el sitio.
+func refrescar_juegos() -> void:
+	var ruta_sel := str(juegos[seleccion].get("ruta", "")) if seleccion < juegos.size() else ""
+	juegos_todos = Indice.cargar(_sistema_actual())
+	juegos = _filtrar(juegos_todos)
+	for i in juegos.size():
+		if str(juegos[i].get("ruta", "")) == ruta_sel:
+			seleccion = i
+	_construir_juegos()
+
+
 ## Vista «juego»: elegir otro juego de la fila.
 func elegir_juego(i: int) -> void:
 	if i < 0 or i >= juegos.size() or i == seleccion:
@@ -1013,7 +1026,9 @@ func _escaneo_terminado(t: Thread, id: String, resultado: Dictionary) -> void:
 	if hilo == t:
 		hilo = null
 	if resultado.ok:
-		var antes := Indice.cargar(id).size()
+		if app.vigia:
+			app.vigia.escaneado(id)
+		var antes := Indice.cuantos(id)
 		Indice.guardar(id, resultado.juegos)
 		if antes != resultado.juegos.size():
 			_construir_barra()

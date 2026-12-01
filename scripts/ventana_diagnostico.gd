@@ -71,7 +71,7 @@ func lineas(bb: bool) -> Array:
 		var falta := Integrado.bios_que_falta(id)
 		if falta != "":
 			partes.append("falta BIOS " + falta)
-		var n := Indice.cargar(id).size()
+		var n := Indice.cuantos(id)
 		res.append("%s (%d juegos): %s" % [sis.nombre, n, " · ".join(partes) if not partes.is_empty() else "sin emulador"])
 	res.append("")
 	res.append(b.call("Cuentas"))
