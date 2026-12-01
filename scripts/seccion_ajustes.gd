@@ -45,7 +45,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "perfil"
 	if r0 == "claves" or r0 == "steam" or accion in ["ra", "media_restaurar"] or r1 in ["ra_hardcore", "jellyfin"]:
 		return "cuentas"
-	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas", "marcos", "arte_iidb", "modo_tele"]:
+	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas", "marcos", "arte_iidb", "modo_tele", "estilo_iconos"]:
 		return "pantalla"
 	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
 		return "sonido"
@@ -252,6 +252,9 @@ func _definiciones() -> Array:
 			"opciones": ["si", "no"], "nombres": {"si": "Sí, muy lento", "no": "No, quieto"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Carpetas de sagas en Juegos", "ruta": ["interfaz", "sagas"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí, agrupar", "no": "No, todos sueltos"}, "por_defecto": "si"},
+		{"tipo": "opciones", "etiqueta": "Estilo de los iconos de juego", "ruta": ["interfaz", "estilo_iconos"],
+			"opciones": Medios.ESTILOS_ICONO, "nombres": Medios.NOMBRES_ESTILO, "por_defecto": "auto", "al_cambiar": "iconos_cambiados",
+			"pista": "Sin claves: la caja recortada (si es apaisada, su logo o su pantalla de título, de libretro). Los iconos de iiDB siguen sirviendo de foto de perfil."},
 		{"tipo": "opciones", "etiqueta": "Vista de Juegos", "ruta": ["interfaz", "vista_juegos"],
 			"opciones": SeccionJuegos.VISTAS, "nombres": SeccionJuegos.NOMBRES_VISTA, "por_defecto": "juego"},
 		{"tipo": "opciones", "etiqueta": "Captura automática al ganar un trofeo", "ruta": ["interfaz", "captura_logros"],

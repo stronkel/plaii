@@ -69,6 +69,10 @@ func pedir(sistema_id: String, juego: Dictionary, tipo: String = "icon") -> void
 		return
 	if _pedidas.has(clave):
 		return
+	if tipo == "icon" and (_archivo_local(sistema_id, juego, "cover") != "" or _archivo_local(sistema_id, juego, "icon") != ""):
+		_pedidas[clave] = true
+		_cargar_icono(clave, sistema_id, juego)
+		return
 	var local := _buscar_local(sistema_id, juego, tipo)
 	if local != "":
 		_pedidas[clave] = true
@@ -280,6 +284,9 @@ func _siguiente_descarga() -> void:
 
 
 func _descargar(t: Dictionary) -> void:
+	if t.get("extra", false):
+		await _descargar_extra(t)
+		return
 	var hubo_error := false
 	var urls: Dictionary = {}   # tipo -> {url, ext}
 	var pedidos: Array = t.claves.map(func(c): return c.get_slice("#", 1))
@@ -347,12 +354,93 @@ func _descargar(t: Dictionary) -> void:
 	for clave in t.claves:
 		var tipo: String = clave.get_slice("#", 1)
 		var ruta := _buscar_local(t.sistema_id, t.juego, tipo)
-		if ruta != "":
+		if tipo == "icon" and ruta != "":
+			_cargar_icono(clave, t.sistema_id, t.juego)
+		elif ruta != "":
 			_cargar(clave, ruta, tipo)
 		else:
 			_pedidas.erase(clave)  # se reintentará (si fue un error de red) la próxima vez
 	_descargando -= 1
 	_siguiente_descarga()
+
+
+## Logo y pantalla de título de libretro (sin clave), para los iconos de cajas apaisadas o los estilos
+## «logo» y «título». Lo que no está se apunta para no volver a preguntar.
+func _descargar_extra(t: Dictionary) -> void:
+	var juego_lr: Dictionary = t.juego
+	var e: Dictionary = await _en_base_libretro(t.sistema_id, t.juego) if BaseLibretro.tiene(t.sistema_id) else {}
+	if not e.is_empty():
+		juego_lr = t.juego.duplicate()
+		juego_lr["archivo"] = str(e.get("name", "")) + ".x"
+	for tipo in ["logo", "titulo"]:
+		if _archivo_local(t.sistema_id, t.juego, tipo) != "":
+			continue
+		var u := await _buscar_en_libretro(t.sistema_id, juego_lr, tipo)
+		var ok := false
+		if u != "":
+			var d := await _http(u, HTTPClient.METHOD_GET, PackedStringArray(), "")
+			if d.ok:
+				ok = _guardar(t.sistema_id, t.juego, tipo, "png", d.body) != ""
+		if not ok:
+			_sin_caratula[t.base + "#" + tipo] = true
+	_guardar_sin_caratula()
+	_en_cola.erase(t.base)
+	for clave in t.claves:
+		_cargar_icono(clave, t.sistema_id, t.juego, false)
+	_descargando -= 1
+	_siguiente_descarga()
+
+
+# ---------- Iconos cuadrados de juego ----------
+## Estilo (Ajustes → «Estilo de los iconos»): auto (la caja recortada; si la caja es apaisada, logo
+## sobre fondo, pantalla de título o caja entera), caja (entera), logo, titulo o icono (el de iiDB /
+## SteamGridDB). Se compone en un hilo con lo que haya descargado; nada sale deformado.
+const ESTILOS_ICONO := ["auto", "caja", "logo", "titulo", "icono"]
+const NOMBRES_ESTILO := {"auto": "Caja recortada (apaisadas: logo o título)", "caja": "Caja entera",
+	"logo": "Logo sobre fondo", "titulo": "Pantalla de título", "icono": "Icono de iiDB / SteamGridDB"}
+
+
+static func estilo_icono() -> String:
+	var e := str(Config.obtener(["interfaz", "estilo_iconos"], "auto"))
+	return e if e in ESTILOS_ICONO else "auto"
+
+
+func _cargar_icono(clave: String, sistema_id: String, juego: Dictionary, puede_pedir := true) -> void:
+	var rutas := {}
+	for tipo in ["cover", "icon", "logo", "titulo", "hero"]:
+		rutas[tipo] = _archivo_local(sistema_id, juego, tipo)
+	if sistema_id == "steam" and rutas.cover == "":
+		rutas.cover = _buscar_local(sistema_id, juego, "cover")
+	var base := _base_de(sistema_id, juego)
+	# ¿Haría falta el logo o el título de libretro y aún no se ha mirado?
+	var falta: bool = puede_pedir and _libretro_activo() and MiniaturasLibretro.tiene(sistema_id) \
+		and (rutas.logo == "" and not _sin_caratula.has(base + "#logo") or rutas.titulo == "" and not _sin_caratula.has(base + "#titulo"))
+	_tareas[clave] = WorkerThreadPool.add_task(_componer_en_hilo.bind(clave, rutas, estilo_icono(), falta, sistema_id, juego))
+
+
+func _componer_en_hilo(clave: String, rutas: Dictionary, estilo: String, falta: bool, sistema_id: String, juego: Dictionary) -> void:
+	var r := Arte.icono(rutas, estilo, TAMANOS.icon.x)
+	if r.necesita_extra and falta:
+		_pedir_extra.call_deferred(clave, sistema_id, juego)
+	_imagen_cargada.call_deferred(clave, r.imagen)
+
+
+func _pedir_extra(clave: String, sistema_id: String, juego: Dictionary) -> void:
+	var base := _base_de(sistema_id, juego)
+	if _en_cola.has(base) or en_pausa:
+		return
+	var t := {"base": base, "sistema_id": sistema_id, "juego": juego, "claves": [clave], "extra": true}
+	_en_cola[base] = t
+	_cola.append(t)
+	_siguiente_descarga()
+
+
+## Ajustes: cambia el estilo de los iconos (se vuelven a componer al pedirlos).
+func olvidar_iconos() -> void:
+	for c in _texturas.keys():
+		if str(c).ends_with("#icon"):
+			_texturas.erase(c)
+			_pedidas.erase(c)
 
 
 func _guardar_info(sistema_id: String, juego: Dictionary, datos: Dictionary) -> void:
@@ -532,7 +620,13 @@ func elegir(sistema_id: String, juego: Dictionary, tipo: String, url: String) ->
 	_texturas.erase(clave)
 	_sin_caratula.erase(_base_de(sistema_id, juego) + "#" + tipo)
 	_pedidas[clave] = true
-	_cargar(clave, ruta, tipo)
+	if tipo in ["icon", "cover"]:
+		var ci := clave_de(sistema_id, juego, "icon")
+		_texturas.erase(ci)
+		_pedidas[ci] = true
+		_cargar_icono(ci, sistema_id, juego, false)
+	if tipo != "icon":
+		_cargar(clave, ruta, tipo)
 	return true
 
 
@@ -553,7 +647,13 @@ func usar_archivo(sistema_id: String, juego: Dictionary, tipo: String, origen: S
 	_texturas.erase(clave)
 	_sin_caratula.erase(_base_de(sistema_id, juego) + "#" + tipo)
 	_pedidas[clave] = true
-	_cargar(clave, ruta, tipo)
+	if tipo in ["icon", "cover"]:
+		var ci := clave_de(sistema_id, juego, "icon")
+		_texturas.erase(ci)
+		_pedidas[ci] = true
+		_cargar_icono(ci, sistema_id, juego, false)
+	if tipo != "icon":
+		_cargar(clave, ruta, tipo)
 	return true
 
 

@@ -131,6 +131,10 @@ func _ready() -> void:
 	add_child(actualizador)
 	actualizador.estado.connect(func(t): mostrar_estado(t))
 	_mirar_actualizacion.call_deferred()
+	_arte_a_biblioteca.call_deferred()
+	(func():
+		await get_tree().create_timer(3.0).timeout
+		traer_cuenta()).call_deferred()
 	vigia = VigiaBiblioteca.new()
 	add_child(vigia)
 	vigia.cambiado.connect(func(id):
@@ -334,6 +338,17 @@ func _mirar_actualizacion() -> void:
 			[["Actualizar ahora", func(): actualizador.instalar(self)], ["Más tarde", func(): pass]]))
 
 
+## El arte de consola de este equipo, a la biblioteca compartida (si allí falta): así lo ven los
+## demás equipos que usan esa biblioteca aunque su Plaii no lo traiga.
+func _arte_a_biblioteca() -> void:
+	if get_tree().current_scene != self:
+		return
+	await get_tree().create_timer(12.0).timeout
+	var n := Emblemas.llevar_a_biblioteca()
+	if n > 0:
+		print("Arte de consolas copiado a la biblioteca: %d archivos" % n)
+
+
 ## Al arrancar: lo primero, entrar con la cuenta de Plaii si ningún perfil de este equipo la tiene
 ## (una vez; luego se queda conectada). Después, el asistente de la biblioteca o «¿Quién juega?».
 func _primeros_pasos() -> void:
@@ -512,6 +527,7 @@ func crear_biblioteca() -> void:
 		Perfiles.cambiar(id)
 	perfil_cambiado()
 	configuracion_cambiada()
+	Emblemas.llevar_a_biblioteca()
 	mostrar_estado("Biblioteca lista. Suelta tus ROMs en «Soltar aquí» o arrástralas a esta ventana.")
 
 
@@ -869,6 +885,7 @@ func aplicar_tema() -> void:
 func perfil_cambiado() -> void:
 	_cuenta_huella = ""
 	await sincronizar_nube(false)
+	await traer_cuenta()
 	if _tema_del_perfil():
 		if get_tree().current_scene == self:
 			_volver_a = actual
@@ -889,6 +906,17 @@ func perfil_cambiado() -> void:
 ## Sube a la cuenta de Plaii lo ligero del perfil (nombre, foto, favoritos, dónde está la nube) si
 ## cambió desde la última vez.
 var _cuenta_huella := ""
+
+
+## Trae de la cuenta de Plaii lo que se cambió en otro equipo (Inicio, favoritos, tema…).
+func traer_cuenta() -> void:
+	if not CuentaPlaii.conectada():
+		return
+	if await cuenta.traer():
+		Perfiles.recargar_actual()
+		favoritos_cambiados.emit()
+		if secciones.size() > INICIO and actual == INICIO:
+			secciones[INICIO].al_mostrar()
 
 
 func subir_cuenta() -> void:
@@ -1247,6 +1275,12 @@ func pistas_cambiadas() -> void:
 
 
 ## Ajustes → Pantalla → medallas: se rehacen las tarjetas de Inicio y Juegos.
+## Ajustes → «Estilo de los iconos de juego».
+func iconos_cambiados() -> void:
+	medios.olvidar_iconos()
+	medallas_cambiadas()
+
+
 func medallas_cambiadas() -> void:
 	Emblemas.olvidar()
 	secciones[INICIO].refrescar()

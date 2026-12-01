@@ -8,8 +8,10 @@ extends Node
 ## contraseñas con el mando. En servidores antiguos, usuario y contraseña (la contraseña no se guarda).
 ##
 ## Qué guarda en la cuenta (datos de cuenta «net.plaii.perfil», solo los ve el dueño): nombre, color,
-## foto, tema, favoritos, «Jugar a continuación» y DÓNDE está la nube del perfil (proveedor, cuenta,
-## carpeta remota). Nunca claves ni permisos: la nube se vuelve a autorizar una vez en cada equipo.
+## foto, tema, favoritos, «Jugar a continuación», las páginas de Inicio, dónde está la biblioteca (por
+## si en otro equipo está en la misma ruta, p. ej. el NAS) y DÓNDE está la nube del perfil (proveedor,
+## cuenta, carpeta remota). Nunca claves ni permisos: la nube se vuelve a autorizar en cada equipo.
+## Cada equipo trae lo de la cuenta al arrancar si es más nuevo que lo suyo (gana lo último guardado).
 
 signal codigo(url_completa: String, codigo_usuario: String, url: String)
 signal estado(texto: String)
@@ -18,7 +20,7 @@ signal cambiada
 const TIPO_DATOS := "net.plaii.perfil"
 const SERVIDOR := "matrix.org"
 const CLIENTE_URI := "https://github.com/stronkel/plaii"
-const ARCHIVOS := ["favoritos.json", "pendientes.json"]
+const ARCHIVOS := ["favoritos.json", "pendientes.json", "inicio.json"]
 
 var _cancelado := false
 
@@ -204,6 +206,9 @@ static func datos_locales() -> Dictionary:
 		var f := Perfiles.archivo(a)
 		if FileAccess.file_exists(f):
 			d[a.get_basename()] = JSON.parse_string(FileAccess.get_file_as_string(f))
+	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
+	if bib != "":
+		d["biblioteca"] = bib
 	return d
 
 
@@ -229,7 +234,46 @@ func subir(s: Dictionary = {}) -> String:
 		d["foto"] = str(s.get("foto_mxc", ""))
 	var r := await _http(str(s.base) + "/_matrix/client/v3/user/%s/account_data/%s" % [str(s.usuario).uri_encode(), TIPO_DATOS],
 		HTTPClient.METHOD_PUT, {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, JSON.stringify(d))
-	return "" if r.codigo == 200 else "No se pudo guardar en la cuenta (%d)." % r.codigo
+	if r.codigo == 200:
+		s["fecha_sync"] = int(d.fecha)
+		Perfiles.poner(["cuenta"], s)
+		return ""
+	return "No se pudo guardar en la cuenta (%d)." % r.codigo
+
+
+## Trae a este equipo lo de la cuenta si es más nuevo que lo último que este equipo subió o trajo.
+## Devuelve true si ha cambiado algo.
+func traer() -> bool:
+	var s := sesion()
+	if str(s.get("acceso", "")) == "":
+		return false
+	var d := await bajar(s)
+	var fecha := int(d.get("fecha", 0))
+	if d.is_empty() or fecha <= int(s.get("fecha_sync", 0)):
+		return false
+	_aplicar_datos(d)
+	s = sesion()   # bajar() puede haber renovado el acceso
+	s["fecha_sync"] = fecha
+	Perfiles.poner(["cuenta"], s)
+	return true
+
+
+## Lo ligero del perfil que viene de la cuenta (sin foto ni nube: eso solo al entrar).
+static func _aplicar_datos(d: Dictionary) -> void:
+	for clave in ["tema", "musica"]:
+		if d.get(clave) != null:
+			Perfiles.poner([clave], d[clave])
+	for a in ARCHIVOS:
+		var v = d.get(a.get_basename())
+		if v != null:
+			var f := FileAccess.open(Perfiles.archivo(a), FileAccess.WRITE)
+			if f:
+				f.store_string(JSON.stringify(v))
+	# La biblioteca: solo si este equipo no tiene y la misma ruta existe aquí (NAS montado igual).
+	var bib := str(d.get("biblioteca", ""))
+	if bib != "" and str(Config.obtener(["rutas", "biblioteca"], "")) == "" and DirAccess.dir_exists_absolute(bib):
+		Config.poner(["rutas", "biblioteca"], bib)
+		Config.guardar()
 
 
 ## Baja lo guardado en la cuenta: {} si no hay nada.
@@ -268,15 +312,8 @@ func aplicar_en_equipo(s: Dictionary, d: Dictionary) -> Dictionary:
 	Perfiles.cambiar(p.id)
 	if str(d.get("nombre", "")) != "" or str(d.get("color", "")) != "":
 		Perfiles.editar(p.id, str(d.get("nombre", p.nombre)), str(d.get("color", p.color)))
-	for clave in ["tema", "musica"]:
-		if d.get(clave) != null:
-			Perfiles.poner([clave], d[clave])
-	for a in ARCHIVOS:
-		var v = d.get(a.get_basename())
-		if v != null:
-			var f := FileAccess.open(Perfiles.archivo(a), FileAccess.WRITE)
-			if f:
-				f.store_string(JSON.stringify(v))
+	_aplicar_datos(d)
+	s["fecha_sync"] = int(d.get("fecha", 0))
 	# La nube: solo dónde está (falta autorizarla en este equipo).
 	var n = d.get("nube", {})
 	var nube_local = Perfiles.obtener(["nube"], {})

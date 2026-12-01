@@ -115,6 +115,8 @@ func _hacer(id: String) -> void:
 ## Guarda lo pendiente (configuración y nube) antes de apagar o cerrar.
 static func antes_de_apagar(app: Node) -> void:
 	Config.guardar()
+	if app.has_method("subir_cuenta"):
+		app.subir_cuenta()
 	if app.has_method("sincronizar_nube"):
 		app.sincronizar_nube(false)
 

@@ -214,6 +214,16 @@ No-Intro/Redump, año, desarrolladora, distribuidora, género, saga, jugadores y
 enseña y las carátulas de libretro-thumbnails aciertan más con el nombre exacto. iiDB sigue siendo
 opcional (iconos cuadrados y fondos) y, si está, sus datos mandan.
 
+## Iconos de juego (sin claves)
+
+Ajustes → Pantalla → «Estilo de los iconos de juego» (`interfaz.estilo_iconos`, `scripts/arte.gd`):
+- **auto** (por defecto): la caja recortada en cuadrado, venga de libretro, iiDB o SteamGridDB. Si la
+  caja es apaisada (SNES, N64…), el logo del juego sobre la caja desenfocada; sin logo, la pantalla de
+  título; sin nada, la caja entera. Logo y título se bajan de libretro-thumbnails solo cuando hacen
+  falta (`Named_Logos`, `Named_Titles`).
+- **caja** (entera sobre su desenfoque), **logo**, **titulo** o **icono** (el de iiDB/SteamGridDB).
+Los iconos de iiDB se siguen bajando: sirven de foto de perfil (Mi perfil → imagen de un juego).
+
 ## Iconos, marcos y fondos de consola
 
 Vienen dentro de Plaii (`incluido/consolas/`, ver su LEEME): el paquete que eligió Antonio entre los
@@ -228,6 +238,11 @@ como `Platform icon 692 (GameCube).png`, `Platform border 4725 (GameCube).png` o
 que Plaii aún no tiene. Al terminar dice qué consolas se quedan sin icono o sin marco.
 
 ## Tu perfil en otros equipos
+
+Con la cuenta de Plaii viajan también las páginas de Inicio y dónde está la biblioteca: cada equipo
+trae al arrancar lo que se cambió en otro (gana lo último guardado). Si este equipo no tiene biblioteca
+y la ruta de la cuenta existe aquí (el NAS montado igual), se usa sola. El arte de consola de un
+equipo se copia a `<biblioteca>/temas` si allí falta, así lo ven todos los equipos de esa biblioteca.
 
 Dos formas de que, al instalar Plaii en un equipo nuevo, aparezca tu perfil con su foto, nombre,
 favoritos y la nube donde están tus partidas:

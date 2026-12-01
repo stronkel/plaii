@@ -87,6 +87,7 @@ func _mostrar_pagina() -> void:
 
 
 func _al_cambiar_paginas() -> void:
+	app.subir_cuenta.call_deferred()   # a la cuenta, para los demás equipos
 	var n := InicioPaginas.cargar().size()
 	if vista_pagina.indice >= n:   # se ha borrado la página
 		pagina = n
@@ -117,8 +118,9 @@ func _colocar_flechas() -> void:
 	var n := InicioPaginas.cargar().size()
 	for f in _flechas:
 		f.visible = n > 0 and ((f.paso < 0 and pagina > 0) or (f.paso > 0 and pagina < n))
-		f.size = Vector2(44, 64)
-		f.position = Vector2(4 if f.paso < 0 else size.x - 48, (size.y - ALTO_PUNTOS) / 2.0 - 32)
+		# En el margen de 40 px que deja el mosaico a cada lado: no tapa ninguna tarjeta.
+		f.size = Vector2(30, 70)
+		f.position = Vector2(5 if f.paso < 0 else size.x - 35, (size.y - ALTO_PUNTOS) / 2.0 - 35)
 
 
 func _paso_flecha(paso: int) -> void:
@@ -795,14 +797,8 @@ class FlechaPagina extends Control:
 			pulsada.emit(paso)
 
 	func _draw() -> void:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(Tema.SUPERFICIE, 0.95 if _encima else 0.7)
-		sb.set_corner_radius_all(16)
-		sb.shadow_color = Tema.SOMBRA
-		sb.shadow_size = 6
-		sb.anti_aliasing = true
-		draw_style_box(sb, Rect2(Vector2.ZERO, size))
+		# Solo un trazo «‹ ›», discreto; más marcado con el ratón encima.
 		var c := size / 2.0
-		var w := 9.0 * paso
-		var col := Tema.ACENTO if _encima else Tema.TEXTO_SUAVE
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-w, -13), c + Vector2(-w, 13), c + Vector2(w, 0)]), col)
+		var w := 7.0 * paso
+		var col := Tema.ACENTO if _encima else Color(Tema.TEXTO_SUAVE, 0.55)
+		draw_polyline(PackedVector2Array([c + Vector2(-w, -16), c + Vector2(w, 0), c + Vector2(-w, 16)]), col, 4.0, true)

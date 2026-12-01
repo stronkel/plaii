@@ -8,7 +8,8 @@ extends RefCounted
 const BASE := "https://thumbnails.libretro.com"
 const DIAS_LISTA := 30
 ## Tipo de Plaii → carpeta de libretro. Los iconos cuadrados no existen allí: se usa la caja.
-const CARPETAS := {"cover": "Named_Boxarts", "icon": "Named_Boxarts", "hero": "Named_Snaps"}
+const CARPETAS := {"cover": "Named_Boxarts", "icon": "Named_Boxarts", "hero": "Named_Snaps",
+	"logo": "Named_Logos", "titulo": "Named_Titles"}
 const SISTEMAS := {
 	"gb": "Nintendo - Game Boy", "gbc": "Nintendo - Game Boy Color", "gba": "Nintendo - Game Boy Advance",
 	"nds": "Nintendo - Nintendo DS", "3ds": "Nintendo - Nintendo 3DS",
