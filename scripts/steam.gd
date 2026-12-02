@@ -116,7 +116,7 @@ func actualizar() -> bool:
 	if cargando or not configurado():
 		return false
 	if not con_api():
-		return actualizar_local()
+		return await actualizar_local()
 	cargando = true
 	ultimo_error = ""
 	var id := await _id64()
@@ -269,10 +269,33 @@ func _get_json(url: String) -> Variant:
 
 ## Logros de un juego con sus iconos (pide el esquema la primera vez).
 ## Sin clave: cuenta, juegos con tiempo y logros de lo que el Steam de este equipo tiene guardado.
+var _local_en_curso := false
+
+
+## Sin clave: lee lo que guarda Steam en este equipo. Leer los logros de cada juego jugado es lento
+## (muchos archivos): se hace en otro hilo, para que entrar o salir de Trofeos no dé un tirón.
 func actualizar_local() -> bool:
+	if _local_en_curso:
+		return false
 	var c := SteamLocal.cuenta_local()
 	if c.is_empty():
 		return false
+	_local_en_curso = true
+	var caja := {}
+	var tarea := WorkerThreadPool.add_task(func(): caja["res"] = _leer_local(c))
+	while not WorkerThreadPool.is_task_completed(tarea):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(tarea)
+	_local_en_curso = false
+	datos = caja.get("res", {})
+	var f := FileAccess.open(Perfiles.archivo("steam.json"), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(datos))
+	cambiado.emit()
+	return true
+
+
+static func _leer_local(c: Dictionary) -> Dictionary:
 	var id64 := str(c.id64)
 	var res := {"usuario": {"nombre": str(c.get("nombre", "Steam")), "avatar": SteamLocal.avatar_local(id64)},
 		"juegos": [], "fecha": Time.get_unix_time_from_system(), "local": true}
@@ -287,16 +310,11 @@ func actualizar_local() -> bool:
 			"insignia": icono, "total": lista.size(), "desbloqueados": lista.filter(func(x): return x.desbloqueado).size(),
 			"minutos": int(jugados[appid].minutos), "ultima": int(jugados[appid].ultima), "logros": lista, "local": true})
 	res.juegos.sort_custom(func(a, b): return int(a.ultima) > int(b.ultima))
-	datos = res
-	var f := FileAccess.open(Perfiles.archivo("steam.json"), FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(datos))
-	cambiado.emit()
-	return true
+	return res
 
 
 ## appid → nombre: de los juegos instalados y de la lista de comprados ya guardada.
-func _nombres_conocidos() -> Dictionary:
+static func _nombres_conocidos() -> Dictionary:
 	var res := {}
 	for j in SteamLocal.juegos():
 		res[str(j.appid)] = str(j.nombre)

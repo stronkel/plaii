@@ -36,6 +36,9 @@ var _avisos_dados: Dictionary = {}
 var _proximo_iidb_ms := 0
 var _info: Dictionary = {}          # base -> datos del juego (info.json), en memoria
 var _repo_mirado: Dictionary = {} # base -> true (ya se comparó con el repositorio de arte en esta sesión)
+var _listados: Dictionary = {}   # carpeta -> {t: ms, f: {archivo: true}} (no preguntar archivo a archivo al NAS)
+const VIDA_LISTADO_MS := 60000
+var _repo_comprobando: Dictionary = {}  # base -> [[clave, tipo]] (comparando huellas en otro hilo)
 ## Imágenes del repositorio de arte de Plaii: se guardan aparte («cover_plaii.png»…) y mandan sobre las
 ## bajadas de libretro / iiDB, salvo que el usuario haya elegido otra a mano («cover.mano»).
 const DEL_REPO := {"cover": "cover_plaii", "logo": "logo_plaii", "icono": "icono_plaii", "hero": "hero_plaii"}
@@ -150,18 +153,40 @@ func _carpetas_juego(sistema_id: String, juego: Dictionary) -> Array[String]:
 func arte_propio(sistema_id: String, juego: Dictionary, nombre: String) -> String:
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		var r := carpeta.path_join(nombre + ".png")
-		if FileAccess.file_exists(r):
+		if _existe(r):
 			return ProjectSettings.globalize_path(r)
 	return ""
 
 
 ## Guarda el encuadre en la carpeta del juego (en el NAS si se puede: lo ven todos los equipos).
 func guardar_arte_propio(sistema_id: String, juego: Dictionary, nombre: String, img: Image) -> bool:
+	_refrescar_listados()
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		DirAccess.make_dir_recursive_absolute(carpeta)
 		if img.save_png(carpeta.path_join(nombre + ".png")) == OK:
 			return true
 	return false
+
+
+## ¿Existe este archivo de la carpeta de un juego? Se lista la carpeta una vez (un viaje al NAS) en
+## vez de preguntar por cada nombre y extensión (decenas por juego). Lo que escribe Medios la refresca.
+func _existe(ruta: String) -> bool:
+	var carpeta := ruta.get_base_dir()
+	var l: Dictionary = _listados.get(carpeta, {})
+	var ahora := Time.get_ticks_msec()
+	if l.is_empty() or ahora - int(l.t) > VIDA_LISTADO_MS:
+		var f := {}
+		var d := DirAccess.open(carpeta)   # sin carpeta: null sin quejarse (get_files_at avisa)
+		if d:
+			for n in d.get_files():
+				f[n] = true
+		l = {"t": ahora, "f": f}
+		_listados[carpeta] = l
+	return l.f.has(ruta.get_file())
+
+
+func _refrescar_listados() -> void:
+	_listados.clear()
 
 
 func _archivo_local(sistema_id: String, juego: Dictionary, tipo: String) -> String:
@@ -180,7 +205,7 @@ func _archivo_local(sistema_id: String, juego: Dictionary, tipo: String) -> Stri
 ## ¿El usuario eligió a mano esta imagen (selector de carátulas, captura)? Entonces no la pisa el repositorio.
 func elegida_a_mano(sistema_id: String, juego: Dictionary, tipo: String) -> bool:
 	for carpeta in _carpetas_juego(sistema_id, juego):
-		if FileAccess.file_exists(carpeta.path_join(tipo + ".mano")):
+		if _existe(carpeta.path_join(tipo + ".mano")):
 			return true
 	return false
 
@@ -189,12 +214,13 @@ func elegida_a_mano(sistema_id: String, juego: Dictionary, tipo: String) -> bool
 func _fecha_mano(sistema_id: String, juego: Dictionary, tipo: String) -> int:
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		var r := carpeta.path_join(tipo + ".mano")
-		if FileAccess.file_exists(r):
+		if _existe(r):
 			return maxi(1, FileAccess.get_modified_time(r))
 	return 0
 
 
 func _marcar_a_mano(ruta: String, tipo: String) -> void:
+	_refrescar_listados()
 	var f := FileAccess.open(ruta.get_base_dir().path_join(tipo + ".mano"), FileAccess.WRITE)
 	if f:
 		f.store_string("Elegida a mano en Plaii: el repositorio de arte no la sustituye.\n")
@@ -204,7 +230,7 @@ func _archivo_crudo(sistema_id: String, juego: Dictionary, tipo: String) -> Stri
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		for ext in EXTENSIONES:
 			var ruta := carpeta.path_join("%s.%s" % [tipo, ext])
-			if FileAccess.file_exists(ruta):
+			if _existe(ruta):
 				return ruta
 	return ""
 
@@ -228,6 +254,7 @@ func _buscar_local(sistema_id: String, juego: Dictionary, tipo: String) -> Strin
 
 func _guardar(sistema_id: String, juego: Dictionary, tipo: String, ext: String, datos: PackedByteArray) -> String:
 	# Intenta guardar en el NAS (compartido entre dispositivos); si no se puede, en local.
+	_refrescar_listados()
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		DirAccess.make_dir_recursive_absolute(carpeta)
 		var ruta := carpeta.path_join("%s.%s" % [tipo, ext])
@@ -337,24 +364,57 @@ func _pedir_al_repo(sistema_id: String, juego: Dictionary, clave: String) -> boo
 		_pedidas[clave] = true
 		_en_cola[base].claves.append(clave)
 		return true
+	if _repo_comprobando.has(base):
+		_pedidas[clave] = true
+		_repo_comprobando[base].append(clave)
+		return true
 	if _repo_mirado.has(base):
 		return false
 	_repo_mirado[base] = true
-	var faltan: Array = []
+	var items: Array = []
 	for it in ArteRemoto.de_juego(sistema_id, juego, str(Config.obtener(["region_preferida"], ""))):
-		if not DEL_REPO.has(it.tipo):
-			continue   # el sonido va aparte (sonido())
-		var local := _archivo_crudo(sistema_id, juego, DEL_REPO[it.tipo])
-		if local == "" or FileAccess.get_sha256(local) != it.sha:
-			faltan.append(it)
-	if faltan.is_empty():
+		if DEL_REPO.has(it.tipo):
+			items.append(it)   # el sonido va aparte (sonido())
+	if items.is_empty():
 		return false
+	# Comparar las huellas obliga a leer cada imagen entera (y en el NAS, por la red): en otro hilo,
+	# para que pasar deprisa por la biblioteca no espere a leer el arte de cada juego.
 	_pedidas[clave] = true
-	var t := {"base": base, "sistema_id": sistema_id, "juego": juego, "claves": [clave], "repo": faltan}
-	_en_cola[base] = t
-	_cola.push_front(t)
-	_siguiente_descarga()
+	_repo_comprobando[base] = [clave]
+	var carpetas := _carpetas_juego(sistema_id, juego)
+	WorkerThreadPool.add_task(func():
+		var faltan: Array = []
+		for it in items:
+			var local := _crudo_en(carpetas, DEL_REPO[it.tipo])
+			if local == "" or FileAccess.get_sha256(local) != it.sha:
+				faltan.append(it)
+		_repo_comprobado.call_deferred(base, sistema_id, juego, faltan))
 	return true
+
+
+## Lo mismo que _archivo_crudo con las carpetas ya calculadas (se puede llamar desde otro hilo).
+static func _crudo_en(carpetas: Array[String], tipo: String) -> String:
+	for carpeta in carpetas:
+		for ext in EXTENSIONES:
+			var ruta := carpeta.path_join("%s.%s" % [tipo, ext])
+			if FileAccess.file_exists(ruta):
+				return ruta
+	return ""
+
+
+func _repo_comprobado(base: String, sistema_id: String, juego: Dictionary, faltan: Array) -> void:
+	var claves: Array = _repo_comprobando.get(base, [])
+	_repo_comprobando.erase(base)
+	if not faltan.is_empty():
+		var t := {"base": base, "sistema_id": sistema_id, "juego": juego, "claves": claves, "repo": faltan}
+		_en_cola[base] = t
+		_cola.push_front(t)
+		_siguiente_descarga()
+		return
+	# Ya estaba todo al día: se sigue por el camino normal (arte local, libretro…).
+	for clave in claves:
+		_pedidas.erase(clave)
+		pedir(sistema_id, juego, str(clave).get_slice("#", 1))
 
 
 ## Clip de sonido del juego (repositorio de arte), bajándolo si hace falta. «» si no tiene.
@@ -410,6 +470,7 @@ func _descargar_repo(t: Dictionary) -> void:
 				var vieja := carpeta.path_join("%s.%s" % [nombre, ext])
 				if FileAccess.file_exists(vieja):
 					DirAccess.remove_absolute(vieja)
+					_refrescar_listados()
 		_guardar(t.sistema_id, t.juego, nombre, it.ext, d.body)
 	_en_cola.erase(t.base)
 	_descargando -= 1
@@ -598,6 +659,7 @@ func olvidar_arte() -> void:
 
 func olvidar_iconos() -> void:
 	_repo_mirado.clear()
+	_repo_comprobando.clear()
 	_sonidos_mirados.clear()
 	for c in _texturas.keys():
 		if str(c).ends_with("#icon"):
@@ -784,6 +846,7 @@ func elegir(sistema_id: String, juego: Dictionary, tipo: String, url: String) ->
 			var vieja := carpeta.path_join("%s.%s" % [tipo, ext])
 			if FileAccess.file_exists(vieja):
 				DirAccess.remove_absolute(vieja)
+				_refrescar_listados()
 	var ruta := _guardar(sistema_id, juego, tipo, _extension(url, ""), d.body)
 	if ruta == "":
 		return false
@@ -812,6 +875,7 @@ func usar_archivo(sistema_id: String, juego: Dictionary, tipo: String, origen: S
 			var vieja := carpeta.path_join("%s.%s" % [tipo, ext])
 			if FileAccess.file_exists(vieja):
 				DirAccess.remove_absolute(vieja)
+				_refrescar_listados()
 	var ruta := _guardar(sistema_id, juego, tipo, origen.get_extension().to_lower(), datos)
 	if ruta == "":
 		return false
@@ -839,8 +903,10 @@ func reidentificar(sistema_id: String, juego: Dictionary) -> void:
 				var vieja := carpeta.path_join("%s.%s" % [tipo, ext])
 				if FileAccess.file_exists(vieja):
 					DirAccess.remove_absolute(vieja)
+					_refrescar_listados()
 		if FileAccess.file_exists(carpeta.path_join("info.json")):
 			DirAccess.remove_absolute(carpeta.path_join("info.json"))
+			_refrescar_listados()
 	var base := _base_de(sistema_id, juego)
 	_sin_caratula.erase(base)
 	for tipo in ["icon", "cover", "hero"]:

@@ -144,7 +144,16 @@ func _init(p_app: Node) -> void:
 	selector.elegida.connect(func(id: String): _entrar_consola(id))
 
 
+var _reloj_sistema: Timer
+var _ultimo_cambio_ms := -100000
+
+
 func _ready() -> void:
+	_reloj_sistema = Timer.new()
+	_reloj_sistema.one_shot = true
+	_reloj_sistema.wait_time = 0.18
+	_reloj_sistema.timeout.connect(func(): abrir_sistema(_sistema_actual()))
+	add_child(_reloj_sistema)
 	app.medios.caratula_lista.connect(_on_caratula)
 	lista.pulsada.connect(_on_lista_pulsada)
 	app.favoritos_cambiados.connect(_actualizar_favoritos)
@@ -359,7 +368,16 @@ func ayuda() -> Array:
 
 # ---------- Entrada ----------
 
+static func _es_direccion(event: InputEvent) -> bool:
+	for a in ["ui_left", "ui_right", "ui_up", "ui_down", "sistema_anterior", "sistema_siguiente"]:
+		if event.is_action(a):
+			return true
+	return event is InputEventMouseMotion or event is InputEventJoypadMotion
+
+
 func entrada(event: InputEvent) -> bool:
+	if event.is_pressed() and not event.is_echo() and not _es_direccion(event):
+		_sistema_al_dia()
 	if en_consolas:
 		if event.is_action_pressed("ui_accept") and selector.elegido() != "":
 			_entrar_consola(selector.elegido())
@@ -436,7 +454,9 @@ func mover(d: Vector2i) -> void:
 	if en_barra:
 		if d.x != 0:
 			_cambiar_sistema(d.x)
-		elif d.y > 0:
+			return
+		_sistema_al_dia()
+		if d.y > 0:
 			_salir_barra()
 		return
 	if vista() == "carrusel":
@@ -447,6 +467,7 @@ func mover(d: Vector2i) -> void:
 			_info_juego()
 			_pedir_visibles()
 		return
+	_sistema_al_dia()
 	if vista() == "juego":
 		if d.y < 0 and (vista_juego.zona == "fila" or juegos.is_empty()):
 			_entrar_barra()
@@ -594,9 +615,9 @@ func abrir_sistema(id: String) -> void:
 	juegos = _filtrar(juegos_todos)
 	seleccion = 0
 	_construir_juegos()
-	# Se reescanea en segundo plano solo si la carpeta ha cambiado desde la última vez.
-	if app.vigia == null or juegos_todos.is_empty() or app.vigia.cambio(id):
-		_reescanear()
+	# Se reescanea en segundo plano solo si la carpeta ha cambiado desde la última vez (y eso se mira
+	# también en segundo plano: recorrer las carpetas del NAS desde aquí daba tirones al pasar).
+	_reescanear(not juegos_todos.is_empty())
 
 
 ## Tras cambiar la configuración (rutas, claves): vuelve a leer y a pedir carátulas.
@@ -990,8 +1011,7 @@ func elegir_juego(i: int) -> void:
 	if i < 0 or i >= juegos.size() or i == seleccion:
 		return
 	seleccion = i
-	vista_juego.pintar()
-	app.actualizar_ayuda()
+	vista_juego.elegido()
 
 
 func _sistema_actual() -> String:
@@ -1004,24 +1024,60 @@ func _cambiar_sistema(paso: int) -> void:
 	if ids_sistemas.size() < 2:
 		return
 	indice_sistema = wrapi(indice_sistema + paso, 0, ids_sistemas.size())
-	abrir_sistema(_sistema_actual())
+	var ahora := Time.get_ticks_msec()
+	var rapido := ahora - _ultimo_cambio_ms < VistaJuego.PASO_RAPIDO_MS
+	_ultimo_cambio_ms = ahora
+	if not rapido:
+		_reloj_sistema.stop()
+		abrir_sistema(_sistema_actual())
+		return
+	# Pasando consolas deprisa: solo se mueve la tira y se pone su fondo; la consola (juegos, NAS,
+	# Steam…) se abre cuando paras.
+	_construir_barra()
+	if vista() == "juego":
+		vista_juego.pasando_consolas(_sistema_actual())
+	_reloj_sistema.start()
 
 
-func _reescanear() -> void:
+## Si hay una consola esperando a abrirse (pasada rápida), se abre ya.
+func _sistema_al_dia() -> void:
+	if _reloj_sistema != null and not _reloj_sistema.is_stopped():
+		_reloj_sistema.stop()
+		abrir_sistema(_sistema_actual())
+
+
+var _escaneado_ms := {}   # consola sin carpeta propia (Steam, tiendas) → cuándo se leyó por última vez
+const REPASO_TIENDAS_MS := 5 * 60 * 1000
+
+
+## solo_si_cambia: antes de escanear se compara la huella de la carpeta (en el mismo hilo). Las
+## consolas sin carpeta (Steam y demás tiendas) no tienen huella: se releen como mucho cada 5 min.
+func _reescanear(solo_si_cambia := false) -> void:
 	if not Config.configurado():
 		_estado("Falta la carpeta de ROMs: configúrala en Ajustes.", true)
+		return
+	var id := _sistema_actual()
+	if solo_si_cambia and str(Config.sistemas.get(id, {}).get("especial", "")) not in ["", "coleccion"] \
+			and Time.get_ticks_msec() - int(_escaneado_ms.get(id, -REPASO_TIENDAS_MS)) < REPASO_TIENDAS_MS:
 		return
 	if hilo != null:
 		# Ya hay un escaneo en marcha (o esperando a entregar su resultado): se repite al acabar.
 		reescaneo_pendiente = true
 		return
-	var id := _sistema_actual()
+	_escaneado_ms[id] = Time.get_ticks_msec()
+	var antes := str(app.vigia._huellas.get(id, "")) if solo_si_cambia and app.vigia else ""
 	hilo = Thread.new()
-	hilo.start(_escanear_en_hilo.bind(hilo, id, Config.raiz_roms(), Config.sistemas.duplicate(true)))
+	hilo.start(_escanear_en_hilo.bind(hilo, id, Config.raiz_roms(), Config.sistemas.duplicate(true), antes))
 
 
-func _escanear_en_hilo(t: Thread, id: String, raiz: String, sistemas: Dictionary) -> void:
-	var resultado := Biblioteca.escanear_sistema(raiz, id, sistemas)
+func _escanear_en_hilo(t: Thread, id: String, raiz: String, sistemas: Dictionary, antes: String) -> void:
+	var h := VigiaBiblioteca.huella(raiz, id, sistemas)
+	var resultado: Dictionary
+	if antes != "" and h != "" and h == antes:
+		resultado = {"ok": true, "sin_cambios": true}
+	else:
+		resultado = Biblioteca.escanear_sistema(raiz, id, sistemas)
+	resultado["huella"] = h
 	_escaneo_terminado.call_deferred(t, id, resultado)
 
 
@@ -1029,9 +1085,14 @@ func _escaneo_terminado(t: Thread, id: String, resultado: Dictionary) -> void:
 	t.wait_to_finish()
 	if hilo == t:
 		hilo = null
+	if resultado.ok and resultado.get("sin_cambios", false):
+		if reescaneo_pendiente:
+			reescaneo_pendiente = false
+			_reescanear()
+		return
 	if resultado.ok:
 		if app.vigia:
-			app.vigia.escaneado(id)
+			app.vigia.escaneado(id, str(resultado.get("huella", "")))
 		var antes := Indice.cuantos(id)
 		Indice.guardar(id, resultado.juegos)
 		if antes != resultado.juegos.size():

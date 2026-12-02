@@ -27,8 +27,13 @@ var _linea: Label
 var _tarjetas: HBoxContainer
 var _acciones_botones: Array = []   # ["jugar" | "seguir" | "opciones" | "instalar"]
 var _turno := 0
-var _claves: Dictionary = {}     # claves de imagen que se ven ahora (fila, fondo)
-var _repintar := false
+var _claves_fondo: Dictionary = {}   # claves de imagen que puede usar el fondo del juego elegido
+var _fichas: Dictionary = {}      # clave de su icono → Tarjeta de la fila (se reutilizan al moverse)
+var _lado_fichas := -1.0
+var _sistema_fichas := ""
+var _reloj: Timer                 # el detalle (tarjetas, botones…) espera a que pares de pasar juegos
+var _ultimo_paso_ms := -100000
+const PASO_RAPIDO_MS := 260       # pasos más seguidos que esto = botón dejado pulsado o pasada rápida
 
 
 func _init(p_app: Node, p_seccion: Node) -> void:
@@ -85,6 +90,11 @@ func _init(p_app: Node, p_seccion: Node) -> void:
 	_tarjetas.add_theme_constant_override("separation", 16)
 	add_child(_tarjetas)
 	resized.connect(func(): _colocar(); _pintar_fila())
+	_reloj = Timer.new()
+	_reloj.one_shot = true
+	_reloj.wait_time = 0.16
+	_reloj.timeout.connect(func(): if visible: pintar())
+	add_child(_reloj)
 
 
 ## La imagen llega hasta los bordes de la pantalla y abajo del todo, se difumina por arriba y se
@@ -184,6 +194,80 @@ func _fondo_consola(id: String) -> void:
 			_fondo.texture = t)
 
 
+## Fondo: el banner del juego; si no, su héroe, una captura tuya o la caja. Con `pedir` falso solo
+## usa lo que ya está en memoria (al pasar juegos deprisa: nada de ir al disco ni a la red).
+func _poner_fondo(id: String, real: Dictionary, pedir: bool) -> void:
+	_claves_fondo.clear()
+	for t in ["hero", "banner", "cover"]:
+		_claves_fondo[Medios.clave_de(id, real, t)] = true
+	var tex: Texture2D = app.medios.textura(Medios.clave_de(id, real, "banner"))
+	if tex == null:
+		if pedir:
+			app.medios.pedir(id, real, "banner")
+		tex = app.medios.textura(Medios.clave_de(id, real, "hero"))
+	if tex == null and pedir:
+		var caps_fondo: Array = SeccionGaleria.capturas_de(id, real)
+		if not caps_fondo.is_empty():
+			# Una captura tuya de fondo: se carga en segundo plano (y queda guardada).
+			tex = seccion._miniaturas.get(str(caps_fondo[0].ruta) + "#fondo")
+			if tex == null:
+				_cargar_imagen(str(caps_fondo[0].ruta), 1280, _turno, func(t): _fondo.texture = t, "#fondo")
+	if tex == null:
+		tex = app.medios.textura(Medios.clave_de(id, real, "cover"))
+		if pedir:
+			app.medios.pedir(id, real, "hero")
+	if tex != null or pedir:
+		_fondo.texture = tex
+	# En la tira de consolas, el fondo es el de la consola (su héroe), no el del primer juego.
+	if seccion.en_barra:
+		_fondo_consola(id)
+
+
+## Otro juego elegido en la fila. Si vienes pasando juegos deprisa (botón dejado pulsado), solo se
+## mueve la fila y cambia el título; el resto (tarjetas, botones, fondo nuevo, disco y red) se pinta
+## cuando paras.
+func elegido() -> void:
+	var ahora := Time.get_ticks_msec()
+	var rapido := ahora - _ultimo_paso_ms < PASO_RAPIDO_MS
+	_ultimo_paso_ms = ahora
+	if not rapido:
+		pintar()
+		return
+	_turno += 1
+	var j := _juego()
+	if j.is_empty():
+		pintar()
+		return
+	var id: String = seccion._sistema_actual()
+	var real: Dictionary = j.miembros[0] if j.has("saga") else j
+	_titulo.text = str(j.get("saga", j.nombre))
+	_meta.text = str(Config.sistemas.get(id, {}).get("nombre", id))
+	_botones.modulate.a = 0.0
+	_tarjetas.modulate.a = 0.0
+	_linea.modulate.a = 0.0
+	_poner_fondo(id, real, false)
+	_pintar_fila()
+	_marcar_fila()
+	_reloj.start()
+
+
+## Pasando consolas deprisa (tira de arriba): se aparta lo del juego y se pone el fondo de la consola.
+func pasando_consolas(id: String) -> void:
+	_reloj.stop()
+	_turno += 1
+	for n in [_fila, _info, _tarjetas]:
+		n.modulate.a = 0.0
+	_claves_fondo.clear()
+	_fondo_consola(id)
+
+
+## Si el detalle está a la espera, se pinta ya (antes de bajar a los botones o de pulsar A).
+func _al_dia() -> void:
+	if not _reloj.is_stopped():
+		pintar()
+
+
+
 func _juego() -> Dictionary:
 	var i: int = seccion.seleccion
 	return seccion.juegos[i] if i < seccion.juegos.size() else {}
@@ -191,7 +275,13 @@ func _juego() -> Dictionary:
 
 ## Rehace todo para el juego elegido.
 func pintar() -> void:
+	_reloj.stop()
+	_fila.modulate.a = 1.0
+	_info.modulate.a = 1.0
 	_turno += 1
+	_botones.modulate.a = 1.0
+	_tarjetas.modulate.a = 1.0
+	_linea.modulate.a = 1.0
 	var j := _juego()
 	var id: String = seccion._sistema_actual()
 	if j.is_empty():
@@ -203,6 +293,7 @@ func pintar() -> void:
 		for c in _tarjetas.get_children():
 			c.queue_free()
 		_fondo.texture = null
+		_claves_fondo.clear()
 		if seccion.en_barra:
 			_fondo_consola(id)
 		_pintar_fila()
@@ -218,27 +309,7 @@ func pintar() -> void:
 		if str(datos.get(k, "")) != "":
 			meta.append(str(datos[k]))
 	_meta.text = " · ".join(meta)
-	# Fondo: el banner del juego (iiDB); si no, su héroe, una captura tuya o la caja.
-	var tex: Texture2D = app.medios.textura(Medios.clave_de(id, real, "banner"))
-	if tex == null:
-		app.medios.pedir(id, real, "banner")
-		tex = app.medios.textura(Medios.clave_de(id, real, "hero"))
-	var caps_fondo: Array = SeccionGaleria.capturas_de(id, real) if tex == null else []
-	if tex == null and not caps_fondo.is_empty():
-		# Una captura tuya de fondo: se carga en segundo plano (y queda guardada).
-		tex = seccion._miniaturas.get(str(caps_fondo[0].ruta) + "#fondo")
-		if tex == null:
-			_cargar_imagen(str(caps_fondo[0].ruta), 1280, _turno, func(t): _fondo.texture = t, "#fondo")
-	if tex == null:
-		tex = app.medios.textura(Medios.clave_de(id, real, "cover"))
-		app.medios.pedir(id, real, "hero")
-	# En la tira de consolas, el fondo es el de la consola (su héroe), no el del primer juego.
-	_fondo.texture = tex
-	if seccion.en_barra:
-		_fondo_consola(id)
-	_claves[Medios.clave_de(id, real, "hero")] = true
-	_claves[Medios.clave_de(id, real, "banner")] = true
-	_claves[Medios.clave_de(id, real, "cover")] = true
+	_poner_fondo(id, real, true)
 	# Botones.
 	for c in _botones.get_children():
 		_botones.remove_child(c)
@@ -286,53 +357,76 @@ func _boton(accion: String, texto: String, principal: bool) -> void:
 
 
 func _pintar_fila() -> void:
-	_claves.clear()
-	for c in _fila.get_children():
-		_fila.remove_child(c)
-		c.queue_free()
 	var id: String = seccion._sistema_actual()
+	if _lado_fichas != _lado or _sistema_fichas != id:
+		for c in _fila.get_children():
+			_fila.remove_child(c)
+			c.queue_free()
+		_fichas.clear()
+		_lado_fichas = _lado
+		_sistema_fichas = id
 	var sel: int = seccion.seleccion
 	var desde := maxi(sel - 1, 0)
+	var escala := TAM_FILA / TAM_ELEGIDO
 	var x := 40.0
+	var vivas := {}
 	for i in range(desde, mini(seccion.juegos.size(), desde + 10)):
 		var g: Dictionary = seccion.juegos[i]
-		var elegido := i == sel
-		var lado := _lado if elegido else _lado * TAM_FILA / TAM_ELEGIDO
-		var t := Tarjeta.new(str(g.get("saga", g.nombre)), Vector2(lado, lado))
-		t.escalar_al_seleccionar = false
 		var real: Dictionary = g.miembros[0] if g.has("saga") else g
-		t.poner_sistema(id)
-		_claves[Medios.clave_de(id, real)] = true
-		var tx: Texture2D = app.medios.textura(Medios.clave_de(id, real))
-		if tx:
-			t.poner_textura(tx)
-		else:
-			app.medios.pedir(id, real)
+		var clave := Medios.clave_de(id, real)
+		var t: Tarjeta = _fichas.get(clave)
+		if t == null or vivas.has(clave):
+			# Cada ficha se hace una vez al tamaño grande; las de al lado se ven a escala.
+			t = Tarjeta.new(str(g.get("saga", g.nombre)), Vector2(_lado, _lado))
+			t.escalar_al_seleccionar = false
+			t.pivot_offset = Vector2.ZERO
+			t.poner_sistema(id)
+			var ficha := t
+			Tema.clicable(t, func():
+				var k := int(ficha.get_meta("indice", -1))
+				if k < 0:
+					return
+				if k == seccion.seleccion:
+					_al_dia()
+					zona = "botones"
+					boton = 0
+					activar()
+				else:
+					seccion.elegir_juego(k))
+			_fila.add_child(t)
+			_fichas[clave] = t
+		if not t.tiene_textura():
+			var tx: Texture2D = app.medios.textura(clave)
+			if tx:
+				t.poner_textura(tx)
+			elif not t.pedida:
+				t.pedida = true
+				app.medios.pedir(id, real)
+		vivas[clave] = true
+		t.set_meta("indice", i)
+		var elegido := i == sel
+		var lado := _lado if elegido else _lado * escala
+		t.scale = Vector2.ONE * (1.0 if elegido else escala)
 		t.position = Vector2(x, 14 + (_lado - lado))
-		t.size = Vector2(lado, lado)
-		t.seleccionar(elegido and zona == "fila")
-		if not elegido:
-			t.modulate = Color(1, 1, 1, 0.82)
-		var k := i
-		Tema.clicable(t, func():
-			if k == seccion.seleccion:
-				zona = "botones"
-				boton = 0
-				activar()
-			else:
-				seccion.elegir_juego(k))
-		_fila.add_child(t)
+		t.modulate = Color(1, 1, 1, 1.0 if elegido else 0.82)
 		x += lado + 14
+	for clave in _fichas.keys():
+		if not vivas.has(clave):
+			var t: Tarjeta = _fichas[clave]
+			_fichas.erase(clave)
+			_fila.remove_child(t)
+			t.queue_free()
 
 
-## Llega una imagen: si es de las que se ven, se repinta (una vez por fotograma).
-func al_caratula(clave: String, _tex: Texture2D) -> void:
-	if _claves.has(clave) and not _repintar:
-		_repintar = true
-		(func():
-			_repintar = false
-			if is_instance_valid(self) and visible:
-				pintar()).call_deferred()
+## Llega una imagen: a su ficha de la fila o, si es del juego elegido, al fondo. Sin repintar todo.
+func al_caratula(clave: String, tex: Texture2D) -> void:
+	var t: Tarjeta = _fichas.get(clave)
+	if t != null and is_instance_valid(t) and tex != null:
+		t.poner_textura(tex)
+	if _claves_fondo.has(clave) and visible:
+		var j := _juego()
+		if not j.is_empty():
+			_poner_fondo(seccion._sistema_actual(), j.miembros[0] if j.has("saga") else j, false)
 
 
 func _tarjeta_panel(clave: String, titulo: String, color: Color, ancho: float) -> VBoxContainer:
@@ -544,9 +638,12 @@ func _marcar() -> void:
 		s.border_color = Color.WHITE if activo else Color(1, 1, 1, 0.14)
 		s.set_border_width_all(4 if activo else 1)
 		p.add_theme_stylebox_override("panel", s)
-	var sel_fila: int = seccion.seleccion - maxi(seccion.seleccion - 1, 0)
-	for i in _fila.get_child_count():
-		(_fila.get_child(i) as Tarjeta).seleccionar(i == sel_fila and zona == "fila")
+	_marcar_fila()
+
+
+func _marcar_fila() -> void:
+	for t in _fila.get_children():
+		(t as Tarjeta).seleccionar(int(t.get_meta("indice", -1)) == seccion.seleccion and zona == "fila")
 	app.actualizar_ayuda()
 
 
@@ -555,7 +652,10 @@ func mover(d: Vector2i) -> void:
 		"fila":
 			if d.x != 0:
 				seccion.elegir_juego(clampi(seccion.seleccion + d.x, 0, seccion.juegos.size() - 1))
-			elif d.y > 0 and not _acciones_botones.is_empty():
+			elif d.y > 0:
+				_al_dia()
+				if _acciones_botones.is_empty():
+					return
 				zona = "botones"
 				_marcar()
 		"botones":
@@ -579,6 +679,7 @@ func mover(d: Vector2i) -> void:
 
 ## A: según la zona. Devuelve true si lo ha hecho la vista.
 func activar() -> bool:
+	_al_dia()
 	var j := _juego()
 	if j.is_empty():
 		return false

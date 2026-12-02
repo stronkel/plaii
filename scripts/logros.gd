@@ -428,28 +428,37 @@ func _on_peticion(id: int, url: String, post: String, tipo: String) -> void:
 # ---------- Insignias ----------
 
 ## Llama a `al_tener(tex)` con la insignia (de la caché, del disco o descargada).
+func _insignia_leida(url: String, im: Image) -> void:
+	var esperando: Array = _descargando.get(url, [])
+	_descargando.erase(url)
+	if im == null or im.is_empty():
+		return
+	_texturas[url] = ImageTexture.create_from_image(im)
+	for cb in esperando:
+		if cb.is_valid():
+			cb.call(_texturas[url])
+
+
 func insignia(url: String, al_tener: Callable) -> void:
 	if url == "":
 		return
 	if _texturas.has(url):
 		al_tener.call(_texturas[url])
 		return
-	# Imagen del disco (p. ej. la caché de Steam de este equipo).
-	if not url.begins_with("http") and FileAccess.file_exists(url):
-		var im := Image.load_from_file(url)
-		if im:
-			_texturas[url] = ImageTexture.create_from_image(im)
-			al_tener.call(_texturas[url])
-		return
-	var archivo := DIR_INSIGNIAS.path_join(url.get_file().validate_filename())
-	if FileAccess.file_exists(archivo):
-		var img := Image.load_from_file(ProjectSettings.globalize_path(archivo))
-		if img:
-			_texturas[url] = ImageTexture.create_from_image(img)
-			al_tener.call(_texturas[url])
-			return
 	if _descargando.has(url):
 		_descargando[url].append(al_tener)
+		return
+	# Del disco (la caché de Steam de este equipo o las ya bajadas): se leen en otro hilo, que una
+	# lista de trofeos son decenas de imágenes y leerlas aquí daba tirones al entrar y salir.
+	var archivo := DIR_INSIGNIAS.path_join(url.get_file().validate_filename())
+	var en_disco := url if not url.begins_with("http") else ProjectSettings.globalize_path(archivo)
+	if FileAccess.file_exists(en_disco):
+		_descargando[url] = [al_tener]
+		WorkerThreadPool.add_task(func():
+			var im := Image.load_from_file(en_disco)
+			_insignia_leida.call_deferred(url, im))
+		return
+	if not url.begins_with("http"):
 		return
 	_descargando[url] = [al_tener]
 	DirAccess.make_dir_recursive_absolute(DIR_INSIGNIAS)

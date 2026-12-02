@@ -454,6 +454,9 @@ const SECCIONES_PESADAS := [GALERIA, TROFEOS, SOCIAL, DESCARGAS, MEDIA]
 
 
 ## Refresca título y pistas de botones según la sección (o la ficha) activa.
+var _firma_pistas := ""
+
+
 func actualizar_ayuda() -> void:
 	if actual < 0 or pistas_izq == null:
 		return
@@ -467,16 +470,21 @@ func actualizar_ayuda() -> void:
 			clip_juego.elegido(sel.get("sistema", "") if actual == JUEGOS and _destino() == secciones[actual] else "", sel.get("juego", {}))
 		if segunda and segunda.panel:
 			segunda.panel.mostrar(NOMBRES[actual], sel.get("sistema", ""), sel.get("juego", {}))
+	var pares: Array = fuente.ayuda()
+	# Por defecto solo lo imprescindible: aceptar y volver (A/B, o Intro/Esc en ventanas de teclado).
+	if not pistas_todas():
+		pares = pares.filter(func(par): return par[0] in ["A", "B", "Esc", "Intro"])
+	# Las mismas pistas que ya se ven (pasando juegos, casi siempre): no se rehacen.
+	var firma := str(pares)
+	if firma == _firma_pistas and pistas_izq.get_child_count() + pistas_der.get_child_count() > 0:
+		return
+	_firma_pistas = firma
 	for c in pistas_izq.get_children():
 		c.queue_free()
 	for c in pistas_der.get_children():
 		c.queue_free()
 	var n_izq := 0
 	var n_der := 0
-	var pares: Array = fuente.ayuda()
-	# Por defecto solo lo imprescindible: aceptar y volver (A/B, o Intro/Esc en ventanas de teclado).
-	if not pistas_todas():
-		pares = pares.filter(func(par): return par[0] in ["A", "B", "Esc", "Intro"])
 	for par in pares:
 		var es_a: bool = par[0] == "A"
 		(pistas_der if es_a else pistas_izq).add_child(PistaBoton.new(par[0], par[1]))

@@ -62,8 +62,8 @@ func cambio(sistema_id: String) -> bool:
 
 
 ## Apunta que la consola se acaba de escanear tal como está ahora.
-func escaneado(sistema_id: String) -> void:
-	_huellas[sistema_id] = huella(Config.raiz_roms(), sistema_id, Config.sistemas)
+func escaneado(sistema_id: String, h := "") -> void:
+	_huellas[sistema_id] = h if h != "" else huella(Config.raiz_roms(), sistema_id, Config.sistemas)
 	_guardar()
 
 
