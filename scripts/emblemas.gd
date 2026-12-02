@@ -31,13 +31,19 @@ static func con_medalla() -> bool:
 	return str(Config.obtener(["interfaz", "medallas"], "si")) == "si"
 
 
-## Imagen propia del usuario para ese sistema, o null.
+## Icono de la consola, o null. Orden: repositorio de arte de Plaii (ArteRemoto) → <biblioteca>/temas →
+## paquete incluido → iiDB. El repositorio va primero para que el arte antiguo que quedó en la biblioteca
+## (paquetes importados o copiados por versiones anteriores) no lo tape; quien quiera el suyo apaga el
+## repositorio en Ajustes → Pantalla.
 static func imagen_propia(id: String) -> Texture2D:
 	if _propias.has(id):
 		return _propias[id]
-	var t: Texture2D = null
+	var de_iidb := str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si"
+	# Primero el repositorio de arte de Plaii (manda sobre lo que hubiera en la biblioteca de antes),
+	# salvo que se haya elegido a mano otro de iiDB.
+	var t: Texture2D = null if de_iidb and ArtePlataforma.elegido_a_mano(id, "icono") else _cargar(ArteRemoto.ruta("sistemas", id))
 	var base := PaqueteArte.dir_temas().get_base_dir()
-	if base != "":
+	if t == null and base != "":
 		for ext in ["png", "jpg", "webp"]:
 			var r := base.path_join("temas/sistemas/%s.%s" % [id, ext])
 			if FileAccess.file_exists(r):
@@ -46,7 +52,6 @@ static func imagen_propia(id: String) -> Texture2D:
 					t = ImageTexture.create_from_image(img)
 					break
 	# Si no hay propia: la incluida en Plaii, salvo que se haya elegido a mano otra de iiDB.
-	var de_iidb := str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si"
 	if t == null and not (de_iidb and ArtePlataforma.elegido_a_mano(id, "icono")):
 		t = incluida("sistemas", id)
 	if t == null and de_iidb:
@@ -65,11 +70,11 @@ static func marco(id: String) -> Texture2D:
 		return null
 	if _marcos.has(id):
 		return _marcos[id]
-	var t: Texture2D = null
-	var base := PaqueteArte.dir_temas().get_base_dir()
-	if base != "":
-		t = _cargar(base.path_join("temas/marcos/%s.png" % id))
 	var de_iidb := str(Config.obtener(["interfaz", "arte_iidb"], "si")) == "si"
+	var t: Texture2D = null if de_iidb and ArtePlataforma.elegido_a_mano(id, "marco") else _cargar(ArteRemoto.ruta("marcos", id))
+	var base := PaqueteArte.dir_temas().get_base_dir()
+	if t == null and base != "":
+		t = _cargar(base.path_join("temas/marcos/%s.png" % id))
 	if t == null and not (de_iidb and ArtePlataforma.elegido_a_mano(id, "marco")):
 		t = incluida("marcos", id)
 	if t == null and de_iidb:
@@ -193,6 +198,9 @@ static func _existente(carpeta: String, nombre: String) -> String:
 
 ## Fondo ancho de la consola (el del usuario o el incluido), o null.
 static func fondo(id: String) -> Texture2D:
+	var remota := _cargar(ArteRemoto.ruta("heroes", id))
+	if remota:
+		return remota
 	var base := PaqueteArte.dir_temas()
 	for ext in ["png", "jpg", "webp"]:
 		var t := _cargar(base.path_join("heroes/%s.%s" % [id, ext]))

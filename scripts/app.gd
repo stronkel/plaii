@@ -139,6 +139,7 @@ func _ready() -> void:
 	add_child(arte_remoto)
 	arte_remoto.cambiado.connect(func():
 		medios.olvidar_sin_caratula()   # lo que no tenía nadie puede estar ahora en el repositorio
+		medios.olvidar_arte()
 		iconos_cambiados())
 	(func():
 		await get_tree().create_timer(5.0).timeout

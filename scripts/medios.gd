@@ -566,6 +566,14 @@ func _pedir_extra(clave: String, sistema_id: String, juego: Dictionary) -> void:
 
 
 ## Ajustes: cambia el estilo de los iconos (se vuelven a componer al pedirlos).
+## El repositorio de arte cambió: todo se vuelve a buscar (lo ya cargado de libretro/iiDB puede tener
+## ahora una versión del repositorio).
+func olvidar_arte() -> void:
+	_texturas.clear()
+	_pedidas.clear()
+	olvidar_iconos()
+
+
 func olvidar_iconos() -> void:
 	_repo_mirado.clear()
 	_sonidos_mirados.clear()
