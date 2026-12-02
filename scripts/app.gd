@@ -69,6 +69,7 @@ var mando_teclado: MandoTeclado   # el mando como teclado y ratón dentro de las
 var _copia_disco: CopiaDisco
 var nucleos_3d: Nucleos3D
 var fondo_juego: FondoJuego
+var clip_juego: ClipJuego
 var segunda: SegundaPantalla    # portátiles de doble pantalla
 var usando_mando := false        # último uso: mando (teclado en pantalla) o teclado/ratón          # ventanas encima de todo (selector de carpetas…): la última manda
 var juego_activo: Dictionary = {}
@@ -214,6 +215,8 @@ func _construir_ui() -> void:
 	add_child(Fondo.new())
 	fondo_juego = FondoJuego.new(self)
 	add_child(fondo_juego)
+	clip_juego = ClipJuego.new(self)
+	add_child(clip_juego)
 	segunda = SegundaPantalla.new(self)
 	add_child(segunda)
 	Input.joy_connection_changed.connect(_mando_conectado)
@@ -417,6 +420,8 @@ func actualizar_ayuda() -> void:
 	if fondo_juego:
 		var sel: Dictionary = secciones[actual].juego_actual() if actual in [INICIO, JUEGOS] and secciones[actual].has_method("juego_actual") else {}
 		fondo_juego.mostrar(sel.get("sistema", ""), sel.get("juego", {}))
+		if clip_juego:
+			clip_juego.elegido(sel.get("sistema", "") if _destino() == secciones[actual] else "", sel.get("juego", {}))
 		if segunda and segunda.panel:
 			segunda.panel.mostrar(NOMBRES[actual], sel.get("sistema", ""), sel.get("juego", {}))
 	for c in pistas_izq.get_children():
@@ -1026,6 +1031,8 @@ func jugar(sistema_id: String, juego: Dictionary, seguir: Variant = false) -> vo
 		mostrar_estado(Infantil.motivo_bloqueo(), true)
 		return
 	Pendientes.quitar(sistema_id, str(juego.get("ruta", "")))
+	if clip_juego:
+		clip_juego.callar()
 	if Integrado.puede(sistema_id):
 		_jugar_integrado(sistema_id, juego, seguir)
 		return

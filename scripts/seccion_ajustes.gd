@@ -47,7 +47,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "cuentas"
 	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas", "marcos", "arte_iidb", "arte_remoto", "modo_tele", "estilo_iconos"]:
 		return "pantalla"
-	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
+	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "sonido_juego", "musica", "tema_musica", "volumen"]:
 		return "sonido"
 	if r0 in ["emuladores", "streaming"]:
 		return "emuladores"
@@ -264,6 +264,8 @@ func _definiciones() -> Array:
 		{"tipo": "opciones", "etiqueta": "Intro al arrancar", "ruta": ["interfaz", "intro"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Sonidos de los menús", "ruta": ["interfaz", "sonidos"],
+			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
+		{"tipo": "opciones", "etiqueta": "Sonido del juego al elegirlo (repositorio de arte)", "ruta": ["interfaz", "sonido_juego"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Música de los menús", "ruta": ["interfaz", "musica"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},

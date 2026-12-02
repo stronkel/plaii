@@ -35,6 +35,10 @@ const PAQUETES := {
 }
 const EXT_MUSICA := ["ogg", "mp3", "wav"]
 
+const VOLUMEN_CLIP_DB := -8.0
+const ATENUACION_CLIP_DB := -16.0
+var _clip: AudioStreamPlayer
+var _atenuada := false
 var _efectos: Dictionary = {}         # sufijo → {nombre → stream}
 var _reproductores: Array[AudioStreamPlayer] = []
 var _musica: AudioStreamPlayer        # el que suena (o el último que sonó)
@@ -75,6 +79,9 @@ func _ready() -> void:
 	add_child(_otro)
 	ambiente = Ambiente.new()
 	add_child(ambiente)
+	_clip = AudioStreamPlayer.new()
+	_clip.finished.connect(_atenuar.bind(false))
+	add_child(_clip)
 
 
 # ---------- Elección (perfil) ----------
@@ -155,6 +162,47 @@ func tocar(nombre: String) -> void:
 	libre.play()
 
 
+# ---------- Clip del juego elegido (repositorio de arte) ----------
+
+## Suena una vez el clip del juego (hasta ~15 s) y la música baja mientras tanto.
+## Ajuste «sonido_juego» (Ajustes → Sonido); también calla si los efectos están apagados.
+func tocar_clip(ruta: String) -> void:
+	parar_clip(0.0)
+	if ruta == "" or not activado("sonidos") or not activado("sonido_juego") or _volumen() <= 0.0:
+		return
+	var s := cargar_archivo(ruta)
+	if s == null:
+		return
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = false
+	_clip.stream = s
+	_clip.volume_db = -40.0
+	_clip.play()
+	create_tween().tween_property(_clip, "volume_db", VOLUMEN_CLIP_DB + linear_to_db(_volumen()), 0.3)
+	_atenuar(true)
+
+
+func parar_clip(fundido := 0.4) -> void:
+	if not _clip.playing:
+		return
+	if fundido <= 0.0:
+		_clip.stop()
+	else:
+		var tw := create_tween()
+		tw.tween_property(_clip, "volume_db", -60.0, fundido)
+		tw.tween_callback(_clip.stop)
+	_atenuar(false)
+
+
+func _atenuar(si: bool) -> void:
+	_atenuada = si
+	var db := _db() + (ATENUACION_CLIP_DB if si else 0.0)
+	if _musica.playing:
+		create_tween().tween_property(_musica, "volume_db", db, 0.4)
+	if ambiente.sonando:
+		ambiente.poner_volumen(db)
+
+
 func musica_activa() -> bool:
 	return _musica.playing or ambiente.sonando
 
@@ -202,7 +250,7 @@ func _poner(s: AudioStream, nombre: String) -> void:
 	_musica.stream = s
 	_musica.volume_db = -60.0
 	_musica.play(float(_posiciones.get(nombre, 0.0)))
-	create_tween().tween_property(_musica, "volume_db", _db(), FUNDIDO)
+	create_tween().tween_property(_musica, "volume_db", _db() + (ATENUACION_CLIP_DB if _atenuada else 0.0), FUNDIDO)
 
 
 func _parar_temas() -> void:

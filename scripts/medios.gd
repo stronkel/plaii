@@ -38,7 +38,9 @@ var _info: Dictionary = {}          # base -> datos del juego (info.json), en me
 var _repo_mirado: Dictionary = {} # base -> true (ya se comparó con el repositorio de arte en esta sesión)
 ## Imágenes del repositorio de arte de Plaii: se guardan aparte («cover_plaii.png»…) y mandan sobre las
 ## bajadas de libretro / iiDB, salvo que el usuario haya elegido otra a mano («cover.mano»).
-const DEL_REPO := {"cover": "cover_plaii", "logo": "logo_plaii", "icono": "icono_plaii"}
+const DEL_REPO := {"cover": "cover_plaii", "logo": "logo_plaii", "icono": "icono_plaii", "hero": "hero_plaii"}
+const SONIDO := "sonido_plaii"   # clip .ogg del repositorio; se baja solo al quedarse un juego elegido
+var _sonidos_mirados: Dictionary = {}   # base → ruta («» si el repositorio no tiene)
 var _uso: Dictionary = {}           # clave -> último uso (ms), para soltar las menos usadas
 const MAX_TEXTURAS := 400           # ~100 MB de iconos y cajas en memoria como mucho
 
@@ -326,6 +328,8 @@ func _pedir_al_repo(sistema_id: String, juego: Dictionary, clave: String) -> boo
 	_repo_mirado[base] = true
 	var faltan: Array = []
 	for it in ArteRemoto.de_juego(sistema_id, juego, str(Config.obtener(["region_preferida"], ""))):
+		if not DEL_REPO.has(it.tipo):
+			continue   # el sonido va aparte (sonido())
 		var local := _archivo_crudo(sistema_id, juego, DEL_REPO[it.tipo])
 		if local == "" or FileAccess.get_sha256(local) != it.sha:
 			faltan.append(it)
@@ -337,6 +341,42 @@ func _pedir_al_repo(sistema_id: String, juego: Dictionary, clave: String) -> boo
 	_cola.push_front(t)
 	_siguiente_descarga()
 	return true
+
+
+## Clip de sonido del juego (repositorio de arte), bajándolo si hace falta. «» si no tiene.
+func sonido(sistema_id: String, juego: Dictionary) -> String:
+	if not ArteRemoto.activo():
+		return ""
+	var base := _base_de(sistema_id, juego)
+	if _sonidos_mirados.has(base):
+		return _sonidos_mirados[base]
+	_sonidos_mirados[base] = ""
+	var it := {}
+	for x in ArteRemoto.de_juego(sistema_id, juego, str(Config.obtener(["region_preferida"], ""))):
+		if x.tipo == "sonido":
+			it = x
+	var local := ""
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		var r := carpeta.path_join(SONIDO + ".ogg")
+		if FileAccess.file_exists(r):
+			local = r
+			break
+	if it.is_empty():
+		return local   # quitado del repositorio o sin lista: se usa lo que hubiera
+	if local != "" and FileAccess.get_sha256(local) == it.sha:
+		_sonidos_mirados[base] = local
+		return local
+	var d := await _http(ArteRemoto.url(it.rel), HTTPClient.METHOD_GET, PackedStringArray(), "")
+	if not d.ok:
+		return local
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	h.update(d.body)
+	if h.finish().hex_encode() != it.sha:
+		return local
+	var ruta := _guardar(sistema_id, juego, SONIDO, "ogg", d.body)
+	_sonidos_mirados[base] = ruta
+	return ruta
 
 
 func _descargar_repo(t: Dictionary) -> void:
@@ -528,6 +568,7 @@ func _pedir_extra(clave: String, sistema_id: String, juego: Dictionary) -> void:
 ## Ajustes: cambia el estilo de los iconos (se vuelven a componer al pedirlos).
 func olvidar_iconos() -> void:
 	_repo_mirado.clear()
+	_sonidos_mirados.clear()
 	for c in _texturas.keys():
 		if str(c).ends_with("#icon"):
 			_texturas.erase(c)

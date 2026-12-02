@@ -949,3 +949,9 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 y Xbox 360 (Xenia Canary, solo Windows; `.iso`/`.xex`/`.zar`), las tres experimentales. PS5, Xbox One,
 Xbox Series y Switch 2 son de **colección** (`"especial": "coleccion"`): cada juego es un `<Nombre>.plaii`
 en su carpeta; vacío solo aparece (con su arte), y con `{"exe": "…"}` abre la versión de PC como Windows clásico.
+
+**Repositorio de arte como fuente principal** (v59): además de cajas, iconos y logos, `banners/` (fondo
+ancho del juego → `hero_plaii`, manda sobre libretro/iiDB) y `sonidos/<Juego>.ogg` (clip que suena una vez
+cuando la selección se queda quieta en Inicio o Juegos, con la música atenuada; `ClipJuego`, se baja al
+momento como `sonido_plaii.ogg`; Ajustes → Sonido lo apaga). Steam, Epic, GOG y Windows buscan en
+`juegos/pc`. Orden: elegido a mano → repositorio → libretro → iiDB/SteamGridDB solo con clave.

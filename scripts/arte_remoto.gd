@@ -3,7 +3,8 @@ extends Node
 ## Arte de consola descargado de un repositorio público (por defecto stronkel/plaii-arte), igual que
 ## las carátulas de libretro: Plaii no lo lleva dentro, cada equipo lo baja a su caché.
 ## Consolas: <tipo>/<id>.png|jpg (sistemas, marcos, heroes) y logos/<id>.svg.
-## Juegos: juegos/<id>/cajas|iconos|logos/<Nombre>.png|jpg y juegos/<id>/lista.json
+## Juegos: juegos/<id>/cajas|iconos|logos|banners/<Nombre>.png|jpg, sonidos/<Nombre>.ogg y juegos/<id>/lista.json
+## (Steam, Epic, GOG y Windows buscan en juegos/pc; lo que falte, en juegos/todas).
 ##   {"cajas": {"Super Metroid (Japan, USA).png": "<sha256>"}, "iconos": {…}, "logos": {…}}
 ## «indice.json» lleva la huella del arte de consola y de cada lista:
 ##   {"version": 1, "archivos": {"sistemas/gba.png": "<sha256>", "juegos/gba/lista.json": "…"}}
@@ -18,7 +19,10 @@ const BASE := "https://raw.githubusercontent.com/stronkel/plaii-arte/main"
 const TIPOS := ["sistemas", "marcos", "heroes", "logos"]
 ## Carpeta del repositorio → tipo de Medios (se guarda como «<tipo>_plaii.<ext>» junto al juego).
 const COMUN := "todas"   # juegos/todas/…: arte de juego sin separar por consola
-const CARPETAS_JUEGO := {"cajas": "cover", "iconos": "icono", "logos": "logo"}
+const CARPETAS_JUEGO := {"cajas": "cover", "iconos": "icono", "logos": "logo", "banners": "hero", "sonidos": "sonido"}
+const EXT_CARPETA := {"sonidos": ["ogg"]}   # el resto: png o jpg
+## Sistemas de Plaii que en el repositorio van juntos en otra carpeta (todo el PC en «pc»).
+const CARPETA_DE := {"steam": "pc", "epic": "pc", "gog": "pc", "windows": "pc"}
 const PROHIBIDOS := ["/", "\\"]   # el nombre solo va en la URL; se guarda como cover_plaii.png…
 
 static var _listas := {}   # sistema → {carpeta → {nombre normalizado → [archivos]}, "_crudo": {carpeta → {archivo → sha}}}
@@ -72,7 +76,7 @@ static func ruta_valida(rel: String) -> bool:
 
 ## Nombre de imagen de juego aceptable (lo que manda el repositorio, por si acaso).
 static func nombre_juego_valido(n: String) -> bool:
-	if n.get_extension().to_lower() not in ["png", "jpg"] or n.get_basename().strip_edges() == "" or n.begins_with("."):
+	if n.get_extension().to_lower() not in ["png", "jpg", "ogg"] or n.get_basename().strip_edges() == "" or n.begins_with("."):
 		return false
 	for c in PROHIBIDOS:
 		if n.contains(c):
@@ -105,7 +109,7 @@ static func _lista(sistema_id: String) -> Dictionary:
 				var limpio := {}
 				for archivo in crudo:
 					var a := str(archivo)
-					if not nombre_juego_valido(a):
+					if not nombre_juego_valido(a) or a.get_extension().to_lower() not in EXT_CARPETA.get(c, ["png", "jpg"]):
 						continue
 					limpio[a] = str(crudo[archivo]).to_lower()
 					var n := MiniaturasLibretro.normalizar(a.get_basename())
@@ -127,7 +131,7 @@ static func olvidar_listas() -> void:
 ## Primero la carpeta de la consola y, para lo que no esté, «juegos/todas» (arte sin separar por
 ## consola: se busca por el nombre del juego).
 static func de_juego(sistema_id: String, juego: Dictionary, region := "") -> Array:
-	var res: Array = _de_juego_en(sistema_id, sistema_id, juego, region)
+	var res: Array = _de_juego_en(CARPETA_DE.get(sistema_id, sistema_id), sistema_id, juego, region)
 	if sistema_id != COMUN:
 		var ya := res.map(func(x): return x.tipo)
 		for it in _de_juego_en(COMUN, sistema_id, juego, region):
@@ -149,7 +153,7 @@ static func _de_juego_en(carpeta_sis: String, sistema_id: String, juego: Diction
 		var elegido := ""
 		for n in candidatos:
 			var limpio := MiniaturasLibretro.nombre_archivo(str(n))
-			for ext in ["png", "jpg"]:
+			for ext in EXT_CARPETA.get(c, ["png", "jpg"]):
 				if crudo.has(limpio + "." + ext):
 					elegido = limpio + "." + ext
 					break
