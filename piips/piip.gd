@@ -1,0 +1,413 @@
+## Un Piip: monta el cuerpo de un paquete CC0, le pone el material de vinilo, la cara
+## (textura compuesta sobre una malla que copia la cabeza) y una postura fija.
+##
+## Uso:
+##   var p := Piip.new()
+##   add_child(p)
+##   await p.construir({"base": "kaykit", "cuerpo": "Rogue", "cabeza": "Mage", "postura": "saludo"})
+class_name Piip
+extends Node3D
+
+const POSTURAS := ["pie", "saludo", "victoria", "pensando", "senalar", "jarras", "trofeo"]
+const NOMBRES_POSTURA := {"pie": "De pie", "saludo": "Saludo", "victoria": "¡Victoria!",
+	"pensando": "Pensando", "senalar": "Señalar", "jarras": "En jarras", "trofeo": "Con trofeo"}
+
+const VINILO := preload("res://piips/vinilo.gdshader")
+const CARA := preload("res://piips/cara.gdshader")
+
+var conf: Dictionary = {}
+var base: Dictionary = {}
+var modelo: Node3D
+var esqueleto: Skeleton3D
+var animador: AnimationPlayer
+var dibujo_cara: PiipCaraDibujo
+var _vista_cara: SubViewport
+var _ik: Dictionary = {}          # "l"/"r" → TwoBoneIK3D
+var _objetivos: Dictionary = {}   # "l"/"r" → [objetivo, polo]
+var _barbilla: Node3D
+var _objeto: Node3D
+
+
+func construir(c: Dictionary) -> void:
+	conf = c
+	base = PiipBases.de(c.get("base", "kaykit"))
+	if base.id == "kaykit":
+		_montar_kaykit()
+	else:
+		_montar_quaternius()
+	esqueleto = modelo.find_children("*", "Skeleton3D", true, false)[0]
+	animador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
+	var prop := PiipProporciones.new()
+	prop.escalas = base.escala
+	esqueleto.add_child(prop)
+	_montar_ik()
+	_sombra()
+	await poner_postura(c.get("postura", "pie"))
+
+
+# ---------------------------------------------------------------- montaje
+
+func _montar_kaykit() -> void:
+	var cuerpo: String = conf.get("cuerpo", "Rogue")
+	modelo = load(base.modelos[cuerpo]).instantiate()
+	add_child(modelo)
+	var sk: Skeleton3D = modelo.find_children("*", "Skeleton3D", true, false)[0]
+	# Fuera armas, capas y sombreros del paquete (llegarán como accesorios propios).
+	for ba in sk.find_children("*", "BoneAttachment3D", false, false):
+		ba.visible = false
+	# Cabeza de otro modelo del mismo paquete (mismo esqueleto).
+	var cab_mi: MeshInstance3D = sk.get_node(cuerpo + "_Head")
+	var cabeza: String = conf.get("cabeza", cuerpo)
+	if cabeza != cuerpo:
+		var otro: Node3D = load(base.modelos[cabeza]).instantiate()
+		var src: MeshInstance3D = otro.find_children(cabeza + "_Head", "MeshInstance3D", true, false)[0]
+		cab_mi.mesh = src.mesh
+		cab_mi.skin = src.skin
+		otro.free()
+	# Material de vinilo en cada pieza, con su propio atlas.
+	var colores: Dictionary = conf.get("colores", {})
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", false, false):
+		var orig := mi.mesh.surface_get_material(0)
+		var atlas: Texture2D = orig.albedo_texture if orig is BaseMaterial3D else null
+		var mat := ShaderMaterial.new()
+		mat.shader = VINILO
+		mat.set_shader_parameter("atlas", atlas)
+		var slot := 0
+		if colores.has("piel"):
+			_tintar(mat, slot, base.celda_piel, colores.piel, atlas)
+			slot += 1
+		if mi == cab_mi and colores.has("pelo"):
+			_tintar(mat, slot, Vector2i(1, 0), colores.pelo, atlas)
+			slot += 1
+		mi.material_override = mat
+	# Quitar los ojos y cejas modelados (la cara nueva va en textura).
+	var tris_piel := _quitar_ojos(cab_mi)
+	_montar_cara(sk, tris_piel, base.huesos.cabeza)
+
+
+func _montar_quaternius() -> void:
+	modelo = load(base.modelos["Maniqui"]).instantiate()
+	add_child(modelo)
+	var sk: Skeleton3D = modelo.find_children("*", "Skeleton3D", true, false)[0]
+	var mi: MeshInstance3D = sk.find_children("*", "MeshInstance3D", false, false)[0]
+	var colores: Dictionary = conf.get("colores", {})
+	var col := {
+		"piel": Color(colores.get("piel", "#f3c9a6")),
+		"camiseta": Color(colores.get("camiseta", "#2fa39a")),
+		"pantalon": Color(colores.get("pantalon", "#3b4f7a")),
+		"zapatos": Color(colores.get("zapatos", "#f08a3c")),
+	}
+	# Pintar cada vértice según el hueso que más lo mueve (el maniquí no trae ropa).
+	var nueva := ArrayMesh.new()
+	var tris_cabeza := PackedVector3Array()
+	var hueso_cab := sk.find_bone(base.huesos.cabeza)
+	for s in mi.mesh.get_surface_count():
+		var a := mi.mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var huesos: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var por_vert := huesos.size() / v.size()
+		var colors := PackedColorArray()
+		colors.resize(v.size())
+		var dominante := PackedInt32Array()
+		dominante.resize(v.size())
+		for k in v.size():
+			var mejor := 0
+			for w in por_vert:
+				if pesos[k * por_vert + w] > pesos[k * por_vert + mejor]:
+					mejor = w
+			var hb := _hueso_de_bind(mi, sk, huesos[k * por_vert + mejor])
+			dominante[k] = hb
+			colors[k] = col[_zona(sk.get_bone_name(hb))]
+		a[Mesh.ARRAY_COLOR] = colors
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for t in range(0, idx.size(), 3):
+			if dominante[idx[t]] == hueso_cab and dominante[idx[t + 1]] == hueso_cab and dominante[idx[t + 2]] == hueso_cab:
+				tris_cabeza.append(v[idx[t]]); tris_cabeza.append(v[idx[t + 1]]); tris_cabeza.append(v[idx[t + 2]])
+		var fmt: int = mi.mesh.surface_get_format(s) & (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fmt)
+	mi.mesh = nueva
+	var mat := ShaderMaterial.new()
+	mat.shader = VINILO
+	mat.set_shader_parameter("usar_atlas", false)
+	mi.material_override = mat
+	# Bajar el cuerpo lo que se acortan las piernas.
+	var pierna := sk.get_bone_global_rest(sk.find_bone("thigh_l")).origin.distance_to(
+		sk.get_bone_global_rest(sk.find_bone("foot_l")).origin)
+	modelo.position.y -= pierna * float(base.bajar) * sk.global_transform.basis.get_scale().y
+	_montar_cara(sk, tris_cabeza, base.huesos.cabeza)
+
+
+func _zona(hueso: String) -> String:
+	for z: String in base.zonas:
+		for pref: String in base.zonas[z]:
+			if hueso == pref or hueso.begins_with(pref + "_"):
+				return z
+	return "piel"
+
+
+func _hueso_de_bind(mi: MeshInstance3D, sk: Skeleton3D, bind: int) -> int:
+	if mi.skin == null:
+		return bind
+	var nombre := mi.skin.get_bind_name(bind)
+	if nombre != "":
+		return sk.find_bone(nombre)
+	return mi.skin.get_bind_bone(bind)
+
+
+func _tintar(mat: ShaderMaterial, slot: int, celda: Vector2i, color, atlas: Texture2D) -> void:
+	var ref := Color.WHITE
+	if atlas:
+		var img := atlas.get_image()
+		if img.is_compressed():
+			img.decompress()
+		ref = img.get_pixel(int((celda.x + 0.5) * img.get_width() / 8.0), int((celda.y + 0.5) * img.get_height() / 4.0))
+	mat.set_shader_parameter("celda_%d" % slot, Vector2(celda))
+	mat.set_shader_parameter("color_%d" % slot, Color(color))
+	mat.set_shader_parameter("ref_%d" % slot, ref)
+
+
+## Quita de la cabeza los ojos y cejas modelados (celda oscura del atlas, en la cara)
+## y devuelve los triángulos de piel para proyectar la cara nueva.
+func _quitar_ojos(mi: MeshInstance3D) -> PackedVector3Array:
+	var a := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var quedan := PackedInt32Array()
+	var piel := PackedVector3Array()
+	var ojos: Vector2i = base.celda_ojos
+	var cel_piel: Vector2i = base.celda_piel
+	for t in range(0, idx.size(), 3):
+		var c := Vector2i(int(uv[idx[t]].x * 8.0), int(uv[idx[t]].y * 4.0))
+		var cen := (v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0
+		if c == ojos and cen.z > 0.2:
+			continue
+		quedan.append(idx[t]); quedan.append(idx[t + 1]); quedan.append(idx[t + 2])
+		if c == cel_piel:
+			piel.append(v[idx[t]]); piel.append(v[idx[t + 1]]); piel.append(v[idx[t + 2]])
+	a[Mesh.ARRAY_INDEX] = quedan
+	var nueva := ArrayMesh.new()
+	nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mi.mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	var mat := mi.material_override
+	mi.mesh = nueva
+	mi.material_override = mat
+	return piel
+
+
+func _montar_cara(sk: Skeleton3D, tris: PackedVector3Array, hueso: String) -> void:
+	var medidas: Dictionary = base.cara
+	# Textura de la cara.
+	_vista_cara = SubViewport.new()
+	_vista_cara.size = Vector2i(512, 512)
+	_vista_cara.transparent_bg = true
+	_vista_cara.render_target_update_mode = SubViewport.UPDATE_ONCE
+	dibujo_cara = PiipCaraDibujo.new()
+	var c: Dictionary = conf.get("cara", {})
+	dibujo_cara.ojos = c.get("ojos", "brillo")
+	dibujo_cara.boca = c.get("boca", "sonrisa")
+	dibujo_cara.pegatinas = c.get("pegatinas", [])
+	dibujo_cara.altura_ojos = medidas.ojos
+	dibujo_cara.altura_boca = medidas.boca
+	dibujo_cara.escala_ojos = medidas.escala_ojos
+	dibujo_cara.separacion = medidas.separacion
+	dibujo_cara.color_cejas = Color(conf.get("colores", {}).get("pelo", "#3b2f2a"))
+	_vista_cara.add_child(dibujo_cara)
+	add_child(_vista_cara)
+	# Malla que copia la cabeza, enganchada al hueso.
+	var r := PiipCaraMalla.construir(tris, medidas.zona)
+	var i := sk.find_bone(hueso)
+	var inv := sk.get_bone_global_rest(i).affine_inverse()
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = hueso
+	sk.add_child(ba)
+	var mi := MeshInstance3D.new()
+	mi.mesh = r.malla
+	mi.transform = inv
+	var mat := ShaderMaterial.new()
+	mat.shader = CARA
+	mat.set_shader_parameter("cara", _vista_cara.get_texture())
+	mat.render_priority = 1
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ba.add_child(mi)
+	_barbilla = Node3D.new()
+	_barbilla.transform = inv.translated_local(r.barbilla)
+	ba.add_child(_barbilla)
+
+
+## Cambia la cara y vuelve a dibujar la textura una vez.
+func poner_cara(ojos: String, boca: String) -> void:
+	dibujo_cara.ojos = ojos
+	dibujo_cara.boca = boca
+	dibujo_cara.queue_redraw()
+	_vista_cara.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _sombra() -> void:
+	var q := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	var ancho := 1.0 if base.id == "kaykit" else 0.55
+	pm.size = Vector2(ancho * 1.6, ancho * 1.2)
+	q.mesh = pm
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.16, 0.16, 0.32, 0.32))
+	gr.set_color(1, Color(0.16, 0.16, 0.32, 0.0))
+	g.gradient = gr
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = g
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	q.material_override = m
+	q.position.y = 0.002
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(q)
+
+
+# ---------------------------------------------------------------- posturas
+
+func _montar_ik() -> void:
+	for lado in ["l", "r"]:
+		var ik := TwoBoneIK3D.new()
+		ik.set_setting_count(1)
+		ik.set_root_bone_name(0, base.huesos["hombro_" + lado])
+		ik.set_middle_bone_name(0, base.huesos["codo_" + lado])
+		ik.set_end_bone_name(0, base.huesos["mano_" + lado])
+		var obj := Node3D.new()
+		obj.name = "Objetivo_" + lado
+		var polo := Node3D.new()
+		polo.name = "Polo_" + lado
+		add_child(obj)
+		add_child(polo)
+		esqueleto.add_child(ik)
+		ik.set_target_node(0, ik.get_path_to(obj))
+		ik.set_pole_node(0, ik.get_path_to(polo))
+		ik.active = false
+		_ik[lado] = ik
+		_objetivos[lado] = [obj, polo]
+
+
+func _pos(papel: String) -> Vector3:
+	var i := esqueleto.find_bone(base.huesos[papel])
+	return esqueleto.global_transform * esqueleto.get_bone_global_pose(i).origin
+
+
+func poner_postura(nombre: String) -> void:
+	for lado in _ik:
+		_ik[lado].active = false
+	if _objeto:
+		_objeto.queue_free()
+		_objeto = null
+	var rep: Array = base.reposo
+	animador.play(rep[0])
+	animador.seek(rep[1], true)
+	animador.pause()
+	# Medir con la postura neutra ya aplicada (y las proporciones).
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var arriba := Vector3.UP
+	var delante := Vector3.BACK  # el Piip mira hacia +Z
+	var pecho := _pos("pecho")
+	var hombro := {"l": _pos("hombro_l"), "r": _pos("hombro_r")}
+	var largo := {}
+	var fuera := {}
+	for lado in ["l", "r"]:
+		largo[lado] = hombro[lado].distance_to(_pos("codo_" + lado)) + _pos("codo_" + lado).distance_to(_pos("mano_" + lado))
+		var f: Vector3 = hombro[lado] - pecho
+		f.y = 0
+		f.z = 0
+		fuera[lado] = f.normalized()
+	var cadera := _pos("cadera")
+	var ancho_cadera := _pos("pierna_l").distance_to(_pos("pierna_r"))
+	var ancho_hombros: float = hombro.l.distance_to(hombro.r)
+	var objetivos := {}  # lado → [objetivo, polo]
+	var cara := ["brillo", "sonrisa"]
+	match nombre:
+		"saludo":
+			objetivos.r = _brazo(hombro.r, largo.r, fuera.r, Vector3(0.45, 0.85, 0.25), 0.8, Vector3(1.0, -0.3, -0.3))
+			cara = ["brillo", "abierta"]
+		"victoria":
+			for lado in ["l", "r"]:
+				objetivos[lado] = _brazo(hombro[lado], largo[lado], fuera[lado], Vector3(0.3, 1.0, 0.1), 1.0, Vector3(1.0, 0.0, -0.4))
+			cara = ["felices", "abierta"]
+		"pensando":
+			var b: Vector3 = _barbilla.global_position + delante * largo.r * 0.12 - arriba * largo.r * 0.05
+			objetivos.r = [b, hombro.r + fuera.r * largo.r * 0.3 - arriba * largo.r + delante * largo.r * 0.6]
+			cara = ["punto", "recta"]
+		"senalar":
+			objetivos.r = _brazo(hombro.r, largo.r, fuera.r, Vector3(0.55, 0.2, 0.85), 0.97, Vector3(0.2, -1.0, 0.0))
+			cara = ["grandes", "o"]
+		"jarras":
+			for lado in ["l", "r"]:
+				var t: Vector3 = cadera + fuera[lado] * ancho_cadera * 1.25 + arriba * largo[lado] * 0.3 + delante * largo[lado] * 0.12
+				objetivos[lado] = [t, hombro[lado] + fuera[lado] * largo[lado] * 1.2 - arriba * largo[lado] * 0.3 - delante * largo[lado] * 0.4]
+			cara = ["brillo", "sonrisa"]
+		"trofeo":
+			var centro: Vector3 = pecho + delante * largo.r * 0.62 - arriba * largo.r * 0.22
+			for lado in ["l", "r"]:
+				var t: Vector3 = centro + fuera[lado] * ancho_hombros * 0.22
+				objetivos[lado] = [t, hombro[lado] + fuera[lado] * largo[lado] - arriba * largo[lado] * 0.8]
+			_objeto = _trofeo(ancho_hombros * 1.6)
+			add_child(_objeto)
+			_objeto.global_position = centro + arriba * ancho_hombros * 0.45 + delante * ancho_hombros * 0.12
+			cara = ["felices", "abierta"]
+	for lado: String in objetivos:
+		_objetivos[lado][0].global_position = objetivos[lado][0]
+		_objetivos[lado][1].global_position = objetivos[lado][1]
+		_ik[lado].active = true
+	if conf.get("cara", {}).has("ojos") and nombre == "pie":
+		cara = [conf.cara.ojos, conf.cara.get("boca", "sonrisa")]
+	poner_cara(cara[0], cara[1])
+	await get_tree().process_frame
+
+
+## Objetivo de la mano en una dirección (x = hacia fuera, y = arriba, z = delante) a una fracción del largo del brazo.
+func _brazo(h: Vector3, largo: float, fuera: Vector3, dir: Vector3, frac: float, polo: Vector3) -> Array:
+	var d := (fuera * dir.x + Vector3.UP * dir.y + Vector3.BACK * dir.z).normalized()
+	var p := (fuera * polo.x + Vector3.UP * polo.y + Vector3.BACK * polo.z)
+	return [h + d * largo * frac, h + p * largo]
+
+
+func _trofeo(t: float) -> Node3D:
+	var n := Node3D.new()
+	var copa := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = t * 0.16
+	cm.bottom_radius = t * 0.07
+	cm.height = t * 0.22
+	copa.mesh = cm
+	var pie := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = t * 0.04
+	pm.bottom_radius = t * 0.1
+	pm.height = t * 0.1
+	pie.mesh = pm
+	pie.position.y = -t * 0.15
+	for m: MeshInstance3D in [copa, pie]:
+		_colorear(m, Color("#ffc53d"))
+		n.add_child(m)
+	for lado in [-1.0, 1.0]:
+		var asa := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = t * 0.04
+		tm.outer_radius = t * 0.07
+		asa.mesh = tm
+		asa.rotation_degrees.x = 90
+		asa.position = Vector3(lado * t * 0.15, t * 0.04, 0)
+		_colorear(asa, Color("#e0a21f"))
+		n.add_child(asa)
+	return n
+
+
+func _colorear(m: MeshInstance3D, c: Color) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = c
+	mat.roughness = 0.75
+	mat.rim_enabled = true
+	mat.rim = 0.3
+	m.material_override = mat
