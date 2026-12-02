@@ -25,6 +25,7 @@ var _datos: Label
 var _pildoras: HBoxContainer
 var _puntos: HBoxContainer
 var _fondo: TextureRect
+const OPACIDAD_FONDO := 0.5
 var _fondo_id := ""
 static var _heroes := {}
 var _redimensionando := false   # al redimensionar no se toca la ayuda (si no, bucle de maquetado)
@@ -41,6 +42,8 @@ func _init(p_app: Node) -> void:
 	_fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_fondo.mouse_filter = MOUSE_FILTER_IGNORE
 	_fondo.modulate = Color(1, 1, 1, 0)
+	_fondo.material = VistaJuego._material_fundido()
+	(_fondo.material as ShaderMaterial).set_shader_parameter("velo", false)
 	add_child(_fondo)
 	_pildoras = HBoxContainer.new()
 	_pildoras.add_theme_constant_override("separation", 10)
@@ -132,75 +135,68 @@ func _poner_filtro(f: String) -> void:
 	preparar(actual)
 
 
-## Coloca las tarjetas: la elegida en grande en el centro y las vecinas más pequeñas a los lados.
-static func heroe(id: String) -> Texture2D:
-	if _heroes.has(id):
-		return _heroes[id]
-	var t: Texture2D = null
-	for ext in ["jpg", "png", "webp"]:
-		var r := PaqueteArte.dir_temas().path_join("heroes/%s.%s" % [id, ext])
-		if FileAccess.file_exists(r):
-			var img := Image.load_from_file(r)
-			if img:
-				if img.get_width() > 1920:
-					img.resize(1920, int(1920.0 * img.get_height() / img.get_width()))
-				t = ImageTexture.create_from_image(img)
-			break
-	if t == null:
-		t = Emblemas.incluida("heroes", id)
-	_heroes[id] = t
-	return t
-
-
-## Sin fondo propio de la consola: el arte (hero o banner) del último juego jugado de esa consola
-## o, si no, del primero que lo tenga. Así ninguna consola se queda sin fondo.
-static var _de_juego := {}
-
-
-func _fondo_de(id: String) -> Texture2D:
-	var t := heroe(id)
-	if t != null:
-		return t
-	if _de_juego.has(id):
-		return _de_juego[id]
-	var lista: Array = []
-	var por_ruta := {}
-	for j in Indice.cargar(id):
-		por_ruta[str(j.get("ruta", ""))] = j
-	for r in Actividad.recientes(80):
-		if r.sistema == id and por_ruta.has(r.ruta):
-			lista.append(por_ruta[r.ruta])
-	lista.append_array(Indice.cargar(id).slice(0, 24))
-	for j in lista:
-		for tipo in ["hero", "banner"]:
-			var ruta: String = app.medios._buscar_local(id, j, tipo)
-			if ruta == "":
-				continue
-			var img := Image.load_from_file(ruta)
-			if img == null:
-				continue
-			if img.get_width() > 1920:
-				img.resize(1920, int(1920.0 * img.get_height() / img.get_width()))
-			t = ImageTexture.create_from_image(img)
-			_de_juego[id] = t
-			return t
-	_de_juego[id] = null
-	return null
-
-
+## Fondo de la consola sin parar la navegación: se lee en otro hilo. Si la consola no tiene fondo
+## propio, el arte (hero o banner) del último juego jugado de esa consola o, si no, del primero que
+## lo tenga (también en otro hilo: puede estar en el NAS).
 func _poner_fondo(id: String) -> void:
 	if id == _fondo_id:
 		return
 	_fondo_id = id
-	var t := _fondo_de(id)
+	Emblemas.pedir_fondo(id, func(t: Texture2D):
+		if t != null:
+			_mostrar_fondo(id, t)
+		else:
+			_fondo_de_juego(id))
+
+
+func _fondo_de_juego(id: String) -> void:
+	var lista: Array = []
+	var por_ruta := {}
+	var todos: Array = Indice.cargar(id)
+	for j in todos:
+		por_ruta[str(j.get("ruta", ""))] = j
+	for r in Actividad.recientes(80):
+		if r.sistema == id and por_ruta.has(r.ruta):
+			lista.append(por_ruta[r.ruta])
+	lista.append_array(todos.slice(0, 24))
+	var medios = app.medios
+	CargaImagenes.pedir("fondo_juego:" + id, func():
+		for j in lista:
+			for tipo in ["hero", "banner"]:
+				var ruta: String = medios._buscar_local(id, j, tipo)
+				if ruta != "":
+					var img := CargaImagenes.leer(ruta, 1600)
+					if img:
+						return img
+		return null, func(t: Texture2D): _mostrar_fondo(id, t))
+
+
+func _mostrar_fondo(id: String, t: Texture2D) -> void:
+	if id != _fondo_id or not is_inside_tree():
+		return
 	var tw := _fondo.create_tween()
 	tw.tween_property(_fondo, "modulate:a", 0.0, 0.12)
 	tw.tween_callback(func(): _fondo.texture = t)
 	if t:
-		tw.tween_property(_fondo, "modulate:a", 0.22, 0.3)
+		tw.tween_property(_fondo, "modulate:a", OPACIDAD_FONDO, 0.3)
+
+
+## Fondo a sangre, como el de los juegos: de lado a lado, hasta abajo (detrás del dock) y difuminado
+## arriba, bajo la barra superior.
+func _ajustar_fondo() -> void:
+	var pantalla := get_viewport_rect().size
+	var g := get_global_rect().position
+	var arriba := -minf(g.y, 70.0)
+	_fondo.set_anchors_preset(PRESET_TOP_LEFT)
+	_fondo.position = Vector2(-g.x, arriba)
+	_fondo.size = Vector2(pantalla.x, pantalla.y - g.y - arriba)
+	var m := _fondo.material as ShaderMaterial
+	m.set_shader_parameter("arriba", (g.y + arriba) / pantalla.y)
+	m.set_shader_parameter("fundido", 160.0 / pantalla.y)
 
 
 func _colocar(animar: bool) -> void:
+	_ajustar_fondo()
 	if ids.is_empty():
 		return
 	var centro := Vector2(size.x / 2, size.y * 0.42)

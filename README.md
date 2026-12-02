@@ -980,3 +980,10 @@ saltan, puntos que botan y se posan, ondas, brillo y acorde; logo dibujado con t
 pantalla; sonido de `herramientas/generar_intro.py`). Icono de juego automático: lo elegido a mano (lo último)
 → caja del repositorio de Plaii → icono del repositorio → lo de antes. Tarjetas con marco: esquinas del
 7,7 % (las del marco). Música por defecto: Breath of Glass.
+
+**v64 (2-12) · fluidez:** `SteamLocal.raiz()` en caché (antes lanzaba `reg query` por cada imagen de Steam),
+`cuenta_local()` solo si cambia el archivo; fondos de consola leídos en otro hilo (`CargaImagenes`,
+`Emblemas.pedir_fondo`, con caché acotada) y a sangre con difuminado arriba en el selector; iconos y marcos de
+consola a 512 px y precargados poco a poco; las secciones pesadas (Galería, Trofeos, Amigos, Descargas, Vídeo
+y apps) se preparan 0,18 s después de llegar (pasar por encima con LB/RB no las rehace); puntos del fondo en una
+textura; modo de bajo consumo en los menús y Plaii a 15 fps con un emulador externo delante.

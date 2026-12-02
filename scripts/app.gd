@@ -138,6 +138,8 @@ func _ready() -> void:
 	actualizador.estado.connect(func(t): mostrar_estado(t))
 	_mirar_actualizacion.call_deferred()
 	_arte_a_biblioteca.call_deferred()
+	# Iconos y marcos de consola leídos de antemano, poco a poco (la Biblioteca se abre al momento).
+	get_tree().create_timer(1.5).timeout.connect(func(): Emblemas.precargar(get_tree()))
 	arte_remoto = ArteRemoto.new()
 	add_child(arte_remoto)
 	arte_remoto.cambiado.connect(func():
@@ -432,8 +434,23 @@ func ir_a(indice: int) -> void:
 	if sonidos:
 		sonidos.seccion(MUSICA_SECCION[actual])
 	mostrar_estado("")
-	secciones[actual].al_mostrar()
+	# Las secciones pesadas (listas, imágenes, red) no se rehacen si solo se pasa por encima con
+	# LB/RB: se espera un momento y, si sigues ahí, se preparan. Así cambiar rápido va fluido.
+	_turno_seccion += 1
+	if actual in SECCIONES_PESADAS:
+		var turno := _turno_seccion
+		var destino := actual
+		get_tree().create_timer(0.18).timeout.connect(func():
+			if turno == _turno_seccion and actual == destino:
+				secciones[destino].al_mostrar()
+				actualizar_ayuda())
+	else:
+		secciones[actual].al_mostrar()
 	actualizar_ayuda()
+
+
+var _turno_seccion := 0
+const SECCIONES_PESADAS := [GALERIA, TROFEOS, SOCIAL, DESCARGAS, MEDIA]
 
 
 ## Refresca título y pistas de botones según la sección (o la ficha) activa.
@@ -848,6 +865,10 @@ func _process(delta: float) -> void:
 		# Al jugar se para todo lo de fondo: descargas, lector de discos, USB y vigilancia de carpetas.
 		_estaba_jugando = jugando
 		medios.en_pausa = jugando
+		# Ahorro: en los menús solo se redibuja cuando algo cambia (modo de bajo consumo); con un
+		# núcleo integrado, a pleno ritmo; con un emulador externo delante, Plaii casi parado.
+		OS.low_processor_usage_mode = integrado == null
+		Engine.max_fps = 15 if jugando and integrado == null else 0
 		if lector:
 			lector.activo = not jugando
 		if vigia:

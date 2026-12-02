@@ -176,6 +176,14 @@ func _colocar() -> void:
 	(_fondo.material as ShaderMaterial).set_shader_parameter("abajo", clampf((g.y + y_t - 120.0) / pantalla.y, 0.3, 0.9))
 
 
+## Fondo de la consola (leído en otro hilo la primera vez): se pone cuando llega si sigues en la tira.
+func _fondo_consola(id: String) -> void:
+	var turno := _turno
+	Emblemas.pedir_fondo(id, func(t: Texture2D):
+		if t and turno == _turno and seccion.en_barra and is_instance_valid(_fondo):
+			_fondo.texture = t)
+
+
 func _juego() -> Dictionary:
 	var i: int = seccion.seleccion
 	return seccion.juegos[i] if i < seccion.juegos.size() else {}
@@ -194,7 +202,9 @@ func pintar() -> void:
 			c.queue_free()
 		for c in _tarjetas.get_children():
 			c.queue_free()
-		_fondo.texture = Emblemas.fondo(id) if seccion.en_barra else null
+		_fondo.texture = null
+		if seccion.en_barra:
+			_fondo_consola(id)
 		_pintar_fila()
 		return
 	var es_saga: bool = j.has("saga")
@@ -223,11 +233,9 @@ func pintar() -> void:
 		tex = app.medios.textura(Medios.clave_de(id, real, "cover"))
 		app.medios.pedir(id, real, "hero")
 	# En la tira de consolas, el fondo es el de la consola (su héroe), no el del primer juego.
-	if seccion.en_barra:
-		var de_consola := Emblemas.fondo(id)
-		if de_consola:
-			tex = de_consola
 	_fondo.texture = tex
+	if seccion.en_barra:
+		_fondo_consola(id)
 	_claves[Medios.clave_de(id, real, "hero")] = true
 	_claves[Medios.clave_de(id, real, "banner")] = true
 	_claves[Medios.clave_de(id, real, "cover")] = true

@@ -74,8 +74,11 @@ func _aplicar() -> void:
 		return
 	var s: String = _pendiente.sistema
 	if _pendiente.get("consola", false):
-		_clave_pedida = ""
-		_fundir(Emblemas.fondo(s))
+		_clave_pedida = "consola:" + s
+		var pedida := _clave_pedida
+		Emblemas.pedir_fondo(s, func(t: Texture2D):
+			if _clave_pedida == pedida:
+				_fundir(t))
 		return
 	var j: Dictionary = _pendiente.juego
 	_clave_pedida = Medios.clave_de(s, j, "hero")

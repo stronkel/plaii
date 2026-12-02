@@ -7,7 +7,18 @@ extends RefCounted
 const NO_JUEGOS := ["Proton", "Steam Linux Runtime", "Steamworks Common", "Redistributable", "SteamVR", "Steam Audio"]
 
 
+static var _raiz := "-"   # «-» = sin mirar todavía
+
+
+## Carpeta de Steam. Se mira una vez (en Windows, preguntar al registro lanza un proceso: 50–100 ms
+## que, repetidos por cada imagen de cada juego de Steam, trababan la Biblioteca).
 static func raiz() -> String:
+	if _raiz == "-":
+		_raiz = _buscar_raiz()
+	return _raiz
+
+
+static func _buscar_raiz() -> String:
 	var candidatas: Array = []
 	if OS.get_name() == "Windows":
 		var salida := []
@@ -104,6 +115,11 @@ const CDN_ICONO := "https://cdn.cloudflare.steamstatic.com/steamcommunity/public
 
 
 ## Cuenta con la que se entró en Steam en este equipo (la última usada): {id64, nombre, usuario}.
+static var _cuenta := {}
+static var _cuenta_fecha := -1
+
+
+## La cuenta de Steam de este equipo (la última que entró). Se relee solo si cambia el archivo.
 static func cuenta_local() -> Dictionary:
 	var r := raiz()
 	if r == "":
@@ -111,6 +127,15 @@ static func cuenta_local() -> Dictionary:
 	var f := r.path_join("config/loginusers.vdf")
 	if not FileAccess.file_exists(f):
 		return {}
+	var fecha := FileAccess.get_modified_time(f)
+	if fecha == _cuenta_fecha:
+		return _cuenta
+	_cuenta_fecha = fecha
+	_cuenta = _leer_cuenta(f)
+	return _cuenta
+
+
+static func _leer_cuenta(f: String) -> Dictionary:
 	var d: Dictionary = vdf(FileAccess.get_file_as_string(f)).get("users", {})
 	var elegido := {}
 	for id in d:

@@ -196,30 +196,102 @@ static func _existente(carpeta: String, nombre: String) -> String:
 	return ""
 
 
-## Fondo ancho de la consola (el del usuario o el incluido), o null.
-static func fondo(id: String) -> Texture2D:
-	var remota := _cargar(ArteRemoto.ruta("heroes", id))
-	if remota:
+## Ruta del fondo ancho de la consola (repositorio → biblioteca → incluido), o «».
+## Puede ser res://… (incluido dentro de Plaii): entonces se carga con load().
+static func ruta_fondo(id: String) -> String:
+	var remota := ArteRemoto.ruta("heroes", id)
+	if remota != "":
 		return remota
 	var base := PaqueteArte.dir_temas()
 	for ext in ["png", "jpg", "webp"]:
-		var t := _cargar(base.path_join("heroes/%s.%s" % [id, ext]))
-		if t:
-			return t
-	return incluida("heroes", id)
+		var r := base.path_join("heroes/%s.%s" % [id, ext])
+		if FileAccess.file_exists(r):
+			return r
+	for paquete in PAQUETES:
+		var junto: String = OS.get_executable_path().get_base_dir().path_join("incluido").path_join(paquete)
+		for ext in ["png", "jpg"]:
+			var r2 := junto.path_join("heroes/%s.%s" % [id, ext])
+			if not OS.has_feature("editor") and FileAccess.file_exists(r2):
+				return r2
+			var r3 := "res://incluido/%s/heroes/%s.%s" % [paquete, id, ext]
+			if ResourceLoader.exists(r3):
+				return r3
+	return ""
 
 
-static func _cargar(r: String) -> Texture2D:
-	if not FileAccess.file_exists(r):
+## Imagen (reducida a `max_lado`) de una ruta de disco o res://; se puede llamar desde otro hilo.
+static func imagen_de(ruta: String, max_lado := 1920) -> Image:
+	if ruta == "":
 		return null
-	var img := Image.load_from_file(r)
+	if ruta.begins_with("res://"):
+		var t := load(ruta) as Texture2D
+		var img: Image = t.get_image() if t else null
+		if img and img.is_compressed():
+			img.decompress()
+		if img and maxi(img.get_width(), img.get_height()) > max_lado:
+			var e := float(max_lado) / maxi(img.get_width(), img.get_height())
+			img.resize(int(img.get_width() * e), int(img.get_height() * e), Image.INTERPOLATE_BILINEAR)
+		return img
+	return CargaImagenes.leer(ruta, max_lado)
+
+
+static var _fondos := {}
+
+
+## Fondo ancho de la consola, o null. Con caché; si no está en caché se lee ahora (mejor pedir_fondo).
+static func fondo(id: String) -> Texture2D:
+	if _fondos.has(id):
+		return _fondos[id]
+	var img := imagen_de(ruta_fondo(id), 1600)
+	var t: Texture2D = ImageTexture.create_from_image(img) if img else null
+	_guardar_fondo(id, t)
+	return t
+
+
+## Fondo de la consola sin parar la interfaz: se lee en otro hilo y llega a `listo`.
+static func pedir_fondo(id: String, listo: Callable) -> void:
+	if _fondos.has(id):
+		listo.call(_fondos[id])
+		return
+	var ruta := ruta_fondo(id)
+	CargaImagenes.pedir("fondo:" + id, func(): return imagen_de(ruta, 1600), func(t: Texture2D):
+		_guardar_fondo(id, t)
+		listo.call(t))
+
+
+## Como mucho 8 fondos de consola en memoria (cada uno son varios MB).
+static var _orden_fondos: Array = []
+
+
+static func _guardar_fondo(id: String, t: Texture2D) -> void:
+	_fondos[id] = t
+	_orden_fondos.erase(id)
+	_orden_fondos.append(id)
+	while _orden_fondos.size() > 8:
+		_fondos.erase(_orden_fondos.pop_front())
+
+
+## Iconos y marcos: reducidos a 512 px (se ven a 340 como mucho): menos memoria y menos tiempo.
+static func _cargar(r: String) -> Texture2D:
+	var img := CargaImagenes.leer(r, 512)
 	return ImageTexture.create_from_image(img) if img else null
+
+
+## Deja leídos los iconos y marcos de todas las consolas, uno por fotograma, para que la Biblioteca
+## no tenga que leerlos de disco al abrirse.
+static func precargar(arbol: SceneTree) -> void:
+	for id in Config.sistemas:
+		imagen_propia(id)
+		marco(id)
+		await arbol.process_frame
 
 
 ## Tras descargar arte o cambiar ajustes: se vuelven a buscar las imágenes.
 static func olvidar() -> void:
 	_propias.clear()
 	_marcos.clear()
+	_fondos.clear()
+	CargaImagenes.olvidar()
 
 
 static func olvidar_propias() -> void:
