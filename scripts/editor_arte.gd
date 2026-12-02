@@ -84,9 +84,14 @@ func _init(p_app: Node, p_sistema: String, p_juego: Dictionary, p_nombre: String
 
 
 func _buscar_fuentes() -> void:
-	for par in [["banner", "Banner"], ["hero", "Fondo"], ["cover", "Caja"], ["icon", "Icono"]]:
-		var r: String = app.medios._archivo_local(sistema_id, juego, par[0])
-		if r != "":
+	# Todas las imágenes que tiene el juego: las del repositorio de arte de Plaii primero y luego las
+	# de antes (libretro, iiDB…), sin repetir.
+	var vistas := {}
+	for par in [["hero_plaii", "Banner (Plaii)"], ["cover_plaii", "Caja (Plaii)"], ["icono_plaii", "Icono (Plaii)"],
+			["banner", "Banner"], ["hero", "Fondo"], ["cover", "Caja"], ["icon", "Icono"], ["titulo", "Pantalla de título"]]:
+		var r: String = app.medios._archivo_crudo(sistema_id, juego, par[0])
+		if r != "" and not vistas.has(r):
+			vistas[r] = true
 			fuentes.append({"texto": par[1], "ruta": ProjectSettings.globalize_path(r)})
 	for c in SeccionGaleria.capturas_de(sistema_id, juego).slice(0, 8):
 		if str(c.ruta).get_extension().to_lower() in ["png", "jpg", "jpeg", "webp"]:
@@ -132,7 +137,7 @@ func _marco_px() -> Vector2:
 func _pintar() -> void:
 	var nf := fuentes.size()
 	if nf > 0:
-		_rotulo.text = "%s (%d de %d) · LB/RB otra imagen · LT/RT zoom · X automático · Y quitar el tuyo · A guardar · B cancelar" % [fuentes[actual].texto, actual + 1, nf]
+		_rotulo.text = "%s (%d de %d) · LB/RB otra imagen · View subir la tuya · LT/RT zoom · X automático · Y quitar el tuyo · A guardar · B cancelar" % [fuentes[actual].texto, actual + 1, nf]
 	if _img == null or _area.size.x < 10:
 		return
 	var iw := float(_img.get_width())
@@ -203,8 +208,17 @@ func titulo() -> String:
 	return "Encuadre"
 
 
+## Una imagen del equipo (o del USB) como fuente más; luego se encuadra y se guarda como las demás.
+func _subir() -> void:
+	var al_elegir := func(ruta: String):
+		fuentes.append({"texto": "Tuya · " + ruta.get_file(), "ruta": ruta})
+		_cargar(fuentes.size() - 1)
+	app.elegir_carpeta("Imagen para la tarjeta", OS.get_system_dir(OS.SYSTEM_DIR_PICTURES), al_elegir,
+		"archivo", PackedStringArray(["png", "jpg", "jpeg", "webp"]))
+
+
 func ayuda() -> Array:
-	return [["B", "Cancelar"], ["X", "Automático"], ["A", "Guardar"]]
+	return [["B", "Cancelar"], ["View", "Subir la tuya"], ["X", "Automático"], ["A", "Guardar"]]
 
 
 func ocupado() -> bool:
@@ -228,6 +242,8 @@ func entrada(event: InputEvent) -> void:
 		_guardar()
 	elif event.is_action_pressed("accion_x"):
 		_automatico()
+	elif event.is_action_pressed("reescanear"):
+		_subir()
 	elif event.is_action_pressed("accion_y"):
 		_quitar_propio()
 	elif event.is_action_pressed("sistema_siguiente"):

@@ -80,8 +80,8 @@ func preparar(elegido := "") -> void:
 	_tarjetas.clear()
 	for id in ids:
 		var p := PanelContainer.new()
-		p.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, 30, 8))
 		p.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		p.add_theme_stylebox_override("panel", Emblemas.preparar_panel(p, Tema.caja(Tema.SUPERFICIE, 30, 8), id, GRANDE))
 		p.size = Vector2(GRANDE, GRANDE)
 		p.pivot_offset = p.size / 2
 		var dentro := Control.new()
@@ -223,7 +223,7 @@ func _colocar(animar: bool) -> void:
 		if d == 0:
 			s.border_color = Tema.ACENTO
 			s.set_border_width_all(6)
-		t.add_theme_stylebox_override("panel", s)
+		t.add_theme_stylebox_override("panel", Emblemas.preparar_panel(t, s, ids[i], GRANDE))
 		if animar and visible_ya:
 			var tw := t.create_tween().set_parallel()
 			tw.tween_property(t, "position", pos, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

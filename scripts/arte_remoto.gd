@@ -180,6 +180,27 @@ static func _de_juego_en(carpeta_sis: String, sistema_id: String, juego: Diction
 	return res
 
 
+## Todas las imágenes del repositorio que valen para elegir (caja o icono), de cualquier región:
+## [rel]. Para «cover», primero cajas y luego iconos; para «icon», al revés.
+static func alternativas(sistema_id: String, juego: Dictionary, tipo: String) -> Array:
+	var res: Array = []
+	var buscados := {}
+	for n in MiniaturasLibretro.nombres(sistema_id, juego):
+		buscados[MiniaturasLibretro.normalizar(str(n))] = true
+	var carpetas_j: Array = ["cajas", "iconos"] if tipo != "icon" else ["iconos", "cajas"]
+	for c in carpetas_j:
+		for sis in [CARPETA_DE.get(sistema_id, sistema_id), COMUN]:
+			var l := _lista(sis)
+			if not l.has(c):
+				continue
+			for n in buscados:
+				for a in l[c].nombres.get(n, []):
+					var rel := "juegos/%s/%s/%s" % [sis, c, a]
+					if rel not in res:
+						res.append(rel)
+	return res
+
+
 ## Logo de la consola (SVG) o null.
 static func logo_consola(id: String, alto := 256) -> Texture2D:
 	var r := carpeta().path_join("logos/%s.svg" % id)
@@ -217,7 +238,9 @@ func _actualizar() -> int:
 		return -1
 	var archivos: Dictionary = d["archivos"]
 	var cambios := 0
+	var hecho := 0
 	for rel in archivos:
+		hecho += 1
 		var rel_s := str(rel)
 		if not ruta_valida(rel_s):
 			continue
@@ -225,6 +248,7 @@ func _actualizar() -> int:
 		var local := carpeta().path_join(rel_s)
 		if FileAccess.file_exists(local) and FileAccess.get_sha256(local) == huella:
 			continue
+		ProgresoDescargas.contar("arte", "Arte de consolas (repositorio de Plaii)", hecho, archivos.size())
 		var datos := await _bajar(url(rel_s))
 		if datos.is_empty():
 			continue
@@ -262,6 +286,7 @@ func _actualizar() -> int:
 			if not archivos.has("juegos/%s/lista.json" % sis):
 				DirAccess.remove_absolute(dj.path_join(sis).path_join("lista.json"))
 				cambios += 1
+	ProgresoDescargas.terminar("arte")
 	if cambios > 0:
 		olvidar_listas()
 	return cambios

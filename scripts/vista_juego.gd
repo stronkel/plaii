@@ -194,7 +194,7 @@ func pintar() -> void:
 			c.queue_free()
 		for c in _tarjetas.get_children():
 			c.queue_free()
-		_fondo.texture = null
+		_fondo.texture = Emblemas.fondo(id) if seccion.en_barra else null
 		_pintar_fila()
 		return
 	var es_saga: bool = j.has("saga")
@@ -222,6 +222,11 @@ func pintar() -> void:
 	if tex == null:
 		tex = app.medios.textura(Medios.clave_de(id, real, "cover"))
 		app.medios.pedir(id, real, "hero")
+	# En la tira de consolas, el fondo es el de la consola (su héroe), no el del primer juego.
+	if seccion.en_barra:
+		var de_consola := Emblemas.fondo(id)
+		if de_consola:
+			tex = de_consola
 	_fondo.texture = tex
 	_claves[Medios.clave_de(id, real, "hero")] = true
 	_claves[Medios.clave_de(id, real, "banner")] = true

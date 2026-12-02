@@ -1,36 +1,31 @@
 class_name Sonidos
 extends Node
-## Sonidos de navegación y música de menú. Cada perfil elige un «paquete»: qué suena en cada sección
-## y con qué efectos de menú.
-##   · temas      → un tema por sección (herramientas/generar_musica.py), con fundido al cambiar.
-##   · ambiente   → música generativa (Ambiente): capas y notas al azar, nunca igual.
-##   · personal   → «Mi música»: archivos del usuario (ogg, mp3, wav) en <biblioteca>/musica/<sección>/
-##                  o sueltos en <biblioteca>/musica/ (valen para todas). Se barajan.
-## Ajustes: interfaz.sonidos, interfaz.musica, interfaz.volumen (dispositivo); paquete y tema fijo (perfil).
+## Sonidos de navegación y música de menú. Cada perfil elige un tema musical («paquete»): una sola pista
+## para toda la app (no cambia por sección), y con sus efectos de menú.
+##   · pista     → una de las canciones de Plaii (res://musica/<id>.mp3), en bucle.
+##   · ambiente  → «Pianola»: piano generativo (Pianola), nunca suena igual.
+##   · personal  → «Mi música»: la lista de canciones del perfil (una o varias, elegidas en Ajustes) y
+##                 lo que haya en la carpeta de Mi música. Al empezar cada una sale un cartel con su título.
+## Ajustes: interfaz.sonidos, interfaz.musica, interfaz.volumen (dispositivo); paquete y lista (perfil).
+
+signal cancion(titulo: String)   # Mi música: empieza una canción (la App enseña el cartel)
 
 const EFECTOS := ["mover", "aceptar", "atras", "seccion", "error", "logro", "intro"]
 const VOLUMEN_EFECTOS_DB := -6.0
 const VOLUMEN_MUSICA_DB := -14.0
 const FUNDIDO := 1.2
+const POR_DEFECTO := "afternoon_save_point"
 
-const TEMAS := ["plaza", "galerias", "vitrina", "estudio", "calma",
-	"plaza_salon", "plaza_saltarina", "plaza_8bits", "plaza_swing"]
-const NOMBRES_TEMA := {"seccion": "Según el paquete", "plaza": "Plaza (bossa)", "galerias": "Galerías (jazz)",
-	"vitrina": "Vitrina (campanitas)", "estudio": "Estudio (ambiental)", "calma": "Calma (el primero)",
-	"plaza_salon": "Plaza de salón", "plaza_saltarina": "Plaza saltarina", "plaza_8bits": "Plaza 8 bits",
-	"plaza_swing": "Plaza con swing"}
-
-## Secciones de la App: Inicio, Juegos, Galería, Trofeos, Ajustes.
-const CARPETAS_SECCION := ["inicio", "juegos", "galeria", "trofeos", "ajustes"]
 const PAQUETES := {
-	"plaza": {"nombre": "Plaza", "tipo": "temas", "temas": ["plaza", "plaza", "estudio", "vitrina", "galerias"], "efectos": ""},
-	"fiesta": {"nombre": "Fiesta", "tipo": "temas", "temas": ["plaza_saltarina", "plaza_saltarina", "plaza_salon", "vitrina", "plaza_swing"], "efectos": ""},
-	"salon": {"nombre": "Salón", "tipo": "temas", "temas": ["plaza_salon", "plaza_swing", "estudio", "vitrina", "galerias"], "efectos": "_cristal"},
-	"8bits": {"nombre": "8 bits", "tipo": "temas", "temas": ["plaza_8bits", "plaza_8bits", "plaza_8bits", "plaza_8bits", "plaza_8bits"], "efectos": "_8bits"},
-	"cristal": {"nombre": "Cristal (ambiental)", "tipo": "ambiente", "ambiente": "cristal", "efectos": "_cristal",
-		"animos": ["base", "base", "suave", "brillante", "grave"]},
-	"piano": {"nombre": "Piano (ambiental)", "tipo": "ambiente", "ambiente": "calma", "efectos": "",
-		"animos": ["base", "base", "suave", "brillante", "grave"]},
+	"afternoon_save_point": {"nombre": "Afternoon Save Point", "tipo": "pista", "efectos": ""},
+	"the_loading_screen": {"nombre": "The Loading Screen", "tipo": "pista", "efectos": ""},
+	"a_quiet_carousel": {"nombre": "A Quiet Carousel", "tipo": "pista", "efectos": ""},
+	"window_seat_serenade": {"nombre": "Window Seat Serenade", "tipo": "pista", "efectos": ""},
+	"breath_of_glass": {"nombre": "Breath of Glass", "tipo": "pista", "efectos": "_cristal"},
+	"velvet_drive": {"nombre": "Velvet Drive", "tipo": "pista", "efectos": ""},
+	"rainy_console_afternoon": {"nombre": "Rainy Console Afternoon", "tipo": "pista", "efectos": ""},
+	"sunday_morning_carousel": {"nombre": "Sunday Morning Carousel", "tipo": "pista", "efectos": ""},
+	"pianola": {"nombre": "Pianola (piano que nunca se repite)", "tipo": "ambiente", "efectos": "_cristal"},
 	"personal": {"nombre": "Mi música", "tipo": "personal", "efectos": ""},
 }
 const EXT_MUSICA := ["ogg", "mp3", "wav"]
@@ -43,15 +38,14 @@ var _efectos: Dictionary = {}         # sufijo → {nombre → stream}
 var _reproductores: Array[AudioStreamPlayer] = []
 var _musica: AudioStreamPlayer        # el que suena (o el último que sonó)
 var _otro: AudioStreamPlayer          # para el fundido
-var _temas: Dictionary = {}           # nombre → AudioStream
-var _posiciones: Dictionary = {}      # dónde se quedó cada tema
+var _pistas: Dictionary = {}          # id → AudioStream
+var _posiciones: Dictionary = {}      # dónde se quedó cada pista
 var _tema := ""
-var _seccion := 0
 var _quiere := false
 var _ultimo_mover := 0
-var ambiente: Ambiente
-var _lista_personal: Array = []       # rutas por sonar (barajadas)
-var _carpeta_personal := ""
+var ambiente: Pianola
+var _lista_personal: Array = []       # rutas por sonar
+var _firma_personal := ""             # para no rehacer la lista si no ha cambiado
 
 
 func _ready() -> void:
@@ -65,19 +59,13 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_reproductores.append(p)
-	for t in TEMAS:
-		var ruta := "res://sonidos/musica_%s.ogg" % t
-		if ResourceLoader.exists(ruta):
-			var m = load(ruta).duplicate()
-			m.loop = true
-			_temas[t] = m
 	_musica = AudioStreamPlayer.new()
 	_otro = AudioStreamPlayer.new()
 	_musica.finished.connect(_al_acabar)
 	_otro.finished.connect(_al_acabar)
 	add_child(_musica)
 	add_child(_otro)
-	ambiente = Ambiente.new()
+	ambiente = Pianola.new()
 	add_child(ambiente)
 	_clip = AudioStreamPlayer.new()
 	_clip.finished.connect(_atenuar.bind(false))
@@ -87,13 +75,8 @@ func _ready() -> void:
 # ---------- Elección (perfil) ----------
 
 static func paquete() -> String:
-	var p := str(Perfiles.obtener(["sonido", "paquete"], "plaza"))
-	return p if PAQUETES.has(p) else "plaza"
-
-
-static func eleccion() -> String:
-	var e := str(Config.obtener(["interfaz", "tema_musica"], "seccion"))
-	return e if e == "seccion" or e in TEMAS else "seccion"
+	var p := str(Perfiles.obtener(["sonido", "paquete"], POR_DEFECTO))
+	return p if PAQUETES.has(p) else POR_DEFECTO
 
 
 ## Carpeta de «Mi música»: la de Ajustes o <biblioteca>/musica (o la de datos de Plaii).
@@ -109,22 +92,22 @@ static func carpeta_personal() -> String:
 
 static func preparar_carpeta_personal() -> String:
 	var base := carpeta_personal()
-	for c in CARPETAS_SECCION:
-		DirAccess.make_dir_recursive_absolute(base.path_join(c))
+	DirAccess.make_dir_recursive_absolute(base)
 	return base
 
 
-func _tema_deseado() -> String:
-	var e := eleccion()
-	if e != "seccion":
-		return e
-	var temas: Array = PAQUETES[paquete()].get("temas", PAQUETES.plaza.temas)
-	return temas[clampi(_seccion, 0, temas.size() - 1)]
+## Lista de «Mi música» del perfil (rutas de canciones elegidas una a una).
+static func lista_personal() -> Array:
+	var l = Perfiles.obtener(["sonido", "mi_musica"], [])
+	return l if typeof(l) == TYPE_ARRAY else []
 
 
-## La App avisa al cambiar de sección.
-func seccion(indice: int) -> void:
-	_seccion = indice
+static func poner_lista_personal(l: Array) -> void:
+	Perfiles.poner(["sonido", "mi_musica"], l)
+
+
+## La App avisa al cambiar de sección (la música ya no cambia por sección).
+func seccion(_indice: int) -> void:
 	if _quiere:
 		_sonar()
 
@@ -215,20 +198,26 @@ func _db() -> float:
 
 func _sonar() -> void:
 	var paq: Dictionary = PAQUETES[paquete()]
-	var tipo: String = paq.tipo if eleccion() == "seccion" else "temas"
-	if tipo == "ambiente":
+	if paq.tipo == "ambiente":
 		_parar_temas()
 		ambiente.poner_volumen(_db())
-		if ambiente.cargar(paq.ambiente):
-			var animos: Array = paq.animos
-			ambiente.cambiar_animo(animos[clampi(_seccion, 0, animos.size() - 1)])
-			ambiente.iniciar(animos[clampi(_seccion, 0, animos.size() - 1)])
+		ambiente.iniciar()
 		return
 	ambiente.parar()
-	if tipo == "personal":
+	if paq.tipo == "personal":
 		_sonar_personal()
 	else:
-		_poner(_temas.get(_tema_deseado()), _tema_deseado())
+		_poner(_pista(paquete()), paquete())
+
+
+func _pista(id: String) -> AudioStream:
+	if not _pistas.has(id):
+		var ruta := "res://musica/%s.mp3" % id
+		var m: AudioStream = load(ruta).duplicate() if ResourceLoader.exists(ruta) else null
+		if m is AudioStreamMP3:
+			(m as AudioStreamMP3).loop = true
+		_pistas[id] = m
+	return _pistas[id]
 
 
 ## Fundido al stream `s` (sigue donde se quedó la última vez si es un tema).
@@ -262,17 +251,20 @@ func _parar_temas() -> void:
 		t.tween_callback(m.stop)
 
 
-## Mi música: la carpeta de la sección o, si no tiene archivos, la general. Barajada; al acabar, la siguiente.
+## Mi música: la lista del perfil y, detrás, lo que haya en la carpeta. En orden (o barajada, si se
+## eligió); al acabar una, la siguiente, y vuelta a empezar.
 func _sonar_personal() -> void:
-	var base := carpeta_personal()
-	var carpeta := base.path_join(CARPETAS_SECCION[clampi(_seccion, 0, 4)])
-	if _archivos(carpeta).is_empty():
-		carpeta = base
-	if carpeta == _carpeta_personal and _musica.playing:
+	var todas: Array = lista_personal().filter(func(r): return FileAccess.file_exists(str(r)))
+	for r in _archivos(carpeta_personal()):
+		if r not in todas:
+			todas.append(r)
+	var firma := str(todas.hash()) + str(Config.obtener(["interfaz", "musica_aleatoria"], "no"))
+	if firma == _firma_personal and _musica.playing:
 		return
-	_carpeta_personal = carpeta
-	_lista_personal = _archivos(carpeta)
-	_lista_personal.shuffle()
+	_firma_personal = firma
+	_lista_personal = todas.duplicate()
+	if str(Config.obtener(["interfaz", "musica_aleatoria"], "no")) == "si":
+		_lista_personal.shuffle()
 	if _lista_personal.is_empty():
 		_parar_temas()
 		return
@@ -280,13 +272,16 @@ func _sonar_personal() -> void:
 
 
 func _siguiente_personal() -> void:
-	while not _lista_personal.is_empty():
+	var intentos := _lista_personal.size()
+	while intentos > 0:
+		intentos -= 1
 		var ruta: String = _lista_personal.pop_front()
 		_lista_personal.append(ruta)   # vuelve al final: la lista no se acaba
 		var s := cargar_archivo(ruta)
 		if s:
 			_posiciones.erase(ruta)
 			_poner(s, ruta)
+			cancion.emit(EtiquetasAudio.titulo(ruta))
 			return
 
 
@@ -296,6 +291,7 @@ static func _archivos(carpeta: String) -> Array:
 		for f in DirAccess.get_files_at(carpeta):
 			if f.get_extension().to_lower() in EXT_MUSICA:
 				res.append(carpeta.path_join(f))
+	res.sort()
 	return res
 
 
@@ -311,8 +307,8 @@ static func cargar_archivo(ruta: String) -> AudioStream:
 
 
 func _al_acabar() -> void:
-	# Solo «Mi música» acaba (los temas van en bucle): pasa a la siguiente.
-	if _quiere and PAQUETES[paquete()].tipo == "personal" and eleccion() == "seccion":
+	# Solo «Mi música» acaba (las pistas van en bucle): pasa a la siguiente.
+	if _quiere and PAQUETES[paquete()].tipo == "personal":
 		_siguiente_personal()
 
 
@@ -320,7 +316,7 @@ func _al_acabar() -> void:
 func actualizar_musica(jugando := false) -> void:
 	_quiere = activado("musica") and not jugando and _volumen() > 0.0
 	if _quiere:
-		_carpeta_personal = "" if PAQUETES[paquete()].tipo != "personal" else _carpeta_personal
+		_firma_personal = "" if PAQUETES[paquete()].tipo != "personal" else _firma_personal
 		_sonar()
 	else:
 		_parar_temas()

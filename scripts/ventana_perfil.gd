@@ -78,12 +78,17 @@ func _construir() -> void:
 		_fila("ra", "RetroAchievements: %s · A cierra la sesión" % app.logros.usuario.get("nombre", ""), "trofeo")
 	else:
 		_fila("ra", "Conectar RetroAchievements…", "trofeo")
-	_fila("ra_web", "Clave de la API web de RetroAchievements: %s" % ("puesta" if Logros.con_web() else "falta (para ver todo tu historial)"), "trofeo")
+	# Opcional: la sesión de RetroAchievements basta para jugar con logros; esta clave añade el
+	# historial de todos tus juegos y los amigos (Social). Viaja con la cuenta de Plaii.
+	if app.logros.conectado:
+		_fila("ra_web", "Historial completo y amigos de RetroAchievements (opcional): %s" % ("activado" if Logros.con_web() else "pegar tu clave web…"), "trofeo")
 	var propia := str(Perfiles.obtener(["steam", "cuenta"], "")).strip_edges()
 	var de_equipo := SteamLocal.cuenta_local()
 	var txt_steam := propia if propia != "" else (("%s (la de Steam en este equipo)" % de_equipo.get("nombre", "")) if not de_equipo.is_empty() else "sin cuenta (abre Steam en este equipo)")
 	_fila("steam", "Steam: %s" % txt_steam, "mando")
-	_fila("steam_clave", "Clave de la Steam Web API (opcional): %s" % ("puesta" if Config.clave("steam") != "" else "no hace falta para este equipo"), "mando")
+	# Solo hace falta sin Steam instalado en este equipo (o para amigos y comprados sin instalar).
+	if de_equipo.is_empty() or Config.clave("steam") != "":
+		_fila("steam_clave", "Steam sin la app de Steam en este equipo (opcional): %s" % ("activado" if Config.clave("steam") != "" else "pegar tu clave de la Steam Web API…"), "mando")
 	_fila("nube", "Nube: %s" % app.nube.descripcion(), "disco")
 	if CuentaPlaii.conectada():
 		_fila("cuenta", "Cuenta de Plaii: %s · A cierra la sesión" % CuentaPlaii.usuario(), "usuario")

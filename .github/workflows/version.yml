@@ -80,7 +80,7 @@ jobs:
           chmod +x salida/linux/Plaii.x86_64
       - name: Núcleos (buildbot de libretro) y textos
         run: |
-          VERSION="$(grep -oP 'config/version="\K[^"]+' project.godot).${GITHUB_RUN_NUMBER}"
+          VERSION="$(grep -oP 'version_publica="\K[^"]+' project.godot).${GITHUB_RUN_NUMBER}"
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           NOVEDADES="$(git log -1 --pretty=%s)"
           for so in windows linux; do
@@ -193,6 +193,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="$(grep -oP 'config/version="\K[^"]+' project.godot).${GITHUB_RUN_NUMBER}"
+          VERSION="$(grep -oP 'version_publica="\K[^"]+' project.godot).${GITHUB_RUN_NUMBER}"
           mv salida/Plaii.apk "Plaii-android-$VERSION.apk"
           gh release upload "v$VERSION" "Plaii-android-$VERSION.apk"

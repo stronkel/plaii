@@ -1,6 +1,7 @@
 class_name SelectorCaratula
 extends Control
-## Ficha → «Carátula»: elegir entre las imágenes de iiDB y SteamGridDB (caja o icono; View cambia).
+## Ficha → «Carátula»: elegir entre las imágenes del repositorio de arte de Plaii, libretro y (con
+## clave) iiDB/SteamGridDB, o subir una propia (primera casilla). View cambia caja ↔ icono.
 ## La elegida sustituye a la guardada (en el NAS si se usa), para todos los dispositivos.
 
 const MINI := {"cover": Vector2(150, 225), "icon": Vector2(150, 150)}
@@ -73,11 +74,8 @@ func _buscar() -> void:
 	var lista: Array = await app.medios.candidatas(sistema_id, juego, tipo)
 	if turno != _turno or not is_inside_tree():
 		return
-	candidatas = lista
-	if candidatas.is_empty():
-		_estado.text = "No hay otras imágenes para «%s» (hace falta la clave de iiDB o de SteamGridDB)." % juego.nombre
-		return
-	_estado.text = "%d %s · A elegir · View %s · B volver" % [candidatas.size(), "cajas" if tipo == "cover" else "iconos", "iconos" if tipo == "cover" else "cajas"]
+	candidatas = [{"url": "", "fuente": "Tuya", "subir": true}] + lista
+	_estado.text = "%d %s · A elegir · View %s · B volver" % [lista.size(), "imágenes" if tipo == "cover" else "iconos", "iconos" if tipo == "cover" else "cajas"]
 	for i in candidatas.size():
 		var celda := Panel.new()
 		celda.custom_minimum_size = MINI[tipo]
@@ -91,6 +89,13 @@ func _buscar() -> void:
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		celda.add_child(img)
+		if candidatas[i].get("subir", false):
+			var mas := Tema.etiqueta(17, Tema.TEXTO, true)
+			mas.text = "＋\nSubir\nla tuya"
+			mas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			mas.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			mas.set_anchors_preset(PRESET_FULL_RECT)
+			celda.add_child(mas)
 		var fuente := Tema.etiqueta(11, Color.WHITE, true)
 		fuente.text = " %s " % candidatas[i].fuente
 		fuente.position = Vector2(6, 6)
@@ -112,6 +117,8 @@ func _buscar() -> void:
 	for i in candidatas.size():
 		if turno != _turno or not is_inside_tree():
 			return
+		if candidatas[i].get("subir", false):
+			continue
 		var imagen: Image = await app.medios.bajar_imagen(candidatas[i].url)
 		if imagen and turno == _turno and i < _celdas.size():
 			var esc: float = MINI[tipo].y * 2 / float(imagen.get_height())
@@ -169,6 +176,16 @@ func entrada(event: InputEvent) -> void:
 
 func _elegir() -> void:
 	if seleccion >= candidatas.size():
+		return
+	if candidatas[seleccion].get("subir", false):
+		var al_elegir := func(ruta: String):
+			if app.medios.usar_archivo(sistema_id, juego, tipo, ruta):
+				app.mostrar_estado("Puesta tu imagen para %s." % juego.nombre)
+				cerrar()
+			else:
+				_estado.text = "No se pudo usar esa imagen."
+		app.elegir_carpeta("Imagen para %s" % juego.nombre, OS.get_system_dir(OS.SYSTEM_DIR_PICTURES), al_elegir,
+			"archivo", PackedStringArray(["png", "jpg", "jpeg", "webp"]))
 		return
 	_estado.text = "Guardando…"
 	if await app.medios.elegir(sistema_id, juego, tipo, candidatas[seleccion].url):

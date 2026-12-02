@@ -15,6 +15,7 @@ const ACCIONES := [
 ]
 
 var seleccion := 0
+var embebido := false         # dentro de Ajustes (sin márgenes propios)
 var _tarjetas: Array = []     # [{panel, titulo, mandos: Label, pulsado: Label}]
 var _filas: Array = []
 var _luz := {}                # dispositivo → segundos de brillo
@@ -25,9 +26,9 @@ var _aviso: Label
 func _ready() -> void:
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(PRESET_FULL_RECT)
-	col.offset_left = 60
-	col.offset_right = -60
-	col.offset_top = 10
+	col.offset_left = 0 if embebido else 60
+	col.offset_right = 0 if embebido else -60
+	col.offset_top = 0 if embebido else 10
 	col.add_theme_constant_override("separation", 16)
 	add_child(col)
 	var fila := HBoxContainer.new()
@@ -35,7 +36,7 @@ func _ready() -> void:
 	col.add_child(fila)
 	for i in Jugadores.MAX:
 		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(0, 150)
+		p.custom_minimum_size = Vector2(0, 130 if embebido else 150)
 		p.size_flags_horizontal = SIZE_EXPAND_FILL
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 6)
@@ -80,7 +81,10 @@ func _ready() -> void:
 		tv.add_child(l1)
 		var l2 := Tema.etiqueta(14, Tema.TEXTO_SUAVE)
 		l2.text = a[2]
+		l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l2.custom_minimum_size.x = 120
 		tv.add_child(l2)
+		tv.size_flags_horizontal = SIZE_EXPAND_FILL
 		var idx := k
 		Tema.clicable(p2, func():
 			if seleccion == idx:

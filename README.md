@@ -963,3 +963,14 @@ sesión de RetroAchievements y el permiso de refresco de Google Drive / Dropbox)
 y troceados en `net.plaii.<bloque>.N` si pasan de 48 KB. En un equipo nuevo, entrar con el QR trae el perfil,
 conecta la nube y baja las partidas guardadas sin más pasos. Matrix guarda los datos de cuenta sin cifrar
 (los ve solo el dueño y los administradores del servidor).
+
+**v62 (2-12):** música nueva: 8 pistas en `musica/*.mp3` (una por tema, para toda la app) + «Pianola»
+(`Pianola`, piano generativo con tonalidad, progresiones, mano izquierda y melodía por frases; muestras propias
+de `herramientas/generar_pianola.py`) + «Mi música» (lista del perfil `sonido.mi_musica` y la carpeta; cartel
+con el título, `EtiquetasAudio` lee ID3/Vorbis). Fuera los temas por sección y el ambiente antiguo.
+Clip de juego solo en la Biblioteca. Selector de carátula: repositorio de Plaii, libretro, iiDB/SteamGridDB si
+hay clave y «Subir la tuya»; «banner» = banner del repositorio. Mandos dentro de Ajustes. Fuera de Ajustes las
+claves de iiDB, SteamGridDB, GitHub y Steam Web API (la de RA web y la de Steam quedan opcionales en Mi perfil).
+Descargas con progreso real (`ProgresoDescargas`: bytes, velocidad, lo que queda), «Instalar al cerrar» y estado
+de Plaii. La versión va en `plaii/version_publica`: `application/config/version` queda fija en "1" porque Godot
+la mete en el AppUserModelID de Windows (si cambia, el icono anclado no reconoce a Plaii).

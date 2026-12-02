@@ -58,8 +58,10 @@ func _ready() -> void:
 
 ## La App lo llama cuando cambia lo seleccionado. sistema "" = sin juego (fondo liso).
 func mostrar(sistema_id: String, juego: Dictionary) -> void:
-	var nuevo := {} if sistema_id == "" or juego.is_empty() or modo() == "liso" else {"sistema": sistema_id, "juego": juego}
-	if nuevo.get("juego", {}).get("ruta") == _pendiente.get("juego", {}).get("ruta") and not _pendiente.is_empty() == not nuevo.is_empty():
+	var nuevo := {} if sistema_id == "" or modo() == "liso" else {"sistema": sistema_id, "juego": juego}
+	if juego.is_empty() and not nuevo.is_empty():
+		nuevo["consola"] = true   # solo la consola (tira de la Biblioteca): su héroe
+	if nuevo.get("sistema") == _pendiente.get("sistema") and nuevo.get("juego", {}).get("ruta") == _pendiente.get("juego", {}).get("ruta") and not _pendiente.is_empty() == not nuevo.is_empty():
 		return
 	_pendiente = nuevo
 	_reloj.start()
@@ -71,6 +73,10 @@ func _aplicar() -> void:
 		_fundir(null)
 		return
 	var s: String = _pendiente.sistema
+	if _pendiente.get("consola", false):
+		_clave_pedida = ""
+		_fundir(Emblemas.fondo(s))
+		return
 	var j: Dictionary = _pendiente.juego
 	_clave_pedida = Medios.clave_de(s, j, "hero")
 	_alternativa = Medios.clave_de(s, j, "cover")

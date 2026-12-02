@@ -3,7 +3,7 @@ extends Control
 ## Primer arranque: biblioteca, tu perfil (nombre y color), clave de iiDB (con QR para el móvil)
 ## y el tema. Todo se puede saltar (Y) y cambiar después en Ajustes.
 
-const PASOS := ["hola", "biblioteca", "perfil", "iidb", "tema"]
+const PASOS := ["hola", "biblioteca", "perfil", "tema"]   # sin paso de iiDB: el arte viene del repositorio de Plaii y libretro
 
 var app: Node
 var paso := 0

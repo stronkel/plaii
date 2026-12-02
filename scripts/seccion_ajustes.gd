@@ -24,12 +24,12 @@ var apartado := ""       # "" = lista de apartados; si no, el apartado abierto
 const APARTADOS := [
 	["biblioteca", "Biblioteca", "juegos", "Carpetas, «Soltar aquí», Windows clásico, carátulas y sagas"],
 	["perfil", "Perfil y nube", "usuario", "Perfiles, nube, asistente de primer arranque"],
-	["cuentas", "Cuentas y claves", "trofeo", "iiDB, SteamGridDB, Steam, RetroAchievements"],
+	["cuentas", "Cuentas", "trofeo", "RetroAchievements, Steam, Discord y Jellyfin"],
 	["pantalla", "Pantalla y tema", "galeria", "Tema, colores, fondo, vistas, intro"],
 	["sonido", "Música y sonidos", "play", "Paquete de música, Mi música, volumen"],
 	["juego", "Juego y núcleos", "mando", "Mandos, núcleos descargables, imagen, rebobinar"],
 	["emuladores", "Emuladores y streaming", "disco", "Emuladores instalados, Moonlight, Chiaki"],
-	["diagnostico", "Diagnóstico", "ajustes", "Versión, gráficos, núcleos, BIOS y claves; guardar informe"],
+	["diagnostico", "Diagnóstico", "ajustes", "Versión, gráficos, núcleos y BIOS; guardar informe"],
 ]
 
 
@@ -47,7 +47,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "cuentas"
 	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas", "marcos", "arte_iidb", "arte_remoto", "modo_tele", "estilo_iconos"]:
 		return "pantalla"
-	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "sonido_juego", "musica", "tema_musica", "volumen"]:
+	if r0 == "sonido" or accion.begins_with("mi_musica") or r1 in ["sonidos", "sonido_juego", "musica", "musica_aleatoria", "volumen"]:
 		return "sonido"
 	if r0 in ["emuladores", "streaming"]:
 		return "emuladores"
@@ -58,6 +58,7 @@ static func _grupo(def: Dictionary) -> String:
 const LATERAL_MANDOS := ["mandos", "Mandos y jugadores", "mando", "Conectar, orden de los mandos y botones de cada consola"]
 
 var zona := "lateral"          # "lateral" (apartados) o "filas"
+var _mandos: SeccionMandos     # Mandos y jugadores, dentro de Ajustes (no en otra sección)
 var _sel_lat := 1              # 0 = Mandos; 1.. = APARTADOS
 var _items_lat: Array = []     # [{panel, icono, etiqueta}]
 var _descripcion: Label
@@ -141,6 +142,8 @@ func ayuda() -> Array:
 	if zona == "lateral":
 		return [["B", "Inicio"], ["A", "Abrir"]]
 	var b := ["B", "Apartados"]
+	if apartado == "mandos":
+		return [b, ["A", "Abrir"]]
 	var def: Dictionary = filas[seleccion].def if seleccion < filas.size() else {}
 	match def.get("tipo", ""):
 		"texto":
@@ -194,18 +197,8 @@ func _definiciones() -> Array:
 			"pista": "Con subcarpetas por sistema (gba, snes…) o con las ROMs sueltas"},
 		{"tipo": "texto", "etiqueta": "Carpeta de medios (carátulas)", "ruta": ["rutas", "media"], "es_ruta": "dir",
 			"pista": "Opcional: /retro/media del NAS, para compartir carátulas entre dispositivos"},
-		{"tipo": "texto", "etiqueta": "Clave de iiDB", "ruta": ["claves", "iidb"], "secreto": true,
-			"pista": "accounts.iisu.network → perfil → copiar clave, y pegar aquí con X"},
-		{"tipo": "texto", "etiqueta": "Clave de SteamGridDB (opcional)", "ruta": ["claves", "steamgriddb"], "secreto": true,
-			"pista": "steamgriddb.com → Preferences → API"},
-		{"tipo": "texto", "etiqueta": "Token de GitHub para las actualizaciones", "ruta": ["claves", "github"], "secreto": true,
-			"pista": "github.com → Settings → Developer settings → Fine-grained tokens: solo el repo plaii, Contents de solo lectura"},
-		{"tipo": "texto", "etiqueta": "Clave de la Steam Web API (logros de Steam)", "ruta": ["claves", "steam"], "secreto": true, "al_cambiar": "steam_cambiado",
-			"pista": "steamcommunity.com/dev/apikey → copiar la clave y pegar aquí con X"},
 		{"tipo": "texto", "etiqueta": "Cuenta de Steam de %s" % Perfiles.actual.get("nombre", ""), "ruta": ["steam", "cuenta"], "perfil": true,
 			"al_cambiar": "steam_cambiado", "pista": "Tu ID de Steam, tu nombre de la URL o la URL de tu perfil (pegar con X)"},
-		{"tipo": "texto", "etiqueta": "Clave de la API web de RetroAchievements (Social)", "ruta": ["claves", "ra_web"], "secreto": true,
-			"al_cambiar": "social_cambiado", "pista": "retroachievements.org → Ajustes → «Web API Key»: salen en Social los que sigues"},
 		{"tipo": "texto", "etiqueta": "Discord: ID de tu aplicación (para «Jugando a… en Plaii»)", "ruta": ["claves", "discord_app"],
 			"pista": "discord.com/developers → New Application → Application ID (no es secreto). Con la app de Discord abierta en este equipo"},
 		{"tipo": "opciones", "etiqueta": "Discord para %s" % Perfiles.actual.get("nombre", ""), "ruta": ["discord"], "perfil": true,
@@ -270,12 +263,14 @@ func _definiciones() -> Array:
 		{"tipo": "opciones", "etiqueta": "Música de los menús", "ruta": ["interfaz", "musica"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí", "no": "No"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Música y sonidos de %s" % Perfiles.actual.get("nombre", ""), "ruta": ["sonido", "paquete"], "perfil": true,
-			"opciones": Sonidos.PAQUETES.keys(), "nombres": _nombres_paquetes(), "por_defecto": "plaza", "al_cambiar": "musica_cambiada"},
-		{"tipo": "accion", "etiqueta": "Abrir la carpeta de «Mi música» (una subcarpeta por sección)", "accion": "mi_musica"},
-		{"tipo": "texto", "etiqueta": "Carpeta de «Mi música»", "ruta": ["rutas", "musica"], "es_ruta": "dir", "al_cambiar": "musica_cambiada",
-			"pista": "Vacío: <biblioteca>/musica · ogg, mp3 o wav; inicio, juegos, galeria, trofeos, ajustes o sueltos"},
-		{"tipo": "opciones", "etiqueta": "Tema musical", "ruta": ["interfaz", "tema_musica"],
-			"opciones": ["seccion"] + Sonidos.TEMAS, "nombres": Sonidos.NOMBRES_TEMA, "por_defecto": "seccion", "al_cambiar": "musica_cambiada"},
+			"opciones": Sonidos.PAQUETES.keys(), "nombres": _nombres_paquetes(), "por_defecto": Sonidos.POR_DEFECTO, "al_cambiar": "musica_cambiada",
+			"pista": "Una pista para toda la app; «Pianola» es un piano que nunca se repite; «Mi música», tus canciones"},
+		{"tipo": "accion", "etiqueta": "Mi música: añadir canciones (%d en la lista)" % Sonidos.lista_personal().size(), "accion": "mi_musica_anadir",
+			"pista": "Elige una canción (ogg, mp3 o wav); repite para añadir más. Suenan en orden con el tema «Mi música»"},
+		{"tipo": "accion", "etiqueta": "Mi música: añadir una carpeta entera", "accion": "mi_musica_carpeta"},
+		{"tipo": "accion", "etiqueta": "Mi música: vaciar la lista", "accion": "mi_musica_vaciar"},
+		{"tipo": "opciones", "etiqueta": "Mi música: orden", "ruta": ["interfaz", "musica_aleatoria"], "opciones": ["no", "si"],
+			"nombres": {"no": "En orden", "si": "Aleatorio"}, "por_defecto": "no", "al_cambiar": "musica_cambiada"},
 		{"tipo": "opciones", "etiqueta": "Volumen de Plaii", "ruta": ["interfaz", "volumen"],
 			"opciones": ["25", "50", "75", "100"], "nombres": {"25": "25 %", "50": "50 %", "75": "75 %", "100": "100 %"}, "por_defecto": "75"},
 	]
@@ -397,7 +392,7 @@ static func _subgrupo(def: Dictionary, ap: String) -> String:
 				return "Aspecto"
 			return "Juegos y menús"
 		"sonido":
-			if accion == "mi_musica" or r1 == "musica" and r0 == "rutas":
+			if accion.begins_with("mi_musica") or r1 == "musica_aleatoria":
 				return "Mi música"
 			return "Música y sonidos"
 		"juego":
@@ -422,9 +417,18 @@ func _construir() -> void:
 	var grupos: Array = []
 	if planos:
 		grupos.append(["", _definiciones()])
-	elif ap == "mandos" or ap == "diagnostico":
-		grupos.append(["", [{"tipo": "accion", "etiqueta": "Abrir " + str(_opcion_lat(_sel_lat)[1]).to_lower(),
-			"accion": "ir_mandos" if ap == "mandos" else "diagnostico", "pista": _opcion_lat(_sel_lat)[3]}]])
+	elif ap == "mandos":
+		# La página de mandos, aquí mismo: jugadores, orden, botones, conectar.
+		_mandos = SeccionMandos.new(app)
+		_mandos.embebido = true
+		_mandos.custom_minimum_size = Vector2(0, 600)
+		_lista.add_child(_mandos)
+		_marcar()
+		_descripcion.text = _opcion_lat(_sel_lat)[3]
+		return
+	elif ap == "diagnostico":
+		grupos.append(["", [{"tipo": "accion", "etiqueta": "Abrir diagnóstico",
+			"accion": "diagnostico", "pista": _opcion_lat(_sel_lat)[3]}]])
 	else:
 		var orden: Array = GRUPOS.get(ap, [])
 		var por_grupo := {}
@@ -677,6 +681,12 @@ func mover(d: Vector2i) -> void:
 		elif d.x > 0:
 			_entrar()
 		return
+	if apartado == "mandos" and is_instance_valid(_mandos):
+		if d.x < 0 and _mandos.seleccion % 2 == 0:
+			_volver()
+		else:
+			_mandos.mover(d)
+		return
 	if filas.is_empty():
 		return
 	if d.y != 0:
@@ -696,7 +706,9 @@ func mover(d: Vector2i) -> void:
 func _entrar() -> void:
 	var id: String = _opcion_lat(_sel_lat)[0]
 	if id == "mandos":
-		app.ir_a(app.MANDOS)
+		zona = "filas"
+		_marcar()
+		app.actualizar_ayuda()
 		return
 	if id == "diagnostico":
 		app.abrir_modal(VentanaDiagnostico.new(app))
@@ -722,6 +734,8 @@ func entrada(event: InputEvent) -> bool:
 	if event.is_action_pressed("ui_cancel") and not editando and not OS.has_environment("PLAII_AJUSTES_PLANOS"):
 		_volver()
 		return true
+	if apartado == "mandos" and is_instance_valid(_mandos):
+		return _mandos.entrada(event)
 	if filas.is_empty():
 		return false
 	var def: Dictionary = filas[seleccion].def
@@ -771,7 +785,7 @@ func _on_lateral_pulsado(k: int) -> void:
 		zona = "lateral"
 		_construir()
 		var id: String = _opcion_lat(k)[0]
-		if id == "mandos" or id == "diagnostico":
+		if id == "diagnostico":
 			_entrar()
 	else:
 		_entrar()
@@ -896,10 +910,28 @@ func _ejecutar(accion: String) -> void:
 			app.abrir_modal(ConfigMandos.new(app))
 		"perfiles":
 			app.abrir_perfiles()
-		"mi_musica":
-			var c := Sonidos.preparar_carpeta_personal()
-			OS.shell_open(c)
-			app.mostrar_estado("Pon tu música en %s (ogg, mp3 o wav)." % c)
+		"mi_musica_anadir":
+			app.elegir_carpeta("Canción para «Mi música»", OS.get_system_dir(OS.SYSTEM_DIR_MUSIC), func(r: String):
+				var l := Sonidos.lista_personal()
+				if r not in l:
+					l.append(r)
+				Sonidos.poner_lista_personal(l)
+				_usar_mi_musica("Añadida «%s» (%d en la lista)." % [EtiquetasAudio.titulo(r), l.size()]), "archivo", PackedStringArray(Sonidos.EXT_MUSICA))
+		"mi_musica_carpeta":
+			app.elegir_carpeta("Carpeta con tu música", OS.get_system_dir(OS.SYSTEM_DIR_MUSIC), func(r: String):
+				var l := Sonidos.lista_personal()
+				var n := 0
+				for f in Sonidos._archivos(r):
+					if f not in l:
+						l.append(f)
+						n += 1
+				Sonidos.poner_lista_personal(l)
+				_usar_mi_musica("%d canciones añadidas (%d en la lista)." % [n, l.size()]), "carpeta")
+		"mi_musica_vaciar":
+			Sonidos.poner_lista_personal([])
+			app.musica_cambiada()
+			app.mostrar_estado("Lista de «Mi música» vacía.")
+			_construir()
 		"importar":
 			if Config.raiz_roms() == "":
 				app.mostrar_estado("Primero elige o crea la biblioteca.", true)
@@ -972,6 +1004,14 @@ func _ejecutar(accion: String) -> void:
 			app.medios.olvidar_sin_caratula()
 			app.configuracion_cambiada()
 			app.mostrar_estado("Se volverán a buscar las carátulas que faltaban.")
+
+
+## Tras añadir a «Mi música»: ese tema pasa a sonar.
+func _usar_mi_musica(aviso: String) -> void:
+	Perfiles.poner(["sonido", "paquete"], "personal")
+	app.musica_cambiada()
+	app.mostrar_estado(aviso)
+	_construir()
 
 
 ## Interruptor de sí / no.

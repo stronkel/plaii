@@ -46,7 +46,7 @@ func lineas(bb: bool) -> Array:
 	var b := func(t: String) -> String: return ("[b]%s[/b]" % t) if bb else "== %s ==" % t
 	var res: Array = []
 	res.append(b.call("Plaii"))
-	res.append("Versión %s · %s %s · %s" % [ProjectSettings.get_setting("application/config/version", "?"), OS.get_name(), OS.get_version(), Engine.get_version_info().string])
+	res.append("Versión %s · %s %s · %s" % [ProjectSettings.get_setting("plaii/version_publica", "?"), OS.get_name(), OS.get_version(), Engine.get_version_info().string])
 	res.append("Procesador: %s (%d hilos) · Memoria: %d MB" % [OS.get_processor_name(), OS.get_processor_count(), int(OS.get_memory_info().get("physical", 0) / 1048576)])
 	res.append("Gráfica: %s · %s · %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor(), RenderingServer.get_video_adapter_api_version()])
 	res.append("Pantalla: %s · ventana %s" % [DisplayServer.screen_get_size(), DisplayServer.window_get_size()])

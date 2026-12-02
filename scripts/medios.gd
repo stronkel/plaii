@@ -165,6 +165,11 @@ func guardar_arte_propio(sistema_id: String, juego: Dictionary, nombre: String, 
 
 
 func _archivo_local(sistema_id: String, juego: Dictionary, tipo: String) -> String:
+	# El «banner» ancho de antes (iiDB) lo sustituye el banner del repositorio (guardado como héroe).
+	if tipo == "banner" and ArteRemoto.activo() and not elegida_a_mano(sistema_id, juego, "banner"):
+		var b := _archivo_crudo(sistema_id, juego, DEL_REPO["hero"])
+		if b != "":
+			return b
 	if DEL_REPO.has(tipo) and ArteRemoto.activo() and not elegida_a_mano(sistema_id, juego, "icon" if tipo == "icono" else tipo):
 		var r := _archivo_crudo(sistema_id, juego, DEL_REPO[tipo])
 		if r != "":
@@ -539,6 +544,9 @@ func _cargar_icono(clave: String, sistema_id: String, juego: Dictionary, puede_p
 	var rutas := {}
 	for tipo in ["cover", "icon", "logo", "titulo", "hero", "icono"]:
 		rutas[tipo] = _archivo_local(sistema_id, juego, tipo)
+	# Un icono elegido a mano (selector o imagen propia) manda como el del repositorio.
+	if elegida_a_mano(sistema_id, juego, "icon") and rutas.icon != "":
+		rutas["icono"] = rutas.icon
 	if sistema_id == "steam" and rutas.cover == "":
 		rutas.cover = _buscar_local(sistema_id, juego, "cover")
 	var base := _base_de(sistema_id, juego)
@@ -695,8 +703,17 @@ func _buscar_en_iidb(juego: Dictionary) -> Dictionary:
 
 ## Candidatas para elegir otra imagen (ficha → «Carátula»): [{url, fuente}].
 ## iiDB primero (todas las que tenga para ese hueco) y SteamGridDB después.
+## Imágenes para elegir: primero las del repositorio de arte de Plaii (cajas e iconos, todas las
+## regiones), luego libretro (caja, pantalla de título y captura) y, solo si hay clave, iiDB/SteamGridDB.
 func candidatas(sistema_id: String, juego: Dictionary, tipo: String) -> Array:
 	var res: Array = []
+	for rel in ArteRemoto.alternativas(sistema_id, juego, tipo):
+		res.append({"url": ArteRemoto.url(rel), "fuente": "Plaii · " + ("icono" if "/iconos/" in rel else "caja")})
+	if _libretro_activo() and MiniaturasLibretro.tiene(sistema_id):
+		for t in ["cover", "titulo", "hero"]:
+			var u := await _buscar_en_libretro(sistema_id, juego, t)
+			if u != "":
+				res.append({"url": u, "fuente": "libretro · " + {"cover": "caja", "titulo": "título", "hero": "captura"}[t]})
 	if Config.clave("iidb") != "":
 		var cuerpo := {"title": juego.nombre, "artwork": "all", "slots": [SLOT_IIDB[tipo]]}
 		var identidad := await _calcular_identidad(juego.ruta)

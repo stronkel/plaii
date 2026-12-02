@@ -160,12 +160,12 @@ func _descargar(sistema_id: String) -> bool:
 	var destino := Datos.u("nucleos")
 	DirAccess.make_dir_recursive_absolute(destino)
 	progreso.emit("Descargando %s…" % info.nombre)
-	var zip := await _bajar(url_nucleo(info.nucleo))
+	var zip := await _bajar(url_nucleo(info.nucleo), "Emulador · %s" % info.nombre)
 	if zip == "" or not _extraer(zip, destino, true):
 		return false
 	if info.sistema != "":
 		progreso.emit("Descargando los archivos de sistema de %s…" % info.nombre)
-		var zs := await _bajar(url_sistema(info.sistema))
+		var zs := await _bajar(url_sistema(info.sistema), "Archivos de sistema · %s" % info.nombre)
 		if zs != "":
 			for s in lista():
 				if lista()[s].sistema == info.sistema:
@@ -173,7 +173,7 @@ func _descargar(sistema_id: String) -> bool:
 	return instalado(sistema_id)
 
 
-func _bajar(url: String) -> String:
+func _bajar(url: String, nombre := "") -> String:
 	var tmp := Datos.u("descargas")
 	DirAccess.make_dir_recursive_absolute(tmp)
 	var archivo := tmp.path_join(url.get_file())
@@ -184,7 +184,9 @@ func _bajar(url: String) -> String:
 	if http.request(url, PackedStringArray(["User-Agent: Plaii"])) != OK:
 		http.queue_free()
 		return ""
+	ProgresoDescargas.empezar("nucleo", nombre if nombre != "" else url.get_file(), http)
 	var r: Array = await http.request_completed
+	ProgresoDescargas.terminar("nucleo")
 	http.queue_free()
 	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200:
 		DirAccess.remove_absolute(archivo)

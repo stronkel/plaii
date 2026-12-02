@@ -304,7 +304,9 @@ func vista() -> String:
 
 ## Para el fondo con la imagen del juego (en una saga, la de su primer juego).
 func juego_actual() -> Dictionary:
-	if en_consolas or en_barra or seleccion >= juegos.size():
+	if en_barra and not en_consolas:
+		return {"sistema": _sistema_actual()}   # en la tira: el fondo es el de la consola
+	if en_consolas or seleccion >= juegos.size():
 		return {}
 	var j: Dictionary = juegos[seleccion]
 	return {"sistema": _sistema_actual(), "juego": j.miembros[0] if j.has("saga") else j}
@@ -502,8 +504,8 @@ func _construir_barra() -> void:
 			if en_barra:
 				estilo.shadow_color = Color(Tema.ACENTO, 0.7)
 				estilo.shadow_size = 14
-		icono.add_theme_stylebox_override("panel", estilo)
 		icono.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		icono.add_theme_stylebox_override("panel", Emblemas.preparar_panel(icono, estilo, id, lado))
 		icono.custom_minimum_size = Vector2(lado, lado)
 		icono.size_flags_vertical = SIZE_SHRINK_CENTER
 		icono.tooltip_text = str(Config.sistemas[id].nombre)
@@ -553,6 +555,7 @@ func _entrar_barra() -> void:
 	if vista() == "juego":
 		vista_juego.zona = "fuera"
 		vista_juego._marcar()
+		vista_juego.pintar()
 	if _tarjeta(seleccion):
 		_tarjeta(seleccion).seleccionar(false)
 	_construir_barra()
@@ -564,6 +567,7 @@ func _salir_barra() -> void:
 	if vista() == "juego":
 		vista_juego.zona = "fila"
 		vista_juego._marcar()
+		vista_juego.pintar()
 	if _tarjeta(seleccion):
 		_tarjeta(seleccion).seleccionar(true)
 	_construir_barra()

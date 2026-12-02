@@ -241,6 +241,28 @@ static func degradado(id: String) -> GradientTexture2D:
 	return t
 
 
+## Proporción del redondeo de los iconos de consola del repositorio de arte (7,7 % del lado).
+const RADIO_ICONO := 0.077
+
+
+## Prepara el panel que lleva el icono de la consola. Si es una imagen (repositorio o propia), la
+## forma la pone la propia imagen (ya viene redondeada): sin fondo ni recorte, y el borde de selección
+## por fuera, con el mismo redondeo. Así no asoma nada por las esquinas.
+static func preparar_panel(panel: Control, st: StyleBoxFlat, id: String, lado: float) -> StyleBoxFlat:
+	if imagen_propia(id) != null:
+		var r := int(round(lado * RADIO_ICONO))
+		st.draw_center = false
+		var b := st.border_width_left
+		st.set_corner_radius_all(r + b)
+		st.expand_margin_left = b
+		st.expand_margin_right = b
+		st.expand_margin_top = b
+		st.expand_margin_bottom = b
+		st.anti_aliasing = true
+		panel.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
+	return st
+
+
 ## Emblema a pantalla completa de un control (tarjeta de sistema): degradado, el dibujo grande y
 ## medio transparente a la derecha y la sigla. Si hay imagen propia, solo la imagen.
 static func llenar(dentro: Control, id: String, lado: float, subtitulo := "") -> void:

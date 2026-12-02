@@ -41,6 +41,9 @@ var ficha: Ficha
 var barra: BarraSecciones
 var titulo: Label
 var reloj: Label
+var cartel_cancion: PanelContainer
+var _cartel_texto: Label
+var _tween_cartel: Tween
 var pistas_izq: HBoxContainer
 var pistas_der: HBoxContainer
 var aviso: PanelContainer
@@ -311,6 +314,22 @@ func _construir_ui() -> void:
 	aviso.mouse_filter = MOUSE_FILTER_IGNORE
 	aviso.z_index = 20
 	add_child(aviso)
+	# Cartel discreto de «Mi música» (arriba a la derecha, bajo el reloj): qué canción suena.
+	cartel_cancion = PanelContainer.new()
+	cartel_cancion.add_theme_stylebox_override("panel", Tema.pildora(Color(Tema.SUPERFICIE, 0.92), 16, 7))
+	var fila_c := HBoxContainer.new()
+	fila_c.add_theme_constant_override("separation", 8)
+	fila_c.add_child(Tema.icono("play", 18, Tema.ACENTO))
+	_cartel_texto = Tema.etiqueta(15, Tema.TEXTO, true)
+	_cartel_texto.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_cartel_texto.custom_minimum_size.x = 0
+	fila_c.add_child(_cartel_texto)
+	cartel_cancion.add_child(fila_c)
+	cartel_cancion.modulate.a = 0.0
+	cartel_cancion.mouse_filter = MOUSE_FILTER_IGNORE
+	cartel_cancion.z_index = 19
+	add_child(cartel_cancion)
+	sonidos.cancion.connect(_mostrar_cancion)
 
 	ficha = Ficha.new(self)
 	add_child(ficha)
@@ -349,7 +368,12 @@ func _mirar_actualizacion() -> void:
 	if not actualizador.nueva.is_empty() and not _jugando():
 		abrir_modal(VentanaAviso.new(self, "Hay una versión nueva de Plaii",
 			"Versión %s (tienes la %d). Se baja, Plaii se cierra un momento y se vuelve a abrir ya actualizado. Tus partidas, perfiles y ajustes no se tocan.\nTambién puedes hacerlo luego desde Descargas → Actualizaciones." % [actualizador.nueva.version, Actualizador.version_actual()],
-			[["Actualizar ahora", func(): actualizador.instalar(self)], ["Más tarde", func(): pass]]))
+			[["Actualizar ahora", func():
+				# Se ve el progreso (tamaño, velocidad, lo que queda) en Descargas → Actualizaciones.
+				secciones[DESCARGAS].pestana = "actualizaciones"
+				ir_a(DESCARGAS)
+				actualizador.instalar(self)],
+			["Al cerrar Plaii", func(): actualizador.instalar(self, true)], ["Más tarde", func(): pass]]))
 
 
 ## El arte de consola de este equipo, a la biblioteca compartida (si allí falta): así lo ven los
@@ -422,7 +446,8 @@ func actualizar_ayuda() -> void:
 		var sel: Dictionary = secciones[actual].juego_actual() if actual in [INICIO, JUEGOS] and secciones[actual].has_method("juego_actual") else {}
 		fondo_juego.mostrar(sel.get("sistema", ""), sel.get("juego", {}))
 		if clip_juego:
-			clip_juego.elegido(sel.get("sistema", "") if _destino() == secciones[actual] else "", sel.get("juego", {}))
+			# Solo en la Biblioteca (en Inicio, y por tanto durante la intro, suena solo el tema de fondo).
+			clip_juego.elegido(sel.get("sistema", "") if actual == JUEGOS and _destino() == secciones[actual] else "", sel.get("juego", {}))
 		if segunda and segunda.panel:
 			segunda.panel.mostrar(NOMBRES[actual], sel.get("sistema", ""), sel.get("juego", {}))
 	for c in pistas_izq.get_children():
@@ -636,6 +661,27 @@ func mostrar_estado(texto: String, es_error := false) -> void:
 	_tween_aviso = create_tween()
 	_tween_aviso.tween_interval(DURACION_AVISO * (2.0 if es_error else 1.0))
 	_tween_aviso.tween_property(aviso, "modulate:a", 0.0, 0.4)
+
+
+## «Mi música»: título de la canción que empieza, unos segundos y se va (no tapa nada importante).
+func _mostrar_cancion(titulo_cancion: String) -> void:
+	if _jugando() or titulo_cancion == "":
+		return
+	_cartel_texto.text = titulo_cancion
+	_cartel_texto.custom_minimum_size.x = 0
+	cartel_cancion.reset_size()
+	if cartel_cancion.size.x > 420:
+		_cartel_texto.custom_minimum_size.x = 380
+		_cartel_texto.clip_text = true
+		cartel_cancion.size.x = 0
+		cartel_cancion.reset_size()
+	cartel_cancion.position = Vector2(size.x - cartel_cancion.size.x - 28, 84)
+	if _tween_cartel:
+		_tween_cartel.kill()
+	_tween_cartel = create_tween()
+	_tween_cartel.tween_property(cartel_cancion, "modulate:a", 1.0, 0.4)
+	_tween_cartel.tween_interval(5.0)
+	_tween_cartel.tween_property(cartel_cancion, "modulate:a", 0.0, 0.8)
 
 
 ## Último aviso mostrado (para pruebas).
