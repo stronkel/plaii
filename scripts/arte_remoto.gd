@@ -17,6 +17,7 @@ signal cambiado
 const BASE := "https://raw.githubusercontent.com/stronkel/plaii-arte/main"
 const TIPOS := ["sistemas", "marcos", "heroes", "logos"]
 ## Carpeta del repositorio → tipo de Medios (se guarda como «<tipo>_plaii.<ext>» junto al juego).
+const COMUN := "todas"   # juegos/todas/…: arte de juego sin separar por consola
 const CARPETAS_JUEGO := {"cajas": "cover", "iconos": "icono", "logos": "logo"}
 const PROHIBIDOS := ["/", "\\"]   # el nombre solo va en la URL; se guarda como cover_plaii.png…
 
@@ -123,8 +124,20 @@ static func olvidar_listas() -> void:
 ## Imágenes del repositorio para este juego: [{tipo, rel, sha, ext}] (tipo de Medios: cover, icono, logo).
 ## Se busca por el nombre exacto (No-Intro / Redump, como libretro) y, si no, por el nombre parecido
 ## (sin región ni paréntesis), prefiriendo la región del usuario.
+## Primero la carpeta de la consola y, para lo que no esté, «juegos/todas» (arte sin separar por
+## consola: se busca por el nombre del juego).
 static func de_juego(sistema_id: String, juego: Dictionary, region := "") -> Array:
-	var l := _lista(sistema_id)
+	var res: Array = _de_juego_en(sistema_id, sistema_id, juego, region)
+	if sistema_id != COMUN:
+		var ya := res.map(func(x): return x.tipo)
+		for it in _de_juego_en(COMUN, sistema_id, juego, region):
+			if it.tipo not in ya:
+				res.append(it)
+	return res
+
+
+static func _de_juego_en(carpeta_sis: String, sistema_id: String, juego: Dictionary, region: String) -> Array:
+	var l := _lista(carpeta_sis)
 	if l.is_empty():
 		return []
 	var candidatos: Array = MiniaturasLibretro.nombres(sistema_id, juego)
@@ -158,7 +171,7 @@ static func de_juego(sistema_id: String, juego: Dictionary, region := "") -> Arr
 				if elegido != "":
 					break
 		if elegido != "":
-			res.append({"tipo": CARPETAS_JUEGO[c], "rel": "juegos/%s/%s/%s" % [sistema_id, c, elegido],
+			res.append({"tipo": CARPETAS_JUEGO[c], "rel": "juegos/%s/%s/%s" % [carpeta_sis, c, elegido],
 				"sha": crudo[elegido], "ext": elegido.get_extension().to_lower()})
 	return res
 

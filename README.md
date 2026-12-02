@@ -237,7 +237,7 @@ arrancar a `<datos>/arte_consolas`, solo lo nuevo o cambiado, como las carátula
 dentro del programa. Orden: biblioteca del usuario > paquete completo (privadas) > repositorio >
 marcos públicos incluidos. Ajustes → Pantalla lo apaga. Otro servidor: `"servicios": {"arte_consolas": "…"}`.
 También `logos/<consola>.svg` (`ArteRemoto.logo_consola`) y arte de juego: `juegos/<consola>/cajas|iconos|logos/
-<Nombre No-Intro>.png` con `juegos/<consola>/lista.json`. Medios lo pide antes que libretro (nombre exacto y,
+<Nombre No-Intro>.png` con `juegos/<consola>/lista.json` (y `juegos/todas/…` sin separar por consola, después de la suya). Medios lo pide antes que libretro (nombre exacto y,
 si no, parecido + región), lo guarda junto al juego como `cover_plaii` / `icono_plaii` / `logo_plaii`
 y lo usa salvo que haya `<tipo>.mano` (elegida a mano en Plaii). El icono del repositorio manda en el
 estilo automático y sale en el selector de foto de perfil.
