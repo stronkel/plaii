@@ -25,7 +25,7 @@ const KAYKIT := {
 	"bajar": 0.0,
 	# Celdas del atlas (8×4): piel y ojos/cejas pintados.
 	# Cara: zona de la cabeza que cubre (x, y, ancho, alto normalizados) y medidas del dibujo.
-	"cara": {"zona": Rect2(0.14, 0.0, 0.72, 1.0), "ojos": 0.42, "boca": 0.67, "escala_ojos": 1.45, "separacion": 0.21},
+	"cara": {"zona": Rect2(0.14, 0.0, 0.72, 1.0), "ojos": 0.43, "boca": 0.66, "escala_ojos": 1.65, "separacion": 0.2},
 	"celda_piel": Vector2i(0, 0),
 	"celda_ojos": Vector2i(2, 0),
 	# Piezas de cada modelo: tronco, brazos, piernas, cabeza (sufijo tras «<Modelo>_»).

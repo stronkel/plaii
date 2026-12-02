@@ -72,6 +72,9 @@ func _montar_kaykit() -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = VINILO
 		mat.set_shader_parameter("atlas", atlas)
+		if not juguete():
+			mat.set_shader_parameter("aplanar", 0.0)
+			mat.set_shader_parameter("envolver", 0.0)
 		var slot := 0
 		if colores.has("piel"):
 			_tintar(mat, slot, base.celda_piel, colores.piel, atlas)
@@ -80,8 +83,12 @@ func _montar_kaykit() -> void:
 			_tintar(mat, slot, Vector2i(1, 0), colores.pelo, atlas)
 			slot += 1
 		mi.material_override = mat
-	# Quitar los ojos y cejas modelados (la cara nueva va en textura).
-	var tris_piel := _quitar_ojos(cab_mi)
+	# Quitar los ojos y cejas modelados (la cara nueva va en textura) y, con el acabado de juguete,
+	# aplanar la nariz y suavizar las facetas.
+	var tris_piel := _quitar_ojos(cab_mi, juguete())
+	if juguete():
+		for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", false, false):
+			_suavizar(mi)
 	_montar_cara(sk, tris_piel, base.huesos.cabeza)
 
 
@@ -169,9 +176,12 @@ func _tintar(mat: ShaderMaterial, slot: int, celda: Vector2i, color, atlas: Text
 
 ## Quita de la cabeza los ojos y cejas modelados (celda oscura del atlas, en la cara)
 ## y devuelve los triángulos de piel para proyectar la cara nueva.
-func _quitar_ojos(mi: MeshInstance3D) -> PackedVector3Array:
+func _quitar_ojos(mi: MeshInstance3D, sin_nariz: bool) -> PackedVector3Array:
 	var a := mi.mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if sin_nariz:
+		_aplanar_nariz(v, a[Mesh.ARRAY_TEX_UV], a[Mesh.ARRAY_INDEX])
+		a[Mesh.ARRAY_VERTEX] = v
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var quedan := PackedInt32Array()
@@ -193,6 +203,66 @@ func _quitar_ojos(mi: MeshInstance3D) -> PackedVector3Array:
 	mi.mesh = nueva
 	mi.material_override = mat
 	return piel
+
+
+## Acabado de juguete de vinilo (por defecto sí): sin facetas, sin nariz, colores lisos.
+func juguete() -> bool:
+	return conf.get("juguete", true)
+
+
+## Baja la nariz casi al nivel de las mejillas (la cara de juguete apenas tiene nariz).
+func _aplanar_nariz(v: PackedVector3Array, uv: PackedVector2Array, idx: PackedInt32Array) -> void:
+	var cel: Vector2i = base.celda_piel
+	var es_piel := {}
+	for i in idx:
+		if Vector2i(int(uv[i].x * 8.0), int(uv[i].y * 4.0)) == cel:
+			es_piel[i] = true
+	var caja := AABB()
+	var primero := true
+	for i: int in es_piel:
+		caja = AABB(v[i], Vector3.ZERO) if primero else caja.expand(v[i])
+		primero = false
+	var cx := caja.get_center().x
+	var w := caja.size.x
+	var h := caja.size.y
+	var cambios := {}
+	for i: int in es_piel:
+		var p := v[i]
+		if absf(p.x - cx) > w * 0.16 or p.y < caja.position.y + h * 0.12 or p.y > caja.position.y + h * 0.62:
+			continue
+		var zref := -INF
+		for j: int in es_piel:
+			var q := v[j]
+			var dx := absf(q.x - cx)
+			if dx > w * 0.16 and dx < w * 0.27 and absf(q.y - p.y) < h * 0.07:
+				zref = maxf(zref, q.z)
+		if zref > -INF and p.z > zref:
+			cambios[i] = zref + (p.z - zref) * 0.2
+	for i: int in cambios:
+		v[i].z = cambios[i]
+
+
+## Normales suaves: une las de los vértices que comparten posición (quita el aspecto facetado).
+func _suavizar(mi: MeshInstance3D) -> void:
+	var nueva := ArrayMesh.new()
+	for s in mi.mesh.get_surface_count():
+		var a := mi.mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var suma := {}
+		for t in range(0, idx.size(), 3):
+			var n := (v[idx[t + 1]] - v[idx[t]]).cross(v[idx[t + 2]] - v[idx[t]])  # largo = 2 × área
+			for k in 3:
+				var clave := v[idx[t + k]].snappedf(0.0001)
+				suma[clave] = suma.get(clave, Vector3.ZERO) + n
+		var normales := PackedVector3Array()
+		normales.resize(v.size())
+		for i in v.size():
+			normales[i] = suma.get(v[i].snappedf(0.0001), Vector3.UP).normalized()
+		a[Mesh.ARRAY_NORMAL] = normales
+		a[Mesh.ARRAY_TANGENT] = null
+		nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mi.mesh.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	mi.mesh = nueva
 
 
 func _montar_cara(sk: Skeleton3D, tris: PackedVector3Array, hueso: String) -> void:

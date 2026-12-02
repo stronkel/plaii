@@ -31,7 +31,7 @@ func _draw() -> void:
 		draw_set_transform(_p(c) * (1.0 - escala_ojos), 0.0, Vector2.ONE * escala_ojos)
 		_ojo(c, lado)
 		if cejas:
-			_arco(c + Vector2(0, -0.11), 0.065, 200.0, 340.0, 0.018, color_cejas)
+			_arco(c + Vector2(0, -0.105), 0.05, 215.0, 325.0, 0.012, color_cejas)
 		draw_set_transform(Vector2.ZERO)
 	_boca(Vector2(0.5, altura_boca))
 	for p: Dictionary in pegatinas:
@@ -41,9 +41,9 @@ func _draw() -> void:
 func _ojo(c: Vector2, lado: float) -> void:
 	match ojos:
 		"brillo":
-			_elipse(c, Vector2(0.052, 0.075), OSCURO)
-			_elipse(c + Vector2(0.016, -0.026), Vector2(0.018, 0.024), Color.WHITE)
-			_elipse(c + Vector2(-0.018, 0.028), Vector2(0.009, 0.009), Color(1, 1, 1, 0.9))
+			_elipse(c, Vector2(0.05, 0.066), OSCURO)
+			_elipse(c + Vector2(0.014, -0.022), Vector2(0.02, 0.023), Color.WHITE)
+			_elipse(c + Vector2(-0.016, 0.026), Vector2(0.008, 0.008), Color(1, 1, 1, 0.85))
 		"grandes":
 			_elipse(c, Vector2(0.065, 0.08), Color.WHITE)
 			_arco(c, 0.068, 0.0, 360.0, 0.012, OSCURO, Vector2(1.0, 1.18))

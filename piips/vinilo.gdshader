@@ -1,8 +1,9 @@
-// Material de vinilo mate para los Piips (renderer Compatibility).
-// Con atlas: recolorea hasta 4 celdas (8×4) conservando el degradado del paquete.
+// Material de vinilo para los Piips (renderer Compatibility).
+// Con atlas: recolorea hasta 4 celdas (8×4) y aplana el degradado del paquete (color liso de juguete).
 // Sin atlas: usa el color de vértice (zonas pintadas por hueso).
+// Luz propia: difusa envolvente (sombras suaves, sin negros), brillo satinado amplio y borde de luz.
 shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode cull_back, shadows_disabled;  // sin sombras propias: el juguete no se autosombrea (y evita el grano)
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap;
 uniform bool usar_atlas = true;
@@ -18,12 +19,15 @@ uniform vec4 ref_2 : source_color = vec4(1.0);
 uniform vec2 celda_3 = vec2(-1.0);
 uniform vec4 color_3 : source_color = vec4(1.0);
 uniform vec4 ref_3 : source_color = vec4(1.0);
-uniform float rugosidad = 0.8;
-uniform float borde = 0.35;
+// 0 = degradado del paquete; 1 = color liso (el del centro de la celda).
+uniform float aplanar : hint_range(0.0, 1.0) = 0.7;
+uniform float envolver : hint_range(0.0, 1.0) = 0.5;  // cuánto «da la vuelta» la luz
+uniform float satinado : hint_range(0.0, 1.0) = 0.18; // fuerza del brillo
+uniform float borde : hint_range(0.0, 1.0) = 0.3;
+uniform vec4 color_sombra : source_color = vec4(0.86, 0.80, 0.92, 1.0); // sombras lilas, nunca negras
 
 vec3 tinte(vec3 c, vec2 cel, vec2 objetivo, vec4 nuevo, vec4 ref) {
 	if (cel == objetivo) {
-		// Mismo degradado, otro color: escala por la luminancia relativa a la del color de referencia.
 		float l = dot(c, vec3(0.299, 0.587, 0.114));
 		float lr = max(dot(ref.rgb, vec3(0.299, 0.587, 0.114)), 0.01);
 		return clamp(nuevo.rgb * (l / lr), 0.0, 1.0);
@@ -34,8 +38,10 @@ vec3 tinte(vec3 c, vec2 cel, vec2 objetivo, vec4 nuevo, vec4 ref) {
 void fragment() {
 	vec3 c;
 	if (usar_atlas) {
-		c = texture(atlas, UV).rgb;
 		vec2 cel = floor(UV * vec2(8.0, 4.0));
+		vec3 t = texture(atlas, UV).rgb;
+		vec3 medio = textureLod(atlas, (cel + vec2(0.5, 0.3)) / vec2(8.0, 4.0), 0.0).rgb;
+		c = mix(t, medio, aplanar);
 		c = tinte(c, cel, celda_0, color_0, ref_0);
 		c = tinte(c, cel, celda_1, color_1, ref_1);
 		c = tinte(c, cel, celda_2, color_2, ref_2);
@@ -44,8 +50,19 @@ void fragment() {
 		c = COLOR.rgb;
 	}
 	ALBEDO = c;
-	ROUGHNESS = rugosidad;
+	ROUGHNESS = 0.55;
 	METALLIC = 0.0;
-	RIM = borde;
-	RIM_TINT = 0.6;
+}
+
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	float d = clamp((ndl + envolver) / (1.0 + envolver), 0.0, 1.0);
+	d = d * d * (3.0 - 2.0 * d); // paso suave entre luz y sombra
+	vec3 luz = LIGHT_COLOR * ATTENUATION / PI;
+	DIFFUSE_LIGHT += luz * mix(color_sombra.rgb * 0.55, vec3(1.0), d);
+	vec3 h = normalize(LIGHT + VIEW);
+	float esp = pow(max(dot(NORMAL, h), 0.0), 28.0);
+	SPECULAR_LIGHT += luz * esp * satinado * PI;
+	float r = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
+	SPECULAR_LIGHT += luz * r * borde * max(ndl + 0.4, 0.0);
 }
