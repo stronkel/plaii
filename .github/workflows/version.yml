@@ -115,6 +115,8 @@ jobs:
             (cd salida/windows && zip -qr $d/Plaii-portatil-win64-$VERSION.zip .)
             rm salida/windows/portable.txt
           }
+          # Arte de consola público (marcos de Antonio): en todas las versiones, en su propia carpeta.
+          for so in windows linux; do mkdir -p salida/$so/incluido && cp -r incluido/consolas_publico salida/$so/incluido/; done
           empaquetar $PWD/publico
           for so in windows linux; do mkdir -p salida/$so/incluido && cp -r incluido/consolas salida/$so/incluido/; done
           empaquetar $PWD

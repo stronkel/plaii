@@ -76,19 +76,26 @@ static func marco(id: String) -> Texture2D:
 	return t
 
 
-## Arte de consola que viene con Plaii: suelto junto al programa (<carpeta de Plaii>/incluido/consolas/
+## Arte de consola que viene con Plaii: suelto junto al programa (<carpeta de Plaii>/incluido/…/
 ## <tipo>/<id>.png|jpg; así una actualización que no lo traiga no lo borra) o dentro (res://incluido/…).
+## Primero el paquete completo (consolas: versiones privadas) y luego el público (consolas_publico:
+## el que va en todas las versiones). Van en carpetas distintas para que una actualización pública
+## no pise el paquete completo.
+const PAQUETES := ["consolas", "consolas_publico"]
+
+
 static func incluida(tipo: String, id: String) -> Texture2D:
-	var junto := OS.get_executable_path().get_base_dir().path_join("incluido/consolas")
-	if not OS.has_feature("editor") and DirAccess.dir_exists_absolute(junto):
+	for paquete in PAQUETES:
+		var junto: String = OS.get_executable_path().get_base_dir().path_join("incluido").path_join(paquete)
+		if not OS.has_feature("editor") and DirAccess.dir_exists_absolute(junto):
+			for ext in ["png", "jpg"]:
+				var t := _cargar(junto.path_join("%s/%s.%s" % [tipo, id, ext]))
+				if t:
+					return t
 		for ext in ["png", "jpg"]:
-			var t := _cargar(junto.path_join("%s/%s.%s" % [tipo, id, ext]))
-			if t:
-				return t
-	for ext in ["png", "jpg"]:
-		var r := "res://incluido/consolas/%s/%s.%s" % [tipo, id, ext]
-		if ResourceLoader.exists(r):
-			return load(r) as Texture2D
+			var r: String = "res://incluido/%s/%s/%s.%s" % [paquete, tipo, id, ext]
+			if ResourceLoader.exists(r):
+				return load(r) as Texture2D
 	return null
 
 
