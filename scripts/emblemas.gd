@@ -79,13 +79,21 @@ static func marco(id: String) -> Texture2D:
 ## Arte de consola que viene con Plaii: suelto junto al programa (<carpeta de Plaii>/incluido/…/
 ## <tipo>/<id>.png|jpg; así una actualización que no lo traiga no lo borra) o dentro (res://incluido/…).
 ## Primero el paquete completo (consolas: versiones privadas) y luego el público (consolas_publico:
-## el que va en todas las versiones). Van en carpetas distintas para que una actualización pública
+## el que va en todas las versiones); entre los dos, el bajado del repositorio de arte (ArteRemoto).
+## Van en carpetas distintas para que una actualización pública
 ## no pise el paquete completo.
 const PAQUETES := ["consolas", "consolas_publico"]
 
 
 static func incluida(tipo: String, id: String) -> Texture2D:
 	for paquete in PAQUETES:
+		# Entre el completo y el público: el descargado del repositorio de arte (ArteRemoto).
+		if paquete == "consolas_publico":
+			var remota := ArteRemoto.ruta(tipo, id)
+			if remota != "":
+				var tr := _cargar(remota)
+				if tr:
+					return tr
 		var junto: String = OS.get_executable_path().get_base_dir().path_join("incluido").path_join(paquete)
 		if not OS.has_feature("editor") and DirAccess.dir_exists_absolute(junto):
 			for ext in ["png", "jpg"]:

@@ -231,6 +231,12 @@ de iiDB, para 25 consolas, a 512 px. Orden: tus imágenes (`<biblioteca>/temas/�
 las de iiDB por la API > los dibujos de Plaii. En el selector de consolas, Start → icono y marco deja
 elegir otra alternativa de iiDB (y entonces manda esa).
 
+**Repositorio de arte** (`stronkel/plaii-arte`, público): `sistemas/`, `marcos/`, `heroes/` con
+`<consola>.png|jpg` e `indice.json` (huellas SHA-256, lo rehace su acción). `ArteRemoto` lo baja al
+arrancar a `<datos>/arte_consolas`, solo lo nuevo o cambiado, como las carátulas de libretro; nada va
+dentro del programa. Orden: biblioteca del usuario > paquete completo (privadas) > repositorio >
+marcos públicos incluidos. Ajustes → Pantalla lo apaga. Otro servidor: `"servicios": {"arte_consolas": "…"}`.
+
 También se puede importar otro paquete: selector de consolas → Start → «Importar un paquete de iconos y marcos (.zip o carpeta)». Lee archivos
 como `Platform icon 692 (GameCube).png`, `Platform border 4725 (GameCube).png` o
 `Platform hero 1195 (Valve Steam).jpg` y los pone en `<biblioteca>/temas/sistemas`, `temas/marcos` y

@@ -62,6 +62,7 @@ var discord: Discord         # «Jugando a … en Plaii» en Discord
 var lector: LectorDiscos     # disco metido en el lector (juego, película, música)
 var lector_usb: LectorUsb    # memorias USB y discos externos conectados
 var vigia: VigiaBiblioteca   # nota juegos añadidos o quitados sin reescanear todo
+var arte_remoto: ArteRemoto
 var actualizador: Actualizador
 var medio_activo := false    # lo abierto es un reproductor o una app de Media (Home lo cierra)
 var mando_teclado: MandoTeclado   # el mando como teclado y ratón dentro de las apps de Media
@@ -133,6 +134,12 @@ func _ready() -> void:
 	actualizador.estado.connect(func(t): mostrar_estado(t))
 	_mirar_actualizacion.call_deferred()
 	_arte_a_biblioteca.call_deferred()
+	arte_remoto = ArteRemoto.new()
+	add_child(arte_remoto)
+	arte_remoto.cambiado.connect(iconos_cambiados)
+	(func():
+		await get_tree().create_timer(5.0).timeout
+		arte_remoto.actualizar()).call_deferred()
 	(func():
 		await get_tree().create_timer(3.0).timeout
 		traer_cuenta()).call_deferred()
@@ -1285,6 +1292,13 @@ func pistas_cambiadas() -> void:
 func iconos_cambiados() -> void:
 	medios.olvidar_iconos()
 	medallas_cambiadas()
+
+
+## Ajustes → Pantalla: arte del repositorio sí/no.
+func arte_remoto_cambiado() -> void:
+	iconos_cambiados()
+	if ArteRemoto.activo():
+		arte_remoto.actualizar()
 
 
 func medallas_cambiadas() -> void:

@@ -45,7 +45,7 @@ static func _grupo(def: Dictionary) -> String:
 		return "perfil"
 	if r0 == "claves" or r0 == "steam" or accion in ["ra", "media_restaurar"] or r1 in ["ra_hardcore", "jellyfin"]:
 		return "cuentas"
-	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas", "marcos", "arte_iidb", "modo_tele", "estilo_iconos"]:
+	if r0 == "tema" or r1 in ["pantalla", "fondo", "fondo_movimiento", "vista_juegos", "intro", "doble_pantalla", "segunda_pantalla", "pantallas_ds", "tactil_pantalla", "pistas", "medallas", "marcos", "arte_iidb", "arte_remoto", "modo_tele", "estilo_iconos"]:
 		return "pantalla"
 	if r0 == "sonido" or accion == "mi_musica" or r1 in ["sonidos", "musica", "tema_musica", "volumen"]:
 		return "sonido"
@@ -232,6 +232,8 @@ func _definiciones() -> Array:
 			"nombres": {"si": "Sí (de iiDB o tuyo en temas/marcos/<consola>.png)", "no": "No"}, "por_defecto": "si", "al_cambiar": "medallas_cambiadas"},
 		{"tipo": "opciones", "etiqueta": "Iconos y marcos de consola de iiDB (con tu clave)", "ruta": ["interfaz", "arte_iidb"], "opciones": ["si", "no"],
 			"nombres": {"si": "Sí", "no": "No, solo los dibujos de Plaii y los tuyos"}, "por_defecto": "si", "al_cambiar": "medallas_cambiadas"},
+		{"tipo": "opciones", "etiqueta": "Iconos y fondos de consola del repositorio de arte de Plaii", "ruta": ["interfaz", "arte_remoto"], "opciones": ["si", "no"],
+			"nombres": {"si": "Sí (se descargan, como las carátulas)", "no": "No"}, "por_defecto": "si", "al_cambiar": "arte_remoto_cambiado"},
 		{"tipo": "opciones", "etiqueta": "Doble pantalla", "ruta": ["interfaz", "doble_pantalla"], "opciones": ["auto", "si", "no"],
 			"nombres": {"auto": "Automática (portátiles de dos pantallas)", "si": "Usar la segunda pantalla", "no": "Solo una"},
 			"por_defecto": "auto", "al_cambiar": "pantallas_cambiadas"},
