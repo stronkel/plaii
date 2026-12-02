@@ -251,7 +251,9 @@ que genera `config/nube.json` al compilar. Página y privacidad: https://stronke
 Con la cuenta de Plaii viajan también las páginas de Inicio y dónde está la biblioteca: cada equipo
 trae al arrancar lo que se cambió en otro (gana lo último guardado). Si este equipo no tiene biblioteca
 y la ruta de la cuenta existe aquí (el NAS montado igual), se usa sola. El arte de consola de un
-equipo se copia a `<biblioteca>/temas` si allí falta, así lo ven todos los equipos de esa biblioteca.
+equipo se copia a `<biblioteca>/temas`, así lo ven todos los equipos de esa biblioteca: copia lo que
+falta y sustituye lo que copió Plaii antes (`temas/.plaii_copiado.json` y las huellas del paquete
+anterior en `config/arte_reemplazable.json`); lo puesto a mano no se toca.
 
 Dos formas de que, al instalar Plaii en un equipo nuevo, aparezca tu perfil con su foto, nombre,
 favoritos y la nube donde están tus partidas:

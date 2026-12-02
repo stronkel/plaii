@@ -93,46 +93,85 @@ static func incluida(tipo: String, id: String) -> Texture2D:
 
 
 ## Copia a la biblioteca (<biblioteca>/temas/sistemas|marcos|heroes) el arte de consola que tiene
-## este equipo y allí falte. Como Plaii mira primero en la biblioteca, cualquier equipo que use la
-## misma biblioteca (el NAS) lo tiene, aunque su Plaii no lo traiga. No pisa lo que ya haya.
+## este equipo. Como Plaii mira primero en la biblioteca, cualquier equipo que use la misma biblioteca
+## (el NAS) lo tiene aunque su Plaii no lo traiga. Copia lo que falta y SUSTITUYE lo que copió el
+## propio Plaii antes (anotado en temas/.plaii_copiado.json, o del paquete anterior: sus huellas en
+## config/arte_reemplazable.json). Lo que el usuario haya puesto a mano no se toca.
 ## Devuelve cuántos archivos ha copiado.
 static func llevar_a_biblioteca() -> int:
 	var bib := str(Config.obtener(["rutas", "biblioteca"], ""))
 	if bib == "" or not DirAccess.dir_exists_absolute(bib):
 		return 0
+	var temas := bib.path_join("temas")
+	var registro_ruta := temas.path_join(".plaii_copiado.json")
+	var registro := {}
+	if FileAccess.file_exists(registro_ruta):
+		var r = JSON.parse_string(FileAccess.get_file_as_string(registro_ruta))
+		if typeof(r) == TYPE_DICTIONARY:
+			registro = r
+	var antiguas := {}
+	var aj = JSON.parse_string(FileAccess.get_file_as_string("res://config/arte_reemplazable.json")) if FileAccess.file_exists("res://config/arte_reemplazable.json") else null
+	if typeof(aj) == TYPE_DICTIONARY:
+		for h in aj.get("huellas", []):
+			antiguas[str(h)] = true
 	var copiados := 0
 	var junto := OS.get_executable_path().get_base_dir().path_join("incluido/consolas")
 	for tipo in ["sistemas", "marcos", "heroes"]:
-		var destino: String = bib.path_join("temas").path_join(tipo)
+		var destino: String = temas.path_join(tipo)
 		var suelto: String = junto.path_join(tipo)
-		if not OS.has_feature("editor") and DirAccess.dir_exists_absolute(suelto):
+		var desde_suelto: bool = not OS.has_feature("editor") and DirAccess.dir_exists_absolute(suelto)
+		var archivos: Array = []
+		if desde_suelto:
 			for f in DirAccess.get_files_at(suelto):
-				if f.get_extension().to_lower() in ["png", "jpg"] and not _hay_alguna(destino, f.get_basename()):
-					DirAccess.make_dir_recursive_absolute(destino)
-					if DirAccess.copy_absolute(suelto.path_join(f), destino.path_join(f)) == OK:
-						copiados += 1
-			continue
-		# Dentro del programa (versiones anteriores o el editor): se guarda la imagen de la textura.
-		var dentro: String = "res://incluido/consolas/" + tipo
-		for f in ResourceLoader.list_directory(dentro):
-			var ext := f.get_extension().to_lower()
-			if not ext in ["png", "jpg"] or _hay_alguna(destino, f.get_basename()):
-				continue
-			var t := load(dentro.path_join(f)) as Texture2D
-			if t == null:
-				continue
+				if f.get_extension().to_lower() in ["png", "jpg"]:
+					archivos.append(f)
+		else:
+			for f in ResourceLoader.list_directory("res://incluido/consolas/" + tipo):
+				if f.get_extension().to_lower() in ["png", "jpg"]:
+					archivos.append(f)
+		for f in archivos:
+			var nombre: String = f.get_basename()
+			var existente := _existente(destino, nombre)
+			if existente != "":
+				var h := FileAccess.get_sha256(existente)
+				var clave: String = tipo + "/" + existente.get_file()
+				var es_nuestra: bool = antiguas.has(h) or str(registro.get(clave, "")) == h
+				if not es_nuestra:
+					continue   # la puso el usuario
+				if desde_suelto and FileAccess.get_sha256(suelto.path_join(f)) == h:
+					continue   # ya es la misma
+				if not desde_suelto and not antiguas.has(h):
+					continue   # (editor) ya la copió este mecanismo
 			DirAccess.make_dir_recursive_absolute(destino)
-			var img := t.get_image()
-			if img and (img.save_png(destino.path_join(f.get_basename() + ".png")) == OK):
+			# Fuera la versión anterior (puede tener otra extensión: .jpg / .png).
+			if existente != "" and existente.get_file() != f:
+				DirAccess.remove_absolute(existente)
+				registro.erase(tipo + "/" + existente.get_file())
+			var ok := false
+			var final := destino.path_join(f)
+			if desde_suelto:
+				ok = DirAccess.copy_absolute(suelto.path_join(f), final) == OK
+			else:
+				var t := load("res://incluido/consolas/" + tipo + "/" + f) as Texture2D
+				var img := t.get_image() if t else null
+				final = destino.path_join(nombre + ".png")
+				ok = img != null and img.save_png(final) == OK
+			if ok:
+				registro[tipo + "/" + final.get_file()] = FileAccess.get_sha256(final)
 				copiados += 1
+	if copiados > 0:
+		var w := FileAccess.open(registro_ruta, FileAccess.WRITE)
+		if w:
+			w.store_string(JSON.stringify(registro, "  "))
 	return copiados
 
 
-static func _hay_alguna(carpeta: String, nombre: String) -> bool:
+static func _existente(carpeta: String, nombre: String) -> String:
 	for ext in ["png", "jpg", "webp"]:
-		if FileAccess.file_exists(carpeta.path_join(nombre + "." + ext)):
-			return true
-	return false
+		var r := carpeta.path_join(nombre + "." + ext)
+		if FileAccess.file_exists(r):
+			return r
+	return ""
 
 
 ## Fondo ancho de la consola (el del usuario o el incluido), o null.
