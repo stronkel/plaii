@@ -70,7 +70,7 @@ func _cargar() -> void:
 				break
 			if filtro != "" and not str(j.get("nombre", "")).to_lower().contains(filtro.to_lower()):
 				continue
-			for tipo in ["icon", "cover", "hero"]:
+			for tipo in ["icono", "icon", "cover", "hero"]:
 				var r: String = app.medios._buscar_local(id, j, tipo)
 				if r != "" and not imagenes.any(func(x): return x.ruta == r):
 					imagenes.append({"ruta": r, "juego": str(j.get("nombre", "")), "sistema": id})

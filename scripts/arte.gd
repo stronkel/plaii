@@ -12,6 +12,11 @@ static func icono(rutas: Dictionary, estilo: String, lado: int) -> Dictionary:
 	var logo := _abrir(rutas.get("logo", ""), lado * 2)
 	var titulo := _abrir(rutas.get("titulo", ""), lado * 2)
 	var falta_extra := logo == null or titulo == null
+	# Icono hecho a mano del repositorio de arte de Plaii: manda en «automático» y en «icono».
+	if estilo in ["auto", "icono"]:
+		var del_repo := _abrir(rutas.get("icono", ""), lado * 2)
+		if del_repo:
+			return {"imagen": _cuadrar(del_repo, lado), "necesita_extra": false}
 	match estilo:
 		"icono":
 			var ic := _abrir(rutas.get("icon", ""), lado * 2)

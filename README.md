@@ -236,6 +236,11 @@ elegir otra alternativa de iiDB (y entonces manda esa).
 arrancar a `<datos>/arte_consolas`, solo lo nuevo o cambiado, como las carátulas de libretro; nada va
 dentro del programa. Orden: biblioteca del usuario > paquete completo (privadas) > repositorio >
 marcos públicos incluidos. Ajustes → Pantalla lo apaga. Otro servidor: `"servicios": {"arte_consolas": "…"}`.
+También `logos/<consola>.svg` (`ArteRemoto.logo_consola`) y arte de juego: `juegos/<consola>/cajas|iconos|logos/
+<Nombre No-Intro>.png` con `juegos/<consola>/lista.json`. Medios lo pide antes que libretro (nombre exacto y,
+si no, parecido + región), lo guarda junto al juego como `cover_plaii` / `icono_plaii` / `logo_plaii`
+y lo usa salvo que haya `<tipo>.mano` (elegida a mano en Plaii). El icono del repositorio manda en el
+estilo automático y sale en el selector de foto de perfil.
 
 También se puede importar otro paquete: selector de consolas → Start → «Importar un paquete de iconos y marcos (.zip o carpeta)». Lee archivos
 como `Platform icon 692 (GameCube).png`, `Platform border 4725 (GameCube).png` o

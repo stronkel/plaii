@@ -136,7 +136,9 @@ func _ready() -> void:
 	_arte_a_biblioteca.call_deferred()
 	arte_remoto = ArteRemoto.new()
 	add_child(arte_remoto)
-	arte_remoto.cambiado.connect(iconos_cambiados)
+	arte_remoto.cambiado.connect(func():
+		medios.olvidar_sin_caratula()   # lo que no tenía nadie puede estar ahora en el repositorio
+		iconos_cambiados())
 	(func():
 		await get_tree().create_timer(5.0).timeout
 		arte_remoto.actualizar()).call_deferred()

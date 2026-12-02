@@ -2,16 +2,25 @@ class_name ArteRemoto
 extends Node
 ## Arte de consola descargado de un repositorio público (por defecto stronkel/plaii-arte), igual que
 ## las carátulas de libretro: Plaii no lo lleva dentro, cada equipo lo baja a su caché.
-## El repositorio tiene <tipo>/<id>.png|jpg (tipo: sistemas, marcos, heroes) e «indice.json»:
-##   {"version": 1, "archivos": {"sistemas/gba.png": "<sha256>", …}}
-## Se baja el índice al arrancar y solo lo que falta o ha cambiado (comprobando la huella).
+## Consolas: <tipo>/<id>.png|jpg (sistemas, marcos, heroes) y logos/<id>.svg.
+## Juegos: juegos/<id>/cajas|iconos|logos/<Nombre>.png|jpg y juegos/<id>/lista.json
+##   {"cajas": {"Super Metroid (Japan, USA).png": "<sha256>"}, "iconos": {…}, "logos": {…}}
+## «indice.json» lleva la huella del arte de consola y de cada lista:
+##   {"version": 1, "archivos": {"sistemas/gba.png": "<sha256>", "juegos/gba/lista.json": "…"}}
+## Al arrancar se baja el índice y lo que falta o ha cambiado (arte de consola y listas). Las imágenes
+## de juego no: las pide Medios al necesitarlas (primero aquí, luego libretro).
 ## Lo que ya no está en el índice se borra de la caché.
 ## Orden en Emblemas: biblioteca del usuario → paquete completo (privadas) → esta caché → paquete público.
 
 signal cambiado
 
 const BASE := "https://raw.githubusercontent.com/stronkel/plaii-arte/main"
-const TIPOS := ["sistemas", "marcos", "heroes"]
+const TIPOS := ["sistemas", "marcos", "heroes", "logos"]
+## Carpeta del repositorio → tipo de Medios (se guarda como «<tipo>_plaii.<ext>» junto al juego).
+const CARPETAS_JUEGO := {"cajas": "cover", "iconos": "icono", "logos": "logo"}
+const PROHIBIDOS := ["/", "\\"]   # el nombre solo va en la URL; se guarda como cover_plaii.png…
+
+static var _listas := {}   # sistema → {carpeta → {nombre normalizado → [archivos]}, "_crudo": {carpeta → {archivo → sha}}}
 const ESPERA := 0.15   # entre descargas, para no aporrear el servidor
 
 var _ocupado := false
@@ -40,18 +49,133 @@ static func ruta(tipo: String, id: String) -> String:
 	return ""
 
 
-## Solo rutas del tipo «sistemas/gba.png»: nada de «..», subcarpetas raras ni otras extensiones.
+static func _id_valido(id: String) -> bool:
+	for ch in id:
+		if not ((ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") or ch == "_" or ch == "-"):
+			return false
+	return id != ""
+
+
+## Solo rutas del tipo «sistemas/gba.png», «logos/gba.svg» o «juegos/gba/lista.json»: nada de «..»,
+## subcarpetas raras ni otras extensiones.
 static func ruta_valida(rel: String) -> bool:
 	var partes := rel.split("/")
+	if partes.size() == 3 and partes[0] == "juegos":
+		return _id_valido(partes[1]) and partes[2] == "lista.json"
 	if partes.size() != 2 or partes[0] not in TIPOS:
 		return false
 	var nombre := partes[1]
-	if nombre.get_extension() not in ["png", "jpg"]:
+	var exts := ["svg"] if partes[0] == "logos" else ["png", "jpg"]
+	return nombre.get_extension() in exts and _id_valido(nombre.get_basename())
+
+
+## Nombre de imagen de juego aceptable (lo que manda el repositorio, por si acaso).
+static func nombre_juego_valido(n: String) -> bool:
+	if n.get_extension().to_lower() not in ["png", "jpg"] or n.get_basename().strip_edges() == "" or n.begins_with("."):
 		return false
-	for ch in nombre.get_basename():
-		if not ((ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") or ch == "_" or ch == "-"):
+	for c in PROHIBIDOS:
+		if n.contains(c):
 			return false
-	return nombre.get_basename() != ""
+	return not n.contains("..")
+
+
+static func url(rel: String) -> String:
+	var partes := PackedStringArray()
+	for p in rel.split("/"):
+		partes.append(p.uri_encode())
+	return base() + "/" + "/".join(partes)
+
+
+# ---------- Juegos ----------
+
+static func _lista(sistema_id: String) -> Dictionary:
+	if _listas.has(sistema_id):
+		return _listas[sistema_id]
+	var res := {}
+	var r := carpeta().path_join("juegos/%s/lista.json" % sistema_id)
+	if activo() and FileAccess.file_exists(r):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(r))
+		if typeof(d) == TYPE_DICTIONARY:
+			for c in CARPETAS_JUEGO:
+				var crudo = d.get(c, {})
+				if typeof(crudo) != TYPE_DICTIONARY:
+					continue
+				var por_nombre := {}
+				var limpio := {}
+				for archivo in crudo:
+					var a := str(archivo)
+					if not nombre_juego_valido(a):
+						continue
+					limpio[a] = str(crudo[archivo]).to_lower()
+					var n := MiniaturasLibretro.normalizar(a.get_basename())
+					if not por_nombre.has(n):
+						por_nombre[n] = []
+					por_nombre[n].append(a)
+				res[c] = {"crudo": limpio, "nombres": por_nombre}
+	_listas[sistema_id] = res
+	return res
+
+
+static func olvidar_listas() -> void:
+	_listas.clear()
+
+
+## Imágenes del repositorio para este juego: [{tipo, rel, sha, ext}] (tipo de Medios: cover, icono, logo).
+## Se busca por el nombre exacto (No-Intro / Redump, como libretro) y, si no, por el nombre parecido
+## (sin región ni paréntesis), prefiriendo la región del usuario.
+static func de_juego(sistema_id: String, juego: Dictionary, region := "") -> Array:
+	var l := _lista(sistema_id)
+	if l.is_empty():
+		return []
+	var candidatos: Array = MiniaturasLibretro.nombres(sistema_id, juego)
+	var res: Array = []
+	for c in CARPETAS_JUEGO:
+		if not l.has(c):
+			continue
+		var crudo: Dictionary = l[c].crudo
+		var elegido := ""
+		for n in candidatos:
+			var limpio := MiniaturasLibretro.nombre_archivo(str(n))
+			for ext in ["png", "jpg"]:
+				if crudo.has(limpio + "." + ext):
+					elegido = limpio + "." + ext
+					break
+			if elegido != "":
+				break
+		if elegido == "":
+			for n in candidatos:
+				var iguales: Array = l[c].nombres.get(MiniaturasLibretro.normalizar(str(n)), [])
+				if iguales.is_empty():
+					continue
+				var sin_ext := PackedStringArray()
+				for a in iguales:
+					sin_ext.append(str(a).get_basename())
+				var m := MiniaturasLibretro.mejor(sin_ext, str(n), region)
+				for a in iguales:
+					if str(a).get_basename() == m:
+						elegido = a
+						break
+				if elegido != "":
+					break
+		if elegido != "":
+			res.append({"tipo": CARPETAS_JUEGO[c], "rel": "juegos/%s/%s/%s" % [sistema_id, c, elegido],
+				"sha": crudo[elegido], "ext": elegido.get_extension().to_lower()})
+	return res
+
+
+## Logo de la consola (SVG) o null.
+static func logo_consola(id: String, alto := 256) -> Texture2D:
+	var r := carpeta().path_join("logos/%s.svg" % id)
+	if not activo() or not FileAccess.file_exists(r):
+		return null
+	var img := Image.new()
+	var texto := FileAccess.get_file_as_string(r)
+	if img.load_svg_from_string(texto, 1.0) != OK or img.get_height() == 0:
+		return null
+	var escala := float(alto) / img.get_height()
+	if absf(escala - 1.0) > 0.01:
+		img.load_svg_from_string(texto, escala)
+	return ImageTexture.create_from_image(img)
 
 
 ## Baja el índice y pone la caché al día. Devuelve cuántos archivos han cambiado (-1 si no se pudo).
@@ -84,7 +208,7 @@ func _actualizar() -> int:
 		var local := carpeta().path_join(rel_s)
 		if FileAccess.file_exists(local) and FileAccess.get_sha256(local) == huella:
 			continue
-		var datos := await _bajar(base() + "/" + rel_s)
+		var datos := await _bajar(url(rel_s))
 		if datos.is_empty():
 			continue
 		var tmp := local + ".parcial"
@@ -99,9 +223,10 @@ func _actualizar() -> int:
 			DirAccess.remove_absolute(tmp)
 			continue
 		# Si antes era .jpg y ahora .png (o al revés), fuera la otra.
-		var otra := local.get_basename() + (".jpg" if local.get_extension() == "png" else ".png")
-		if FileAccess.file_exists(otra):
-			DirAccess.remove_absolute(otra)
+		if local.get_extension() in ["png", "jpg"]:
+			var otra := local.get_basename() + (".jpg" if local.get_extension() == "png" else ".png")
+			if FileAccess.file_exists(otra):
+				DirAccess.remove_absolute(otra)
 		DirAccess.rename_absolute(tmp, local)
 		cambios += 1
 		await get_tree().create_timer(ESPERA).timeout
@@ -114,6 +239,14 @@ func _actualizar() -> int:
 			if not archivos.has(tipo + "/" + f):
 				DirAccess.remove_absolute(dir.path_join(f))
 				cambios += 1
+	var dj := carpeta().path_join("juegos")
+	if DirAccess.dir_exists_absolute(dj):
+		for sis in DirAccess.get_directories_at(dj):
+			if not archivos.has("juegos/%s/lista.json" % sis):
+				DirAccess.remove_absolute(dj.path_join(sis).path_join("lista.json"))
+				cambios += 1
+	if cambios > 0:
+		olvidar_listas()
 	return cambios
 
 

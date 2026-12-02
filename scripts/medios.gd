@@ -35,6 +35,10 @@ var _sin_caratula: Dictionary = {}  # base o base#tipo -> true (ninguna fuente l
 var _avisos_dados: Dictionary = {}
 var _proximo_iidb_ms := 0
 var _info: Dictionary = {}          # base -> datos del juego (info.json), en memoria
+var _repo_mirado: Dictionary = {} # base -> true (ya se comparó con el repositorio de arte en esta sesión)
+## Imágenes del repositorio de arte de Plaii: se guardan aparte («cover_plaii.png»…) y mandan sobre las
+## bajadas de libretro / iiDB, salvo que el usuario haya elegido otra a mano («cover.mano»).
+const DEL_REPO := {"cover": "cover_plaii", "logo": "logo_plaii", "icono": "icono_plaii"}
 var _uso: Dictionary = {}           # clave -> último uso (ms), para soltar las menos usadas
 const MAX_TEXTURAS := 400           # ~100 MB de iconos y cajas en memoria como mucho
 
@@ -69,7 +73,9 @@ func pedir(sistema_id: String, juego: Dictionary, tipo: String = "icon") -> void
 		return
 	if _pedidas.has(clave):
 		return
-	if tipo == "icon" and (_archivo_local(sistema_id, juego, "cover") != "" or _archivo_local(sistema_id, juego, "icon") != ""):
+	if _pedir_al_repo(sistema_id, juego, clave):
+		return
+	if tipo == "icon" and (_archivo_local(sistema_id, juego, "cover") != "" or _archivo_local(sistema_id, juego, "icon") != "" or _archivo_local(sistema_id, juego, "icono") != ""):
 		_pedidas[clave] = true
 		_cargar_icono(clave, sistema_id, juego)
 		return
@@ -157,6 +163,28 @@ func guardar_arte_propio(sistema_id: String, juego: Dictionary, nombre: String, 
 
 
 func _archivo_local(sistema_id: String, juego: Dictionary, tipo: String) -> String:
+	if DEL_REPO.has(tipo) and ArteRemoto.activo() and not elegida_a_mano(sistema_id, juego, "icon" if tipo == "icono" else tipo):
+		var r := _archivo_crudo(sistema_id, juego, DEL_REPO[tipo])
+		if r != "":
+			return r
+	return _archivo_crudo(sistema_id, juego, tipo)
+
+
+## ¿El usuario eligió a mano esta imagen (selector de carátulas, captura)? Entonces no la pisa el repositorio.
+func elegida_a_mano(sistema_id: String, juego: Dictionary, tipo: String) -> bool:
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		if FileAccess.file_exists(carpeta.path_join(tipo + ".mano")):
+			return true
+	return false
+
+
+func _marcar_a_mano(ruta: String, tipo: String) -> void:
+	var f := FileAccess.open(ruta.get_base_dir().path_join(tipo + ".mano"), FileAccess.WRITE)
+	if f:
+		f.store_string("Elegida a mano en Plaii: el repositorio de arte no la sustituye.\n")
+
+
+func _archivo_crudo(sistema_id: String, juego: Dictionary, tipo: String) -> String:
 	for carpeta in _carpetas_juego(sistema_id, juego):
 		for ext in EXTENSIONES:
 			var ruta := carpeta.path_join("%s.%s" % [tipo, ext])
@@ -283,7 +311,69 @@ func _siguiente_descarga() -> void:
 		_descargar(_cola.pop_front())
 
 
+## Si el repositorio de arte tiene imágenes de este juego que aún no están (o han cambiado), se bajan
+## antes que nada. Devuelve true si ha puesto la descarga en la cola (o ya estaba).
+func _pedir_al_repo(sistema_id: String, juego: Dictionary, clave: String) -> bool:
+	if not ArteRemoto.activo():
+		return false
+	var base := _base_de(sistema_id, juego) + "|repo"
+	if _en_cola.has(base):
+		_pedidas[clave] = true
+		_en_cola[base].claves.append(clave)
+		return true
+	if _repo_mirado.has(base):
+		return false
+	_repo_mirado[base] = true
+	var faltan: Array = []
+	for it in ArteRemoto.de_juego(sistema_id, juego, str(Config.obtener(["region_preferida"], ""))):
+		var local := _archivo_crudo(sistema_id, juego, DEL_REPO[it.tipo])
+		if local == "" or FileAccess.get_sha256(local) != it.sha:
+			faltan.append(it)
+	if faltan.is_empty():
+		return false
+	_pedidas[clave] = true
+	var t := {"base": base, "sistema_id": sistema_id, "juego": juego, "claves": [clave], "repo": faltan}
+	_en_cola[base] = t
+	_cola.push_front(t)
+	_siguiente_descarga()
+	return true
+
+
+func _descargar_repo(t: Dictionary) -> void:
+	for it in t.repo:
+		var d := await _http(ArteRemoto.url(it.rel), HTTPClient.METHOD_GET, PackedStringArray(), "")
+		if not d.ok:
+			continue
+		var h := HashingContext.new()
+		h.start(HashingContext.HASH_SHA256)
+		h.update(d.body)
+		if h.finish().hex_encode() != it.sha:
+			push_warning("Repositorio de arte: huella distinta en " + it.rel)
+			continue
+		var nombre: String = DEL_REPO[it.tipo]
+		for carpeta in _carpetas_juego(t.sistema_id, t.juego):
+			for ext in EXTENSIONES:
+				var vieja := carpeta.path_join("%s.%s" % [nombre, ext])
+				if FileAccess.file_exists(vieja):
+					DirAccess.remove_absolute(vieja)
+		_guardar(t.sistema_id, t.juego, nombre, it.ext, d.body)
+	_en_cola.erase(t.base)
+	_descargando -= 1
+	# Se vuelve a pedir lo que se quería: ahora sale lo del repositorio (o, si no tenía, se busca fuera).
+	var ci := clave_de(t.sistema_id, t.juego, "icon")
+	_texturas.erase(ci)
+	_pedidas.erase(ci)
+	for clave in t.claves:
+		_texturas.erase(clave)
+		_pedidas.erase(clave)
+		pedir.call_deferred(t.sistema_id, t.juego, clave.get_slice("#", 1))
+	_siguiente_descarga()
+
+
 func _descargar(t: Dictionary) -> void:
+	if t.has("repo"):
+		await _descargar_repo(t)
+		return
 	if t.get("extra", false):
 		await _descargar_extra(t)
 		return
@@ -407,7 +497,7 @@ static func estilo_icono() -> String:
 
 func _cargar_icono(clave: String, sistema_id: String, juego: Dictionary, puede_pedir := true) -> void:
 	var rutas := {}
-	for tipo in ["cover", "icon", "logo", "titulo", "hero"]:
+	for tipo in ["cover", "icon", "logo", "titulo", "hero", "icono"]:
 		rutas[tipo] = _archivo_local(sistema_id, juego, tipo)
 	if sistema_id == "steam" and rutas.cover == "":
 		rutas.cover = _buscar_local(sistema_id, juego, "cover")
@@ -437,6 +527,7 @@ func _pedir_extra(clave: String, sistema_id: String, juego: Dictionary) -> void:
 
 ## Ajustes: cambia el estilo de los iconos (se vuelven a componer al pedirlos).
 func olvidar_iconos() -> void:
+	_repo_mirado.clear()
 	for c in _texturas.keys():
 		if str(c).ends_with("#icon"):
 			_texturas.erase(c)
@@ -616,6 +707,7 @@ func elegir(sistema_id: String, juego: Dictionary, tipo: String, url: String) ->
 	var ruta := _guardar(sistema_id, juego, tipo, _extension(url, ""), d.body)
 	if ruta == "":
 		return false
+	_marcar_a_mano(ruta, tipo)
 	var clave := clave_de(sistema_id, juego, tipo)
 	_texturas.erase(clave)
 	_sin_caratula.erase(_base_de(sistema_id, juego) + "#" + tipo)
@@ -643,6 +735,7 @@ func usar_archivo(sistema_id: String, juego: Dictionary, tipo: String, origen: S
 	var ruta := _guardar(sistema_id, juego, tipo, origen.get_extension().to_lower(), datos)
 	if ruta == "":
 		return false
+	_marcar_a_mano(ruta, tipo)
 	var clave := clave_de(sistema_id, juego, tipo)
 	_texturas.erase(clave)
 	_sin_caratula.erase(_base_de(sistema_id, juego) + "#" + tipo)
