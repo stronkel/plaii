@@ -141,5 +141,46 @@
       "~/Applications/DuckStation-x64.AppImage",
       "/usr/bin/duckstation-qt"
     ]
+  },
+  "shadps4": {
+    "nombre": "shadPS4",
+    "windows": [
+      "C:/Emuladores/shadPS4/shadPS4.exe",
+      "%LOCALAPPDATA%/shadPS4/shadPS4.exe"
+    ],
+    "linux": [
+      {
+        "flatpak": "net.shadps4.shadPS4"
+      },
+      "~/Applications/Shadps4-qt.AppImage",
+      "~/Applications/shadPS4.AppImage"
+    ]
+  },
+  "xemu": {
+    "nombre": "xemu",
+    "windows": [
+      "%ProgramFiles%/xemu/xemu.exe",
+      "C:/Emuladores/xemu/xemu.exe",
+      "%LOCALAPPDATA%/xemu/xemu.exe"
+    ],
+    "linux": [
+      {
+        "flatpak": "app.xemu.xemu"
+      },
+      "~/Applications/xemu.AppImage",
+      "/usr/bin/xemu"
+    ]
+  },
+  "xenia": {
+    "nombre": "Xenia Canary",
+    "windows": [
+      "C:/Emuladores/Xenia/xenia_canary.exe",
+      "C:/Emuladores/xenia_canary/xenia_canary.exe",
+      "%LOCALAPPDATA%/Xenia/xenia_canary.exe"
+    ],
+    "linux": [
+      "~/Applications/xenia_canary",
+      "~/Applications/xenia_canary.AppImage"
+    ]
   }
 }

@@ -76,7 +76,7 @@ const ESQUEMA_DE := {"gb": "gb", "gbc": "gb", "gba": "gba", "nes": "nes", "snes"
 	"ms": "ms", "gg": "gg", "pce": "pce", "pcecd": "pce", "ps1": "ps1",
 	"ps2": "ps2", "psp": "psp", "gc": "gc", "wii": "moderno",
 	"n64": "n64", "nds": "nds", "3ds": "3ds", "dc": "dc", "saturn": "saturn", "neogeo": "neogeo", "arcade": "arcade",
-	"wiiu": "moderno", "ps3": "ps2", "windows": "pc"}
+	"wiiu": "moderno", "ps3": "ps2", "ps4": "ps2", "xbox": "moderno", "xbox360": "moderno", "windows": "pc"}
 const ESQUEMAS := ["gb", "gba", "nes", "snes", "ms", "gg", "md", "pce", "ps1", "ps2", "psp", "gc", "moderno",
 	"n64", "nds", "3ds", "dc", "saturn", "neogeo", "arcade", "pc"]
 const NOMBRES_ESQUEMA := {"gb": "GB / GBC", "gba": "GBA", "nes": "NES", "snes": "SNES",
@@ -130,7 +130,7 @@ static func boton_captura(tipo: String) -> int:
 
 
 ## Sistemas con sticks analógicos: el stick derecho va al juego (no a avance rápido / rebobinar).
-const ANALOGICOS := ["ps2", "gc", "wii", "psp", "n64", "3ds", "dc", "wiiu", "ps3"]
+const ANALOGICOS := ["ps2", "gc", "wii", "psp", "n64", "3ds", "dc", "wiiu", "ps3", "ps4", "xbox", "xbox360"]
 ## Pantalla táctil (DS, 3DS): ratón, o stick derecho para el cursor y clic del stick derecho para tocar.
 const TACTILES := ["nds", "3ds"]
 const CRUCETA := {

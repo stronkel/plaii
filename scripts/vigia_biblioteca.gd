@@ -77,7 +77,7 @@ func _guardar() -> void:
 static func _revisar(raiz: String, sistemas: Dictionary, antes: Dictionary) -> Dictionary:
 	var res := {"huellas": {}, "cambiados": []}
 	for id in sistemas:
-		if str(sistemas[id].get("especial", "")) != "":
+		if str(sistemas[id].get("especial", "")) not in ["", "coleccion"]:
 			continue   # tiendas y streaming: van por su lado
 		var h := huella(raiz, id, sistemas)
 		if h == "" or str(antes.get(id, "")) == h:

@@ -11,7 +11,7 @@ const MEDIANA := 190.0
 const PEQUENA := 140.0
 const FILTROS := ["todas", "sobremesa", "portatil", "pc"]
 const NOMBRES_FILTRO := {"todas": "Todas", "sobremesa": "Sobremesa", "portatil": "Portátiles", "pc": "PC y tiendas"}
-const PORTATILES := ["gb", "gbc", "gba", "gg", "nds", "3ds", "psp", "psvita", "switch"]
+const PORTATILES := ["gb", "gbc", "gba", "gg", "nds", "3ds", "psp", "psvita", "switch", "switch2"]
 const PC := ["windows", "steam", "epic", "gog"]
 
 var app: Node

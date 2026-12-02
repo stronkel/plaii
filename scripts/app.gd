@@ -1047,7 +1047,12 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 			Actividad.registrar(sistema_id, juego, 0)
 		return
 	var r: Dictionary
-	match sistema_id:
+	if str(Config.sistemas.get(sistema_id, {}).get("especial", "")) == "coleccion":
+		# Consola sin emulador: solo colección, salvo que su .plaii apunte a la versión de PC.
+		if str(WindowsClasico.leer(juego.ruta).get("exe", "")) == "":
+			mostrar_estado("%s no se puede emular: está en tu colección. Para abrir su versión de PC, pon {\"exe\": \"ruta del .exe\"} en %s." % [Config.sistemas[sistema_id].nombre, juego.ruta.get_file()], true)
+			return
+	match sistema_id if str(Config.sistemas.get(sistema_id, {}).get("especial", "")) != "coleccion" else "windows":
 		"windows":
 			r = WindowsClasico.lanzar(juego)
 		"gog":
@@ -1063,7 +1068,7 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 	pid_activo = r.pid
 	sonidos.actualizar_musica(true)
 	# Juegos de PC antiguos sin mando: el mando hace de teclado y ratón (esquema «PC» de Mandos).
-	if sistema_id in ["windows", "gog"] and MandoPC.usar_en(sistema_id, juego):
+	if (sistema_id in ["windows", "gog"] or str(Config.sistemas.get(sistema_id, {}).get("especial", "")) == "coleccion") and MandoPC.usar_en(sistema_id, juego):
 		mando_pc.empezar()
 	juego_activo = juego
 	sistema_activo = sistema_id

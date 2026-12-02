@@ -944,3 +944,8 @@ abre como una app más en Media (un cliente propio no lo permiten sus condicione
 - Teclado en pantalla: la cruceta y el stick por fin mueven por las teclas (con repetición). El teclado se marca «ocupado» para que LB/RB no cambien de sección, y eso hacía que la App no le pasara las direcciones; ahora las lee él.
 - Inicio: ▲ desde el carrusel lleva al avatar (aro de color); A abre «Mi perfil». También desde Home → «Mi perfil».
 - RetroAchievements: si no reconoce el juego, el aviso dice el hash MD5 del archivo para compararlo en la web (ficha del juego → «Supported Game Files»). Si lo reconoce pero el núcleo no deja leer su memoria, también se avisa. Todo queda en Ajustes → Diagnóstico → «Última partida integrada».
+
+**Consolas modernas** (v58): PS4 (shadPS4; `ps4/<Juego>/[CUSA…/]eboot.bin`), Xbox (xemu; `.iso`/`.xiso`)
+y Xbox 360 (Xenia Canary, solo Windows; `.iso`/`.xex`/`.zar`), las tres experimentales. PS5, Xbox One,
+Xbox Series y Switch 2 son de **colección** (`"especial": "coleccion"`): cada juego es un `<Nombre>.plaii`
+en su carpeta; vacío solo aparece (con su arte), y con `{"exe": "…"}` abre la versión de PC como Windows clásico.

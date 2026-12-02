@@ -1,5 +1,5 @@
 {
-  "_nota": "Configuración compartida de sistemas. Formato propio inspirado en es_systems.xml de ES-DE (licencia MIT). Los comandos van como lista de argumentos para evitar problemas de comillas. Variables: %ROM% (ruta del juego), %CORE% (núcleo de RetroArch según el campo 'core').",
+  "_nota": "Configuración compartida de sistemas. Formato propio inspirado en es_systems.xml de ES-DE (licencia MIT). Los comandos van como lista de argumentos para evitar problemas de comillas. Variables: %ROM% (ruta del juego), %CORE% (núcleo de RetroArch según el campo 'core'). «especial»: «coleccion» = consola sin emulador (PS5, Xbox One/Series, Switch 2): cada juego es un <Nombre>.plaii en su carpeta (vacío, o con {\"exe\": …} para abrir la versión de PC).",
   "sistemas": {
     "gb": {
       "nombre": "Game Boy",
@@ -343,6 +343,15 @@
         }
       ]
     },
+    "switch2": {
+      "nombre": "Nintendo Switch 2",
+      "carpeta": "switch2",
+      "extensiones": [
+        "plaii"
+      ],
+      "especial": "coleccion",
+      "comandos": []
+    },
     "ms": {
       "nombre": "Master System",
       "carpeta": "mastersystem",
@@ -658,6 +667,36 @@
         }
       ]
     },
+    "ps4": {
+      "nombre": "PlayStation 4",
+      "carpeta": "ps4",
+      "extensiones": [
+        "bin"
+      ],
+      "solo_bin": "EBOOT.BIN",
+      "experimental": true,
+      "comandos": [
+        {
+          "etiqueta": "shadPS4",
+          "emulador": "shadps4",
+          "args": [
+            "-g",
+            "%ROM%",
+            "-f",
+            "true"
+          ]
+        }
+      ]
+    },
+    "ps5": {
+      "nombre": "PlayStation 5",
+      "carpeta": "ps5",
+      "extensiones": [
+        "plaii"
+      ],
+      "especial": "coleccion",
+      "comandos": []
+    },
     "psp": {
       "nombre": "PSP",
       "carpeta": "psp",
@@ -679,6 +718,64 @@
           ]
         }
       ]
+    },
+    "xbox": {
+      "nombre": "Xbox",
+      "carpeta": "xbox",
+      "extensiones": [
+        "iso",
+        "xiso"
+      ],
+      "experimental": true,
+      "comandos": [
+        {
+          "etiqueta": "xemu",
+          "emulador": "xemu",
+          "args": [
+            "-full-screen",
+            "-dvd_path",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "xbox360": {
+      "nombre": "Xbox 360",
+      "carpeta": "xbox360",
+      "extensiones": [
+        "iso",
+        "xex",
+        "zar"
+      ],
+      "experimental": true,
+      "comandos": [
+        {
+          "etiqueta": "Xenia",
+          "emulador": "xenia",
+          "args": [
+            "--fullscreen=true",
+            "%ROM%"
+          ]
+        }
+      ]
+    },
+    "xboxone": {
+      "nombre": "Xbox One",
+      "carpeta": "xboxone",
+      "extensiones": [
+        "plaii"
+      ],
+      "especial": "coleccion",
+      "comandos": []
+    },
+    "xboxseries": {
+      "nombre": "Xbox Series X|S",
+      "carpeta": "xboxseries",
+      "extensiones": [
+        "plaii"
+      ],
+      "especial": "coleccion",
+      "comandos": []
     },
     "windows": {
       "nombre": "Windows clásico",

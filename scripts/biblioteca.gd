@@ -105,7 +105,7 @@ static func buscar_bibliotecas() -> Array:
 
 
 ## Reglas de algunos sistemas: BIOS que no son juegos (neogeo.zip) y juegos que son carpetas
-## (PS3: PS3_GAME/USRDIR/EBOOT.BIN, con el nombre de la carpeta del juego).
+## (PS3: PS3_GAME/USRDIR/EBOOT.BIN; PS4: <Juego>/[CUSA…/]eboot.bin; con el nombre de la carpeta del juego).
 static func _ajustar(r: Dictionary, def: Dictionary) -> void:
 	if not r.get("ok", false):
 		return
@@ -131,6 +131,12 @@ static func _ajustar(r: Dictionary, def: Dictionary) -> void:
 			var i := partes.find("PS3_GAME")
 			if i > 0:
 				j.nombre = _nombre_bonito(partes[i - 1], RegEx.create_from_string("\\s*[\\(\\[][^\\)\\]]*[\\)\\]]"))
+			elif partes.size() >= 2:
+				# PS4: <Juego>/eboot.bin o <Juego>/CUSA00900/eboot.bin → el nombre de la carpeta del juego.
+				var k := partes.size() - 2
+				if RegEx.create_from_string("^[A-Z]{4}\\d{5}").search(partes[k].to_upper()) and k > 0:
+					k -= 1
+				j.nombre = _nombre_bonito(partes[k], limpiador)
 		res.append(j)
 	if not arcade.is_empty():
 		res.sort_custom(func(a, b): return a.nombre.naturalnocasecmp_to(b.nombre) < 0)

@@ -20,7 +20,8 @@ const SISTEMAS := {
 	"pce": "NEC - PC Engine - TurboGrafx 16", "pcecd": "NEC - PC Engine CD - TurboGrafx-CD",
 	"neogeo": "SNK - Neo Geo", "arcade": "FBNeo - Arcade Games",
 	"ps1": "Sony - PlayStation", "ps2": "Sony - PlayStation 2", "psp": "Sony - PlayStation Portable",
-	"ps3": "Sony - PlayStation 3",
+	"ps3": "Sony - PlayStation 3", "ps4": "Sony - PlayStation 4",
+	"xbox": "Microsoft - Xbox", "xbox360": "Microsoft - Xbox 360",
 }
 ## Caracteres que libretro cambia por «_» en los nombres de archivo.
 const PROHIBIDOS := ["&", "*", "/", ":", "`", "<", ">", "?", "\\", "|", "\""]

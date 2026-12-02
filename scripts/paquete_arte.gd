@@ -18,6 +18,8 @@ const NOMBRES := {
 	"sega saturn": ["saturn"], "saturn": ["saturn"], "dreamcast": ["dc"], "sega dreamcast": ["dc"],
 	"pc engine": ["pce", "pcecd"], "turbografx-16": ["pce", "pcecd"], "pc engine cd": ["pcecd"], "turbografx-cd": ["pcecd"],
 	"neo geo": ["neogeo"], "arcade": ["arcade"], "playstation": ["ps1"], "playstation 2": ["ps2"], "playstation 3": ["ps3"],
+	"playstation 4": ["ps4"], "playstation 5": ["ps5"], "xbox": ["xbox"], "microsoft xbox": ["xbox"], "xbox 360": ["xbox360"],
+	"xbox one": ["xboxone"], "xbox series x": ["xboxseries"], "xbox series": ["xboxseries"], "nintendo switch 2": ["switch2"], "switch 2": ["switch2"],
 	"playstation portable": ["psp"], "psp": ["psp"], "pc": ["windows"], "windows": ["windows"], "valve steam": ["steam"],
 	"steam": ["steam"], "epic games store": ["epic"], "gog": ["gog"], "gog.com": ["gog"]}
 ## Cuando dos nombres llevan a la misma consola, gana este (versión europea antes que la americana).
