@@ -2,7 +2,8 @@ class_name ClavesViajeras
 ## Las claves de servicios (iiDB, SteamGridDB, Steam, RetroAchievements, Discord) viajan con el perfil
 ## para no escribirlas en cada aparato: se copian a «claves.json» en la carpeta del perfil, que está
 ## en la biblioteca del NAS (si la hay) y se sincroniza con la nube del perfil (Google Drive, Dropbox
-## o carpeta sincronizada). NUNCA van a la cuenta de Plaii (Matrix guarda sus datos sin cifrar).
+## o carpeta sincronizada), y también en la cuenta de Plaii (bloque «secretos» de CuentaPlaii, por
+## decisión de Antonio del 2-12, para que un equipo nuevo solo necesite entrar en la cuenta).
 ##
 ## Cada equipo guarda sus claves en su dispositivo.json como siempre. Al sincronizar:
 ##   - si la del perfil cambió desde la última vez que este equipo la vio, gana la del perfil

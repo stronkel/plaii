@@ -7,11 +7,17 @@ extends Node
 ## Authentication Service como matrix.org): se escanea con el móvil y se aprueba allí, sin escribir
 ## contraseñas con el mando. En servidores antiguos, usuario y contraseña (la contraseña no se guarda).
 ##
-## Qué guarda en la cuenta (datos de cuenta «net.plaii.perfil», solo los ve el dueño): nombre, color,
-## foto, tema, favoritos, «Jugar a continuación», las páginas de Inicio, dónde está la biblioteca (por
-## si en otro equipo está en la misma ruta, p. ej. el NAS) y DÓNDE está la nube del perfil (proveedor,
-## cuenta, carpeta remota). Nunca claves ni permisos: la nube se vuelve a autorizar en cada equipo.
-## Cada equipo trae lo de la cuenta al arrancar si es más nuevo que lo suyo (gana lo último guardado).
+## Qué guarda en la cuenta (datos de cuenta, solo los ve el dueño; el servidor los guarda sin cifrar):
+##   · «net.plaii.perfil»: nombre, color, foto, tema, favoritos, «Jugar a continuación», páginas de
+##     Inicio, dónde está la biblioteca y dónde está la nube del perfil.
+##   · «net.plaii.actividad»: el historial de partidas (se juntan las de todos los equipos).
+##   · «net.plaii.logros»: los trofeos de RetroAchievements que ya conoce el perfil.
+##   · «net.plaii.secretos» (decisión de Antonio, 2-12: «que la cuenta lo lleve todo»): claves de
+##     servicios, sesión de RetroAchievements y el permiso de la nube (Google Drive / Dropbox), para
+##     que en un equipo nuevo baste con entrar en la cuenta.
+## Los bloques van comprimidos (gzip + base64) y troceados si pasan de BLOQUE.
+## Cada equipo trae lo de la cuenta al arrancar si es más nuevo que lo suyo (gana lo último guardado;
+## el historial se suma).
 
 signal codigo(url_completa: String, codigo_usuario: String, url: String)
 signal estado(texto: String)
@@ -21,6 +27,8 @@ const TIPO_DATOS := "net.plaii.perfil"
 const SERVIDOR := "matrix.org"
 const CLIENTE_URI := "https://github.com/stronkel/plaii"
 const ARCHIVOS := ["favoritos.json", "pendientes.json", "inicio.json"]
+const BLOQUES := ["actividad", "logros", "secretos"]   # net.plaii.<bloque>
+const BLOQUE := 48000   # caracteres por trozo (los datos de cuenta de Matrix admiten ~64 KB por tipo)
 
 var _cancelado := false
 
@@ -234,11 +242,176 @@ func subir(s: Dictionary = {}) -> String:
 		d["foto"] = str(s.get("foto_mxc", ""))
 	var r := await _http(str(s.base) + "/_matrix/client/v3/user/%s/account_data/%s" % [str(s.usuario).uri_encode(), TIPO_DATOS],
 		HTTPClient.METHOD_PUT, {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, JSON.stringify(d))
-	if r.codigo == 200:
-		s["fecha_sync"] = int(d.fecha)
-		Perfiles.poner(["cuenta"], s)
-		return ""
-	return "No se pudo guardar en la cuenta (%d)." % r.codigo
+	if r.codigo != 200:
+		return "No se pudo guardar en la cuenta (%d)." % r.codigo
+	s["fecha_sync"] = int(d.fecha)
+	Perfiles.poner(["cuenta"], s)
+	await subir_bloques(s, tok)
+	return ""
+
+
+# ---------- Bloques: historial, trofeos y secretos ----------
+
+## Contenido actual de cada bloque en este equipo.
+static func bloque_local(nombre: String) -> Variant:
+	match nombre:
+		"actividad":
+			return _leer_json(Perfiles.archivo("actividad.json"), [])
+		"logros":
+			return _leer_json(Perfiles.archivo("logros.json"), {})
+		"secretos":
+			var claves := {}
+			var en_perfil := ClavesViajeras._leer_perfil()
+			for k in ClavesViajeras.VIAJAN:
+				var v := Config.clave(k)
+				if v == "":
+					v = str(en_perfil.get(k, ""))
+				if v != "":
+					claves[k] = v
+			var sec := {"claves": claves}
+			if str(Perfiles.obtener(["ra_token"], "")) != "":
+				sec["ra"] = {"usuario": str(Perfiles.obtener(["ra_usuario"], "")), "token": str(Perfiles.obtener(["ra_token"], ""))}
+			var n = Perfiles.obtener(["nube"], {})
+			if typeof(n) == TYPE_DICTIONARY and str(n.get("proveedor", "")) in ["google", "dropbox"] and str(n.get("refresco", "")) != "":
+				var c: Dictionary = n.duplicate()
+				c.erase("acceso")   # el de acceso caduca en una hora; con el de refresco basta
+				c.erase("caduca")
+				sec["nube"] = c
+			return sec
+	return null
+
+
+static func _leer_json(ruta: String, vacio: Variant) -> Variant:
+	if not FileAccess.file_exists(ruta):
+		return vacio
+	var v = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+	return v if typeof(v) == typeof(vacio) else vacio
+
+
+## Sube los bloques que hayan cambiado desde la última vez (huella en la sesión).
+func subir_bloques(s: Dictionary, tok: String) -> void:
+	var huellas: Dictionary = s.get("huellas", {}) if typeof(s.get("huellas", {})) == TYPE_DICTIONARY else {}
+	for nombre in BLOQUES:
+		var v = bloque_local(nombre)
+		var texto := JSON.stringify(v)
+		var h := texto.sha256_text()
+		if h == str(huellas.get(nombre, "")) or (nombre != "secretos" and (v as Variant) in [[], {}]):
+			continue
+		var empaquetado := Marshalls.raw_to_base64(texto.to_utf8_buffer().compress(FileAccess.COMPRESSION_GZIP))
+		var partes := ceili(float(empaquetado.length()) / BLOQUE)
+		var ok := true
+		var fecha := int(Time.get_unix_time_from_system())
+		for i in range(partes - 1, -1, -1):   # el trozo 0 (con la cuenta de partes) el último
+			var cont := {"d": empaquetado.substr(i * BLOQUE, BLOQUE)}
+			if i == 0:
+				cont.merge({"v": 1, "partes": partes, "fecha": fecha, "huella": h})
+			var tipo := "net.plaii.%s%s" % [nombre, "" if i == 0 else ".%d" % i]
+			var r := await _http(str(s.base) + "/_matrix/client/v3/user/%s/account_data/%s" % [str(s.usuario).uri_encode(), tipo],
+				HTTPClient.METHOD_PUT, {"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, JSON.stringify(cont))
+			if r.codigo != 200:
+				ok = false
+				break
+		if ok:
+			huellas[nombre] = h
+			var fechas: Dictionary = s.get("fechas", {}) if typeof(s.get("fechas", {})) == TYPE_DICTIONARY else {}
+			fechas[nombre] = fecha
+			s["fechas"] = fechas
+	s["huellas"] = huellas
+	Perfiles.poner(["cuenta"], s)
+
+
+## Baja un bloque: {"fecha", "huella", "datos"} o {} si no hay.
+func bajar_bloque(s: Dictionary, tok: String, nombre: String) -> Dictionary:
+	var url := str(s.base) + "/_matrix/client/v3/user/%s/account_data/" % str(s.usuario).uri_encode()
+	var r := await _http(url + "net.plaii." + nombre, HTTPClient.METHOD_GET, {"Authorization": "Bearer " + tok})
+	if r.codigo != 200 or typeof(r.json) != TYPE_DICTIONARY or not r.json.has("d"):
+		return {}
+	var cab: Dictionary = r.json
+	var texto := str(cab.d)
+	for i in range(1, int(cab.get("partes", 1))):
+		var ri := await _http(url + "net.plaii.%s.%d" % [nombre, i], HTTPClient.METHOD_GET, {"Authorization": "Bearer " + tok})
+		if ri.codigo != 200 or typeof(ri.json) != TYPE_DICTIONARY:
+			return {}
+		texto += str(ri.json.get("d", ""))
+	var bytes := Marshalls.base64_to_raw(texto).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var datos = JSON.parse_string(bytes.get_string_from_utf8())
+	if datos == null:
+		return {}
+	return {"fecha": int(cab.get("fecha", 0)), "huella": str(cab.get("huella", "")), "datos": datos}
+
+
+## Trae los bloques más nuevos que lo que este equipo vio. Devuelve los nombres aplicados.
+func traer_bloques(s: Dictionary = {}) -> Array:
+	if s.is_empty():
+		s = sesion()
+	var tok := await _acceso(s)
+	if tok == "":
+		return []
+	s = sesion() if not sesion().is_empty() else s
+	var fechas: Dictionary = s.get("fechas", {}) if typeof(s.get("fechas", {})) == TYPE_DICTIONARY else {}
+	var huellas: Dictionary = s.get("huellas", {}) if typeof(s.get("huellas", {})) == TYPE_DICTIONARY else {}
+	var hechos: Array = []
+	for nombre in BLOQUES:
+		var b := await bajar_bloque(s, tok, nombre)
+		if b.is_empty() or b.fecha <= int(fechas.get(nombre, 0)):
+			continue
+		aplicar_bloque(nombre, b.datos)
+		fechas[nombre] = b.fecha
+		# Si lo aplicado es justo lo del servidor, no hace falta volver a subirlo.
+		huellas[nombre] = b.huella if JSON.stringify(bloque_local(nombre)).sha256_text() == b.huella else ""
+		hechos.append(nombre)
+	s["fechas"] = fechas
+	s["huellas"] = huellas
+	Perfiles.poner(["cuenta"], s)
+	return hechos
+
+
+static func aplicar_bloque(nombre: String, datos: Variant) -> void:
+	match nombre:
+		"actividad":
+			if typeof(datos) != TYPE_ARRAY:
+				return
+			# Se suman: cada partida es única por fecha, juego y equipo.
+			var local: Array = _leer_json(Perfiles.archivo("actividad.json"), [])
+			var vistas := {}
+			for r in local:
+				vistas["%s|%s|%s" % [r.get("fecha"), r.get("juego"), r.get("dispositivo")]] = true
+			for r in datos:
+				if typeof(r) == TYPE_DICTIONARY and not vistas.has("%s|%s|%s" % [r.get("fecha"), r.get("juego"), r.get("dispositivo")]):
+					local.append(r)
+			local.sort_custom(func(a, b): return str(a.get("fecha", "")) < str(b.get("fecha", "")))
+			_escribir(Perfiles.archivo("actividad.json"), JSON.stringify(local, "  "))
+		"logros":
+			if typeof(datos) == TYPE_DICTIONARY and not datos.is_empty():
+				var local: Dictionary = _leer_json(Perfiles.archivo("logros.json"), {})
+				local.merge(datos, true)
+				_escribir(Perfiles.archivo("logros.json"), JSON.stringify(local))
+		"secretos":
+			if typeof(datos) != TYPE_DICTIONARY:
+				return
+			var claves = datos.get("claves", {})
+			if typeof(claves) == TYPE_DICTIONARY and not claves.is_empty():
+				var perfil := ClavesViajeras._leer_perfil()
+				for k in claves:
+					if str(k) in ClavesViajeras.VIAJAN and str(claves[k]) != "":
+						perfil[str(k)] = str(claves[k])
+				_escribir(Perfiles.archivo(ClavesViajeras.ARCHIVO), JSON.stringify(perfil, "  "))
+			var ra = datos.get("ra", {})
+			if typeof(ra) == TYPE_DICTIONARY and str(ra.get("token", "")) != "" and str(Perfiles.obtener(["ra_token"], "")) == "":
+				Perfiles.poner(["ra_usuario"], str(ra.get("usuario", "")))
+				Perfiles.poner(["ra_token"], str(ra.token))
+			var n = datos.get("nube", {})
+			var local_n = Perfiles.obtener(["nube"], {})
+			var sin_nube: bool = typeof(local_n) != TYPE_DICTIONARY or str(local_n.get("proveedor", "")) == ""
+			if typeof(n) == TYPE_DICTIONARY and str(n.get("refresco", "")) != "" and sin_nube:
+				Perfiles.poner(["nube"], n)
+				Perfiles.poner(["nube_pendiente"], null)
+
+
+static func _escribir(ruta: String, texto: String) -> void:
+	var f := FileAccess.open(ruta, FileAccess.WRITE)
+	if f:
+		f.store_string(texto)
 
 
 ## Trae a este equipo lo de la cuenta si es más nuevo que lo último que este equipo subió o trajo.
@@ -249,13 +422,15 @@ func traer() -> bool:
 		return false
 	var d := await bajar(s)
 	var fecha := int(d.get("fecha", 0))
-	if d.is_empty() or fecha <= int(s.get("fecha_sync", 0)):
-		return false
-	_aplicar_datos(d)
-	s = sesion()   # bajar() puede haber renovado el acceso
-	s["fecha_sync"] = fecha
-	Perfiles.poner(["cuenta"], s)
-	return true
+	var cambia := false
+	if not d.is_empty() and fecha > int(s.get("fecha_sync", 0)):
+		_aplicar_datos(d)
+		s = sesion()   # bajar() puede haber renovado el acceso
+		s["fecha_sync"] = fecha
+		Perfiles.poner(["cuenta"], s)
+		cambia = true
+	var bloques := await traer_bloques()
+	return cambia or not bloques.is_empty()
 
 
 ## Lo ligero del perfil que viene de la cuenta (sin foto ni nube: eso solo al entrar).
@@ -335,6 +510,7 @@ func aplicar_en_equipo(s: Dictionary, d: Dictionary) -> Dictionary:
 				DirAccess.remove_absolute(tmp)
 	s["foto_mxc"] = mxc
 	Perfiles.poner(["cuenta"], s)
+	await traer_bloques(s)
 	Perfiles.recargar_actual()
 	Favoritos.recargar()
 	cambiada.emit()

@@ -147,7 +147,17 @@ func _tras_entrar(s: Dictionary) -> void:
 		_poner_acciones([["Hecho", cerrar]])
 		return
 	await app.cuenta.aplicar_en_equipo(s, d)
+	ClavesViajeras.sincronizar()
 	app.perfil_cambiado()
+	# La cuenta trae también el permiso de la nube (Drive / Dropbox): se bajan las partidas ya.
+	if Nube.proveedor() in ["google", "dropbox"] and CuentaPlaii.nube_pendiente().is_empty():
+		_titulo.text = "Hola, %s" % Perfiles.actual.get("nombre", "")
+		_texto.text = "Bajando tus partidas de %s…" % app.nube.descripcion()
+		await app.sincronizar_nube()
+		ClavesViajeras.sincronizar()
+		_texto.text = "Listo: tu perfil, tus partidas, tus trofeos y tus claves ya están en este equipo."
+		_poner_acciones([["Hecho", cerrar]])
+		return
 	# Si la nube es una carpeta sincronizada (Drive de escritorio, OneDrive, NAS…) y está también en
 	# este equipo, se conecta sola y se bajan las partidas.
 	var pend := CuentaPlaii.nube_pendiente()

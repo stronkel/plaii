@@ -929,8 +929,13 @@ var _cuenta_huella := ""
 func traer_cuenta() -> void:
 	if not CuentaPlaii.conectada():
 		return
+	var tenia_nube := Nube.proveedor() != ""
 	if await cuenta.traer():
 		Perfiles.recargar_actual()
+		if ClavesViajeras.sincronizar():
+			medios.olvidar_sin_caratula()
+		if not tenia_nube and Nube.proveedor() != "":
+			sincronizar_nube()   # el permiso de la nube llegó con la cuenta: bajan las partidas
 		favoritos_cambiados.emit()
 		if secciones.size() > INICIO and actual == INICIO:
 			secciones[INICIO].al_mostrar()
@@ -941,6 +946,8 @@ func subir_cuenta() -> void:
 		return
 	var d := CuentaPlaii.datos_locales()
 	d.erase("fecha")
+	for b in CuentaPlaii.BLOQUES:
+		d["_" + b] = JSON.stringify(CuentaPlaii.bloque_local(b)).sha256_text()
 	var foto := Perfiles.ruta_foto(Perfiles.actual)
 	var h := (JSON.stringify(d) + str(FileAccess.get_modified_time(foto) if FileAccess.file_exists(foto) else 0)).sha256_text()
 	if h == _cuenta_huella:

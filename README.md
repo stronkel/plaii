@@ -955,3 +955,11 @@ ancho del juego → `hero_plaii`, manda sobre libretro/iiDB) y `sonidos/<Juego>.
 cuando la selección se queda quieta en Inicio o Juegos, con la música atenuada; `ClipJuego`, se baja al
 momento como `sonido_plaii.ogg`; Ajustes → Sonido lo apaga). Steam, Epic, GOG y Windows buscan en
 `juegos/pc`. Orden: elegido a mano → repositorio → libretro → iiDB/SteamGridDB solo con clave.
+
+**La cuenta lo lleva todo** (v60, decisión de Antonio del 2-12): además de `net.plaii.perfil`, la cuenta de
+Plaii guarda en sus datos de cuenta `net.plaii.actividad` (historial; se suma el de todos los equipos),
+`net.plaii.logros` (trofeos de RetroAchievements conocidos) y `net.plaii.secretos` (claves de servicios,
+sesión de RetroAchievements y el permiso de refresco de Google Drive / Dropbox). Comprimidos (gzip + base64)
+y troceados en `net.plaii.<bloque>.N` si pasan de 48 KB. En un equipo nuevo, entrar con el QR trae el perfil,
+conecta la nube y baja las partidas guardadas sin más pasos. Matrix guarda los datos de cuenta sin cifrar
+(los ve solo el dueño y los administradores del servidor).
