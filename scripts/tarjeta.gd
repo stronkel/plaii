@@ -114,6 +114,12 @@ func poner_sistema(id: String, con_medalla := true) -> void:
 		borde.set_anchors_preset(PRESET_FULL_RECT)
 		borde.mouse_filter = MOUSE_FILTER_IGNORE
 		_mascara.add_child(borde)
+		# Las esquinas de la tarjeta, las del marco (7,7 % del lado): si no, el recorte redondeado de
+		# la tarjeta se come las esquinas del marco.
+		var r := int(round(tam.x * Emblemas.RADIO_ICONO))
+		_mascara.add_theme_stylebox_override("panel", Tema.caja(COLOR_FONDO, r, 0))
+		_base.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, r, 10))
+		_marco.add_theme_stylebox_override("panel", Tema.seleccion(r))
 		return
 	if con_medalla and Emblemas.con_medalla():
 		var alto := clampf(tam.y * 0.15, 20.0, 30.0)

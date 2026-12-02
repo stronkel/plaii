@@ -974,3 +974,9 @@ claves de iiDB, SteamGridDB, GitHub y Steam Web API (la de RA web y la de Steam 
 Descargas con progreso real (`ProgresoDescargas`: bytes, velocidad, lo que queda), «Instalar al cerrar» y estado
 de Plaii. La versión va en `plaii/version_publica`: `application/config/version` queda fija en "1" porque Godot
 la mete en el AppUserModelID de Windows (si cambia, el icono anclado no reconoce a Plaii).
+
+**v63 (2-12):** intro nueva (diseño de Antonio, `intro_animada_de_plaii.html` pasado a `Intro`: letras que
+saltan, puntos que botan y se posan, ondas, brillo y acorde; logo dibujado con trazos y centrado en cualquier
+pantalla; sonido de `herramientas/generar_intro.py`). Icono de juego automático: lo elegido a mano (lo último)
+→ caja del repositorio de Plaii → icono del repositorio → lo de antes. Tarjetas con marco: esquinas del
+7,7 % (las del marco). Música por defecto: Breath of Glass.

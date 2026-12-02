@@ -14,7 +14,7 @@ const EFECTOS := ["mover", "aceptar", "atras", "seccion", "error", "logro", "int
 const VOLUMEN_EFECTOS_DB := -6.0
 const VOLUMEN_MUSICA_DB := -14.0
 const FUNDIDO := 1.2
-const POR_DEFECTO := "afternoon_save_point"
+const POR_DEFECTO := "breath_of_glass"
 
 const PAQUETES := {
 	"afternoon_save_point": {"nombre": "Afternoon Save Point", "tipo": "pista", "efectos": ""},

@@ -185,6 +185,15 @@ func elegida_a_mano(sistema_id: String, juego: Dictionary, tipo: String) -> bool
 	return false
 
 
+## Fecha (mtime) de la marca «elegida a mano» de ese tipo, o 0.
+func _fecha_mano(sistema_id: String, juego: Dictionary, tipo: String) -> int:
+	for carpeta in _carpetas_juego(sistema_id, juego):
+		var r := carpeta.path_join(tipo + ".mano")
+		if FileAccess.file_exists(r):
+			return maxi(1, FileAccess.get_modified_time(r))
+	return 0
+
+
 func _marcar_a_mano(ruta: String, tipo: String) -> void:
 	var f := FileAccess.open(ruta.get_base_dir().path_join(tipo + ".mano"), FileAccess.WRITE)
 	if f:
@@ -544,9 +553,14 @@ func _cargar_icono(clave: String, sistema_id: String, juego: Dictionary, puede_p
 	var rutas := {}
 	for tipo in ["cover", "icon", "logo", "titulo", "hero", "icono"]:
 		rutas[tipo] = _archivo_local(sistema_id, juego, tipo)
-	# Un icono elegido a mano (selector o imagen propia) manda como el del repositorio.
-	if elegida_a_mano(sistema_id, juego, "icon") and rutas.icon != "":
-		rutas["icono"] = rutas.icon
+	# Lo que manda en el estilo automático: lo elegido a mano (lo último que se eligió, caja o icono)
+	# y, si no, la caja del repositorio de Plaii. El icono del repositorio va detrás.
+	var mano_icon := _fecha_mano(sistema_id, juego, "icon") if rutas.icon != "" else 0
+	var mano_cover := _fecha_mano(sistema_id, juego, "cover") if rutas.cover != "" else 0
+	if mano_icon > 0 or mano_cover > 0:
+		rutas["primera"] = rutas.icon if mano_icon >= mano_cover else rutas.cover
+	elif ArteRemoto.activo():
+		rutas["primera"] = _archivo_crudo(sistema_id, juego, "cover_plaii")
 	if sistema_id == "steam" and rutas.cover == "":
 		rutas.cover = _buscar_local(sistema_id, juego, "cover")
 	var base := _base_de(sistema_id, juego)
