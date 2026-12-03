@@ -58,5 +58,21 @@ const QUATERNIUS := {
 }
 
 
+## Piip base de Plaii (modelo de Antonio, con el esqueleto de KayKit puesto por
+## herramientas/rigar_base.gd). Ropa y piel pintadas en una textura; sin pelo ni cara.
+const PLAII := {
+	"id": "plaii",
+	"modelos": {"Base": "res://piips/fuentes/plaii/piip_base_rig.scn"},
+	"huesos": KAYKIT.huesos,
+	"reposo": ["Idle", 0.0],
+	"escala": {},
+	"bajar": 0.0,
+	"cara": {"zona": Rect2(0.2, 0.3, 0.6, 0.62), "ojos": 0.5, "boca": 0.77, "escala_ojos": 1.9, "separacion": 0.19},
+}
+
+
 static func de(id: String) -> Dictionary:
-	return QUATERNIUS if id == "quaternius" else KAYKIT
+	match id:
+		"quaternius": return QUATERNIUS
+		"plaii": return PLAII
+	return KAYKIT

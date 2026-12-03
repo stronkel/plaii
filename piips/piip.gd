@@ -31,10 +31,10 @@ var _objeto: Node3D
 func construir(c: Dictionary) -> void:
 	conf = c
 	base = PiipBases.de(c.get("base", "kaykit"))
-	if base.id == "kaykit":
-		_montar_kaykit()
-	else:
-		_montar_quaternius()
+	match base.id:
+		"kaykit": _montar_kaykit()
+		"plaii": _montar_plaii()
+		_: _montar_quaternius()
 	esqueleto = modelo.find_children("*", "Skeleton3D", true, false)[0]
 	animador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
 	var prop := PiipProporciones.new()
@@ -143,6 +143,38 @@ func _montar_quaternius() -> void:
 		sk.get_bone_global_rest(sk.find_bone("foot_l")).origin)
 	modelo.position.y -= pierna * float(base.bajar) * sk.global_transform.basis.get_scale().y
 	_montar_cara(sk, tris_cabeza, base.huesos.cabeza)
+
+
+func _montar_plaii() -> void:
+	modelo = load(base.modelos["Base"]).instantiate()
+	add_child(modelo)
+	var sk: Skeleton3D = modelo.find_children("*", "Skeleton3D", true, false)[0]
+	var mi: MeshInstance3D = sk.find_children("*", "MeshInstance3D", false, false)[0]
+	_montar_cara(sk, _tris_de_hueso(mi, sk, base.huesos.cabeza), base.huesos.cabeza)
+
+
+## Triángulos (en espacio del esqueleto) cuyos tres vértices mueve sobre todo un hueso.
+func _tris_de_hueso(mi: MeshInstance3D, sk: Skeleton3D, hueso: String) -> PackedVector3Array:
+	var h := sk.find_bone(hueso)
+	var a := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var hs: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var ws: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var por := hs.size() / v.size()
+	var es := PackedByteArray()
+	es.resize(v.size())
+	for k in v.size():
+		var mejor := 0
+		for w in por:
+			if ws[k * por + w] > ws[k * por + mejor]:
+				mejor = w
+		es[k] = 1 if _hueso_de_bind(mi, sk, hs[k * por + mejor]) == h else 0
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var tris := PackedVector3Array()
+	for t in range(0, idx.size(), 3):
+		if es[idx[t]] and es[idx[t + 1]] and es[idx[t + 2]]:
+			tris.append(v[idx[t]]); tris.append(v[idx[t + 1]]); tris.append(v[idx[t + 2]])
+	return tris
 
 
 func _zona(hueso: String) -> String:
@@ -317,7 +349,7 @@ func poner_cara(ojos: String, boca: String) -> void:
 func _sombra() -> void:
 	var q := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	var ancho := 1.0 if base.id == "kaykit" else 0.55
+	var ancho := 0.55 if base.id == "quaternius" else 1.0
 	pm.size = Vector2(ancho * 1.6, ancho * 1.2)
 	q.mesh = pm
 	var g := GradientTexture2D.new()

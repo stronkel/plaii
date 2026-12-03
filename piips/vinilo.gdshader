@@ -21,6 +21,7 @@ uniform vec4 color_3 : source_color = vec4(1.0);
 uniform vec4 ref_3 : source_color = vec4(1.0);
 // 0 = degradado del paquete; 1 = color liso (el del centro de la celda).
 uniform float aplanar : hint_range(0.0, 1.0) = 0.7;
+uniform float saturacion : hint_range(0.0, 1.5) = 1.0;
 uniform float envolver : hint_range(0.0, 1.0) = 0.5;  // cuánto «da la vuelta» la luz
 uniform float satinado : hint_range(0.0, 1.0) = 0.18; // fuerza del brillo
 uniform float borde : hint_range(0.0, 1.0) = 0.3;
@@ -49,7 +50,8 @@ void fragment() {
 	} else {
 		c = COLOR.rgb;
 	}
-	ALBEDO = c;
+	float gris = dot(c, vec3(0.299, 0.587, 0.114));
+	ALBEDO = mix(vec3(gris), c, saturacion);
 	ROUGHNESS = 0.55;
 	METALLIC = 0.0;
 }
