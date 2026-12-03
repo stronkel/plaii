@@ -157,8 +157,28 @@ func _init() -> void:
 	a[Mesh.ARRAY_BONES] = huesos
 	a[Mesh.ARRAY_WEIGHTS] = pesos
 	a[Mesh.ARRAY_TANGENT] = null
+	# Forma de mezcla «peso»: inflar por la normal, según la zona (pesos de cada hueso).
+	# Valor 1 = gordito; -0,6 = delgado (MeshInstance3D admite valores negativos).
+	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var peso_v := PackedVector3Array()
+	peso_v.resize(v.size())
+	var nombres := []
+	for i in n:
+		nombres.append(sk.get_bone_name(i))
+	for k in v.size():
+		var cuanto := 0.0
+		for w in 4:
+			cuanto += pesos[k * 4 + w] * _inflado(String(nombres[huesos[k * 4 + w]]), v[k])
+		peso_v[k] = nrm[k] * cuanto  # diferencia respecto a la malla (modo relativo)
+	var forma := []
+	forma.resize(Mesh.ARRAY_MAX)
+	var ceros := PackedVector3Array()
+	ceros.resize(v.size())
+	forma[Mesh.ARRAY_VERTEX] = peso_v
+	forma[Mesh.ARRAY_NORMAL] = nrm  # mismas normales (con ceros, Compatibility oscurece al aplicarla)
 	var malla := ArrayMesh.new()
-	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	malla.add_blend_shape("peso")
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [forma])
 	# Enlace: un bind por hueso (índice = índice del hueso).
 	var skin := Skin.new()
 	for i in n:
@@ -212,6 +232,32 @@ func _init() -> void:
 	kk.free()
 	glb.free()
 	quit()
+
+
+## Cuánto se infla (en unidades de la malla, que mide 2 de alto) cada zona con «peso» = 1.
+func _inflado(hueso: String, p: Vector3) -> float:
+	var base := hueso.get_slice(".", 0)
+	match base:
+		"hips":
+			return 0.075
+		"spine":
+			# Tripa: más por delante.
+			return 0.06 + 0.03 * smoothstep(-0.05, 0.2, p.z)
+		"chest":
+			# Se apaga hacia el cuello (si no, sube hasta la barbilla).
+			return 0.045 * (1.0 - smoothstep(J.chest.y + 0.08, J.head.y, p.y))
+		"upperarm":
+			return 0.035
+		"lowerarm":
+			return 0.022
+		"upperleg":
+			return 0.06
+		"lowerleg":
+			return 0.03
+		"head":
+			# Nada: la cara proyectada va pegada al hueso y quedaría tapada.
+			return 0.0
+	return 0.0
 
 
 func _lado(p: Vector3, sx: float) -> Vector3:

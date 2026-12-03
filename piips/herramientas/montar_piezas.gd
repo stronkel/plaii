@@ -46,6 +46,7 @@ var base_n: PackedVector3Array
 var base_h: PackedInt32Array
 var base_w: PackedFloat32Array
 var base_i: PackedInt32Array
+var base_peso: PackedVector3Array  # desplazamiento de cada vértice de la base con «peso» = 1
 var rejilla := {}
 const CELDA := 0.06
 var hechas := {}  # id → {"v", "n", "i", "def"}
@@ -62,6 +63,12 @@ func _init() -> void:
 	base_h = a[Mesh.ARRAY_BONES]
 	base_w = a[Mesh.ARRAY_WEIGHTS]
 	base_i = a[Mesh.ARRAY_INDEX]
+	var formas := mi.mesh.surface_get_blend_shape_arrays(0)
+	base_peso.resize(base_v.size())
+	if formas.size() > 0:
+		var fv: PackedVector3Array = formas[0][Mesh.ARRAY_VERTEX]
+		for k in base_v.size():
+			base_peso[k] = fv[k]  # ya es la diferencia (modo relativo)
 	for k in base_v.size():
 		var c := _celda(base_v[k])
 		if not rejilla.has(c):
@@ -204,6 +211,8 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 	hs.resize(nv.size() * 4)
 	ws.resize(nv.size() * 4)
 	var empujados := 0
+	var pv := PackedVector3Array()  # forma «peso» copiada de la base
+	pv.resize(nv.size())
 	for k in nv.size():
 		var q := _cercano(nv[k])
 		var d := (nv[k] - base_v[q]).dot(base_n[q])
@@ -213,6 +222,8 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 		for w in 4:
 			hs[k * 4 + w] = base_h[q * 4 + w]
 			ws[k * 4 + w] = base_w[q * 4 + w]
+		# Pelo y gorros no engordan (van sobre la cabeza, que no cambia con el peso).
+		pv[k] = Vector3.ZERO if pr.hueco in ["pelo", "cabeza"] else base_peso[q]
 	# Vértices de la base que tapa: un rayo hacia fuera (por su normal) choca con la prenda a menos de TAPA.
 	var tapado := PackedByteArray()
 	tapado.resize(base_v.size())
@@ -252,8 +263,19 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 	arr[Mesh.ARRAY_INDEX] = ni
 	arr[Mesh.ARRAY_BONES] = hs
 	arr[Mesh.ARRAY_WEIGHTS] = ws
+	var forma := []
+	forma.resize(Mesh.ARRAY_MAX)
+	var fv := PackedVector3Array()
+	fv.resize(nv.size())
+	var ceros := PackedVector3Array()
+	ceros.resize(nv.size())
+	for k in nv.size():
+		fv[k] = pv[k]
+	forma[Mesh.ARRAY_VERTEX] = fv
+	forma[Mesh.ARRAY_NORMAL] = nn  # mismas normales (con ceros, Compatibility oscurece al aplicarla)
 	var malla := ArrayMesh.new()
-	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	malla.add_blend_shape("peso")
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [forma])
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://piips/vinilo.gdshader")
 	mat.set_shader_parameter("atlas", tex)

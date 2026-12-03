@@ -28,9 +28,13 @@ var _barbilla: Node3D
 var _objeto: Node3D
 var _cuerpo: MeshInstance3D       # malla de la base (plaii)
 var _cuerpo_arrays: Array = []    # sus arrays originales, para esconder lo que tapa la ropa
+var _cuerpo_original: ArrayMesh
 var _prendas := {}                # hueco → MeshInstance3D
 var _piezas := {}                 # hueco → Node3D
 var _cabeza_ba: BoneAttachment3D
+var _prop: PiipProporciones
+var cuerpo := {"altura": 0.0, "peso": 0.0, "cabeza": 0.0, "cabeza_ancho": 0.0}
+var _marcas := {}                 # papel → BoneAttachment3D (posición final, tras proporciones)
 
 
 func construir(c: Dictionary) -> void:
@@ -42,9 +46,11 @@ func construir(c: Dictionary) -> void:
 		_: _montar_quaternius()
 	esqueleto = modelo.find_children("*", "Skeleton3D", true, false)[0]
 	animador = modelo.find_children("*", "AnimationPlayer", true, false)[0]
-	var prop := PiipProporciones.new()
-	prop.escalas = base.escala
-	esqueleto.add_child(prop)
+	_prop = PiipProporciones.new()
+	_prop.escalas = base.escala.duplicate()
+	esqueleto.add_child(_prop)
+	esqueleto.move_child(_prop, 0)
+	poner_cuerpo(c.get("cuerpo", {}))
 	_montar_ik()
 	_sombra()
 	await poner_postura(c.get("postura", "pie"))
@@ -156,6 +162,7 @@ func _montar_plaii() -> void:
 	var sk: Skeleton3D = modelo.find_children("*", "Skeleton3D", true, false)[0]
 	var mi: MeshInstance3D = sk.find_children("*", "MeshInstance3D", false, false)[0]
 	_cuerpo = mi
+	_cuerpo_original = mi.mesh
 	_cuerpo_arrays = mi.mesh.surface_get_arrays(0)
 	_montar_cara(sk, _tris_de_hueso(mi, sk, base.huesos.cabeza), base.huesos.cabeza)
 	for id: String in conf.get("prendas", []):
@@ -165,6 +172,72 @@ func _montar_plaii() -> void:
 			poner_prenda(id)  # pelo y gorros generados sobre el cuerpo son prendas
 		else:
 			poner_pieza(id)
+
+
+# ---------------------------------------------------------------- cuerpo (deslizadores)
+
+## Altura, peso, tamaño de cabeza y ancho de cabeza, cada uno de -1 a 1 (0 = base).
+func poner_cuerpo(c: Dictionary) -> void:
+	for k: String in c:
+		cuerpo[k] = clampf(float(c[k]), -1.0, 1.0)
+	if _prop == null or esqueleto == null:
+		return
+	var h: Dictionary = base.huesos
+	# Altura: piernas y tronco más largos (no más gruesos); la cadera sube lo que crecen las piernas.
+	var f_pierna := 1.0 + 0.18 * float(cuerpo.altura)
+	var f_tronco := 1.0 + 0.1 * float(cuerpo.altura)
+	_prop.alargar = {}
+	var largo_pierna := 0.0
+	for lado in ["l", "r"]:
+		for hueso: String in _hijos_pierna(lado):
+			_prop.alargar[hueso] = f_pierna
+			if lado == "l":
+				largo_pierna += esqueleto.get_bone_rest(esqueleto.find_bone(hueso)).origin.length()
+	for hueso: String in _tronco():
+		_prop.alargar[hueso] = f_tronco
+	_prop.desplazar = {h.cadera: Vector3(0, (f_pierna - 1.0) * largo_pierna, 0)}
+	# Cabeza: tamaño y forma (ancha y algo más baja, o estrecha y algo más alta).
+	var s := 1.0 + 0.15 * float(cuerpo.cabeza)
+	var a := float(cuerpo.cabeza_ancho)
+	_prop.escalas = base.escala.duplicate()
+	_prop.escalas[h.cabeza] = Vector3(s * (1.0 + 0.12 * a), s * (1.0 - 0.08 * a), s * (1.0 + 0.12 * a))
+	_aplicar_peso()
+
+
+## Huesos de la pierna cuyo desplazamiento respecto al padre se alarga (muslo y espinilla).
+func _hijos_pierna(lado: String) -> Array:
+	var r := []
+	var i := esqueleto.find_bone(base.huesos["pierna_" + lado])
+	for hijo in esqueleto.get_bone_children(i):  # rodilla
+		r.append(esqueleto.get_bone_name(hijo))
+		for nieto in esqueleto.get_bone_children(hijo):  # tobillo
+			r.append(esqueleto.get_bone_name(nieto))
+	return r
+
+
+func _tronco() -> Array:
+	var r := []
+	var i := esqueleto.find_bone(base.huesos.pecho)
+	while i >= 0 and esqueleto.get_bone_name(i) != base.huesos.cadera:
+		r.append(esqueleto.get_bone_name(i))
+		i = esqueleto.get_bone_parent(i)
+	return r
+
+
+## Peso: forma de mezcla «peso» del cuerpo y de cada prenda (1 = gordito; negativo = delgado).
+func _aplicar_peso() -> void:
+	var p := float(cuerpo.peso)
+	var valor := p if p >= 0.0 else p * 0.85
+	var mallas := []
+	if _cuerpo:
+		mallas.append(_cuerpo)
+	for hueco: String in _prendas:
+		if is_instance_valid(_prendas[hueco]):
+			mallas.append(_prendas[hueco])
+	for mi: MeshInstance3D in mallas:
+		var i := mi.find_blend_shape_by_name("peso")
+		if i >= 0:
+			mi.set_blend_shape_value(i, valor)
 
 
 # ---------------------------------------------------------------- ropa y piezas (base plaii)
@@ -205,7 +278,7 @@ func _esconder_tapado() -> void:
 	for mi: MeshInstance3D in vivas:
 		for t: int in mi.get_meta("original").get_meta("cubre", PackedInt32Array()):
 			fuera[t] = true
-	_cuerpo.mesh = _sin_triangulos(_cuerpo_arrays, fuera, _cuerpo.mesh.surface_get_material(0))
+	_cuerpo.mesh = _sin_triangulos(_cuerpo_arrays, fuera, _cuerpo.mesh.surface_get_material(0), _cuerpo_original)
 	for mi: MeshInstance3D in vivas:
 		var orig: ArrayMesh = mi.get_meta("original")
 		var tapados := {}
@@ -216,10 +289,11 @@ func _esconder_tapado() -> void:
 		if tapados.is_empty():
 			mi.mesh = orig
 		else:
-			mi.mesh = _sin_triangulos(orig.surface_get_arrays(0), tapados, orig.surface_get_material(0))
+			mi.mesh = _sin_triangulos(orig.surface_get_arrays(0), tapados, orig.surface_get_material(0), orig)
+	_aplicar_peso()
 
 
-func _sin_triangulos(arrays: Array, fuera: Dictionary, mat: Material) -> ArrayMesh:
+func _sin_triangulos(arrays: Array, fuera: Dictionary, mat: Material, formas_de: ArrayMesh = null) -> ArrayMesh:
 	var a := arrays.duplicate()
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var quedan := PackedInt32Array()
@@ -228,7 +302,12 @@ func _sin_triangulos(arrays: Array, fuera: Dictionary, mat: Material) -> ArrayMe
 			quedan.append(idx[t * 3]); quedan.append(idx[t * 3 + 1]); quedan.append(idx[t * 3 + 2])
 	a[Mesh.ARRAY_INDEX] = quedan
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var formas := []
+	if formas_de:
+		for i in formas_de.get_blend_shape_count():
+			m.add_blend_shape(formas_de.get_blend_shape_name(i))
+		formas = formas_de.surface_get_blend_shape_arrays(0)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, formas)
 	m.surface_set_material(0, mat)
 	return m
 
@@ -508,9 +587,14 @@ func _montar_ik() -> void:
 		_objetivos[lado] = [obj, polo]
 
 
+## Posición final de un hueso (después de animación y proporciones), por su papel.
 func _pos(papel: String) -> Vector3:
-	var i := esqueleto.find_bone(base.huesos[papel])
-	return esqueleto.global_transform * esqueleto.get_bone_global_pose(i).origin
+	if not _marcas.has(papel):
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = base.huesos[papel]
+		esqueleto.add_child(ba)
+		_marcas[papel] = ba
+	return _marcas[papel].global_position
 
 
 func poner_postura(nombre: String) -> void:
