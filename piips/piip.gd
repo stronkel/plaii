@@ -26,6 +26,11 @@ var _ik: Dictionary = {}          # "l"/"r" → TwoBoneIK3D
 var _objetivos: Dictionary = {}   # "l"/"r" → [objetivo, polo]
 var _barbilla: Node3D
 var _objeto: Node3D
+var _cuerpo: MeshInstance3D       # malla de la base (plaii)
+var _cuerpo_arrays: Array = []    # sus arrays originales, para esconder lo que tapa la ropa
+var _prendas := {}                # hueco → MeshInstance3D
+var _piezas := {}                 # hueco → Node3D
+var _cabeza_ba: BoneAttachment3D
 
 
 func construir(c: Dictionary) -> void:
@@ -150,7 +155,94 @@ func _montar_plaii() -> void:
 	add_child(modelo)
 	var sk: Skeleton3D = modelo.find_children("*", "Skeleton3D", true, false)[0]
 	var mi: MeshInstance3D = sk.find_children("*", "MeshInstance3D", false, false)[0]
+	_cuerpo = mi
+	_cuerpo_arrays = mi.mesh.surface_get_arrays(0)
 	_montar_cara(sk, _tris_de_hueso(mi, sk, base.huesos.cabeza), base.huesos.cabeza)
+	for id: String in conf.get("prendas", []):
+		poner_prenda(id)
+	for id: String in conf.get("piezas", []):
+		poner_pieza(id)
+
+
+# ---------------------------------------------------------------- ropa y piezas (base plaii)
+
+## Pone una prenda (res://piips/piezas/<id>.res); sustituye a la que hubiera en su hueco.
+func poner_prenda(id: String) -> void:
+	var malla: ArrayMesh = load("res://piips/piezas/%s.res" % id)
+	var hueco: String = malla.get_meta("hueco", id)
+	quitar_prenda(hueco)
+	var mi := MeshInstance3D.new()
+	mi.name = "Prenda_" + id
+	mi.mesh = malla
+	mi.skin = _cuerpo.skin
+	_cuerpo.get_parent().add_child(mi)
+	mi.skeleton = NodePath("..")
+	_prendas[hueco] = mi
+	_esconder_tapado()
+
+
+func quitar_prenda(hueco: String) -> void:
+	if _prendas.has(hueco):
+		_prendas[hueco].queue_free()
+		_prendas.erase(hueco)
+		_esconder_tapado()
+
+
+## La base sin los triángulos que tapa la ropa puesta (así la piel no asoma).
+func _esconder_tapado() -> void:
+	var fuera := {}
+	for hueco: String in _prendas:
+		var mi: MeshInstance3D = _prendas[hueco]
+		if not is_instance_valid(mi) or mi.is_queued_for_deletion():
+			continue
+		for t: int in mi.mesh.get_meta("cubre", PackedInt32Array()):
+			fuera[t] = true
+	var a := _cuerpo_arrays.duplicate()
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var quedan := PackedInt32Array()
+	for t in idx.size() / 3:
+		if not fuera.has(t):
+			quedan.append(idx[t * 3]); quedan.append(idx[t * 3 + 1]); quedan.append(idx[t * 3 + 2])
+	a[Mesh.ARRAY_INDEX] = quedan
+	var mat := _cuerpo.mesh.surface_get_material(0)
+	var nueva := ArrayMesh.new()
+	nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	nueva.surface_set_material(0, mat)
+	_cuerpo.mesh = nueva
+
+
+## Pone una pieza rígida de la cabeza (res://piips/piezas/<id>.tscn).
+func poner_pieza(id: String) -> void:
+	var n: Node3D = load("res://piips/piezas/%s.tscn" % id).instantiate()
+	var hueco: String = n.get_meta("hueco", id)
+	if _piezas.has(hueco):
+		_piezas[hueco].free()
+	if _cabeza_ba == null:
+		_cabeza_ba = BoneAttachment3D.new()
+		_cabeza_ba.bone_name = base.huesos.cabeza
+		esqueleto_de(modelo).add_child(_cabeza_ba)
+	_cabeza_ba.add_child(n)
+	_piezas[hueco] = n
+	_cortar_pelo()
+
+
+## Con gorro, el pelo se corta por encima de su borde (en el espacio del hueso de la cabeza).
+func _cortar_pelo() -> void:
+	if not _piezas.has("pelo"):
+		return
+	var pelo: MeshInstance3D = _piezas.pelo.get_node("Malla")
+	var corte := 1000000.0
+	for hueco: String in _piezas:
+		if _piezas[hueco].has_meta("corte_pelo"):
+			var en_hueso := Vector3(0, float(_piezas[hueco].get_meta("corte_pelo")), 0)
+			corte = (pelo.transform.affine_inverse() * en_hueso).y
+	var mat: ShaderMaterial = pelo.mesh.surface_get_material(0).duplicate()
+	mat.set_shader_parameter("corte_y", corte)
+	pelo.material_override = mat
+
+
+func esqueleto_de(n: Node) -> Skeleton3D:
+	return n.find_children("*", "Skeleton3D", true, false)[0]
 
 
 ## Triángulos (en espacio del esqueleto) cuyos tres vértices mueve sobre todo un hueso.
