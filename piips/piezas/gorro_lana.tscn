@@ -65,11 +65,11 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_r3run")
 
-[node name="gorro_lana" type="Node3D" unique_id=1629589565]
+[node name="gorro_lana" type="Node3D" unique_id=1424903501]
 metadata/hueco = "cabeza"
-metadata/corte_pelo = 0.5032182
+metadata/corte_pelo = 0.5202681
 
-[node name="Malla" type="MeshInstance3D" parent="." unique_id=1821187041]
-transform = Transform3D(0.41534182, 0, -9.90252e-08, 0, 0.32396665, 0, 9.90252e-08, 0, 0.41534182, 0.0042468174, 0.72711885, -0.009662057)
+[node name="Malla" type="MeshInstance3D" parent="." unique_id=27124185]
+transform = Transform3D(0.47179607, 0, -1.1248494e-07, 0, 0.3491291, 0, 1.1248494e-07, 0, 0.47179607, 0.0049341186, 0.7655319, -0.008853679)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_xa67w")

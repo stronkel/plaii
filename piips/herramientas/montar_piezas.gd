@@ -32,8 +32,8 @@ const ALTURA_PIES := 0.17
 
 # Piezas rígidas en la cabeza: ancho respecto al cráneo, dónde va su borde y dónde se corta el pelo.
 const RIGIDAS := {
-	"pelo_revuelto.glb": {"id": "pelo_revuelto", "hueco": "pelo", "ancho": 1.24, "arriba": 0.06, "atras": -0.01},
-	"gorro_lana.glb": {"id": "gorro_lana", "hueco": "cabeza", "ancho": 1.03, "borde": 0.47, "aplastar": 0.78, "corta_pelo": true},
+	"pelo_revuelto.glb": {"id": "pelo_revuelto", "hueco": "pelo", "ajuste": "hueco", "holgura": 0.97, "arriba": 0.01, "atras": 0.0, "abrir_cara": true},
+	"gorro_lana.glb": {"id": "gorro_lana", "hueco": "cabeza", "ancho": 1.17, "borde": 0.45, "aplastar": 0.74, "corta_pelo": true},
 }
 
 var base_v: PackedVector3Array
@@ -281,10 +281,24 @@ func _rigida(archivo: String, conf: Dictionary, cab: AABB, sk: Skeleton3D) -> vo
 	var glb: Node3D = load(FUENTES + archivo).instantiate()
 	var src: MeshInstance3D = glb.find_children("*", "MeshInstance3D", true, false)[0]
 	var caja: AABB = src.transform * src.mesh.get_aabb()
-	var s: float = cab.size.x * float(conf.ancho) / caja.size.x
-	var sy: float = s * float(conf.get("aplastar", 1.0))  # aplastar en Y (gorro menos alto)
 	var centro_x := cab.get_center().x
 	var centro_z := cab.get_center().z - cab.size.z * float(conf.get("atras", 0.0))
+	if conf.get("ajuste", "") == "hueco":
+		# Pelucas: se ajusta el hueco interior (donde entra la cabeza) al cráneo, no el contorno de las puntas.
+		var hueco := _hueco_interior(src)
+		var sx: float = cab.size.x * float(conf.holgura) / hueco.size.x
+		var sz: float = cab.size.z * float(conf.holgura) / hueco.size.z
+		var sy2: float = (sx + sz) * 0.5
+		var pos2 := Vector3(centro_x - hueco.get_center().x * sx, 0, centro_z - hueco.get_center().z * sz)
+		pos2.y = cab.end.y + cab.size.y * float(conf.get("arriba", 0.0)) - hueco.end.y * sy2
+		print("  hueco de ", conf.id, ": ", hueco, " escala ", Vector3(sx, sy2, sz))
+		if conf.get("abrir_cara", false):
+			_abrir_cara(src, hueco)
+		_guardar_rigida(conf, Transform3D(Basis.from_scale(Vector3(sx, sy2, sz)), pos2) * src.transform, src, cab, sk, pos2.y + hueco.position.y * sy2)
+		glb.free()
+		return
+	var s: float = cab.size.x * float(conf.ancho) / caja.size.x
+	var sy: float = s * float(conf.get("aplastar", 1.0))  # aplastar en Y (gorro menos alto)
 	var pos := Vector3(centro_x - caja.get_center().x * s, 0, centro_z - caja.get_center().z * s)
 	if conf.has("borde"):
 		# El borde de abajo queda a esa fracción de la altura del cráneo (desde arriba).
@@ -292,6 +306,11 @@ func _rigida(archivo: String, conf: Dictionary, cab: AABB, sk: Skeleton3D) -> vo
 	else:
 		pos.y = cab.end.y + cab.size.y * float(conf.get("arriba", 0.0)) - caja.end.y * sy
 	var en_esqueleto := Transform3D(Basis.from_scale(Vector3(s, sy, s)), pos) * src.transform
+	_guardar_rigida(conf, en_esqueleto, src, cab, sk, pos.y + caja.position.y * sy)
+	glb.free()
+
+
+func _guardar_rigida(conf: Dictionary, en_esqueleto: Transform3D, src: MeshInstance3D, cab: AABB, sk: Skeleton3D, borde_y: float) -> void:
 	var hueso := sk.find_bone("head")
 	var raiz := Node3D.new()
 	raiz.name = conf.id
@@ -312,10 +331,69 @@ func _rigida(archivo: String, conf: Dictionary, cab: AABB, sk: Skeleton3D) -> vo
 	mi.owner = raiz
 	if conf.get("corta_pelo", false):
 		# Altura (en espacio del hueso de la cabeza) por encima de la cual se corta el pelo.
-		var borde_esq := pos.y + caja.position.y * sy + cab.size.y * 0.06
+		var borde_esq := borde_y + cab.size.y * 0.06
 		raiz.set_meta("corte_pelo", (sk.get_bone_global_rest(hueso).affine_inverse() * Vector3(0, borde_esq, 0)).y)
 	var ps := PackedScene.new()
 	ps.pack(raiz)
 	var ruta: String = SALIDA + conf.id + ".tscn"
-	print("pieza ", conf.id, ": escala ", snappedf(s, 0.001), " → ", ruta, " err=", ResourceSaver.save(ps, ruta))
-	glb.free()
+	print("pieza ", conf.id, " → ", ruta, " err=", ResourceSaver.save(ps, ruta))
+
+
+## Quita el pelo de delante por debajo de la mandíbula (la IA cierra el hueco de la cara por abajo
+## y queda un anillo bajo la barbilla). Las patillas, a los lados, se quedan.
+func _abrir_cara(src: MeshInstance3D, hueco: AABB) -> void:
+	var a := src.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var c := hueco.get_center()
+	var quedan := PackedInt32Array()
+	var quitados := 0
+	for t in idx.size() / 3:
+		var cen := src.transform * ((v[idx[t * 3]] + v[idx[t * 3 + 1]] + v[idx[t * 3 + 2]]) / 3.0)
+		var delante := cen.z > c.z + hueco.size.z * 0.05
+		var abajo := cen.y < c.y - hueco.size.y * 0.12
+		var centro := absf(cen.x - c.x) < hueco.size.x * 0.4
+		if delante and abajo and centro:
+			quitados += 1
+			continue
+		quedan.append(idx[t * 3]); quedan.append(idx[t * 3 + 1]); quedan.append(idx[t * 3 + 2])
+	a[Mesh.ARRAY_INDEX] = quedan
+	var mat := src.mesh.surface_get_material(0)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, mat)
+	src.mesh = m
+	print("  ", quitados, " triángulos quitados bajo la barbilla")
+
+
+## Caja del hueco interior de una peluca: desde el centro, en muchas direcciones (menos hacia abajo),
+## el vértice más cercano dentro de un cono de 5°; se toman los percentiles 5–95 (sin puntas sueltas).
+func _hueco_interior(src: MeshInstance3D) -> AABB:
+	var v: PackedVector3Array = src.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var c := src.mesh.get_aabb().get_center()
+	var dirs := PackedVector3Array()
+	var radios := PackedFloat32Array()
+	for k in v.size():
+		var d := v[k] - c
+		radios.append(d.length())
+		dirs.append(d.normalized())
+	var cono := cos(deg_to_rad(5.0))
+	var xs := []
+	var ys := []
+	var zs := []
+	for el in range(-30, 85, 8):
+		for az in range(-180, 180, 8):
+			var e := deg_to_rad(el)
+			var a := deg_to_rad(az)
+			var dir := Vector3(cos(e) * sin(a), sin(e), cos(e) * cos(a))
+			var mejor := -1
+			for k in v.size():
+				if dirs[k].dot(dir) > cono and (mejor < 0 or radios[k] < radios[mejor]):
+					mejor = k
+			if mejor >= 0:
+				var p := src.transform * v[mejor]
+				xs.append(p.x); ys.append(p.y); zs.append(p.z)
+	xs.sort(); ys.sort(); zs.sort()
+	var lo := Vector3(xs[xs.size() * 5 / 100], ys[ys.size() * 5 / 100], zs[zs.size() * 5 / 100])
+	var hi := Vector3(xs[xs.size() * 95 / 100], ys[ys.size() * 95 / 100], zs[zs.size() * 95 / 100])
+	return AABB(lo, hi - lo)
