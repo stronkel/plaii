@@ -435,7 +435,7 @@ func poner_postura(nombre: String) -> void:
 			cara = ["brillo", "abierta"]
 		"victoria":
 			for lado in ["l", "r"]:
-				objetivos[lado] = _brazo(hombro[lado], largo[lado], fuera[lado], Vector3(0.3, 1.0, 0.1), 1.0, Vector3(1.0, 0.0, -0.4))
+				objetivos[lado] = _brazo(hombro[lado], largo[lado], fuera[lado], Vector3(0.62, 0.78, 0.12), 0.97, Vector3(1.0, -0.2, -0.4))
 			cara = ["felices", "abierta"]
 		"pensando":
 			var b: Vector3 = _barbilla.global_position + delante * largo.r * 0.12 - arriba * largo.r * 0.05

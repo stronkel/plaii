@@ -251,7 +251,10 @@ func _candidatos(sk: Skeleton3D, p: Vector3) -> Array:
 		var hombro := _lado(J.upperarm, sx)
 		# Por debajo del codo hay hueco entre brazo y tronco: todo lo que queda fuera es brazo.
 		var fuera := absf(p.x) > 0.42 and p.y < J.lowerarm.y
-		if fuera or (d_brazo < 0.0 and (p.y < hombro.y - 0.04 or absf(p.x) > absf(hombro.x))):
+		# La parte alta del hombro (por encima del eje y hacia dentro) va con el pecho:
+		# sin clavícula, si sigue al brazo se hunde al levantarlo.
+		var techo_hombro := p.y > hombro.y + 0.02 and absf(p.x) < absf(hombro.x) + 0.06
+		if fuera or (not techo_hombro and d_brazo < 0.0 and (p.y < hombro.y - 0.04 or absf(p.x) > absf(hombro.x))):
 			var l := ["upperarm." + lado, "lowerarm." + lado, "wrist." + lado, "hand." + lado]
 			if p.y > J.upperarm.y - 0.12:
 				l.append("chest")
