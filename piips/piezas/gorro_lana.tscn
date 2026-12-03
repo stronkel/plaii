@@ -28,6 +28,7 @@ shader_parameter/saturacion = 0.9
 shader_parameter/envolver = null
 shader_parameter/satinado = null
 shader_parameter/borde = null
+shader_parameter/especular = null
 shader_parameter/color_sombra = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_r3run"]
@@ -64,11 +65,11 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_r3run")
 
-[node name="gorro_lana" type="Node3D" unique_id=1688153648]
+[node name="gorro_lana" type="Node3D" unique_id=1629589565]
 metadata/hueco = "cabeza"
-metadata/corte_pelo = 0.545843
+metadata/corte_pelo = 0.5032182
 
-[node name="Malla" type="MeshInstance3D" parent="." unique_id=712815400]
-transform = Transform3D(0.41534182, 0, -9.90252e-08, 0, 0.41534188, 0, 9.90252e-08, 0, 0.41534182, 0.0042468174, 0.847322, -0.009662057)
+[node name="Malla" type="MeshInstance3D" parent="." unique_id=1821187041]
+transform = Transform3D(0.41534182, 0, -9.90252e-08, 0, 0.32396665, 0, 9.90252e-08, 0, 0.41534182, 0.0042468174, 0.72711885, -0.009662057)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_xa67w")

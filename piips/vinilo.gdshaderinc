@@ -36,6 +36,7 @@ uniform float saturacion : hint_range(0.0, 1.5) = 1.0;
 uniform float envolver : hint_range(0.0, 1.0) = 0.3;  // cuánto «da la vuelta» la luz
 uniform float satinado : hint_range(0.0, 1.0) = 0.1; // fuerza del brillo
 uniform float borde : hint_range(0.0, 1.0) = 0.18;
+uniform float especular : hint_range(0.0, 1.0) = 0.25; // brillo y borde de luz: bajo = mate
 uniform vec4 color_sombra : source_color = vec4(0.86, 0.80, 0.92, 1.0); // sombras lilas, nunca negras
 
 vec3 tinte(vec3 c, vec2 cel, vec2 objetivo, vec4 nuevo, vec4 ref) {
@@ -75,7 +76,7 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 #endif
-	ROUGHNESS = 0.55;
+	ROUGHNESS = 0.8;
 	METALLIC = 0.0;
 }
 
@@ -86,8 +87,8 @@ void light() {
 	vec3 luz = LIGHT_COLOR * ATTENUATION / PI;
 	DIFFUSE_LIGHT += luz * mix(color_sombra.rgb * 0.22, vec3(1.0), d);
 	vec3 h = normalize(LIGHT + VIEW);
-	float esp = pow(max(dot(NORMAL, h), 0.0), 28.0);
-	SPECULAR_LIGHT += luz * esp * satinado * PI;
+	float esp = pow(max(dot(NORMAL, h), 0.0), 12.0);
+	SPECULAR_LIGHT += luz * esp * satinado * especular * PI;
 	float r = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
-	SPECULAR_LIGHT += luz * r * borde * max(ndl + 0.4, 0.0);
+	SPECULAR_LIGHT += luz * r * borde * especular * max(ndl + 0.4, 0.0);
 }

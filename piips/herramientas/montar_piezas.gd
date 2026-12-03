@@ -32,8 +32,8 @@ const ALTURA_PIES := 0.17
 
 # Piezas rígidas en la cabeza: ancho respecto al cráneo, dónde va su borde y dónde se corta el pelo.
 const RIGIDAS := {
-	"pelo_revuelto.glb": {"id": "pelo_revuelto", "hueco": "pelo", "ancho": 1.24, "arriba": 0.06, "atras": 0.05},
-	"gorro_lana.glb": {"id": "gorro_lana", "hueco": "cabeza", "ancho": 1.03, "borde": 0.42, "corta_pelo": true},
+	"pelo_revuelto.glb": {"id": "pelo_revuelto", "hueco": "pelo", "ancho": 1.24, "arriba": 0.06, "atras": -0.01},
+	"gorro_lana.glb": {"id": "gorro_lana", "hueco": "cabeza", "ancho": 1.03, "borde": 0.47, "aplastar": 0.78, "corta_pelo": true},
 }
 
 var base_v: PackedVector3Array
@@ -282,15 +282,16 @@ func _rigida(archivo: String, conf: Dictionary, cab: AABB, sk: Skeleton3D) -> vo
 	var src: MeshInstance3D = glb.find_children("*", "MeshInstance3D", true, false)[0]
 	var caja: AABB = src.transform * src.mesh.get_aabb()
 	var s: float = cab.size.x * float(conf.ancho) / caja.size.x
+	var sy: float = s * float(conf.get("aplastar", 1.0))  # aplastar en Y (gorro menos alto)
 	var centro_x := cab.get_center().x
 	var centro_z := cab.get_center().z - cab.size.z * float(conf.get("atras", 0.0))
 	var pos := Vector3(centro_x - caja.get_center().x * s, 0, centro_z - caja.get_center().z * s)
 	if conf.has("borde"):
 		# El borde de abajo queda a esa fracción de la altura del cráneo (desde arriba).
-		pos.y = cab.end.y - cab.size.y * float(conf.borde) - caja.position.y * s
+		pos.y = cab.end.y - cab.size.y * float(conf.borde) - caja.position.y * sy
 	else:
-		pos.y = cab.end.y + cab.size.y * float(conf.get("arriba", 0.0)) - caja.end.y * s
-	var en_esqueleto := Transform3D(Basis.from_scale(Vector3.ONE * s), pos) * src.transform
+		pos.y = cab.end.y + cab.size.y * float(conf.get("arriba", 0.0)) - caja.end.y * sy
+	var en_esqueleto := Transform3D(Basis.from_scale(Vector3(s, sy, s)), pos) * src.transform
 	var hueso := sk.find_bone("head")
 	var raiz := Node3D.new()
 	raiz.name = conf.id
@@ -311,7 +312,7 @@ func _rigida(archivo: String, conf: Dictionary, cab: AABB, sk: Skeleton3D) -> vo
 	mi.owner = raiz
 	if conf.get("corta_pelo", false):
 		# Altura (en espacio del hueso de la cabeza) por encima de la cual se corta el pelo.
-		var borde_esq := pos.y + caja.position.y * s + cab.size.y * 0.06
+		var borde_esq := pos.y + caja.position.y * sy + cab.size.y * 0.06
 		raiz.set_meta("corte_pelo", (sk.get_bone_global_rest(hueso).affine_inverse() * Vector3(0, borde_esq, 0)).y)
 	var ps := PackedScene.new()
 	ps.pack(raiz)

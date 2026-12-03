@@ -28,6 +28,7 @@ shader_parameter/saturacion = 0.9
 shader_parameter/envolver = null
 shader_parameter/satinado = null
 shader_parameter/borde = null
+shader_parameter/especular = null
 shader_parameter/color_sombra = null
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_fbfwn"]
@@ -64,10 +65,10 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_fbfwn")
 
-[node name="pelo_revuelto" type="Node3D" unique_id=1641991137]
+[node name="pelo_revuelto" type="Node3D" unique_id=2030172456]
 metadata/hueco = "pelo"
 
-[node name="Malla" type="MeshInstance3D" parent="." unique_id=627104816]
-transform = Transform3D(0.50547767, 0, -1.2051525e-07, 0, 0.5054777, 0, 1.2051525e-07, 0, 0.50547767, 0.010015145, 0.41212153, -0.04759851)
+[node name="Malla" type="MeshInstance3D" parent="." unique_id=807472742]
+transform = Transform3D(0.50547767, 0, -1.2051525e-07, 0, 0.5054777, 0, 1.2051525e-07, 0, 0.50547767, 0.010015134, 0.41212153, 0.0006189851)
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_jb6eu")

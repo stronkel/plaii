@@ -24,7 +24,8 @@ func _init(fondo := Color("#efe4d4"), suelo_color := Color("#d9c9b3"), con_suelo
 	sol.light_energy = 0.9
 	sol.rotation_degrees = Vector3(-45, -30, 0)
 	sol.shadow_enabled = true
-	sol.shadow_blur = 3.0
+	sol.shadow_blur = 7.0
+	sol.shadow_opacity = 0.55
 	sol.shadow_bias = 0.08
 	sol.shadow_normal_bias = 3.0
 	sol.directional_shadow_max_distance = 14.0
