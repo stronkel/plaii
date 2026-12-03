@@ -7,7 +7,13 @@ const COMBOS := [
 	{"prendas": ["camiseta_amarilla", "peto_vaquero"], "piezas": ["pelo_revuelto"]},
 	{"prendas": ["camiseta_amarilla", "peto_vaquero"], "piezas": ["pelo_revuelto", "gorro_lana"]},
 ]
-const VISTAS := [Vector3(0, 0.1, -1), Vector3(0.4, -0.35, -1), Vector3(1, -0.2, -0.2), Vector3(0.3, -0.4, 1), Vector3(-0.2, -0.9, 0.4)]
+# [dirección, centro, distancia]; las dos últimas, de cerca y desde abajo hacia la nuca.
+const VISTAS := [
+	[Vector3(0, 0.1, -1), Vector3(0, 1.05, 0), 3.2], [Vector3(0.4, -0.35, -1), Vector3(0, 1.05, 0), 3.2],
+	[Vector3(1, -0.2, -0.2), Vector3(0, 1.05, 0), 3.2], [Vector3(0.3, -0.4, 1), Vector3(0, 1.05, 0), 3.2],
+	[Vector3(-0.2, -0.9, 0.4), Vector3(0, 1.05, 0), 3.2],
+	[Vector3(0, -1, -0.5), Vector3(0, 1.2, -0.1), 1.3], [Vector3(0.5, -1, -0.35), Vector3(0, 1.2, -0.1), 1.3],
+]
 
 func _ready() -> void:
 	OS.low_processor_usage_mode = false
@@ -22,8 +28,8 @@ func _ready() -> void:
 		await p.construir(COMBOS[f].merged({"base": "plaii"}))
 		for i in 3: await get_tree().process_frame
 		for c in VISTAS.size():
-			var centro := Vector3(0, 1.05, 0)
-			cam.position = centro + VISTAS[c].normalized() * 3.2
+			var centro: Vector3 = VISTAS[c][1]
+			cam.position = centro + (VISTAS[c][0] as Vector3).normalized() * float(VISTAS[c][2])
 			cam.look_at(centro)
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw

@@ -17,6 +17,7 @@ const FUENTES := "res://piips/fuentes/plaii/piezas/"
 const SALIDA := "res://piips/piezas/"
 const SUBIR := 1.0
 const DESPEGUE := 0.008   # separación mínima de una prenda sobre la piel
+const CEÑIDO := 0.015     # separación máxima del borde bajo del pelo sobre la piel (con «ceñir»)
 const TAPA := 0.05        # una prenda a menos de esto tapa el vértice de la base
 
 # Trajes completos: archivo → prendas que salen de él.
@@ -29,7 +30,7 @@ const TRAJES := {
 	],
 	# Pelo y gorro generados sobre el Piip: se ajusta su cabeza a la de la base.
 	"piip_pelo_revuelto.glb": [
-		{"id": "pelo_revuelto", "hueco": "pelo", "tono": [5.0, 32.0], "val_max": 0.55, "sat_min": 0.5, "y_min": 1.17},
+		{"id": "pelo_revuelto", "hueco": "pelo", "tono": [5.0, 32.0], "val_max": 0.55, "sat_min": 0.5, "y_min": 1.17, "ceñir": [1.36, 1.2]},
 	],
 	"piip_gorro_lana.glb": [
 		{"id": "gorro_lana", "hueco": "cabeza", "tono": [30.0, 48.0], "val_min": 0.5, "sat_min": 0.6, "y_min": 1.0, "tapa_pelo": true, "subir": 0.07},
@@ -240,6 +241,11 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 		if d < DESPEGUE:
 			nv[k] += base_n[q] * (DESPEGUE - d)
 			empujados += 1
+		elif pr.has("ceñir") and d > CEÑIDO and nv[k].y < float(pr.ceñir[0]):
+			# La parte baja del pelo se arrima a la cabeza: si cuelga separada, desde abajo
+			# se ve el fondo entre el pelo y la nuca.
+			var f := clampf((float(pr.ceñir[0]) - nv[k].y) / (float(pr.ceñir[0]) - float(pr.ceñir[1])), 0.0, 1.0)
+			nv[k] -= base_n[q] * (d - CEÑIDO) * f * f * (3.0 - 2.0 * f)
 		for w in 4:
 			hs[k * 4 + w] = base_h[q * 4 + w]
 			ws[k * 4 + w] = base_w[q * 4 + w]
@@ -301,7 +307,8 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 	malla.add_blend_shape("peso")
 	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [forma])
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://piips/vinilo.gdshader")
+	# Doble cara: las prendas son cáscaras abiertas (pelo, bajos, mangas) y por dentro se verían huecas.
+	mat.shader = load("res://piips/vinilo_doble.gdshader")
 	mat.set_shader_parameter("atlas", tex)
 	mat.set_shader_parameter("aplanar", 0.0)
 	mat.set_shader_parameter("saturacion", 0.9)
