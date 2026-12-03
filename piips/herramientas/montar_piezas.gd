@@ -339,6 +339,49 @@ func _cercano(p: Vector3) -> int:
 
 ## Para cada gorro y cada peinado: qué triángulos del pelo quedan debajo del gorro (se esconden al
 ## llevar los dos; asoma solo lo que sobresale). Se guarda en el gorro como «cubre_<peinado>».
+const SECTORES_ALA := 48
+const MARGEN_ALA := 0.02  # el pelo se esconde desde 2 cm por encima del borde inferior del gorro
+
+
+func _centro_xz(v: PackedVector3Array) -> Vector2:
+	var caja := AABB(v[0], Vector3.ZERO)
+	for p in v:
+		caja = caja.expand(p)
+	var c := caja.get_center()
+	return Vector2(c.x, c.z)
+
+
+## Altura del borde inferior del gorro en cada sector alrededor de la cabeza (suavizada).
+func _borde_gorro(v: PackedVector3Array) -> PackedFloat32Array:
+	var c := _centro_xz(v)
+	var b := PackedFloat32Array()
+	b.resize(SECTORES_ALA)
+	b.fill(INF)
+	for p in v:
+		var s := _sector(Vector2(p.x - c.x, p.z - c.y))
+		b[s] = minf(b[s], p.y)
+	var r := PackedFloat32Array()
+	r.resize(SECTORES_ALA)
+	for s in SECTORES_ALA:
+		var suma := 0.0
+		var n := 0
+		for o in [-1, 0, 1]:
+			var y := b[(s + o + SECTORES_ALA) % SECTORES_ALA]
+			if y < INF:
+				suma += y
+				n += 1
+		r[s] = suma / n if n > 0 else 0.0
+	return r
+
+
+func _sector(d: Vector2) -> int:
+	return int(fposmod(d.angle(), TAU) / TAU * SECTORES_ALA) % SECTORES_ALA
+
+
+func _borde_en(borde: PackedFloat32Array, d: Vector2) -> float:
+	return borde[_sector(d)]
+
+
 func _gorros_sobre_pelo() -> void:
 	for g: String in hechas:
 		if not hechas[g].def.get("tapa_pelo", false):
@@ -379,6 +422,19 @@ func _gorros_sobre_pelo() -> void:
 						if hecho: break
 					if hecho: break
 				tapado[k] = 1 if hecho else 0
+			# Por detrás y por los lados manda la línea del borde del gorro: por encima se esconde todo,
+			# por debajo nada (si no, el pelo bajo el ala sale a trozos). Por delante se mantiene
+			# lo de los rayos, para que el flequillo no tape los ojos.
+			var borde := _borde_gorro(gv)
+			var centro := _centro_xz(gv)
+			for k in hv.size():
+				var d := Vector2(hv[k].x - centro.x, hv[k].z - centro.y)
+				var delante := d.y > 0.0 and absf(d.angle_to(Vector2(0, 1))) < deg_to_rad(55.0)
+				var bajo_ala := hv[k].y < _borde_en(borde, d) + MARGEN_ALA
+				if not bajo_ala:
+					tapado[k] = 1
+				elif not delante:
+					tapado[k] = 0
 			var cubre := PackedInt32Array()
 			for t in hi.size() / 3:
 				if tapado[hi[t * 3]] and tapado[hi[t * 3 + 1]] and tapado[hi[t * 3 + 2]]:
