@@ -21,6 +21,10 @@ uniform vec4 color_3 : source_color = vec4(1.0);
 uniform vec4 ref_3 : source_color = vec4(1.0);
 // 0 = degradado del paquete; 1 = color liso (el del centro de la celda).
 uniform float aplanar : hint_range(0.0, 1.0) = 0.7;
+// Máscara de piel (blanco = piel): la piel se pinta de color_piel conservando la luz de la textura.
+uniform sampler2D mascara_piel : hint_default_black, filter_linear;
+uniform bool usar_mascara = false;
+uniform vec4 color_piel : source_color = vec4(0.91, 0.71, 0.56, 1.0);
 uniform float saturacion : hint_range(0.0, 1.5) = 1.0;
 uniform float envolver : hint_range(0.0, 1.0) = 0.5;  // cuánto «da la vuelta» la luz
 uniform float satinado : hint_range(0.0, 1.0) = 0.18; // fuerza del brillo
@@ -51,6 +55,10 @@ void fragment() {
 		c = COLOR.rgb;
 	}
 	float gris = dot(c, vec3(0.299, 0.587, 0.114));
+	if (usar_mascara) {
+		c = mix(c, color_piel.rgb, texture(mascara_piel, UV).r);
+		gris = dot(c, vec3(0.299, 0.587, 0.114));
+	}
 	ALBEDO = mix(vec3(gris), c, saturacion);
 	ROUGHNESS = 0.55;
 	METALLIC = 0.0;

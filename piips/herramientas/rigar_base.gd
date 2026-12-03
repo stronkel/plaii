@@ -16,22 +16,25 @@ const SALIDA := "res://piips/fuentes/plaii/piip_base_rig.scn"
 const SUBIR := 1.0  # la malla va de y=-1 a y=0,97: se sube para que los pies queden en 0
 
 # Articulaciones medidas en la malla (espacio de la malla, ya subida). Lado .l = +X.
-# Brazos en pose A, tal como está modelada.
+# Modelo del 3-12 (ropa interior gris), en pose T: brazos horizontales a la altura del pecho.
 const J := {
-	"hips": Vector3(0, 0.48, 0.0),
-	"spine": Vector3(0, 0.65, 0.0),
+	"hips": Vector3(0, 0.55, 0.0),
+	"spine": Vector3(0, 0.70, 0.0),
 	"chest": Vector3(0, 0.88, 0.0),
-	"head": Vector3(0, 1.10, 0.0),
-	"upperleg": Vector3(0.13, 0.42, 0.02),
-	"lowerleg": Vector3(0.13, 0.28, 0.03),
-	"foot": Vector3(0.13, 0.15, 0.0),
-	"toes": Vector3(0.13, 0.04, 0.17),
-	"upperarm": Vector3(0.27, 0.97, 0.0),
-	"lowerarm": Vector3(0.43, 0.76, 0.0),
-	"wrist": Vector3(0.52, 0.61, 0.03),
-	"hand": Vector3(0.56, 0.55, 0.04),
-	"handslot": Vector3(0.59, 0.46, 0.03),
+	"head": Vector3(0, 1.12, 0.0),
+	"upperleg": Vector3(0.13, 0.49, 0.0),
+	"lowerleg": Vector3(0.13, 0.30, 0.0),
+	"foot": Vector3(0.13, 0.14, 0.0),
+	"toes": Vector3(0.13, 0.04, 0.15),
+	"upperarm": Vector3(0.29, 0.965, 0.0),
+	"lowerarm": Vector3(0.47, 0.965, 0.0),
+	"wrist": Vector3(0.64, 0.965, 0.0),
+	"hand": Vector3(0.70, 0.965, 0.0),
+	"handslot": Vector3(0.80, 0.965, 0.0),
 }
+# Textura limpia y máscara de piel (herramientas/limpiar_piel.py).
+const TEXTURA := "res://piips/fuentes/plaii/piip_base_piel.png"
+const MASCARA := "res://piips/fuentes/plaii/piip_base_mascara.png"
 const CADENA_BRAZO := ["upperarm", "lowerarm", "wrist", "hand", "handslot"]
 
 
@@ -103,7 +106,7 @@ func _init() -> void:
 	var glb: Node3D = load(MALLA).instantiate()
 	var mi_src: MeshInstance3D = glb.find_children("*", "MeshInstance3D", true, false)[0]
 	var a := mi_src.mesh.surface_get_arrays(0)
-	var textura: Texture2D = (mi_src.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
+	var textura: Texture2D = load(TEXTURA)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	for k in v.size():
 		v[k] = mi_src.transform * v[k] + Vector3(0, SUBIR, 0)
@@ -113,8 +116,6 @@ func _init() -> void:
 	var unir := func(h: String, hasta: Vector3) -> void:
 		var i := sk.find_bone(h)
 		seg[i] = [enlace[i].origin, hasta]
-	for nombre: String in ["hips", "spine", "chest"]:
-		pass
 	unir.call("hips", J.spine)
 	unir.call("spine", J.chest)
 	unir.call("chest", J.head)
@@ -166,7 +167,10 @@ func _init() -> void:
 	mat.shader = load("res://piips/vinilo.gdshader")
 	mat.set_shader_parameter("atlas", textura)
 	mat.set_shader_parameter("aplanar", 0.0)
-	mat.set_shader_parameter("saturacion", 0.78)
+	mat.set_shader_parameter("saturacion", 0.9)
+	mat.set_shader_parameter("mascara_piel", load(MASCARA))
+	mat.set_shader_parameter("usar_mascara", true)
+	mat.set_shader_parameter("color_piel", Color("#c98d68"))
 	malla.surface_set_material(0, mat)
 
 	# --- escena ---
@@ -235,7 +239,7 @@ func _candidatos(sk: Skeleton3D, p: Vector3) -> Array:
 		return b.call(["head"])
 	# Brazo: cerca del eje del brazo (en 3D, pose A), por debajo del hombro.
 	# Radio algo mayor en la mano. Así la cara interior del brazo, pegada al tronco, va con el brazo.
-	if p.y < J.upperarm.y + 0.08:
+	if p.y < J.upperarm.y + 0.1:
 		var d_brazo := INF
 		for k in CADENA_BRAZO.size() - 1:
 			var a := _lado(J[CADENA_BRAZO[k]], sx)
