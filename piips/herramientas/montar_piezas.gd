@@ -181,23 +181,26 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 		for w in 4:
 			hs[k * 4 + w] = base_h[q * 4 + w]
 			ws[k * 4 + w] = base_w[q * 4 + w]
-	# Triángulos de la base que tapa (los tres vértices cerca de la prenda y por debajo de ella).
+	# Vértices de la base que tapa: un rayo hacia fuera (por su normal) choca con la prenda a menos de TAPA.
 	var tapado := PackedByteArray()
 	tapado.resize(base_v.size())
-	var rej_p := {}
-	for k in nv.size():
-		var c := _celda(nv[k])
-		if not rej_p.has(c):
-			rej_p[c] = PackedInt32Array()
-		rej_p[c].append(k)
+	var rej_t := {}
+	for t in ni.size() / 3:
+		var cen := (nv[ni[t * 3]] + nv[ni[t * 3 + 1]] + nv[ni[t * 3 + 2]]) / 3.0
+		var c := _celda(cen)
+		if not rej_t.has(c):
+			rej_t[c] = PackedInt32Array()
+		rej_t[c].append(t)
 	for q in base_v.size():
+		var desde := base_v[q] - base_n[q] * 0.004
 		var c := _celda(base_v[q])
 		var hecho := false
 		for dx in range(-1, 2):
 			for dy in range(-1, 2):
 				for dz in range(-1, 2):
-					for k: int in rej_p.get(c + Vector3i(dx, dy, dz), PackedInt32Array()):
-						if nv[k].distance_to(base_v[q]) < TAPA and (nv[k] - base_v[q]).dot(base_n[q]) > -0.01:
+					for t: int in rej_t.get(c + Vector3i(dx, dy, dz), PackedInt32Array()):
+						var h = Geometry3D.ray_intersects_triangle(desde, base_n[q], nv[ni[t * 3]], nv[ni[t * 3 + 1]], nv[ni[t * 3 + 2]])
+						if h != null and desde.distance_to(h) < TAPA:
 							hecho = true
 							break
 					if hecho: break

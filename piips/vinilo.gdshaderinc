@@ -33,9 +33,9 @@ uniform sampler2D mascara_piel : hint_default_black, filter_linear;
 uniform bool usar_mascara = false;
 uniform vec4 color_piel : source_color = vec4(0.91, 0.71, 0.56, 1.0);
 uniform float saturacion : hint_range(0.0, 1.5) = 1.0;
-uniform float envolver : hint_range(0.0, 1.0) = 0.5;  // cuánto «da la vuelta» la luz
-uniform float satinado : hint_range(0.0, 1.0) = 0.18; // fuerza del brillo
-uniform float borde : hint_range(0.0, 1.0) = 0.3;
+uniform float envolver : hint_range(0.0, 1.0) = 0.3;  // cuánto «da la vuelta» la luz
+uniform float satinado : hint_range(0.0, 1.0) = 0.1; // fuerza del brillo
+uniform float borde : hint_range(0.0, 1.0) = 0.18;
 uniform vec4 color_sombra : source_color = vec4(0.86, 0.80, 0.92, 1.0); // sombras lilas, nunca negras
 
 vec3 tinte(vec3 c, vec2 cel, vec2 objetivo, vec4 nuevo, vec4 ref) {
@@ -84,7 +84,7 @@ void light() {
 	float d = clamp((ndl + envolver) / (1.0 + envolver), 0.0, 1.0);
 	d = d * d * (3.0 - 2.0 * d); // paso suave entre luz y sombra
 	vec3 luz = LIGHT_COLOR * ATTENUATION / PI;
-	DIFFUSE_LIGHT += luz * mix(color_sombra.rgb * 0.55, vec3(1.0), d);
+	DIFFUSE_LIGHT += luz * mix(color_sombra.rgb * 0.22, vec3(1.0), d);
 	vec3 h = normalize(LIGHT + VIEW);
 	float esp = pow(max(dot(NORMAL, h), 0.0), 28.0);
 	SPECULAR_LIGHT += luz * esp * satinado * PI;
