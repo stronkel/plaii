@@ -161,7 +161,10 @@ func _montar_plaii() -> void:
 	for id: String in conf.get("prendas", []):
 		poner_prenda(id)
 	for id: String in conf.get("piezas", []):
-		poner_pieza(id)
+		if ResourceLoader.exists("res://piips/piezas/%s.res" % id):
+			poner_prenda(id)  # pelo y gorros generados sobre el cuerpo son prendas
+		else:
+			poner_pieza(id)
 
 
 # ---------------------------------------------------------------- ropa y piezas (base plaii)
@@ -174,6 +177,8 @@ func poner_prenda(id: String) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Prenda_" + id
 	mi.mesh = malla
+	mi.set_meta("id", id)
+	mi.set_meta("original", malla)
 	mi.skin = _cuerpo.skin
 	_cuerpo.get_parent().add_child(mi)
 	mi.skeleton = NodePath("..")
@@ -188,27 +193,44 @@ func quitar_prenda(hueco: String) -> void:
 		_esconder_tapado()
 
 
-## La base sin los triángulos que tapa la ropa puesta (así la piel no asoma).
+## La base sin los triángulos que tapa la ropa puesta (así la piel no asoma), y cada prenda sin lo
+## que le tapan las demás (el pelo bajo el gorro: «cubre_<id>» en la prenda de encima).
 func _esconder_tapado() -> void:
-	var fuera := {}
+	var vivas := []
 	for hueco: String in _prendas:
 		var mi: MeshInstance3D = _prendas[hueco]
-		if not is_instance_valid(mi) or mi.is_queued_for_deletion():
-			continue
-		for t: int in mi.mesh.get_meta("cubre", PackedInt32Array()):
+		if is_instance_valid(mi) and not mi.is_queued_for_deletion():
+			vivas.append(mi)
+	var fuera := {}
+	for mi: MeshInstance3D in vivas:
+		for t: int in mi.get_meta("original").get_meta("cubre", PackedInt32Array()):
 			fuera[t] = true
-	var a := _cuerpo_arrays.duplicate()
+	_cuerpo.mesh = _sin_triangulos(_cuerpo_arrays, fuera, _cuerpo.mesh.surface_get_material(0))
+	for mi: MeshInstance3D in vivas:
+		var orig: ArrayMesh = mi.get_meta("original")
+		var tapados := {}
+		for otra: MeshInstance3D in vivas:
+			if otra != mi:
+				for t: int in otra.get_meta("original").get_meta("cubre_" + String(mi.get_meta("id")), PackedInt32Array()):
+					tapados[t] = true
+		if tapados.is_empty():
+			mi.mesh = orig
+		else:
+			mi.mesh = _sin_triangulos(orig.surface_get_arrays(0), tapados, orig.surface_get_material(0))
+
+
+func _sin_triangulos(arrays: Array, fuera: Dictionary, mat: Material) -> ArrayMesh:
+	var a := arrays.duplicate()
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var quedan := PackedInt32Array()
 	for t in idx.size() / 3:
 		if not fuera.has(t):
 			quedan.append(idx[t * 3]); quedan.append(idx[t * 3 + 1]); quedan.append(idx[t * 3 + 2])
 	a[Mesh.ARRAY_INDEX] = quedan
-	var mat := _cuerpo.mesh.surface_get_material(0)
-	var nueva := ArrayMesh.new()
-	nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	nueva.surface_set_material(0, mat)
-	_cuerpo.mesh = nueva
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, mat)
+	return m
 
 
 ## Pone una pieza rígida de la cabeza (res://piips/piezas/<id>.tscn).

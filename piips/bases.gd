@@ -67,7 +67,7 @@ const PLAII := {
 	"reposo": ["Idle", 0.0],
 	"escala": {},
 	"bajar": 0.0,
-	"cara": {"zona": Rect2(0.2, 0.3, 0.6, 0.62), "ojos": 0.5, "boca": 0.77, "escala_ojos": 1.9, "separacion": 0.19},
+	"cara": {"zona": Rect2(0.2, 0.3, 0.6, 0.62), "ojos": 0.6, "boca": 0.84, "escala_ojos": 1.9, "separacion": 0.19},
 }
 
 

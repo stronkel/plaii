@@ -27,14 +27,19 @@ const TRAJES := {
 		{"id": "peto_vaquero", "hueco": "exterior", "tono": [185.0, 235.0]},
 		{"id": "camiseta_amarilla", "hueco": "interior", "tono": [33.0, 62.0], "nota": "incompleta: debajo del peto no hay camiseta"},
 	],
+	# Pelo y gorro generados sobre el Piip: se ajusta su cabeza a la de la base.
+	"piip_pelo_revuelto.glb": [
+		{"id": "pelo_revuelto", "hueco": "pelo", "tono": [5.0, 32.0], "val_max": 0.55, "sat_min": 0.5, "y_min": 0.9},
+	],
+	"piip_gorro_lana.glb": [
+		{"id": "gorro_lana", "hueco": "cabeza", "tono": [30.0, 48.0], "val_min": 0.5, "sat_min": 0.6, "y_min": 1.0, "tapa_pelo": true, "subir": 0.07},
+	],
 }
 const ALTURA_PIES := 0.17
 
 # Piezas rígidas en la cabeza: ancho respecto al cráneo, dónde va su borde y dónde se corta el pelo.
-const RIGIDAS := {
-	"pelo_revuelto.glb": {"id": "pelo_revuelto", "hueco": "pelo", "ajuste": "hueco", "holgura": 0.97, "arriba": 0.01, "atras": 0.0, "abrir_cara": true},
-	"gorro_lana.glb": {"id": "gorro_lana", "hueco": "cabeza", "ancho": 1.17, "borde": 0.45, "aplastar": 0.74, "corta_pelo": true},
-}
+# (Las pelucas sueltas no encajaban con la cabeza del Piip: el pelo y los gorros se generan sobre el cuerpo.)
+const RIGIDAS := {}
 
 var base_v: PackedVector3Array
 var base_n: PackedVector3Array
@@ -43,6 +48,7 @@ var base_w: PackedFloat32Array
 var base_i: PackedInt32Array
 var rejilla := {}
 const CELDA := 0.06
+var hechas := {}  # id → {"v", "n", "i", "def"}
 
 
 func _init() -> void:
@@ -63,6 +69,7 @@ func _init() -> void:
 		rejilla[c].append(k)
 	for archivo: String in TRAJES:
 		_trajes(archivo, TRAJES[archivo])
+	_gorros_sobre_pelo()
 	var cab := _craneo(sk, mi)
 	print("cráneo: ", cab)
 	for archivo: String in RIGIDAS:
@@ -84,6 +91,14 @@ func _trajes(archivo: String, prendas: Array) -> void:
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	for k in v.size():
 		v[k] = src.transform * v[k] + Vector3(0, SUBIR, 0)
+	if prendas.any(func(p): return p.get("alinear_cabeza", false)):
+		# La cabeza de este modelo a la de la base (cada generación sale con medidas algo distintas).
+		var mc := _caja_cabeza(v)
+		var bc := _caja_cabeza(base_v)
+		var esc := bc.size / mc.size
+		print("  cabeza de ", archivo, " → base: escala ", esc)
+		for k in v.size():
+			v[k] = (v[k] - mc.get_center()) * esc + bc.get_center()
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var nt := idx.size() / 3
@@ -101,6 +116,17 @@ func _trajes(archivo: String, prendas: Array) -> void:
 	glb.free()
 
 
+## Caja de la cabeza sin orejas (por encima del cuello).
+func _caja_cabeza(v: PackedVector3Array) -> AABB:
+	var caja := AABB()
+	var primero := true
+	for p in v:
+		if p.y > 1.14 and absf(p.x) < 0.40:
+			caja = AABB(p, Vector3.ZERO) if primero else caja.expand(p)
+			primero = false
+	return caja
+
+
 func _clasificar(c: Color, y: float, prendas: Array) -> int:
 	var tono := c.h * 360.0
 	for p in prendas.size():
@@ -109,7 +135,9 @@ func _clasificar(c: Color, y: float, prendas: Array) -> int:
 			# Calzado: todo lo de los pies que no sea vaquero (incluye la suela blanca).
 			if y < ALTURA_PIES and not (tono > 185.0 and tono < 235.0 and c.s > 0.25):
 				return p
-		elif pr.has("tono") and c.s > 0.25 and tono >= pr.tono[0] and tono <= pr.tono[1] and y < 1.12:
+		elif pr.has("tono") and tono >= pr.tono[0] and tono <= pr.tono[1] and c.s > float(pr.get("sat_min", 0.25)) \
+				and c.v <= float(pr.get("val_max", 1.0)) and c.v >= float(pr.get("val_min", 0.0)) \
+				and y >= float(pr.get("y_min", -INF)) and y < float(pr.get("y_max", 1.12 if not pr.has("y_min") else INF)):
 			return p
 	if c.s > 0.25 and (tono < 33.0 or tono > 340.0):
 		return -1  # piel
@@ -166,6 +194,10 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 				nn.append(nrm[o])
 				nu.append(uv[o])
 			ni.append(mapa[o])
+	# Retoque de altura (p. ej. un gorro que la IA dejó demasiado bajo).
+	if pr.has("subir"):
+		for k in nv.size():
+			nv[k].y += float(pr.subir)
 	# Ajuste sobre la base y pesos copiados del vértice de la base más cercano.
 	var hs := PackedInt32Array()
 	var ws := PackedFloat32Array()
@@ -211,6 +243,7 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 	for t in base_i.size() / 3:
 		if tapado[base_i[t * 3]] and tapado[base_i[t * 3 + 1]] and tapado[base_i[t * 3 + 2]]:
 			cubre.append(t)
+	hechas[pr.id] = {"v": nv, "n": nn, "i": ni, "def": pr}
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = nv
@@ -256,6 +289,97 @@ func _cercano(p: Vector3) -> int:
 		if mejor >= 0:
 			return mejor
 	return 0
+
+
+## Para cada gorro y cada peinado: qué triángulos del pelo quedan debajo del gorro (se esconden al
+## llevar los dos; asoma solo lo que sobresale). Se guarda en el gorro como «cubre_<peinado>».
+func _gorros_sobre_pelo() -> void:
+	for g: String in hechas:
+		if not hechas[g].def.get("tapa_pelo", false):
+			continue
+		var gv: PackedVector3Array = hechas[g].v
+		var gi: PackedInt32Array = hechas[g].i
+		var rej := {}
+		for t in gi.size() / 3:
+			var c := _celda((gv[gi[t * 3]] + gv[gi[t * 3 + 1]] + gv[gi[t * 3 + 2]]) / 3.0)
+			if not rej.has(c):
+				rej[c] = PackedInt32Array()
+			rej[c].append(t)
+		var malla: ArrayMesh = load(SALIDA + g + ".res")
+		for h: String in hechas:
+			if hechas[h].def.hueco != "pelo":
+				continue
+			var hv: PackedVector3Array = hechas[h].v
+			var hn: PackedVector3Array = hechas[h].n
+			var hi: PackedInt32Array = hechas[h].i
+			var tapado := PackedByteArray()
+			tapado.resize(hv.size())
+			for k in hv.size():
+				var desde := hv[k] + hn[k] * 0.002
+				var c := _celda(hv[k])
+				var hecho := false
+				for dx in range(-3, 4):
+					for dy in range(-3, 4):
+						for dz in range(-3, 4):
+							for t: int in rej.get(c + Vector3i(dx, dy, dz), PackedInt32Array()):
+								# Hacia fuera (pelo bajo el gorro) y hacia dentro (pelo que lo atravesaría).
+								for sentido in [1.0, -1.0]:
+									var hit = Geometry3D.ray_intersects_triangle(desde, hn[k] * sentido, gv[gi[t * 3]], gv[gi[t * 3 + 1]], gv[gi[t * 3 + 2]])
+									if hit != null and desde.distance_to(hit) < (0.2 if sentido > 0.0 else 0.22):
+										hecho = true
+								if hecho:
+									break
+							if hecho: break
+						if hecho: break
+					if hecho: break
+				tapado[k] = 1 if hecho else 0
+			var cubre := PackedInt32Array()
+			for t in hi.size() / 3:
+				if tapado[hi[t * 3]] and tapado[hi[t * 3 + 1]] and tapado[hi[t * 3 + 2]]:
+					cubre.append(t)
+			cubre = _sin_islas(hi, cubre, 20)
+			malla.set_meta("cubre_" + h, cubre)
+			print("gorro ", g, " tapa ", cubre.size(), " de ", hi.size() / 3, " triángulos de ", h)
+		ResourceSaver.save(malla, SALIDA + g + ".res")
+
+
+## Añade a «cubre» los trozos sueltos (menos de «minimo» triángulos unidos) que quedarían a la vista.
+func _sin_islas(idx: PackedInt32Array, cubre: PackedInt32Array, minimo: int) -> PackedInt32Array:
+	var fuera := {}
+	for t in cubre:
+		fuera[t] = true
+	var nt := idx.size() / 3
+	var por_vert := {}
+	for t in nt:
+		if fuera.has(t):
+			continue
+		for k in 3:
+			var v := idx[t * 3 + k]
+			if not por_vert.has(v):
+				por_vert[v] = []
+			por_vert[v].append(t)
+	var visto := {}
+	var extra := PackedInt32Array()
+	for t0 in nt:
+		if fuera.has(t0) or visto.has(t0):
+			continue
+		var grupo := [t0]
+		visto[t0] = true
+		var i := 0
+		while i < grupo.size():
+			var t: int = grupo[i]
+			i += 1
+			for k in 3:
+				for o: int in por_vert[idx[t * 3 + k]]:
+					if not visto.has(o):
+						visto[o] = true
+						grupo.append(o)
+		if grupo.size() < minimo:
+			for t: int in grupo:
+				extra.append(t)
+	var r := cubre.duplicate()
+	r.append_array(extra)
+	return r
 
 
 # ---------------------------------------------------------------- piezas rígidas
