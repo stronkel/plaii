@@ -29,7 +29,7 @@ const TRAJES := {
 	],
 	# Pelo y gorro generados sobre el Piip: se ajusta su cabeza a la de la base.
 	"piip_pelo_revuelto.glb": [
-		{"id": "pelo_revuelto", "hueco": "pelo", "tono": [5.0, 32.0], "val_max": 0.55, "sat_min": 0.5, "y_min": 0.9},
+		{"id": "pelo_revuelto", "hueco": "pelo", "tono": [5.0, 32.0], "val_max": 0.55, "sat_min": 0.5, "y_min": 1.17},
 	],
 	"piip_gorro_lana.glb": [
 		{"id": "gorro_lana", "hueco": "cabeza", "tono": [30.0, 48.0], "val_min": 0.5, "sat_min": 0.6, "y_min": 1.0, "tapa_pelo": true, "subir": 0.07},
@@ -185,6 +185,27 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	# Pelo que da la vuelta por debajo de la mandíbula (mitad delantera, bajo la altura dada).
+	if pr.has("sin_barbilla"):
+		var quitados := 0
+		for t in etiqueta.size():
+			if etiqueta[t] != p:
+				continue
+			var cen := (v[idx[t * 3]] + v[idx[t * 3 + 1]] + v[idx[t * 3 + 2]]) / 3.0
+			if cen.y < float(pr.sin_barbilla[0]) and cen.z > float(pr.sin_barbilla[1]):
+				etiqueta[t] = -3
+				quitados += 1
+		print("  ", pr.id, ": ", quitados, " triángulos bajo la barbilla fuera")
+	# Fuera los trocitos sueltos (costuras o sombras del color de la prenda en otra parte).
+	var mias := PackedInt32Array()
+	for t in etiqueta.size():
+		if etiqueta[t] == p:
+			mias.append(t)
+	var sueltos := _islas_pequenas(idx, mias, 25, v)
+	for t: int in sueltos:
+		etiqueta[t] = -3
+	if sueltos.size() > 0:
+		print("  ", pr.id, ": ", sueltos.size(), " triángulos sueltos fuera")
 	var mapa := {}
 	var nv := PackedVector3Array()
 	var nn := PackedVector3Array()
@@ -251,9 +272,12 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 			if hecho: break
 		tapado[q] = 1 if hecho else 0
 	var cubre := PackedInt32Array()
-	for t in base_i.size() / 3:
-		if tapado[base_i[t * 3]] and tapado[base_i[t * 3 + 1]] and tapado[base_i[t * 3 + 2]]:
-			cubre.append(t)
+	# Pelo y gorros van rígidos sobre la cabeza y siempre por fuera: no hace falta esconder el cráneo
+	# (y si se esconde, al taparse el pelo con un gorro quedan huecos en la nuca).
+	if not pr.hueco in ["pelo", "cabeza"]:
+		for t in base_i.size() / 3:
+			if tapado[base_i[t * 3]] and tapado[base_i[t * 3 + 1]] and tapado[base_i[t * 3 + 2]]:
+				cubre.append(t)
 	hechas[pr.id] = {"v": nv, "n": nn, "i": ni, "def": pr}
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
@@ -359,14 +383,46 @@ func _gorros_sobre_pelo() -> void:
 			for t in hi.size() / 3:
 				if tapado[hi[t * 3]] and tapado[hi[t * 3 + 1]] and tapado[hi[t * 3 + 2]]:
 					cubre.append(t)
-			cubre = _sin_islas(hi, cubre, 20)
+			cubre = _sin_islas(hi, cubre, 20, hv)
 			malla.set_meta("cubre_" + h, cubre)
 			print("gorro ", g, " tapa ", cubre.size(), " de ", hi.size() / 3, " triángulos de ", h)
 		ResourceSaver.save(malla, SALIDA + g + ".res")
 
 
+## Triángulos (de la lista «tris») que forman grupos unidos de menos de «minimo».
+## Los vértices en la misma posición cuentan como el mismo (la malla viene partida en las costuras de la textura).
+func _islas_pequenas(idx: PackedInt32Array, tris: PackedInt32Array, minimo: int, pos: PackedVector3Array) -> PackedInt32Array:
+	var por_vert := {}
+	for t in tris:
+		for k in 3:
+			var v := pos[idx[t * 3 + k]].snappedf(0.0005)
+			if not por_vert.has(v):
+				por_vert[v] = []
+			por_vert[v].append(t)
+	var visto := {}
+	var r := PackedInt32Array()
+	for t0 in tris:
+		if visto.has(t0):
+			continue
+		var grupo := [t0]
+		visto[t0] = true
+		var i := 0
+		while i < grupo.size():
+			var t: int = grupo[i]
+			i += 1
+			for k in 3:
+				for o: int in por_vert[pos[idx[t * 3 + k]].snappedf(0.0005)]:
+					if not visto.has(o):
+						visto[o] = true
+						grupo.append(o)
+		if grupo.size() < minimo:
+			for t: int in grupo:
+				r.append(t)
+	return r
+
+
 ## Añade a «cubre» los trozos sueltos (menos de «minimo» triángulos unidos) que quedarían a la vista.
-func _sin_islas(idx: PackedInt32Array, cubre: PackedInt32Array, minimo: int) -> PackedInt32Array:
+func _sin_islas(idx: PackedInt32Array, cubre: PackedInt32Array, minimo: int, pos: PackedVector3Array) -> PackedInt32Array:
 	var fuera := {}
 	for t in cubre:
 		fuera[t] = true
@@ -376,7 +432,7 @@ func _sin_islas(idx: PackedInt32Array, cubre: PackedInt32Array, minimo: int) -> 
 		if fuera.has(t):
 			continue
 		for k in 3:
-			var v := idx[t * 3 + k]
+			var v := pos[idx[t * 3 + k]].snappedf(0.0005)
 			if not por_vert.has(v):
 				por_vert[v] = []
 			por_vert[v].append(t)
@@ -392,7 +448,7 @@ func _sin_islas(idx: PackedInt32Array, cubre: PackedInt32Array, minimo: int) -> 
 			var t: int = grupo[i]
 			i += 1
 			for k in 3:
-				for o: int in por_vert[idx[t * 3 + k]]:
+				for o: int in por_vert[pos[idx[t * 3 + k]].snappedf(0.0005)]:
 					if not visto.has(o):
 						visto[o] = true
 						grupo.append(o)
