@@ -244,7 +244,8 @@
   "id": "accesorio_auriculares",
   "tipo": "accesorio",
   "nombre": "Auriculares",
-  "modo": "ajustar"
+  "modo": "ajustar",
+  "tapa_orejas": true
  },
  {
   "archivo": "piip_accesories_/piip_accesories_bandana.glb",

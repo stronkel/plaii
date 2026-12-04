@@ -233,6 +233,21 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			malla.set_meta("capa", _cobertura(hechas[piezas[p].id].v, hechas[piezas[p].id].i))
 		if tipo == "accesorio" and e.get("modo", "") in ["encima", "ajustar"]:
 			malla.set_meta("modo", e.modo)
+		if e.get("tapa_orejas", false):
+			# Lo de la base que queda dentro de la pieza por los lados (las orejas bajo los cascos) se esconde.
+			var cob_o := _cobertura(hechas[piezas[p].id].v, hechas[piezas[p].id].i)
+			var cubre_o := PackedInt32Array()
+			for bt in base_i.size() / 3:
+				var dentro := true
+				for k in 3:
+					var q := base_v[base_i[bt * 3 + k]]
+					if absf(q.x) < 0.22 or q.y > 1.7 or not _bajo_cobertura(cob_o, q):
+						dentro = false
+						break
+				if dentro:
+					cubre_o.append(bt)
+			malla.set_meta("cubre", cubre_o)
+			print("  esconde ", cubre_o.size(), " triángulos de las orejas")
 		if tipo == "cabeza":
 			# Esconde la cabeza de la base y se pinta toda del color de piel del Piip.
 			var cubre := PackedInt32Array()

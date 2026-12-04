@@ -13,7 +13,7 @@
 		"nombre": "Bandana",
 		"origen": "piip_accesories_/piip_accesories_bandana.glb",
 		"tipo": "accesorio",
-		"triangulos": 685
+		"triangulos": 685.0
 	},
 	"accesorio_cinta": {
 		"descripcion": "",
@@ -21,7 +21,7 @@
 		"nombre": "Cinta",
 		"origen": "piip_accesories_/piip_accesories_cinta.glb",
 		"tipo": "accesorio",
-		"triangulos": 1669
+		"triangulos": 1669.0
 	},
 	"accesorio_gafas_bruja": {
 		"descripcion": "",
@@ -29,7 +29,7 @@
 		"nombre": "Gafas de bruja",
 		"origen": "piip_accesories_/piip_accesories_gafas_bruja.glb",
 		"tipo": "accesorio",
-		"triangulos": 991
+		"triangulos": 991.0
 	},
 	"accesorio_gafas_mago": {
 		"descripcion": "",
@@ -37,7 +37,7 @@
 		"nombre": "Gafas redondas",
 		"origen": "piip_accesories_/piip_accesories_gafas_mago.glb",
 		"tipo": "accesorio",
-		"triangulos": 308
+		"triangulos": 308.0
 	},
 	"accesorio_gafas_pasta": {
 		"descripcion": "",
@@ -45,7 +45,7 @@
 		"nombre": "Gafas de pasta",
 		"origen": "piip_accesories_/piip_accesories_gafas_pasta.glb",
 		"tipo": "accesorio",
-		"triangulos": 777
+		"triangulos": 777.0
 	},
 	"accesorio_gafas_retro": {
 		"descripcion": "",
@@ -53,7 +53,7 @@
 		"nombre": "Gafas retro",
 		"origen": "piip_accesories_/piip_accesories_gafas_retro.glb",
 		"tipo": "accesorio",
-		"triangulos": 1057
+		"triangulos": 1057.0
 	},
 	"accesorio_visor_cyberpunk": {
 		"descripcion": "",
@@ -61,7 +61,7 @@
 		"nombre": "Visor",
 		"origen": "piip_accesories_/piip_accesories_visor_cyberpunk.glb",
 		"tipo": "accesorio",
-		"triangulos": 1285
+		"triangulos": 1285.0
 	},
 	"atuendo_artista": {
 		"descripcion": "",
