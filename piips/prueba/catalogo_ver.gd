@@ -1,7 +1,7 @@
 # Prueba: piezas del catálogo puestas sobre la base, de frente y de lado. Guarda user://piips_catalogo.png
 # Uso: ... res://piips/prueba/catalogo_ver.tscn -- id1 id2 ...
 extends Node3D
-const T := Vector2i(240, 300)
+const T := Vector2i(360, 450)
 
 func _ready() -> void:
 	OS.low_processor_usage_mode = false
@@ -14,12 +14,15 @@ func _ready() -> void:
 	for f in ids.size():
 		var p := Piip.new()
 		add_child(p)
-		await p.construir({"base": "plaii", "piezas": [ids[f]]})
+		var pz: Array = [ids[f]]
+		if ResourceLoader.exists("res://piips/piezas/%s_calzado.res" % ids[f]):
+			pz.append(ids[f] + "_calzado")
+		await p.construir({"base": "plaii", "piezas": pz})
 		for i in 3: await get_tree().process_frame
 		for c in 2:
-			var dir := [Vector3(0.25, 0.1, 1), Vector3(1, 0.1, -0.35)][c] as Vector3
+			var dir := [Vector3(0.35, 0.1, 1), Vector3(-0.35, 0.15, -1)][c] as Vector3
 			var centro := Vector3(0, 1.0, 0)
-			cam.position = centro + dir.normalized() * 4.6
+			cam.position = centro + dir.normalized() * 5.2
 			cam.look_at(centro)
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw

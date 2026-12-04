@@ -20,6 +20,8 @@ const DIF_COLOR := 0.16    # distancia de color (RGB 0–1) a partir de la que e
 const CUELLO := 1.13
 const CORTE_CABEZA := 1.09  # las cabezas sustituyen a la de la base desde aquí (bajo la mandíbula)
 const TEX_MAX := 1024
+## Colores planos de vinilo en las texturas (quita ruido y manchurrones de la IA): APLANAR=1 en el entorno.
+var APLANAR := OS.get_environment("APLANAR") == "1"
 
 var piel_img: Image
 var mascara_img: Image
@@ -152,7 +154,9 @@ func _montar(ruta: String, e: Dictionary) -> void:
 		# En los atuendos los brazos pueden ir tapados (mangas, guantes): la piel de referencia es la cara.
 		var como_piel: bool = _parecido(c, ref_cara) if e.tipo == "atuendo" else (_parecido(c, ref_piel) or _parecido(c, ref_cuello))
 		if e.tipo == "atuendo":
-			if dist[tr] > LEJOS or not como_piel:
+			# Donde la base lleva ropa interior, el atuendo la sustituye: ahí todo es atuendo aunque su color
+			# se parezca a la piel (gabardinas, chalecos beis); si no, se abren agujeros y asoma el gris.
+			if dist[tr] > LEJOS or not como_piel or not piel[tr]:
 				es_pieza[tr] = 1
 		# Pelo, sombreros y accesorios nunca son color piel (la cabeza de cada generación cambia un poco
 		# de forma, así que estar lejos de la base no basta).
@@ -192,7 +196,7 @@ func _montar(ruta: String, e: Dictionary) -> void:
 				sueltas += grupo.size()
 		if sueltas > 0:
 			print("  islas sueltas de la pieza: ", sueltas, " triángulos")
-	_cerrar(es_pieza, idx, v, 3 if e.tipo == "pelo" else 2)
+	_cerrar(es_pieza, idx, v, {"pelo": 3, "atuendo": 4}.get(e.tipo, 2))
 	for tr in nt:
 		if vetado[tr] or not _en_zona(cen_t[tr], e.tipo):
 			es_pieza[tr] = 0
@@ -201,6 +205,8 @@ func _montar(ruta: String, e: Dictionary) -> void:
 	# Textura propia de la pieza (reducida y con pérdida para que el repo no engorde).
 	if img.get_width() > TEX_MAX:
 		img.resize(TEX_MAX, TEX_MAX, Image.INTERPOLATE_LANCZOS)
+	if APLANAR:
+		img = _aplanar(img, e.id)
 	img.generate_mipmaps()
 	var tex := PortableCompressedTexture2D.new()
 	tex.create_from_image(img, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSY, false, 0.85)
@@ -731,3 +737,15 @@ func _bajo_cobertura(cob: PackedFloat32Array, p: Vector3) -> bool:
 	var d := p - COB_CENTRO
 	var r := cob[_celda_cob(d)]
 	return r > 0.0 and d.length() < r
+
+
+func _aplanar(img: Image, id: String) -> Image:
+	var ent := "/tmp/piip_tex_%s.png" % id
+	var sal := "/tmp/piip_tex_%s_plana.png" % id
+	img.save_png(ent)
+	var salida := []
+	var r := OS.execute("python3", [ProjectSettings.globalize_path("res://piips/herramientas/aplanar_textura.py"), ent, sal], salida, true)
+	if r != 0 or not FileAccess.file_exists(sal):
+		print("  no se pudo aplanar la textura: ", salida)
+		return img
+	return Image.load_from_file(sal)

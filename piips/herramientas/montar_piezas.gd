@@ -19,6 +19,7 @@ const SUBIR := 1.0
 const DESPEGUE := 0.008   # separación mínima de una prenda sobre la piel
 const CEÑIDO := 0.015     # separación máxima del borde bajo del pelo sobre la piel (con «ceñir»)
 const TAPA := 0.05        # una prenda a menos de esto tapa el vértice de la base
+const HUNDIDA := 0.03     # una prenda hasta esto por dentro de la piel también la tapa
 
 # Trajes completos: archivo → prendas que salen de él.
 # Cada prenda: tono (grados HSV), altura máxima (para el calzado) y hueco que ocupa.
@@ -297,7 +298,9 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 			rej_t[c] = PackedInt32Array()
 		rej_t[c].append(t)
 	for q in base_v.size():
-		var desde := base_v[q] - base_n[q] * 0.004
+		# El rayo sale de 3 cm por dentro de la piel: así cuenta también la prenda que ha quedado algo
+		# hundida en el cuerpo (si no, la base asoma por encima de ella).
+		var desde := base_v[q] - base_n[q] * HUNDIDA
 		var c := _celda(base_v[q])
 		var hecho := false
 		for dx in range(-1, 2):
@@ -305,7 +308,7 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 				for dz in range(-1, 2):
 					for t: int in rej_t.get(c + Vector3i(dx, dy, dz), PackedInt32Array()):
 						var h = Geometry3D.ray_intersects_triangle(desde, base_n[q], nv[ni[t * 3]], nv[ni[t * 3 + 1]], nv[ni[t * 3 + 2]])
-						if h != null and desde.distance_to(h) < TAPA:
+						if h != null and desde.distance_to(h) < TAPA + HUNDIDA:
 							hecho = true
 							break
 					if hecho: break
