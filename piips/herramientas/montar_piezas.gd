@@ -47,6 +47,7 @@ var base_n: PackedVector3Array
 var base_h: PackedInt32Array
 var base_w: PackedFloat32Array
 var base_i: PackedInt32Array
+var base_uv: PackedVector2Array
 var base_peso: PackedVector3Array  # desplazamiento de cada vértice de la base con «peso» = 1
 var rejilla := {}
 const CELDA := 0.06
@@ -64,6 +65,7 @@ func _init() -> void:
 	base_h = a[Mesh.ARRAY_BONES]
 	base_w = a[Mesh.ARRAY_WEIGHTS]
 	base_i = a[Mesh.ARRAY_INDEX]
+	base_uv = a[Mesh.ARRAY_TEX_UV]
 	var formas := mi.mesh.surface_get_blend_shape_arrays(0)
 	base_peso.resize(base_v.size())
 	if formas.size() > 0:
@@ -75,6 +77,9 @@ func _init() -> void:
 		if not rejilla.has(c):
 			rejilla[c] = PackedInt32Array()
 		rejilla[c].append(k)
+	if _solo_base():
+		b.free()
+		return
 	for archivo: String in TRAJES:
 		_trajes(archivo, TRAJES[archivo])
 	_gorros_sobre_pelo()
@@ -87,6 +92,11 @@ func _init() -> void:
 
 
 # ---------------------------------------------------------------- prendas
+
+## Los scripts que heredan de este (catalogo.gd) solo quieren la base cargada.
+func _solo_base() -> bool:
+	return false
+
 
 func _trajes(archivo: String, prendas: Array) -> void:
 	var glb: Node3D = load(FUENTES + archivo).instantiate()
@@ -238,7 +248,7 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 	for k in nv.size():
 		var q := _cercano(nv[k])
 		var d := (nv[k] - base_v[q]).dot(base_n[q])
-		if d < DESPEGUE:
+		if d < DESPEGUE and not pr.get("sin_despegue", false):
 			nv[k] += base_n[q] * (DESPEGUE - d)
 			empujados += 1
 		elif pr.has("ceñir") and d > CEÑIDO and nv[k].y < float(pr.ceñir[0]):
@@ -250,7 +260,7 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 			hs[k * 4 + w] = base_h[q * 4 + w]
 			ws[k * 4 + w] = base_w[q * 4 + w]
 		# Pelo y gorros no engordan (van sobre la cabeza, que no cambia con el peso).
-		pv[k] = Vector3.ZERO if pr.hueco in ["pelo", "cabeza"] else base_peso[q]
+		pv[k] = Vector3.ZERO if pr.hueco in ["pelo", "cabeza", "accesorio", "forma_cabeza"] else base_peso[q]
 	# Vértices de la base que tapa: un rayo hacia fuera (por su normal) choca con la prenda a menos de TAPA.
 	var tapado := PackedByteArray()
 	tapado.resize(base_v.size())
@@ -280,7 +290,7 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 	var cubre := PackedInt32Array()
 	# Pelo y gorros van rígidos sobre la cabeza y siempre por fuera: no hace falta esconder el cráneo
 	# (y si se esconde, al taparse el pelo con un gorro quedan huecos en la nuca).
-	if not pr.hueco in ["pelo", "cabeza"]:
+	if not pr.hueco in ["pelo", "cabeza", "accesorio", "forma_cabeza"]:
 		for t in base_i.size() / 3:
 			if tapado[base_i[t * 3]] and tapado[base_i[t * 3 + 1]] and tapado[base_i[t * 3 + 2]]:
 				cubre.append(t)

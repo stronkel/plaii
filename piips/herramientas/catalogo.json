@@ -1,0 +1,596 @@
+[
+ {
+  "archivo": "piip_face_/piip_face_alargado.glb",
+  "id": "cabeza_alargado",
+  "tipo": "cabeza",
+  "nombre": "Alargada"
+ },
+ {
+  "archivo": "piip_face_/piip_face_corazon.glb",
+  "id": "cabeza_corazon",
+  "tipo": "cabeza",
+  "nombre": "Corazón"
+ },
+ {
+  "archivo": "piip_face_/piip_face_cuadrada.glb",
+  "id": "cabeza_cuadrada",
+  "tipo": "cabeza",
+  "nombre": "Cuadrada"
+ },
+ {
+  "archivo": "piip_face_/piip_face_diamante.glb",
+  "id": "cabeza_diamante",
+  "tipo": "cabeza",
+  "nombre": "Diamante"
+ },
+ {
+  "archivo": "piip_face_/piip_face_moflete.glb",
+  "id": "cabeza_mofletuda",
+  "tipo": "cabeza",
+  "nombre": "Mofletuda"
+ },
+ {
+  "archivo": "piip_face_/piip_face_pera.glb",
+  "id": "cabeza_pera",
+  "tipo": "cabeza",
+  "nombre": "Pera"
+ },
+ {
+  "archivo": "piip_face_/piip_face_redondita.glb",
+  "id": "cabeza_redondita",
+  "tipo": "cabeza",
+  "nombre": "Redondita"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_afro.glb",
+  "id": "pelo_afro",
+  "tipo": "pelo",
+  "nombre": "Afro"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_bob.glb",
+  "id": "pelo_bob",
+  "tipo": "pelo",
+  "nombre": "Media melena"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_coletas.glb",
+  "id": "pelo_coletas",
+  "tipo": "pelo",
+  "nombre": "Coletas"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_largo_con_raya.glb",
+  "id": "pelo_largo_con_raya",
+  "tipo": "pelo",
+  "nombre": "Largo con raya"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_mohawk.glb",
+  "id": "pelo_mohawk",
+  "tipo": "pelo",
+  "nombre": "Cresta"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_mono_despeinado.glb",
+  "id": "pelo_mono_despeinado",
+  "tipo": "pelo",
+  "nombre": "Moño despeinado"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_pelobrocoli.glb",
+  "id": "pelo_pelobrocoli",
+  "tipo": "pelo",
+  "nombre": "Brócoli"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_pixie.glb",
+  "id": "pelo_pixie",
+  "tipo": "pelo",
+  "nombre": "Pixie"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_pompadour.glb",
+  "id": "pelo_pompadour",
+  "tipo": "pelo",
+  "nombre": "Tupé"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_ponpon.glb",
+  "id": "pelo_ponpon",
+  "tipo": "pelo",
+  "nombre": "Pompón"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_ponytail.glb",
+  "id": "pelo_ponytail",
+  "tipo": "pelo",
+  "nombre": "Coleta"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_rastas.glb",
+  "id": "pelo_rastas",
+  "tipo": "pelo",
+  "nombre": "Rastas"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_side_part.glb",
+  "id": "pelo_side_part",
+  "tipo": "pelo",
+  "nombre": "Raya al lado"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_spiky.glb",
+  "id": "pelo_spiky",
+  "tipo": "pelo",
+  "nombre": "De punta"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_tazon.glb",
+  "id": "pelo_tazon",
+  "tipo": "pelo",
+  "nombre": "Tazón"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_trenzas.glb",
+  "id": "pelo_trenzas",
+  "tipo": "pelo",
+  "nombre": "Trenzas"
+ },
+ {
+  "archivo": "piip_hair_/piip_hair_wavy.glb",
+  "id": "pelo_wavy",
+  "tipo": "pelo",
+  "nombre": "Ondulado"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_adorno_floral.glb",
+  "id": "sombrero_adorno_floral",
+  "tipo": "sombrero",
+  "nombre": "Flor"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_andino.glb",
+  "id": "sombrero_andino",
+  "tipo": "sombrero",
+  "nombre": "Gorro andino"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_boina.glb",
+  "id": "sombrero_boina",
+  "tipo": "sombrero",
+  "nombre": "Boina"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_copa.glb",
+  "id": "sombrero_copa",
+  "tipo": "sombrero",
+  "nombre": "Chistera"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_corona.glb",
+  "id": "sombrero_corona",
+  "tipo": "sombrero",
+  "nombre": "Corona"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_detective.glb",
+  "id": "sombrero_detective",
+  "tipo": "sombrero",
+  "nombre": "Gorra de cazador"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_mago.glb",
+  "id": "sombrero_mago",
+  "tipo": "sombrero",
+  "nombre": "Sombrero de brujo"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_paja.glb",
+  "id": "sombrero_paja",
+  "tipo": "sombrero",
+  "nombre": "Sombrero de paja"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_panda.glb",
+  "id": "sombrero_panda",
+  "tipo": "sombrero",
+  "nombre": "Orejas de panda"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_pirata.glb",
+  "id": "sombrero_pirata",
+  "tipo": "sombrero",
+  "nombre": "Tricornio"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_rana.glb",
+  "id": "sombrero_rana",
+  "tipo": "sombrero",
+  "nombre": "Gorro de rana"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_samurai.glb",
+  "id": "sombrero_samurai",
+  "tipo": "sombrero",
+  "nombre": "Kabuto"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_tenis.glb",
+  "id": "sombrero_tenis",
+  "tipo": "sombrero",
+  "nombre": "Visera"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_tiburon.glb",
+  "id": "sombrero_tiburon",
+  "tipo": "sombrero",
+  "nombre": "Gorro de tiburón"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_vaquero.glb",
+  "id": "sombrero_vaquero",
+  "tipo": "sombrero",
+  "nombre": "Sombrero vaquero"
+ },
+ {
+  "archivo": "piip_accesories_/piip_accesories_auriculares.glb",
+  "id": "accesorio_auriculares",
+  "tipo": "accesorio",
+  "nombre": "Auriculares"
+ },
+ {
+  "archivo": "piip_accesories_/piip_accesories_bandana.glb",
+  "id": "accesorio_bandana",
+  "tipo": "accesorio",
+  "nombre": "Bandana"
+ },
+ {
+  "archivo": "piip_accesories_/piip_accesories_cinta.glb",
+  "id": "accesorio_cinta",
+  "tipo": "accesorio",
+  "nombre": "Cinta"
+ },
+ {
+  "archivo": "piip_accesories_/piip_accesories_gafas_bruja.glb",
+  "id": "accesorio_gafas_bruja",
+  "tipo": "accesorio",
+  "nombre": "Gafas de bruja"
+ },
+ {
+  "archivo": "piip_accesories_/piip_accesories_gafas_mago.glb",
+  "id": "accesorio_gafas_mago",
+  "tipo": "accesorio",
+  "nombre": "Gafas redondas"
+ },
+ {
+  "archivo": "piip_accesories_/piip_accesories_gafas_pasta.glb",
+  "id": "accesorio_gafas_pasta",
+  "tipo": "accesorio",
+  "nombre": "Gafas de pasta"
+ },
+ {
+  "archivo": "piip_accesories_/piip_accesories_gafas_retro.glb",
+  "id": "accesorio_gafas_retro",
+  "tipo": "accesorio",
+  "nombre": "Gafas retro"
+ },
+ {
+  "archivo": "piip_accesories_/piip_accesories_visor_cyberpunk.glb",
+  "id": "accesorio_visor_cyberpunk",
+  "tipo": "accesorio",
+  "nombre": "Visor"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_artista.glb",
+  "id": "atuendo_artista",
+  "tipo": "atuendo",
+  "nombre": "Artista"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_astronauta.glb",
+  "id": "atuendo_astronauta",
+  "tipo": "atuendo",
+  "nombre": "Astronauta"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_bomber.glb",
+  "id": "atuendo_bomber",
+  "tipo": "atuendo",
+  "nombre": "Bomber"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_caballero.glb",
+  "id": "atuendo_caballero",
+  "tipo": "atuendo",
+  "nombre": "Caballero"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_casual.glb",
+  "id": "atuendo_casual",
+  "tipo": "atuendo",
+  "nombre": "Casual"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_chaqueta_falda.glb",
+  "id": "atuendo_chaqueta_falda",
+  "tipo": "atuendo",
+  "nombre": "Chaqueta y falda"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_chubasquero.glb",
+  "id": "atuendo_chubasquero",
+  "tipo": "atuendo",
+  "nombre": "Chubasquero"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_cientifico.glb",
+  "id": "atuendo_cientifico",
+  "tipo": "atuendo",
+  "nombre": "Científico"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_cocinero.glb",
+  "id": "atuendo_cocinero",
+  "tipo": "atuendo",
+  "nombre": "Cocinero"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_cyberpunk.glb",
+  "id": "atuendo_cyberpunk",
+  "tipo": "atuendo",
+  "nombre": "Neón"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_detective.glb",
+  "id": "atuendo_detective",
+  "tipo": "atuendo",
+  "nombre": "Gabardina"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_drift.glb",
+  "id": "atuendo_drift",
+  "tipo": "atuendo",
+  "nombre": "Chándal retro"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_ejecutivo.glb",
+  "id": "atuendo_ejecutivo",
+  "tipo": "atuendo",
+  "nombre": "Ejecutivo"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_esmoquin.glb",
+  "id": "atuendo_esmoquin",
+  "tipo": "atuendo",
+  "nombre": "Esmoquin"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_espartano.glb",
+  "id": "atuendo_espartano",
+  "tipo": "atuendo",
+  "nombre": "Gladiador"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_explorador.glb",
+  "id": "atuendo_explorador",
+  "tipo": "atuendo",
+  "nombre": "Explorador"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_falda.glb",
+  "id": "atuendo_falda",
+  "tipo": "atuendo",
+  "nombre": "Jersey y falda"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_futbol.glb",
+  "id": "atuendo_futbol",
+  "tipo": "atuendo",
+  "nombre": "Fútbol"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_granjero.glb",
+  "id": "atuendo_granjero",
+  "tipo": "atuendo",
+  "nombre": "Granjero"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_hawaii.glb",
+  "id": "atuendo_hawaii",
+  "tipo": "atuendo",
+  "nombre": "Hawaiana"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_hoodie.glb",
+  "id": "atuendo_hoodie",
+  "tipo": "atuendo",
+  "nombre": "Sudadera"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_jersey.glb",
+  "id": "atuendo_jersey",
+  "tipo": "atuendo",
+  "nombre": "Jersey"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_karate.glb",
+  "id": "atuendo_karate",
+  "tipo": "atuendo",
+  "nombre": "Kárate"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_kimono_femenino.glb",
+  "id": "atuendo_kimono_femenino",
+  "tipo": "atuendo",
+  "nombre": "Kimono floral"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_kimono_masculino.glb",
+  "id": "atuendo_kimono_masculino",
+  "tipo": "atuendo",
+  "nombre": "Kimono"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_mago.glb",
+  "id": "atuendo_mago",
+  "tipo": "atuendo",
+  "nombre": "Túnica de mago"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_mecha.glb",
+  "id": "atuendo_mecha",
+  "tipo": "atuendo",
+  "nombre": "Armadura robótica"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_motero.glb",
+  "id": "atuendo_motero",
+  "tipo": "atuendo",
+  "nombre": "Motero"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_ninja.glb",
+  "id": "atuendo_ninja",
+  "tipo": "atuendo",
+  "nombre": "Ninja"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_pijama_de_rayas.glb",
+  "id": "atuendo_pijama_de_rayas",
+  "tipo": "atuendo",
+  "nombre": "Pijama de rayas"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_pijama_dinosaurio.glb",
+  "id": "atuendo_pijama_dinosaurio",
+  "tipo": "atuendo",
+  "nombre": "Pijama dinosaurio"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_pijama_gato.glb",
+  "id": "atuendo_pijama_gato",
+  "tipo": "atuendo",
+  "nombre": "Pijama gato"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_pijama_panda.glb",
+  "id": "atuendo_pijama_panda",
+  "tipo": "atuendo",
+  "nombre": "Pijama panda"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_pijama_rana.glb",
+  "id": "atuendo_pijama_rana",
+  "tipo": "atuendo",
+  "nombre": "Pijama rana"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_pijama_tiburon.glb",
+  "id": "atuendo_pijama_tiburon",
+  "tipo": "atuendo",
+  "nombre": "Pijama tiburón"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_piloto.glb",
+  "id": "atuendo_piloto",
+  "tipo": "atuendo",
+  "nombre": "Piloto"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_pinafore.glb",
+  "id": "atuendo_pinafore",
+  "tipo": "atuendo",
+  "nombre": "Pichi"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_pirata.glb",
+  "id": "atuendo_pirata",
+  "tipo": "atuendo",
+  "nombre": "Pirata"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_poncho.glb",
+  "id": "atuendo_poncho",
+  "tipo": "atuendo",
+  "nombre": "Poncho"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_princesa.glb",
+  "id": "atuendo_princesa",
+  "tipo": "atuendo",
+  "nombre": "Princesa"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_skater.glb",
+  "id": "atuendo_skater",
+  "tipo": "atuendo",
+  "nombre": "Skater"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_sue.glb",
+  "id": "atuendo_chandal_rojo",
+  "tipo": "atuendo",
+  "nombre": "Chándal rojo"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_superheroe.glb",
+  "id": "atuendo_superheroe",
+  "tipo": "atuendo",
+  "nombre": "Superhéroe"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_tenista_femenino.glb",
+  "id": "atuendo_tenista_femenino",
+  "tipo": "atuendo",
+  "nombre": "Tenista"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_traje.glb",
+  "id": "atuendo_traje",
+  "tipo": "atuendo",
+  "nombre": "Traje"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_uniforme_academia.glb",
+  "id": "atuendo_uniforme_academia",
+  "tipo": "atuendo",
+  "nombre": "Uniforme de academia"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_uniforme_femenino.glb",
+  "id": "atuendo_uniforme_femenino",
+  "tipo": "atuendo",
+  "nombre": "Uniforme escolar falda"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_uniforme_masculino.glb",
+  "id": "atuendo_uniforme_masculino",
+  "tipo": "atuendo",
+  "nombre": "Uniforme escolar"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_vaquero.glb",
+  "id": "atuendo_vaquero",
+  "tipo": "atuendo",
+  "nombre": "Vaquero"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_vestido_gala.glb",
+  "id": "atuendo_vestido_gala",
+  "tipo": "atuendo",
+  "nombre": "Vestido de gala"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_vestido_punto.glb",
+  "id": "atuendo_vestido_punto",
+  "tipo": "atuendo",
+  "nombre": "Vestido de punto"
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_vestido_verano.glb",
+  "id": "atuendo_vestido_verano",
+  "tipo": "atuendo",
+  "nombre": "Vestido de verano"
+ }
+]

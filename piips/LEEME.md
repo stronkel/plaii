@@ -1,25 +1,50 @@
 # Piips (avatares) — rama `piips`
 
-Fase 1 de los Piips (ver `piips-fase1-plan.md` en el Project). Aún no se usa desde la interfaz de Plaii.
+Fase 1 de los Piips (ver `piips-fase1-plan.md` en el Project). Aún no se usa desde la interfaz de Plaii:
+el editor se abre suelto (abajo) y está listo para meterlo en Mi perfil.
 
 ## Qué hay
 
-- `bases.gd` — paquetes de origen y nombres de sus huesos («papeles»: hombro, codo, mano, cabeza…).
+- `bases.gd` — cuerpos de origen y nombres de sus huesos. La base buena es **plaii** (el Piip de Antonio,
+  rigado con el esqueleto de KayKit por `herramientas/rigar_base.gd`).
 - `piip.gd` — `Piip`: monta el cuerpo, material de vinilo, cara y postura. `await piip.construir({...})`.
-- `proporciones.gd` — escala por hueso después de la animación (proporciones de juguete sin tocar el modelo).
-- `cara_malla.gd` — malla de la cara proyectada de frente sobre la cabeza (cualquier cabeza).
-- `cara_dibujo.gd` — dibujo de la cara (ojos, cejas, boca, mejillas, pegatinas) en un SubViewport de 512×512.
-- `vinilo.gdshader` / `cara.gdshader` — vinilo mate (rugosidad 0,8, luz de borde) y capa de la cara. Sin decals ni SSAO (Compatibility).
-- Posturas: neutra del paquete + IK de dos huesos (`TwoBoneIK3D`) con objetivos medidos en el propio cuerpo, así sirven para cualquier esqueleto.
+  Prendas por hueco (`poner_prenda`), cabeza intercambiable (`poner_cabeza`), piel (`poner_color_piel`),
+  deslizadores (`poner_cuerpo`), cara (`poner_cara`) y posturas (`poner_postura`).
+- `catalogo.gd` — `PiipCatalogo`: todas las opciones del editor (piezas, cabezas, ojos, bocas, posturas, pieles).
+- `editor/editor_piip.gd` — `PiipEditor`: el editor (pantalla 20). Guarda un `piip.json`;
+  `PiipEditor.conf_de(json)` lo convierte en la configuración de `Piip.construir`.
+- `proporciones.gd`, `cara_malla.gd`, `cara_dibujo.gd`, `vinilo*.gdshader`, `cara.gdshader`, `estudio.gd`.
 
-## Paquetes (CC0)
+## Catálogo de piezas
 
-- `fuentes/kaykit/` — KayKit Character Pack: Adventurers 1.0 (Kay Lousberg), con sus 76 animaciones. Base elegida.
-- `fuentes/quaternius/` — maniquí de la Universal Animation Library (Quaternius), solo para la comparación del hito 1; fuera de la exportación.
+Las piezas salen de los `.glb` que Antonio genera con IA: cada uno es el Piip base entero (ropa interior
+gris, en T) con una sola cosa añadida. `herramientas/catalogo.gd` los monta todos sin ajustes a mano:
+
+1. Encaja el modelo sobre la base (escala y traslación por ICP con el cuerpo; las cabezas, además, por el cráneo).
+2. Es pieza lo que se aparta de la piel de la base o no tiene el color de piel / gris de ese modelo
+   (en el pelo, además, lo que se parece a la coronilla). Cierre morfológico, fuera islas y láminas.
+3. Se guarda como las prendas: pesos y forma «peso» copiados de la base, lo que tapa de la base y su textura
+   (`piezas/tex/`, comprimida con pérdida).
+
+Los atuendos se parten en atuendo + calzado. Los sombreros cerrados esconden el cráneo y cortan el pelo por la
+línea del ala. Las cabezas sustituyen a la de la base desde bajo la mandíbula y se pintan del color de piel.
+
+```sh
+# Montar (los .glb no van en el repo; la carpeta tiene piip_face_/, piip_hair_/, piip_hat_/, piip_accesories_/, piip_clothes_/)
+godot --headless --path . -s res://piips/herramientas/catalogo.gd -- /ruta/a/las/carpetas [id ...]
+# Miniaturas del editor (necesita pantalla)
+xvfb-run godot --path . res://piips/herramientas/miniaturas.tscn [-- id ...]
+```
+
+La lista de qué entra está en `herramientas/catalogo.json` (archivo, id, tipo, nombre). Fuera, por ahora:
+los trajes y sombreros de personajes de otras marcas (regla de identidad propia) y dos sombreros que no se
+separan bien (orejas de gato, casco de hoplita).
 
 ## Probar
 
 ```sh
-xvfb-run godot --path . --rendering-driver opengl3 --audio-driver Dummy res://piips/prueba/hito1.tscn
-# láminas en user://piips_hito1_*.png
+godot --path . res://piips/editor/editor_piip.tscn                 # el editor, con mando o ratón
+xvfb-run godot --path . --rendering-driver opengl3 --audio-driver Dummy res://piips/prueba/editor_capturas.tscn
+xvfb-run godot --path . ... res://piips/prueba/catalogo_hoja.tscn -- pelo sombrero accesorio atuendo
+xvfb-run godot --path . ... res://piips/prueba/cabezas.tscn
 ```

@@ -32,6 +32,8 @@ var _cuerpo_original: ArrayMesh
 var _prendas := {}                # hueco → MeshInstance3D
 var _piezas := {}                 # hueco → Node3D
 var _cabeza_ba: BoneAttachment3D
+var _cara_ba: BoneAttachment3D
+var _mat_cuerpo: ShaderMaterial
 var _prop: PiipProporciones
 var cuerpo := {"altura": 0.0, "peso": 0.0, "cabeza": 0.0, "cabeza_ancho": 0.0}
 var _marcas := {}                 # papel → BoneAttachment3D (posición final, tras proporciones)
@@ -162,9 +164,17 @@ func _montar_plaii() -> void:
 	var sk: Skeleton3D = modelo.find_children("*", "Skeleton3D", true, false)[0]
 	var mi: MeshInstance3D = sk.find_children("*", "MeshInstance3D", false, false)[0]
 	_cuerpo = mi
+	# Malla y material propios (los del recurso los comparten todos los Piips y cada uno tiene su piel).
+	mi.mesh = mi.mesh.duplicate()
+	_mat_cuerpo = (mi.mesh.surface_get_material(0) as ShaderMaterial).duplicate()
+	mi.mesh.surface_set_material(0, _mat_cuerpo)
 	_cuerpo_original = mi.mesh
 	_cuerpo_arrays = mi.mesh.surface_get_arrays(0)
-	_montar_cara(sk, _tris_de_hueso(mi, sk, base.huesos.cabeza), base.huesos.cabeza)
+	if conf.has("color_piel"):
+		_mat_cuerpo.set_shader_parameter("color_piel", Color(conf.color_piel))
+	if conf.get("cabeza", "") != "":
+		poner_prenda(conf.cabeza)
+	_montar_cara(sk, _tris_cara(), base.huesos.cabeza)
 	for id: String in conf.get("prendas", []):
 		poner_prenda(id)
 	for id: String in conf.get("piezas", []):
@@ -253,10 +263,53 @@ func poner_prenda(id: String) -> void:
 	mi.set_meta("id", id)
 	mi.set_meta("original", malla)
 	mi.skin = _cuerpo.skin
+	if hueco == "forma_cabeza":
+		var mc: ShaderMaterial = malla.surface_get_material(0).duplicate()
+		mc.set_shader_parameter("color_piel", _mat_cuerpo.get_shader_parameter("color_piel"))
+		mc.set_shader_parameter("saturacion", _mat_cuerpo.get_shader_parameter("saturacion"))
+		mi.material_override = mc
 	_cuerpo.get_parent().add_child(mi)
 	mi.skeleton = NodePath("..")
 	_prendas[hueco] = mi
 	_esconder_tapado()
+
+
+## Cambia la forma de la cabeza (res://piips/piezas/cabeza_*.res; "" = la de la base) y rehace la cara.
+func poner_cabeza(id: String) -> void:
+	conf.cabeza = id
+	if id == "":
+		quitar_prenda("forma_cabeza")
+	else:
+		poner_prenda(id)
+	if _cara_ba != null:
+		var c := conf.get("cara", {}) as Dictionary
+		c.ojos = dibujo_cara.ojos
+		c.boca = dibujo_cara.boca
+		c.pegatinas = dibujo_cara.pegatinas
+		conf.cara = c
+		_cara_ba.queue_free()
+		_vista_cara.queue_free()
+		_montar_cara((_cuerpo.get_parent() as Skeleton3D), _tris_cara(), base.huesos.cabeza)
+
+
+## Triángulos (en reposo) sobre los que se proyecta la cara: los de la cabeza puesta.
+func _tris_cara() -> PackedVector3Array:
+	var sk := (_cuerpo.get_parent() as Skeleton3D)
+	if _prendas.has("forma_cabeza"):
+		return _tris_de_hueso(_prendas.forma_cabeza, sk, base.huesos.cabeza)
+	return _tris_de_hueso(_cuerpo, sk, base.huesos.cabeza)
+
+
+## Color de la piel (cuerpo y cabeza intercambiable).
+func poner_color_piel(c: Color) -> void:
+	conf.color_piel = c.to_html(false)
+	_mat_cuerpo.set_shader_parameter("color_piel", c)
+	if _prendas.has("forma_cabeza"):
+		(_prendas.forma_cabeza.material_override as ShaderMaterial).set_shader_parameter("color_piel", c)
+
+
+func color_piel() -> Color:
+	return _mat_cuerpo.get_shader_parameter("color_piel")
 
 
 func quitar_prenda(hueco: String) -> void:
@@ -284,13 +337,35 @@ func _esconder_tapado() -> void:
 		var tapados := {}
 		for otra: MeshInstance3D in vivas:
 			if otra != mi:
-				for t: int in otra.get_meta("original").get_meta("cubre_" + String(mi.get_meta("id")), PackedInt32Array()):
+				var o: ArrayMesh = otra.get_meta("original")
+				for t: int in o.get_meta("cubre_" + String(mi.get_meta("id")), PackedInt32Array()):
 					tapados[t] = true
+				# Sombreros del catálogo: el pelo se corta por la línea del ala.
+				if o.get_meta("tapa_pelo", false) and o.has_meta("borde") and orig.get_meta("hueco", "") == "pelo":
+					_bajo_el_ala(orig, o.get_meta("borde"), o.get_meta("centro"), tapados)
 		if tapados.is_empty():
 			mi.mesh = orig
 		else:
 			mi.mesh = _sin_triangulos(orig.surface_get_arrays(0), tapados, orig.surface_get_material(0), orig)
 	_aplicar_peso()
+
+
+## Triángulos del pelo que quedan por encima del borde del sombrero (más un margen): van dentro.
+func _bajo_el_ala(pelo: ArrayMesh, borde: PackedFloat32Array, centro: Vector2, tapados: Dictionary) -> void:
+	var a := pelo.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var n := borde.size()
+	for t in idx.size() / 3:
+		var dentro := true
+		for k in 3:
+			var p := v[idx[t * 3 + k]]
+			var s := int(fposmod(Vector2(p.x - centro.x, p.z - centro.y).angle(), TAU) / TAU * n) % n
+			if p.y < borde[s] + 0.02:
+				dentro = false
+				break
+		if dentro:
+			tapados[t] = true
 
 
 func _sin_triangulos(arrays: Array, fuera: Dictionary, mat: Material, formas_de: ArrayMesh = null) -> ArrayMesh:
@@ -526,6 +601,7 @@ func _montar_cara(sk: Skeleton3D, tris: PackedVector3Array, hueso: String) -> vo
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ba.add_child(mi)
+	_cara_ba = ba
 	_barbilla = Node3D.new()
 	_barbilla.transform = inv.translated_local(r.barbilla)
 	ba.add_child(_barbilla)

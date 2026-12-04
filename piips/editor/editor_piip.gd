@@ -1,0 +1,618 @@
+## Editor de Piips (pantalla 20 del lienzo): el Piip en directo a la izquierda y, a la derecha, los
+## apartados (LB/RB) con su cuadrícula de opciones.
+##
+## | Mando            | Teclado / ratón        | Qué hace                                   |
+## | LB / RB          | Q / E, clic en pestaña | cambia de apartado                         |
+## | Cruceta / stick  | flechas                | mueve por las opciones (◀ ▶ cambia valores) |
+## | A                | Intro, clic            | elige                                      |
+## | B                | Esc                    | sale (guarda)                              |
+## | X                | V                      | Piip al azar                               |
+## | Y                | I                      | prueba la siguiente postura                |
+## | View / Select    | F5                     | deshace                                    |
+## | LT / RT          | Z / C, arrastrar       | gira el Piip                               |
+## | R3               | R, rueda               | acerca a la cara / aleja                   |
+## | Start            | F                      | guarda                                     |
+##
+## Uso suelto: godot --path . res://piips/editor/editor_piip.tscn
+## Dentro de Plaii: añadir PiipEditor.new() con «ruta» puesta y escuchar «cerrado».
+class_name PiipEditor
+extends Control
+
+signal cerrado(estado: Dictionary)
+
+const APARTADOS := [
+	["cuerpo", "Cuerpo"], ["cabeza", "Cabeza"], ["cara", "Cara"], ["pelo", "Pelo"], ["sombrero", "Sombrero"],
+	["accesorio", "Accesorio"], ["atuendo", "Ropa"], ["calzado", "Calzado"], ["postura", "Postura"],
+]
+const HUECOS := {"pelo": ["pelo"], "sombrero": ["cabeza"], "accesorio": ["accesorio"],
+	"atuendo": ["atuendo", "interior", "exterior"], "calzado": ["calzado"]}
+const DESLIZADORES := [["altura", "Altura"], ["peso", "Complexión"], ["cabeza", "Tamaño de cabeza"], ["cabeza_ancho", "Ancho de cabeza"]]
+const COLUMNAS := 4
+const PASO := 0.25
+const POR_DEFECTO := {
+	"version": 1, "cabeza": "", "color_piel": "#c98d68",
+	"cuerpo": {"altura": 0.0, "peso": 0.0, "cabeza": 0.0, "cabeza_ancho": 0.0},
+	"pelo": "pelo_revuelto", "sombrero": "nada_sombrero", "accesorio": "nada_accesorio",
+	"atuendo": "peto_vaquero", "calzado": "zapatillas_naranja",
+	"ojos": "brillo", "boca": "sonrisa", "postura": "pie",
+}
+
+## Dónde se guarda el Piip (piip.json).
+var ruta := "user://piips/piip.json"
+var estado: Dictionary = POR_DEFECTO.duplicate(true)
+
+var _piip: Piip
+var _mundo: Node3D
+var _estudio: PiipEstudio
+var _vista: SubViewport
+var _giro := -0.35
+var _cerca := false
+var _zoom := 0.0           # 0 = cuerpo entero, 1 = cara
+var _arrastrando := false
+var _historial: Array[Dictionary] = []
+var _apartado := 0
+var _cursor := 0
+var _montando := false
+var _pendiente := false
+var _postura_prueba := 0
+
+var _pestanas: HBoxContainer
+var _titulo: Label
+var _scroll: ScrollContainer
+var _contenido: Control
+var _celdas: Array[Control] = []    # lo que se puede seleccionar en el apartado actual
+var _opciones: Array = []           # opción de cada celda (Dictionary) o fila del cuerpo
+var _aviso: Label
+
+
+func _ready() -> void:
+	if get_parent() == get_tree().root:
+		# Suelto (sin Plaii alrededor): mandos y tema por defecto.
+		Mando.configurar()
+		Tema.aplicar("claro")
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cargar()
+	_construir_interfaz()
+	await _reconstruir_piip()
+	_mostrar_apartado()
+
+
+# ---------------------------------------------------------------- guardar y cargar
+
+func _cargar() -> void:
+	if FileAccess.file_exists(ruta):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
+		if d is Dictionary:
+			estado = POR_DEFECTO.duplicate(true)
+			estado.merge(d, true)
+			estado.cuerpo = (POR_DEFECTO.cuerpo as Dictionary).merged(d.get("cuerpo", {}), true)
+
+
+func guardar() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ruta.get_base_dir()))
+	var f := FileAccess.open(ruta, FileAccess.WRITE)
+	f.store_string(JSON.stringify(estado, "\t"))
+	f.close()
+	_avisar("Guardado")
+
+
+## Configuración de Piip.construir() a partir de un piip.json (sirve para cualquier pantalla).
+static func conf_de(e: Dictionary) -> Dictionary:
+	var piezas: Array = []
+	for tipo in ["atuendo", "calzado", "pelo", "sombrero", "accesorio"]:
+		var item := PiipCatalogo.por_id(String(e.get(tipo, "")))
+		piezas.append_array(item.get("piezas", []))
+	return {
+		"base": "plaii", "cabeza": e.get("cabeza", ""), "color_piel": e.get("color_piel", "#c98d68"),
+		"cuerpo": e.get("cuerpo", {}), "piezas": piezas, "postura": e.get("postura", "pie"),
+		"cara": {"ojos": e.get("ojos", "brillo"), "boca": e.get("boca", "sonrisa")},
+	}
+
+
+# ---------------------------------------------------------------- interfaz
+
+func _construir_interfaz() -> void:
+	var fondo := ColorRect.new()
+	fondo.color = Tema.FONDO
+	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fondo)
+	var filas := VBoxContainer.new()
+	filas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	filas.add_theme_constant_override("separation", 0)
+	add_child(filas)
+	var cuerpo := HBoxContainer.new()
+	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cuerpo.add_theme_constant_override("separation", 0)
+	filas.add_child(cuerpo)
+	# Izquierda: el Piip en directo.
+	var marco := SubViewportContainer.new()
+	marco.stretch = true
+	marco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	marco.size_flags_stretch_ratio = 1.05
+	marco.mouse_filter = Control.MOUSE_FILTER_STOP
+	marco.gui_input.connect(_raton_en_piip)
+	cuerpo.add_child(marco)
+	_vista = SubViewport.new()
+	_vista.own_world_3d = true
+	_vista.msaa_3d = Viewport.MSAA_4X
+	marco.add_child(_vista)
+	_mundo = Node3D.new()
+	_vista.add_child(_mundo)
+	_estudio = PiipEstudio.new()
+	_mundo.add_child(_estudio)
+	# Derecha: apartados y opciones.
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE, 0, 0, 0, Tema.ACENTO, 0))
+	cuerpo.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	var margen := MarginContainer.new()
+	for lado in ["left", "right", "top", "bottom"]:
+		margen.add_theme_constant_override("margin_" + lado, 26)
+	margen.add_child(col)
+	panel.add_child(margen)
+	var cab := HBoxContainer.new()
+	var t := Tema.etiqueta(28, Tema.TEXTO, true)
+	t.text = "Tu Piip"
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cab.add_child(t)
+	_aviso = Tema.etiqueta(16, Tema.OK, true)
+	cab.add_child(_aviso)
+	col.add_child(cab)
+	var sp := ScrollContainer.new()
+	sp.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sp.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	sp.custom_minimum_size.y = 46
+	col.add_child(sp)
+	_pestanas = HBoxContainer.new()
+	_pestanas.add_theme_constant_override("separation", 6)
+	sp.add_child(_pestanas)
+	for i in APARTADOS.size():
+		var p := PanelContainer.new()
+		var l := Tema.etiqueta(14, Tema.TEXTO_SUAVE, true)
+		l.text = APARTADOS[i][1]
+		p.add_child(l)
+		Tema.clicable(p, func(): _ir_apartado(i))
+		_pestanas.add_child(p)
+	_titulo = Tema.etiqueta(15, Tema.TEXTO_SUAVE)
+	col.add_child(_titulo)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(_scroll)
+	# Abajo: pistas de botones.
+	var pie := PanelContainer.new()
+	pie.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE_2, 0, 0, 0, Tema.ACENTO, 10))
+	filas.add_child(pie)
+	var pistas := HBoxContainer.new()
+	pistas.alignment = BoxContainer.ALIGNMENT_CENTER
+	pistas.add_theme_constant_override("separation", 22)
+	pie.add_child(pistas)
+	for p in [["A", "Elegir"], ["B", "Salir"], ["X", "Al azar"], ["Y", "Probar postura"], ["View", "Deshacer"],
+			["LT RT", "Girar"], ["R3", "Cara"], ["Start", "Guardar"]]:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		var b := PanelContainer.new()
+		b.add_theme_stylebox_override("panel", Tema.pildora(Tema.oscuro_neutro(), 8, 2))
+		var bl := Tema.etiqueta(13, Color.WHITE, true)
+		bl.text = p[0]
+		b.add_child(bl)
+		h.add_child(b)
+		var tl := Tema.etiqueta(14, Tema.TEXTO_SUAVE)
+		tl.text = p[1]
+		h.add_child(tl)
+		pistas.add_child(h)
+
+
+func _pintar_pestanas() -> void:
+	for i in _pestanas.get_child_count():
+		var p: PanelContainer = _pestanas.get_child(i)
+		var activa := i == _apartado
+		p.add_theme_stylebox_override("panel", Tema.pildora(Tema.ACENTO if activa else Tema.SUPERFICIE_2, 11, 5))
+		(p.get_child(0) as Label).add_theme_color_override("font_color", Color.WHITE if activa else Tema.TEXTO_SUAVE)
+		if activa:
+			(_pestanas.get_parent() as ScrollContainer).ensure_control_visible.call_deferred(p)
+
+
+func _ir_apartado(i: int) -> void:
+	_apartado = wrapi(i, 0, APARTADOS.size())
+	_cursor = 0
+	_mostrar_apartado()
+
+
+func _mostrar_apartado() -> void:
+	_pintar_pestanas()
+	if _contenido != null:
+		_contenido.queue_free()
+	_celdas.clear()
+	_opciones.clear()
+	var tipo: String = APARTADOS[_apartado][0]
+	match tipo:
+		"cuerpo":
+			_titulo.text = "Piel y proporciones. ◀ ▶ cambia el valor."
+			_contenido = _vista_cuerpo()
+		"cara":
+			_titulo.text = "Ojos y boca."
+			_contenido = _cuadricula(PiipCatalogo.de("ojos") + PiipCatalogo.de("boca"))
+		_:
+			var opciones := PiipCatalogo.de(tipo)
+			_titulo.text = "%d opciones." % opciones.size()
+			_contenido = _cuadricula(opciones)
+	_scroll.add_child(_contenido)
+	# El cursor empieza en lo que lleva puesto.
+	if tipo != "cuerpo":
+		for i in _opciones.size():
+			if _puesto(_opciones[i]):
+				_cursor = i
+				break
+	_pintar_cursor()
+
+
+func _cuadricula(opciones: Array) -> Control:
+	var g := GridContainer.new()
+	g.columns = COLUMNAS
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 12)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for o: Dictionary in opciones:
+		var c := PanelContainer.new()
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 2)
+		c.add_child(v)
+		var img := TextureRect.new()
+		img.custom_minimum_size = Vector2(0, 104)
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		img.texture = PiipCatalogo.miniatura(o.id)
+		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(img)
+		var l := Tema.etiqueta(13, Tema.TEXTO)
+		l.text = o.nombre
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.custom_minimum_size.x = 60
+		v.add_child(l)
+		var i := _celdas.size()
+		Tema.clicable(c, func():
+			_cursor = i
+			_pintar_cursor()
+			_elegir())
+		g.add_child(c)
+		_celdas.append(c)
+		_opciones.append(o)
+	return g
+
+
+func _vista_cuerpo() -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Fila de piel.
+	var fila := _fila("Piel")
+	var muestras := HBoxContainer.new()
+	muestras.add_theme_constant_override("separation", 8)
+	for k in PiipCatalogo.PIELES.size():
+		var m := Panel.new()
+		m.custom_minimum_size = Vector2(34, 34)
+		m.add_theme_stylebox_override("panel", Tema.caja(Color(PiipCatalogo.PIELES[k]), 17, 2))
+		Tema.clicable(m, func():
+			_cursor = 0
+			_poner_piel(PiipCatalogo.PIELES[k]))
+		muestras.add_child(m)
+	fila.add_child(muestras)
+	v.add_child(fila.get_parent())
+	_celdas.append(fila.get_parent())
+	_opciones.append({"fila": "piel", "muestras": muestras})
+	for d in DESLIZADORES:
+		var f := _fila(d[1])
+		var menos := Tema.etiqueta(22, Tema.ACENTO, true)
+		menos.text = "◀"
+		var barra := ProgressBar.new()
+		barra.min_value = -1.0
+		barra.max_value = 1.0
+		barra.step = 0.01
+		barra.show_percentage = false
+		barra.custom_minimum_size = Vector2(200, 14)
+		barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		barra.add_theme_stylebox_override("background", Tema.caja(Tema.SUPERFICIE_2, 7, 0))
+		barra.add_theme_stylebox_override("fill", Tema.caja(Tema.ACENTO, 7, 0))
+		var mas := Tema.etiqueta(22, Tema.ACENTO, true)
+		mas.text = "▶"
+		var idx := _celdas.size()
+		Tema.clicable(menos, func():
+			_cursor = idx
+			_pintar_cursor()
+			_mover_valor(-1))
+		Tema.clicable(mas, func():
+			_cursor = idx
+			_pintar_cursor()
+			_mover_valor(1))
+		f.add_child(menos)
+		f.add_child(barra)
+		f.add_child(mas)
+		v.add_child(f.get_parent())
+		_celdas.append(f.get_parent())
+		_opciones.append({"fila": d[0], "barra": barra})
+	_actualizar_barras()
+	return v
+
+
+func _fila(nombre: String) -> HBoxContainer:
+	var p := PanelContainer.new()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	var l := Tema.etiqueta(17, Tema.TEXTO, true)
+	l.text = nombre
+	l.custom_minimum_size.x = 170
+	h.add_child(l)
+	p.add_child(h)
+	return h
+
+
+func _actualizar_barras() -> void:
+	for o in _opciones:
+		if o.has("barra"):
+			(o.barra as ProgressBar).value = float(estado.cuerpo.get(o.fila, 0.0))
+		elif o.get("fila", "") == "piel":
+			for k in (o.muestras as HBoxContainer).get_child_count():
+				var elegida: bool = PiipCatalogo.PIELES[k] == estado.color_piel
+				(o.muestras.get_child(k) as Panel).add_theme_stylebox_override("panel",
+					Tema.caja(Color(PiipCatalogo.PIELES[k]), 17, 2, 4 if elegida else 0, Tema.ACENTO))
+
+
+func _puesto(o: Dictionary) -> bool:
+	match String(o.get("tipo", "")):
+		"cabeza":
+			return estado.cabeza == o.valor
+		"ojos":
+			return estado.ojos == o.valor
+		"boca":
+			return estado.boca == o.valor
+		"postura":
+			return estado.postura == o.valor
+		"pelo", "sombrero", "accesorio", "atuendo", "calzado":
+			return estado[o.tipo] == o.id
+	return false
+
+
+func _pintar_cursor() -> void:
+	for i in _celdas.size():
+		var c: Control = _celdas[i]
+		var o: Dictionary = _opciones[i]
+		var fondo := Tema.SUPERFICIE_2
+		var borde := 0
+		if not o.has("fila") and _puesto(o):
+			fondo = Color(Tema.ACENTO, 0.12)
+			borde = 2
+		var s := Tema.caja(fondo, 14, 0, borde, Tema.ACENTO, 8)
+		if i == _cursor:
+			s = Tema.caja(fondo, 14, 6, 4, Tema.ACENTO, 8)
+		c.add_theme_stylebox_override("panel", s)
+	if _cursor < _celdas.size():
+		_scroll.ensure_control_visible.call_deferred(_celdas[_cursor])
+
+
+# ---------------------------------------------------------------- entrada
+
+func _input(ev: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var tipo: String = APARTADOS[_apartado][0]
+	if ev.is_action_pressed("seccion_anterior"):
+		_ir_apartado(_apartado - 1)
+	elif ev.is_action_pressed("seccion_siguiente"):
+		_ir_apartado(_apartado + 1)
+	elif ev.is_action_pressed("ui_left", true):
+		if tipo == "cuerpo":
+			_mover_valor(-1)
+		else:
+			_mover_cursor(-1)
+	elif ev.is_action_pressed("ui_right", true):
+		if tipo == "cuerpo":
+			_mover_valor(1)
+		else:
+			_mover_cursor(1)
+	elif ev.is_action_pressed("ui_up", true):
+		_mover_cursor(-1 if tipo == "cuerpo" else -COLUMNAS)
+	elif ev.is_action_pressed("ui_down", true):
+		_mover_cursor(1 if tipo == "cuerpo" else COLUMNAS)
+	elif ev.is_action_pressed("ui_accept"):
+		if tipo != "cuerpo":
+			_elegir()
+	elif ev.is_action_pressed("ui_cancel"):
+		_salir()
+	elif ev.is_action_pressed("accion_x"):
+		_al_azar()
+	elif ev.is_action_pressed("accion_y"):
+		_probar_postura()
+	elif ev.is_action_pressed("reescanear"):
+		_deshacer()
+	elif ev.is_action_pressed("filtro"):
+		guardar()
+	elif (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_RIGHT_STICK) \
+			or (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_R):
+		_cerca = not _cerca
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _raton_en_piip(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton:
+		if ev.button_index == MOUSE_BUTTON_LEFT:
+			_arrastrando = ev.pressed
+		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_cerca = true
+		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_cerca = false
+	elif ev is InputEventMouseMotion and _arrastrando:
+		_giro += ev.relative.x * 0.01
+
+
+func _process(delta: float) -> void:
+	var g := Input.get_action_strength("sistema_siguiente") - Input.get_action_strength("sistema_anterior")
+	_giro += g * delta * 2.4
+	_zoom = move_toward(_zoom, 1.0 if _cerca else 0.0, delta * 3.0)
+	if _piip != null:
+		_piip.rotation.y = _giro
+	var z := smoothstep(0.0, 1.0, _zoom)
+	var centro := Vector3(0, 0.98, 0).lerp(Vector3(0, 1.45, 0), z)
+	var dist := lerpf(8.4, 3.0, z)
+	_estudio.camara.position = centro + Vector3(0, 0.22, 1).normalized() * dist
+	_estudio.camara.look_at(centro)
+
+
+func _mover_cursor(d: int) -> void:
+	if _celdas.is_empty():
+		return
+	_cursor = clampi(_cursor + d, 0, _celdas.size() - 1)
+	_pintar_cursor()
+
+
+# ---------------------------------------------------------------- cambios
+
+func _apuntar() -> void:
+	_historial.append(estado.duplicate(true))
+	if _historial.size() > 60:
+		_historial.pop_front()
+
+
+func _elegir() -> void:
+	if _cursor >= _opciones.size() or _montando:
+		return
+	var o: Dictionary = _opciones[_cursor]
+	if _puesto(o):
+		return
+	_apuntar()
+	match String(o.tipo):
+		"cabeza":
+			estado.cabeza = o.valor
+			_piip.poner_cabeza(o.valor)
+			_piip.poner_cara(estado.ojos, estado.boca)
+		"ojos", "boca":
+			estado[o.tipo] = o.valor
+			_piip.poner_cara(estado.ojos, estado.boca)
+		"postura":
+			estado.postura = o.valor
+			_montando = true
+			await _piip.poner_postura(o.valor)
+			_montando = false
+		_:
+			_poner_pieza(o)
+			# Con un atuendo nuevo, su calzado (si lo trae y vas descalzo o con el del anterior).
+			if o.tipo == "atuendo":
+				var calzado := PiipCatalogo.por_id(String(o.id) + "_calzado")
+				if not calzado.is_empty():
+					_poner_pieza(calzado)
+	_pintar_cursor()
+
+
+func _poner_pieza(o: Dictionary) -> void:
+	estado[o.tipo] = o.id
+	for h: String in HUECOS[o.tipo]:
+		_piip.quitar_prenda(h)
+	for id: String in o.get("piezas", []):
+		_piip.poner_prenda(id)
+	_piip._esconder_tapado()
+
+
+func _poner_piel(color: String) -> void:
+	if estado.color_piel == color:
+		return
+	_apuntar()
+	estado.color_piel = color
+	_piip.poner_color_piel(Color(color))
+	_actualizar_barras()
+	_pintar_cursor()
+
+
+func _mover_valor(d: int) -> void:
+	if _cursor >= _opciones.size():
+		return
+	var o: Dictionary = _opciones[_cursor]
+	if o.get("fila", "") == "piel":
+		var i := PiipCatalogo.PIELES.find(estado.color_piel)
+		_poner_piel(PiipCatalogo.PIELES[clampi(i + d, 0, PiipCatalogo.PIELES.size() - 1)])
+		return
+	var actual := float(estado.cuerpo.get(o.fila, 0.0))
+	var nuevo := clampf(snappedf(actual + d * PASO, PASO), -1.0, 1.0)
+	if nuevo == actual:
+		return
+	_apuntar()
+	estado.cuerpo[o.fila] = nuevo
+	_piip.poner_cuerpo({o.fila: nuevo})
+	_actualizar_barras()
+
+
+func _probar_postura() -> void:
+	if _montando:
+		return
+	_postura_prueba = (_postura_prueba + 1) % Piip.POSTURAS.size()
+	_montando = true
+	await _piip.poner_postura(Piip.POSTURAS[_postura_prueba])
+	_montando = false
+	_avisar("Postura de prueba · A en «Postura» para quedártela")
+
+
+func _al_azar() -> void:
+	_apuntar()
+	var azar := func(tipo: String, nada: float) -> String:
+		var ops := PiipCatalogo.de(tipo).filter(func(o): return not String(o.id).begins_with("nada_"))
+		return "nada_" + tipo if randf() < nada or ops.is_empty() else String(ops.pick_random().id)
+	estado.pelo = azar.call("pelo", 0.1)
+	estado.sombrero = azar.call("sombrero", 0.55)
+	estado.accesorio = azar.call("accesorio", 0.7)
+	estado.atuendo = azar.call("atuendo", 0.0)
+	var calzado := String(estado.atuendo) + "_calzado"
+	estado.calzado = calzado if not PiipCatalogo.por_id(calzado).is_empty() else azar.call("calzado", 0.2)
+	var cabezas := PiipCatalogo.de("cabeza")
+	estado.cabeza = String(cabezas.pick_random().valor)
+	estado.color_piel = PiipCatalogo.PIELES.pick_random()
+	estado.ojos = PiipCatalogo.OJOS.keys().pick_random()
+	estado.boca = PiipCatalogo.BOCAS.keys().pick_random()
+	await _reconstruir_piip()
+	_mostrar_apartado()
+
+
+func _deshacer() -> void:
+	if _historial.is_empty():
+		_avisar("Nada que deshacer")
+		return
+	estado = _historial.pop_back()
+	await _reconstruir_piip()
+	_mostrar_apartado()
+
+
+func _salir() -> void:
+	guardar()
+	cerrado.emit(estado)
+	if get_parent() == get_tree().root:
+		get_tree().quit()
+
+
+func _reconstruir_piip() -> void:
+	if _montando:
+		_pendiente = true
+		return
+	_montando = true
+	if _piip != null:
+		_piip.queue_free()
+	_piip = Piip.new()
+	_mundo.add_child(_piip)
+	await _piip.construir(conf_de(estado))
+	_montando = false
+	if _pendiente:
+		_pendiente = false
+		await _reconstruir_piip()
+
+
+func _avisar(texto: String) -> void:
+	_aviso.text = texto
+	var t := create_tween()
+	_aviso.modulate.a = 1.0
+	t.tween_interval(1.6)
+	t.tween_property(_aviso, "modulate:a", 0.0, 0.5)
