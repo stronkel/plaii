@@ -5,7 +5,7 @@
 		"nombre": "Auriculares",
 		"origen": "piip_accesories_/piip_accesories_auriculares.glb",
 		"tipo": "accesorio",
-		"triangulos": 2257
+		"triangulos": 2257.0
 	},
 	"accesorio_bandana": {
 		"descripcion": "",
@@ -1405,7 +1405,7 @@
 		"nombre": "Afro",
 		"origen": "piip_hair_/piip_hair_afro.glb",
 		"tipo": "pelo",
-		"triangulos": 5538.0
+		"triangulos": 5538
 	},
 	"pelo_bob": {
 		"descripcion": "",
@@ -1413,7 +1413,7 @@
 		"nombre": "Media melena",
 		"origen": "piip_hair_/piip_hair_bob.glb",
 		"tipo": "pelo",
-		"triangulos": 4926.0
+		"triangulos": 4926
 	},
 	"pelo_coletas": {
 		"descripcion": "",
@@ -1421,7 +1421,7 @@
 		"nombre": "Coletas",
 		"origen": "piip_hair_/piip_hair_coletas.glb",
 		"tipo": "pelo",
-		"triangulos": 5854.0
+		"triangulos": 5854
 	},
 	"pelo_largo_con_raya": {
 		"descripcion": "",
@@ -1429,7 +1429,7 @@
 		"nombre": "Largo con raya",
 		"origen": "piip_hair_/piip_hair_largo_con_raya.glb",
 		"tipo": "pelo",
-		"triangulos": 5541.0
+		"triangulos": 5541
 	},
 	"pelo_mohawk": {
 		"descripcion": "",
@@ -1437,7 +1437,7 @@
 		"nombre": "Cresta",
 		"origen": "piip_hair_/piip_hair_mohawk.glb",
 		"tipo": "pelo",
-		"triangulos": 3627.0
+		"triangulos": 3627
 	},
 	"pelo_mono_despeinado": {
 		"descripcion": "",
@@ -1445,7 +1445,7 @@
 		"nombre": "Moño despeinado",
 		"origen": "piip_hair_/piip_hair_mono_despeinado.glb",
 		"tipo": "pelo",
-		"triangulos": 4838.0
+		"triangulos": 4838
 	},
 	"pelo_pelobrocoli": {
 		"descripcion": "",
@@ -1453,7 +1453,7 @@
 		"nombre": "Brócoli",
 		"origen": "piip_hair_/piip_hair_pelobrocoli.glb",
 		"tipo": "pelo",
-		"triangulos": 4449.0
+		"triangulos": 4449
 	},
 	"pelo_pixie": {
 		"descripcion": "",
@@ -1461,7 +1461,7 @@
 		"nombre": "Pixie",
 		"origen": "piip_hair_/piip_hair_pixie.glb",
 		"tipo": "pelo",
-		"triangulos": 4714.0
+		"triangulos": 4714
 	},
 	"pelo_pompadour": {
 		"descripcion": "",
@@ -1469,7 +1469,7 @@
 		"nombre": "Tupé",
 		"origen": "piip_hair_/piip_hair_pompadour.glb",
 		"tipo": "pelo",
-		"triangulos": 3828.0
+		"triangulos": 3828
 	},
 	"pelo_ponpon": {
 		"descripcion": "",
@@ -1477,7 +1477,7 @@
 		"nombre": "Pompón",
 		"origen": "piip_hair_/piip_hair_ponpon.glb",
 		"tipo": "pelo",
-		"triangulos": 4746.0
+		"triangulos": 4746
 	},
 	"pelo_ponytail": {
 		"descripcion": "",
@@ -1485,7 +1485,7 @@
 		"nombre": "Coleta",
 		"origen": "piip_hair_/piip_hair_ponytail.glb",
 		"tipo": "pelo",
-		"triangulos": 6135.0
+		"triangulos": 6135
 	},
 	"pelo_rastas": {
 		"descripcion": "",
@@ -1493,7 +1493,7 @@
 		"nombre": "Rastas",
 		"origen": "piip_hair_/piip_hair_rastas.glb",
 		"tipo": "pelo",
-		"triangulos": 5549.0
+		"triangulos": 5549
 	},
 	"pelo_side_part": {
 		"descripcion": "",
@@ -1501,7 +1501,7 @@
 		"nombre": "Raya al lado",
 		"origen": "piip_hair_/piip_hair_side_part.glb",
 		"tipo": "pelo",
-		"triangulos": 3801.0
+		"triangulos": 3801
 	},
 	"pelo_spiky": {
 		"descripcion": "",
@@ -1509,7 +1509,7 @@
 		"nombre": "De punta",
 		"origen": "piip_hair_/piip_hair_spiky.glb",
 		"tipo": "pelo",
-		"triangulos": 4757.0
+		"triangulos": 4757
 	},
 	"pelo_tazon": {
 		"descripcion": "",
@@ -1517,7 +1517,7 @@
 		"nombre": "Tazón",
 		"origen": "piip_hair_/piip_hair_tazon.glb",
 		"tipo": "pelo",
-		"triangulos": 3430.0
+		"triangulos": 3430
 	},
 	"pelo_trenzas": {
 		"descripcion": "",
@@ -1525,7 +1525,7 @@
 		"nombre": "Trenzas",
 		"origen": "piip_hair_/piip_hair_trenzas.glb",
 		"tipo": "pelo",
-		"triangulos": 5258.0
+		"triangulos": 5258
 	},
 	"pelo_wavy": {
 		"descripcion": "",
@@ -1533,7 +1533,7 @@
 		"nombre": "Ondulado",
 		"origen": "piip_hair_/piip_hair_wavy.glb",
 		"tipo": "pelo",
-		"triangulos": 5961.0
+		"triangulos": 5961
 	},
 	"sombrero_adorno_floral": {
 		"descripcion": "",

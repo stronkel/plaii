@@ -8,8 +8,17 @@ extends RefCounted
 const RUTA := "res://piips/piezas/catalogo.json"
 const MINIATURAS := "res://piips/piezas/miniaturas/"
 
-const OJOS := {"brillo": "Brillo", "grandes": "Grandes", "punto": "Punto", "felices": "Felices", "dormidos": "Dormidos", "sorpresa": "Sorpresa"}
-const BOCAS := {"sonrisa": "Sonrisa", "abierta": "Abierta", "recta": "Recta", "o": "Sorpresa", "gato": "Gatuna"}
+const OJOS := {"brillo": "Brillo", "grandes": "Grandes", "punto": "Punto", "felices": "Felices", "dormidos": "Dormidos",
+	"sorpresa": "Sorpresa", "almendra": "Almendra", "gato": "Gatunos", "pestanas": "Pestañas", "medio": "Tranquilos",
+	"estrellas": "Estrellas", "brillantes": "Brillantes", "ovalados": "Ovalados", "guino": "Guiño", "cruz": "K.O."}
+const CEJAS := {"arco": "Arco", "finas": "Finas", "gruesas": "Gruesas", "rectas": "Rectas", "cortas": "Cortas",
+	"enfadadas": "Enfadadas", "preocupadas": "Preocupadas", "pobladas": "Pobladas", "ninguna": "Sin cejas"}
+const BOCAS := {"sonrisa": "Sonrisa", "abierta": "Abierta", "recta": "Recta", "o": "Sorpresa", "gato": "Gatuna",
+	"dientes": "Dientes", "lengua": "Lengua fuera", "colmillo": "Colmillo", "ondulada": "Nervios", "mueca": "Mueca",
+	"beso": "Beso", "triste": "Triste", "d": "Carcajada", "conejo": "Conejo"}
+const MEJILLAS := {"rubor": "Rubor", "circulos": "Coloretes", "rayitas": "Rayitas", "pecas": "Pecas", "ninguna": "Nada"}
+const COLORES_OJOS := {"#6b4428": "Marrón", "#2a2a33": "Negro", "#3b6fd8": "Azul", "#3aa36b": "Verde",
+	"#d99a1e": "Ámbar", "#8592a3": "Gris", "#8a5cf0": "Violeta", "#e85d75": "Rosa"}
 const POSTURAS := {"pie": "De pie", "saludo": "Saludo", "victoria": "Victoria", "pensando": "Pensando",
 	"senalar": "Señalar", "jarras": "En jarras", "trofeo": "Con trofeo"}
 const PIELES := ["#f6d3b8", "#efc09c", "#e5ab82", "#c98d68", "#b0764f", "#8d5a3b", "#6b4029", "#4a2c1d"]
@@ -41,8 +50,14 @@ static func todas() -> Array:
 			r.append(item)
 	for k: String in OJOS:
 		r.append({"id": "ojos_" + k, "tipo": "ojos", "nombre": OJOS[k], "valor": k})
+	for k: String in COLORES_OJOS:
+		r.append({"id": "color_ojos_" + k.substr(1), "tipo": "color_ojos", "nombre": COLORES_OJOS[k], "valor": k, "color": k})
+	for k: String in CEJAS:
+		r.append({"id": "cejas_" + k, "tipo": "cejas", "nombre": CEJAS[k], "valor": k})
 	for k: String in BOCAS:
 		r.append({"id": "boca_" + k, "tipo": "boca", "nombre": BOCAS[k], "valor": k})
+	for k: String in MEJILLAS:
+		r.append({"id": "mejillas_" + k, "tipo": "mejillas", "nombre": MEJILLAS[k], "valor": k})
 	for k: String in POSTURAS:
 		r.append({"id": "postura_" + k, "tipo": "postura", "nombre": POSTURAS[k], "valor": k})
 	_todas = r

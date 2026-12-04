@@ -285,6 +285,9 @@ func poner_cabeza(id: String) -> void:
 		var c := conf.get("cara", {}) as Dictionary
 		c.ojos = dibujo_cara.ojos
 		c.boca = dibujo_cara.boca
+		c.cejas = dibujo_cara.cejas
+		c.mejillas = dibujo_cara.mejillas
+		c.color_ojos = dibujo_cara.color_ojos.to_html(false)
 		c.pegatinas = dibujo_cara.pegatinas
 		conf.cara = c
 		_cara_ba.queue_free()
@@ -333,6 +336,12 @@ func quitar_prenda(hueco: String) -> void:
 ## La base sin los triángulos que tapa la ropa puesta (así la piel no asoma), y cada prenda sin lo
 ## que le tapan las demás (el pelo bajo el gorro: «cubre_<id>» en la prenda de encima).
 func _esconder_tapado() -> void:
+	if dibujo_cara != null and is_instance_valid(dibujo_cara):
+		var cc := _color_cejas()
+		if cc != dibujo_cara.color_cejas:
+			dibujo_cara.color_cejas = cc
+			dibujo_cara.queue_redraw()
+			_vista_cara.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var vivas := []
 	for hueco: String in _prendas:
 		var mi: MeshInstance3D = _prendas[hueco]
@@ -750,12 +759,15 @@ func _montar_cara(sk: Skeleton3D, tris: PackedVector3Array, hueso: String) -> vo
 	var c: Dictionary = conf.get("cara", {})
 	dibujo_cara.ojos = c.get("ojos", "brillo")
 	dibujo_cara.boca = c.get("boca", "sonrisa")
+	dibujo_cara.cejas = c.get("cejas", "arco")
+	dibujo_cara.mejillas = c.get("mejillas", "rubor")
+	dibujo_cara.color_ojos = Color(c.get("color_ojos", "#3b6fd8"))
 	dibujo_cara.pegatinas = c.get("pegatinas", [])
 	dibujo_cara.altura_ojos = medidas.ojos
 	dibujo_cara.altura_boca = medidas.boca
 	dibujo_cara.escala_ojos = medidas.escala_ojos
 	dibujo_cara.separacion = medidas.separacion
-	dibujo_cara.color_cejas = Color(conf.get("colores", {}).get("pelo", "#3b2f2a"))
+	dibujo_cara.color_cejas = _color_cejas()
 	_contorno_cara()
 	_vista_cara.add_child(dibujo_cara)
 	add_child(_vista_cara)
@@ -783,6 +795,30 @@ func _montar_cara(sk: Skeleton3D, tris: PackedVector3Array, hueso: String) -> vo
 
 
 ## Cambia la cara y vuelve a dibujar la textura una vez.
+## Rasgos de la cara: {"ojos", "boca", "cejas", "mejillas", "color_ojos", "pegatinas"} (los que vengan).
+func poner_rasgos(r: Dictionary) -> void:
+	var c: Dictionary = conf.get("cara", {})
+	c.merge(r, true)
+	conf.cara = c
+	for k in ["ojos", "boca", "cejas", "mejillas", "pegatinas"]:
+		if r.has(k):
+			dibujo_cara.set(k, r[k])
+	if r.has("color_ojos"):
+		dibujo_cara.color_ojos = Color(r.color_ojos)
+	_contorno_cara()
+	dibujo_cara.queue_redraw()
+	_vista_cara.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Cejas del color del pelo (algo más oscuras); sin pelo, castaño oscuro.
+func _color_cejas() -> Color:
+	if _prendas.has("pelo") and is_instance_valid(_prendas.pelo):
+		var o: ArrayMesh = _prendas.pelo.get_meta("original")
+		if o.has_meta("color"):
+			return Color(o.get_meta("color")).darkened(0.35)
+	return Color(conf.get("colores", {}).get("pelo", "#3b2f2a"))
+
+
 func poner_cara(ojos: String, boca: String) -> void:
 	dibujo_cara.ojos = ojos
 	dibujo_cara.boca = boca

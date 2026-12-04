@@ -228,6 +228,7 @@ func _montar(ruta: String, e: Dictionary) -> void:
 		malla.set_meta("tipo", tipo)
 		malla.set_meta("nombre", e.nombre if p == 0 else "Calzado · " + e.nombre)
 		if tipo == "pelo":
+			malla.set_meta("color", ref_pelo.to_html(false))  # para las cejas
 			# Capa del pelo: a qué distancia del centro del cráneo llega en cada dirección (para
 			# subir encima lo que va sobre el pelo: coronas, cintas, auriculares).
 			malla.set_meta("capa", _cobertura(hechas[piezas[p].id].v, hechas[piezas[p].id].i))

@@ -35,6 +35,7 @@ const POR_DEFECTO := {
 	"pelo": "pelo_revuelto", "sombrero": "nada_sombrero", "accesorio": "nada_accesorio",
 	"atuendo": "peto_vaquero", "calzado": "zapatillas_naranja",
 	"ojos": "brillo", "boca": "sonrisa", "postura": "pie",
+	"cejas": "arco", "color_ojos": "#6b4428", "mejillas": "rubor",
 }
 
 ## Dónde se guarda el Piip (piip.json).
@@ -60,7 +61,8 @@ var _pestanas: HBoxContainer
 var _titulo: Label
 var _scroll: ScrollContainer
 var _contenido: Control
-var _celdas: Array[Control] = []    # lo que se puede seleccionar en el apartado actual
+var _celdas: Array[Control] = []
+var _pos: Array[Vector2i] = []      # fila y columna de cada celda    # lo que se puede seleccionar en el apartado actual
 var _opciones: Array = []           # opción de cada celda (Dictionary) o fila del cuerpo
 var _aviso: Label
 
@@ -105,7 +107,8 @@ static func conf_de(e: Dictionary) -> Dictionary:
 	return {
 		"base": "plaii", "cabeza": e.get("cabeza", ""), "color_piel": e.get("color_piel", "#c98d68"),
 		"cuerpo": e.get("cuerpo", {}), "piezas": piezas, "postura": e.get("postura", "pie"),
-		"cara": {"ojos": e.get("ojos", "brillo"), "boca": e.get("boca", "sonrisa")},
+		"cara": {"ojos": e.get("ojos", "brillo"), "boca": e.get("boca", "sonrisa"), "cejas": e.get("cejas", "arco"),
+			"mejillas": e.get("mejillas", "rubor"), "color_ojos": e.get("color_ojos", "#6b4428")},
 	}
 
 
@@ -228,14 +231,16 @@ func _mostrar_apartado() -> void:
 		_contenido.queue_free()
 	_celdas.clear()
 	_opciones.clear()
+	_pos.clear()
 	var tipo: String = APARTADOS[_apartado][0]
 	match tipo:
 		"cuerpo":
 			_titulo.text = "Piel y proporciones. ◀ ▶ cambia el valor."
 			_contenido = _vista_cuerpo()
 		"cara":
-			_titulo.text = "Ojos y boca."
-			_contenido = _cuadricula(PiipCatalogo.de("ojos") + PiipCatalogo.de("boca"))
+			_titulo.text = ""
+			_contenido = _secciones([["Ojos", PiipCatalogo.de("ojos")], ["Color de ojos", PiipCatalogo.de("color_ojos")],
+				["Cejas", PiipCatalogo.de("cejas")], ["Boca", PiipCatalogo.de("boca")], ["Mejillas", PiipCatalogo.de("mejillas")]])
 		_:
 			var opciones := PiipCatalogo.de(tipo)
 			_titulo.text = ""
@@ -250,25 +255,50 @@ func _mostrar_apartado() -> void:
 	_pintar_cursor()
 
 
-func _cuadricula(opciones: Array) -> Control:
+## Varias cuadrículas con su título, una debajo de otra (la cara: ojos, color, cejas, boca, mejillas).
+func _secciones(lista: Array) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for sec in lista:
+		var t := Tema.etiqueta(16, Tema.TEXTO, true)
+		t.text = sec[0]
+		v.add_child(t)
+		v.add_child(_cuadricula(sec[1], sec[1].size() > 0 and sec[1][0].has("color")))
+	return v
+
+
+func _cuadricula(opciones: Array, muestras := false) -> Control:
+	# Posición (fila, columna) de cada celda para moverse con la cruceta aunque haya varias cuadrículas.
+	var fila0 := 0
+	if not _pos.is_empty():
+		fila0 = _pos[_pos.size() - 1].x + 1
 	var g := GridContainer.new()
 	g.columns = COLUMNAS
 	g.add_theme_constant_override("h_separation", 12)
 	g.add_theme_constant_override("v_separation", 12)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var i_local := 0
 	for o: Dictionary in opciones:
 		var c := PanelContainer.new()
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)
 		c.add_child(v)
-		var img := TextureRect.new()
-		img.custom_minimum_size = Vector2(0, 104)
-		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		img.texture = PiipCatalogo.miniatura(o.id)
-		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(img)
+		if muestras:
+			var m := Panel.new()
+			m.custom_minimum_size = Vector2(0, 40)
+			m.add_theme_stylebox_override("panel", Tema.caja(Color(o.color), 20, 0))
+			m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(m)
+		else:
+			var img := TextureRect.new()
+			img.custom_minimum_size = Vector2(0, 104 if not o.tipo in ["ojos", "cejas", "boca", "mejillas"] else 64)
+			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			img.texture = PiipCatalogo.miniatura(o.id)
+			img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(img)
 		var l := Tema.etiqueta(13, Tema.TEXTO)
 		l.text = o.nombre
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -281,6 +311,8 @@ func _cuadricula(opciones: Array) -> Control:
 			_pintar_cursor()
 			_elegir())
 		g.add_child(c)
+		_pos.append(Vector2i(fila0 + i_local / COLUMNAS, i_local % COLUMNAS))
+		i_local += 1
 		_celdas.append(c)
 		_opciones.append(o)
 	return g
@@ -304,6 +336,7 @@ func _vista_cuerpo() -> Control:
 		muestras.add_child(m)
 	fila.add_child(muestras)
 	v.add_child(fila.get_parent())
+	_pos.append(Vector2i(0, 0))
 	_celdas.append(fila.get_parent())
 	_opciones.append({"fila": "piel", "muestras": muestras})
 	for d in DESLIZADORES:
@@ -335,6 +368,7 @@ func _vista_cuerpo() -> Control:
 		f.add_child(barra)
 		f.add_child(mas)
 		v.add_child(f.get_parent())
+		_pos.append(Vector2i(_pos.size(), 0))
 		_celdas.append(f.get_parent())
 		_opciones.append({"fila": d[0], "barra": barra})
 	_actualizar_barras()
@@ -368,10 +402,8 @@ func _puesto(o: Dictionary) -> bool:
 	match String(o.get("tipo", "")):
 		"cabeza":
 			return estado.cabeza == o.valor
-		"ojos":
-			return estado.ojos == o.valor
-		"boca":
-			return estado.boca == o.valor
+		"ojos", "boca", "cejas", "mejillas", "color_ojos":
+			return estado.get(o.tipo, "") == o.valor
 		"postura":
 			return estado.postura == o.valor
 		"pelo", "sombrero", "accesorio", "atuendo", "calzado":
@@ -422,9 +454,9 @@ func _input(ev: InputEvent) -> void:
 		else:
 			_mover_cursor(1)
 	elif ev.is_action_pressed("ui_up", true):
-		_mover_cursor(-1 if tipo == "cuerpo" else -COLUMNAS)
+		_mover_fila(-1)
 	elif ev.is_action_pressed("ui_down", true):
-		_mover_cursor(1 if tipo == "cuerpo" else COLUMNAS)
+		_mover_fila(1)
 	elif ev.is_action_pressed("ui_accept"):
 		if tipo != "cuerpo":
 			_elegir()
@@ -471,6 +503,21 @@ func _process(delta: float) -> void:
 	_estudio.camara.look_at(centro)
 
 
+## Arriba o abajo: a la celda de la fila de al lado más cercana en columna (cruza de una sección a otra).
+func _mover_fila(d: int) -> void:
+	if _celdas.is_empty():
+		return
+	var aqui := _pos[_cursor]
+	var mejor := -1
+	for i in _pos.size():
+		if _pos[i].x == aqui.x + d:
+			if mejor < 0 or absi(_pos[i].y - aqui.y) < absi(_pos[mejor].y - aqui.y):
+				mejor = i
+	if mejor >= 0:
+		_cursor = mejor
+		_pintar_cursor()
+
+
 func _mover_cursor(d: int) -> void:
 	if _celdas.is_empty():
 		return
@@ -498,9 +545,9 @@ func _elegir() -> void:
 			estado.cabeza = o.valor
 			_piip.poner_cabeza(o.valor)
 			_piip.poner_cara(estado.ojos, estado.boca)
-		"ojos", "boca":
+		"ojos", "boca", "cejas", "mejillas", "color_ojos":
 			estado[o.tipo] = o.valor
-			_piip.poner_cara(estado.ojos, estado.boca)
+			_piip.poner_rasgos({o.tipo: o.valor})
 		"postura":
 			estado.postura = o.valor
 			_montando = true
@@ -579,6 +626,9 @@ func _al_azar() -> void:
 	estado.color_piel = PiipCatalogo.PIELES.pick_random()
 	estado.ojos = PiipCatalogo.OJOS.keys().pick_random()
 	estado.boca = PiipCatalogo.BOCAS.keys().pick_random()
+	estado.cejas = PiipCatalogo.CEJAS.keys().pick_random()
+	estado.mejillas = PiipCatalogo.MEJILLAS.keys().pick_random()
+	estado.color_ojos = PiipCatalogo.COLORES_OJOS.keys().pick_random()
 	await _reconstruir_piip()
 	_mostrar_apartado()
 

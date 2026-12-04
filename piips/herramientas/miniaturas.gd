@@ -30,7 +30,7 @@ func _ready() -> void:
 	for item: Dictionary in PiipCatalogo.todas():
 		if solo.size() > 0 and not item.id in solo:
 			continue
-		if item.tipo in ["ojos", "boca"]:
+		if item.tipo in ["ojos", "boca", "cejas", "mejillas", "color_ojos"]:
 			continue
 		var p := Piip.new()
 		add_child(p)
@@ -58,19 +58,23 @@ func _ready() -> void:
 	vista.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vista)
 	for item: Dictionary in PiipCatalogo.todas():
-		if not item.tipo in ["ojos", "boca"] or (solo.size() > 0 and not item.id in solo):
+		if not item.tipo in ["ojos", "boca", "cejas", "mejillas"] or (solo.size() > 0 and not item.id in solo):
 			continue
 		var d := PiipCaraDibujo.new()
-		d.ojos = item.valor if item.tipo == "ojos" else "ninguno"
+		d.ojos = item.valor if item.tipo == "ojos" else ("punto" if item.tipo == "cejas" else "ninguno")
 		d.boca = item.valor if item.tipo == "boca" else "ninguna"
-		d.mejillas = false
-		d.cejas = item.tipo == "ojos"
+		d.mejillas = item.valor if item.tipo == "mejillas" else "ninguna"
+		d.cejas = item.valor if item.tipo == "cejas" else ("arco" if item.tipo == "ojos" else "ninguna")
+		d.color_ojos = Color("#3b6fd8")
 		vista.add_child(d)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		var img := vista.get_texture().get_image()
-		var y := d.altura_ojos if item.tipo == "ojos" else d.altura_boca
-		var zona := Rect2i(76, int(512 * y) - 100, 360, 180) if item.tipo == "ojos" else Rect2i(156, int(512 * y) - 60, 200, 120)
+		var zona := Rect2i(156, int(512 * d.altura_boca) - 60, 200, 120)
+		if item.tipo in ["ojos", "cejas"]:
+			zona = Rect2i(76, int(512 * d.altura_ojos) - 100, 360, 180)
+		elif item.tipo == "mejillas":
+			zona = Rect2i(30, int(512 * (d.altura_ojos + 0.15)) - 60, 452, 120)
 		img = img.get_region(zona)
 		img.resize(T.x, int(T.x * float(zona.size.y) / zona.size.x), Image.INTERPOLATE_LANCZOS)
 		img.save_webp(ProjectSettings.globalize_path(SALIDA + item.id + ".webp"), true, 0.9)
