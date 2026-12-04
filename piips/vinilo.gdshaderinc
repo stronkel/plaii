@@ -6,9 +6,82 @@
 // (el pelo bajo un gorro).
 uniform float corte_y = 1000000.0;
 varying vec3 pos_malla;
+varying vec3 nrm_malla;
 
 void vertex() {
 	pos_malla = VERTEX;
+	nrm_malla = NORMAL;
+}
+
+// Tela: relieve del tejido dibujado por código (sin texturas) en el espacio de la malla, proyectado
+// desde el eje más de frente (triplanar simple), y convertido en normal con derivadas de pantalla
+// (no hacen falta tangentes; funciona en Compatibility). Se apaga solo cuando el tejido es más fino que
+// un píxel, para que de lejos no haga moaré.
+// 0 nada · 1 algodón · 2 punto · 3 vaquero · 4 peluche · 5 cuero · 6 metal · 7 satén
+uniform int tela = 0;
+uniform float tela_escala = 1.0;   // >1, tejido más grande
+uniform float tela_relieve = 1.0;
+
+float ruido(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+	float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+	float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// Altura del tejido (0..1) y su periodo en metros (para apagarlo de lejos).
+float tejido(vec2 uv, out float periodo) {
+	if (tela == 1) {  // algodón: tafetán, cuadradito suave
+		periodo = 0.004 * tela_escala;
+		vec2 q = uv / periodo * 6.2832;
+		return 0.5 + 0.5 * sin(q.x) * sin(q.y);
+	} else if (tela == 2) {  // punto: columnas de uves
+		periodo = 0.008 * tela_escala;
+		vec2 q = uv / periodo;
+		float col = fract(q.x);
+		float v = abs(col - 0.5) * 2.0;
+		float fila = fract(q.y * 1.4 + v * 0.6);
+		return smoothstep(0.0, 0.35, fila) * smoothstep(1.0, 0.65, fila) * (1.0 - 0.4 * v);
+	} else if (tela == 3) {  // vaquero: sarga en diagonal
+		periodo = 0.0035 * tela_escala;
+		return 0.5 + 0.5 * sin((uv.x + uv.y * 0.5) / periodo * 6.2832);
+	} else if (tela == 4) {  // peluche: pelillo
+		periodo = 0.003 * tela_escala;
+		return ruido(uv / periodo) * 0.7 + ruido(uv / periodo * 2.3) * 0.3;
+	} else if (tela == 5) {  // cuero: grano fino y suave
+		periodo = 0.004 * tela_escala;
+		return ruido(uv / periodo) * 0.5;
+	}
+	periodo = 1.0;
+	return 0.0;
+}
+
+vec3 normal_tela(vec3 n_vista, vec3 pos_vista) {
+	if (tela == 0 || tela >= 6) {
+		return n_vista;
+	}
+	vec3 a = abs(nrm_malla);
+	vec2 uv = a.x > a.y && a.x > a.z ? pos_malla.zy : (a.y > a.z ? pos_malla.xz : pos_malla.xy);
+	float periodo;
+	float h = tejido(uv, periodo);
+	// De lejos, el tejido no se ve: fuera antes de que haga moaré.
+	float px = length(fwidth(uv)) / periodo;
+	float amp = (tela == 4 ? 0.0009 : (tela == 5 ? 0.0003 : 0.0006)) * tela_relieve * clamp(1.6 - px * 2.0, 0.0, 1.0);
+	if (amp <= 0.0) {
+		return n_vista;
+	}
+	h *= amp;
+	vec3 dpdx = dFdx(pos_vista);
+	vec3 dpdy = dFdy(pos_vista);
+	vec3 r1 = cross(dpdy, n_vista);
+	vec3 r2 = cross(n_vista, dpdx);
+	float det = dot(dpdx, r1);
+	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+	return normalize(abs(det) * n_vista - grad);
 }
 
 
@@ -76,6 +149,7 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 #endif
+	NORMAL = normal_tela(NORMAL, VERTEX);
 	ROUGHNESS = 0.8;
 	METALLIC = 0.0;
 }

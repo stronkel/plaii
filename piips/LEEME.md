@@ -40,6 +40,13 @@ La lista de qué entra está en `herramientas/catalogo.json` (archivo, id, tipo,
 los trajes y sombreros de personajes de otras marcas (regla de identidad propia) y dos sombreros que no se
 separan bien (orejas de gato, casco de hoplita).
 
+## Telas
+
+Las piezas llevan relieve de tejido dibujado en el shader (sin texturas): algodón, punto, vaquero, peluche,
+cuero, metal o satén, cada una con su brillo (`piips/telas.gd`). El catálogo las pone al montar; para
+cambiarlas sin montar de nuevo: `godot --headless --path . -s res://piips/herramientas/telas.gd`
+(«tela» en `catalogo.json` fuerza la de una pieza). El tejido solo se ve de cerca y se apaga de lejos.
+
 ## Probar
 
 ```sh

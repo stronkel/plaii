@@ -85,7 +85,7 @@
 		"nombre": "Astronauta",
 		"origen": "piip_clothes_/piip_clothes_astronauta.glb",
 		"tipo": "atuendo",
-		"triangulos": 5632
+		"triangulos": 5632.0
 	},
 	"atuendo_astronauta_calzado": {
 		"descripcion": "",
@@ -93,7 +93,7 @@
 		"nombre": "Calzado · Astronauta",
 		"origen": "piip_clothes_/piip_clothes_astronauta.glb",
 		"tipo": "calzado",
-		"triangulos": 537
+		"triangulos": 537.0
 	},
 	"atuendo_bomber": {
 		"descripcion": "",
@@ -661,7 +661,7 @@
 		"nombre": "Mecánico galáctico",
 		"origen": "piip_clothes_/piip_clothes_ratchet.glb",
 		"tipo": "atuendo",
-		"triangulos": 5128
+		"triangulos": 5128.0
 	},
 	"atuendo_guino_ratchet_calzado": {
 		"descripcion": "",
@@ -669,7 +669,7 @@
 		"nombre": "Calzado · Mecánico galáctico",
 		"origen": "piip_clothes_/piip_clothes_ratchet.glb",
 		"tipo": "calzado",
-		"triangulos": 766
+		"triangulos": 766.0
 	},
 	"atuendo_guino_red": {
 		"descripcion": "Mochila al hombro y toda la región por delante.",
@@ -869,7 +869,7 @@
 		"nombre": "Jersey",
 		"origen": "piip_clothes_/piip_clothes_jersey.glb",
 		"tipo": "atuendo",
-		"triangulos": 4629.0
+		"triangulos": 4629
 	},
 	"atuendo_jersey_calzado": {
 		"descripcion": "",
@@ -877,7 +877,7 @@
 		"nombre": "Calzado · Jersey",
 		"origen": "piip_clothes_/piip_clothes_jersey.glb",
 		"tipo": "calzado",
-		"triangulos": 642.0
+		"triangulos": 642
 	},
 	"atuendo_karate": {
 		"descripcion": "",
@@ -901,7 +901,7 @@
 		"nombre": "Kimono floral",
 		"origen": "piip_clothes_/piip_clothes_kimono_femenino.glb",
 		"tipo": "atuendo",
-		"triangulos": 6108
+		"triangulos": 6108.0
 	},
 	"atuendo_kimono_femenino_calzado": {
 		"descripcion": "",
@@ -909,7 +909,7 @@
 		"nombre": "Calzado · Kimono floral",
 		"origen": "piip_clothes_/piip_clothes_kimono_femenino.glb",
 		"tipo": "calzado",
-		"triangulos": 435
+		"triangulos": 435.0
 	},
 	"atuendo_kimono_masculino": {
 		"descripcion": "",
@@ -933,7 +933,7 @@
 		"nombre": "Túnica de mago",
 		"origen": "piip_clothes_/piip_clothes_mago.glb",
 		"tipo": "atuendo",
-		"triangulos": 5031
+		"triangulos": 5031.0
 	},
 	"atuendo_mago_calzado": {
 		"descripcion": "",
@@ -941,7 +941,7 @@
 		"nombre": "Calzado · Túnica de mago",
 		"origen": "piip_clothes_/piip_clothes_mago.glb",
 		"tipo": "calzado",
-		"triangulos": 633
+		"triangulos": 633.0
 	},
 	"atuendo_mecha": {
 		"descripcion": "",
@@ -1013,7 +1013,7 @@
 		"nombre": "Pijama dinosaurio",
 		"origen": "piip_clothes_/piip_clothes_pijama_dinosaurio.glb",
 		"tipo": "atuendo",
-		"triangulos": 4833
+		"triangulos": 4833.0
 	},
 	"atuendo_pijama_dinosaurio_calzado": {
 		"descripcion": "",
@@ -1021,7 +1021,7 @@
 		"nombre": "Calzado · Pijama dinosaurio",
 		"origen": "piip_clothes_/piip_clothes_pijama_dinosaurio.glb",
 		"tipo": "calzado",
-		"triangulos": 754
+		"triangulos": 754.0
 	},
 	"atuendo_pijama_gato": {
 		"descripcion": "",
@@ -1141,7 +1141,7 @@
 		"nombre": "Poncho",
 		"origen": "piip_clothes_/piip_clothes_poncho.glb",
 		"tipo": "atuendo",
-		"triangulos": 5706
+		"triangulos": 5706.0
 	},
 	"atuendo_poncho_calzado": {
 		"descripcion": "",
@@ -1149,7 +1149,7 @@
 		"nombre": "Calzado · Poncho",
 		"origen": "piip_clothes_/piip_clothes_poncho.glb",
 		"tipo": "calzado",
-		"triangulos": 502
+		"triangulos": 502.0
 	},
 	"atuendo_princesa": {
 		"descripcion": "",
@@ -1157,7 +1157,7 @@
 		"nombre": "Princesa",
 		"origen": "piip_clothes_/piip_clothes_princesa.glb",
 		"tipo": "atuendo",
-		"triangulos": 7138
+		"triangulos": 7138.0
 	},
 	"atuendo_princesa_calzado": {
 		"descripcion": "",
@@ -1165,7 +1165,7 @@
 		"nombre": "Calzado · Princesa",
 		"origen": "piip_clothes_/piip_clothes_princesa.glb",
 		"tipo": "calzado",
-		"triangulos": 275
+		"triangulos": 275.0
 	},
 	"atuendo_skater": {
 		"descripcion": "",
@@ -1573,7 +1573,7 @@
 		"nombre": "Corona",
 		"origen": "piip_hat_/piip_hat_corona.glb",
 		"tipo": "sombrero",
-		"triangulos": 133.0
+		"triangulos": 694.0
 	},
 	"sombrero_detective": {
 		"descripcion": "",

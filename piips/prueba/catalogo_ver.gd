@@ -22,7 +22,11 @@ func _ready() -> void:
 		for c in 2:
 			var dir := [Vector3(0.35, 0.1, 1), Vector3(-0.35, 0.15, -1)][c] as Vector3
 			var centro := Vector3(0, 1.0, 0)
-			cam.position = centro + dir.normalized() * 5.2
+			var dist := 5.2
+			if OS.has_environment("CERCA"):
+				centro = Vector3(0, 0.75, 0)
+				dist = 1.5 if c == 0 else 3.0
+			cam.position = centro + dir.normalized() * dist
 			cam.look_at(centro)
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw

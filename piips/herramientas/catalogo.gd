@@ -231,6 +231,7 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			continue
 		var malla: ArrayMesh = load(res)
 		var tipo: String = e.tipo if p == 0 else "calzado"
+		PiipTelas.aplicar(malla, PiipTelas.de(piezas[p].id, tipo, e.get("tela", "") if p == 0 else ""))
 		malla.set_meta("tipo", tipo)
 		malla.set_meta("nombre", e.nombre if p == 0 else "Calzado · " + e.nombre)
 		if tipo == "pelo":
@@ -388,8 +389,15 @@ func _normales(v: PackedVector3Array, idx: PackedInt32Array) -> PackedVector3Arr
 		var f := (v[idx[t * 3 + 2]] - v[idx[t * 3]]).cross(v[idx[t * 3 + 1]] - v[idx[t * 3]])
 		for k in 3:
 			n[idx[t * 3 + k]] += f
+	# Los vértices repetidos en la misma posición (costuras de la textura) comparten normal: si no, cada
+	# costura se ve como una arista dura y la pieza parece de cristales.
+	var suma := {}
 	for k in n.size():
-		n[k] = n[k].normalized() if n[k].length_squared() > 0.0 else Vector3.UP
+		var c := v[k].snappedf(0.0005)
+		suma[c] = suma.get(c, Vector3.ZERO) + n[k]
+	for k in n.size():
+		var m: Vector3 = suma[v[k].snappedf(0.0005)]
+		n[k] = m.normalized() if m.length_squared() > 0.0 else Vector3.UP
 	return n
 
 
