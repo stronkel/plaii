@@ -47,7 +47,7 @@ func _init() -> void:
 		if solo.size() > 0 and not e.id in solo:
 			continue
 		var t0 := Time.get_ticks_msec()
-		_montar(fuentes.path_join(e.archivo), e)
+		_montar(e.archivo if e.archivo.begins_with("res://") else fuentes.path_join(e.archivo), e)
 		print("  (", Time.get_ticks_msec() - t0, " ms)")
 		var f := FileAccess.open(SALIDA_CATALOGO, FileAccess.WRITE)
 		f.store_string(JSON.stringify(catalogo, "\t"))
@@ -58,7 +58,7 @@ func _init() -> void:
 func _montar(ruta: String, e: Dictionary) -> void:
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
-	if doc.append_from_file(ruta, st) != OK:
+	if doc.append_from_file(ProjectSettings.globalize_path(ruta) if ruta.begins_with("res://") else ruta, st) != OK:
 		print("NO SE PUDO LEER ", ruta)
 		return
 	var esc := doc.generate_scene(st)
@@ -108,6 +108,9 @@ func _montar(ruta: String, e: Dictionary) -> void:
 	var ref_piel := _mediana(col, func(tr: int) -> bool: return absf(dist[tr]) < 0.008 and piel[tr] and absf(cen_t[tr].x) > 0.5)
 	var ref_gris := _mediana(col, func(tr: int) -> bool: return absf(dist[tr]) < 0.008 and not piel[tr] and absf(cen_t[tr].x) < 0.15 and cen_t[tr].y > 0.6 and cen_t[tr].y < 0.85)
 	var ref_cuello := _mediana(col, func(tr: int) -> bool: return absf(dist[tr]) < 0.01 and absf(cen_t[tr].x) < 0.08 and cen_t[tr].y > 1.06 and cen_t[tr].y < 1.15 and cen_t[tr].z > 0.0)
+	# Si el cuello sale de otro color que los brazos, es que lo tapa la pieza (capuchas): no vale.
+	if _dcol(ref_cuello, ref_piel) > 0.35:
+		ref_cuello = ref_piel
 	var ref_cara := _mediana(col, func(tr: int) -> bool: return absf(dist[tr]) < 0.02 and absf(cen_t[tr].x) < 0.15 and cen_t[tr].y > 1.3 and cen_t[tr].y < 1.5 and cen_t[tr].z > 0.1)
 	print("  piel ", ref_piel.to_html(false), " cuello ", ref_cuello.to_html(false), " cara ", ref_cara.to_html(false), " gris ", ref_gris.to_html(false))
 	# En el pelo, color de la coronilla (siempre es pelo) para separar pelos claros de la piel.
@@ -116,10 +119,19 @@ func _montar(ruta: String, e: Dictionary) -> void:
 		if absf(cen_t[tr].x) < 0.12:
 			top = maxf(top, cen_t[tr].y)
 	var ref_pelo := _mediana(col, func(tr: int) -> bool: return absf(cen_t[tr].x) < 0.12 and cen_t[tr].y > top - 0.06)
+	var vetado := PackedByteArray()
+	vetado.resize(nt)
 	for tr in nt:
-		if not _en_zona(cen_t[tr], e.tipo) or suelo.has(idx[tr * 3]):
+		if _vetado(e, cen_t[tr], dist[tr]):
+			vetado[tr] = 1
+	for tr in nt:
+		if not _en_zona(cen_t[tr], e.tipo) or suelo.has(idx[tr * 3]) or vetado[tr]:
 			continue
 		if e.tipo == "cabeza":
+			es_pieza[tr] = 1
+			continue
+		# Copa de un sombrero del color de la piel (paja): lo que queda bien por encima del cráneo.
+		if e.tipo == "sombrero" and cen_t[tr].y > 1.75 and dist[tr] > 0.025:
 			es_pieza[tr] = 1
 			continue
 		if e.tipo == "pelo":
@@ -136,20 +148,27 @@ func _montar(ruta: String, e: Dictionary) -> void:
 				es_pieza[tr] = 1
 		# Pelo, sombreros y accesorios nunca son color piel (la cabeza de cada generación cambia un poco
 		# de forma, así que estar lejos de la base no basta).
-		elif not como_piel and (dist[tr] > LEJOS or not _parecido(c, ref_gris)):
+		# (El gris de la ropa interior solo existe bajo el cuello: arriba, un sombrero gris es sombrero.)
+		elif not como_piel and (dist[tr] > LEJOS or cen_t[tr].y > 1.1 or not _parecido(c, ref_gris)):
+			es_pieza[tr] = 1
+		# Cascos cerrados: todo lo que está por fuera de la cabeza es casco, sea del color que sea.
+		elif e.get("tapa_cara", false) and dist[tr] > 0.01:
 			es_pieza[tr] = 1
 		# Lo que sobresale mucho de la cabeza es pieza aunque su color se parezca a la piel
 		# (alas claras, coronas doradas...).
 		elif dist[tr] > MUY_LEJOS:
 			es_pieza[tr] = 1
-	_cerrar(es_pieza, idx, v, 2)
+	_cerrar(es_pieza, idx, v, 3 if e.tipo == "pelo" else 2)
+	for tr in nt:
+		if vetado[tr] or not _en_zona(cen_t[tr], e.tipo):
+			es_pieza[tr] = 0
 	# Láminas: triángulos enormes que la IA estira entre mechones (aletas que salen del pelo).
 	var laminas := 0
 	for tr in nt:
 		var a0 := v[idx[tr * 3]]
 		var a1 := v[idx[tr * 3 + 1]]
 		var a2 := v[idx[tr * 3 + 2]]
-		if es_pieza[tr] and maxf(a0.distance_to(a1), maxf(a1.distance_to(a2), a2.distance_to(a0))) > (LAMINA if e.tipo != "atuendo" else LAMINA * 2.0):
+		if es_pieza[tr] and maxf(a0.distance_to(a1), maxf(a1.distance_to(a2), a2.distance_to(a0))) > LAMINA and (e.tipo == "pelo" or (e.tipo == "sombrero" and v[idx[tr * 3]].y < 1.5)):
 			es_pieza[tr] = 0
 			laminas += 1
 	if laminas > 0:
@@ -203,7 +222,10 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			var cubre_craneo := _tapa_craneo(hechas[piezas[p].id].v, hechas[piezas[p].id].i)
 			var borde := _borde_gorro(hv)
 			var centro := _centro_xz(hv)
+			var cob := _cobertura(hv, hechas[piezas[p].id].i)
+			malla.set_meta("cobertura", cob)
 			malla.set_meta("tapa_pelo", cubre_craneo > 0.75)
+			malla.set_meta("tapa_cara", e.get("tapa_cara", false))
 			malla.set_meta("borde", borde)
 			malla.set_meta("centro", centro)
 			if cubre_craneo > 0.75:
@@ -214,7 +236,7 @@ func _montar(ruta: String, e: Dictionary) -> void:
 					var dentro := true
 					for k in 3:
 						var q := base_v[base_i[bt * 3 + k]]
-						if q.y < _borde_en(borde, Vector2(q.x - centro.x, q.z - centro.y)) + 0.04:
+						if q.y < _borde_en(borde, Vector2(q.x - centro.x, q.z - centro.y)) + 0.04 or not _bajo_cobertura(cob, q):
 							dentro = false
 							break
 					if dentro:
@@ -224,7 +246,8 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			print("  tapa el cráneo: ", snappedf(cubre_craneo, 0.01))
 		ResourceSaver.save(malla, res)
 		catalogo[piezas[p].id] = {"tipo": tipo, "hueco": piezas[p].hueco, "nombre": malla.get_meta("nombre"),
-			"origen": e.archivo, "triangulos": hechas[piezas[p].id].i.size() / 3}
+			"origen": e.archivo, "triangulos": hechas[piezas[p].id].i.size() / 3,
+			"descripcion": e.get("descripcion", "") if p == 0 else ""}
 	esc.free()
 
 
@@ -542,3 +565,121 @@ func _encajar_craneo(v: PackedVector3Array) -> void:
 	for k in v.size():
 		var w := smoothstep(1.12, 1.35, v[k].y)
 		v[k] = v[k].lerp(v[k] * s + tr, w)
+
+
+## La IA a veces pinta manchas de piel dentro de la textura de un sombrero o un pelo: los texels con color de
+## piel dentro de los triángulos de la pieza se pintan con el color de su alrededor (o el de la pieza).
+func _repintar_piel(img: Image, es_pieza: PackedByteArray, idx: PackedInt32Array, uv: PackedVector2Array, pieles: Array) -> void:
+	var tam := Vector2(img.get_size())
+	var es_piel := func(c: Color) -> bool:
+		for p: Color in pieles:
+			if _parecido(c, p):
+				return true
+		return false
+	# Color general de la pieza (por si un triángulo es todo piel).
+	var cols: Array[Color] = []
+	for t in es_pieza.size():
+		if es_pieza[t]:
+			var c := _muestra(img, (uv[idx[t * 3]] + uv[idx[t * 3 + 1]] + uv[idx[t * 3 + 2]]) / 3.0)
+			if not es_piel.call(c):
+				cols.append(c)
+	if cols.is_empty():
+		return
+	var general := _mediana(cols, func(_t): return true)
+	var cambiados := 0
+	for t in es_pieza.size():
+		if not es_pieza[t]:
+			continue
+		var a := uv[idx[t * 3]] * tam
+		var b := uv[idx[t * 3 + 1]] * tam
+		var c := uv[idx[t * 3 + 2]] * tam
+		var caja := Rect2(a, Vector2.ZERO).expand(b).expand(c).grow(1.0)
+		var x0 := clampi(int(caja.position.x), 0, img.get_width() - 1)
+		var y0 := clampi(int(caja.position.y), 0, img.get_height() - 1)
+		var x1 := clampi(int(caja.end.x), 0, img.get_width() - 1)
+		var y1 := clampi(int(caja.end.y), 0, img.get_height() - 1)
+		if (x1 - x0) * (y1 - y0) > 4000:
+			continue
+		var piel_px: Array[Vector2i] = []
+		var suma := Color(0, 0, 0, 0)
+		var n := 0
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var px := img.get_pixel(x, y)
+				if es_piel.call(px):
+					piel_px.append(Vector2i(x, y))
+				else:
+					suma += px
+					n += 1
+		if piel_px.is_empty():
+			continue
+		var relleno := suma / n if n > 3 else general
+		relleno.a = 1.0
+		for q in piel_px:
+			img.set_pixelv(q, relleno)
+		cambiados += piel_px.size()
+	if cambiados > 0:
+		print("  texels de piel repintados: ", cambiados)
+
+
+## Zonas que nunca son de la pieza aunque el cierre morfológico llegue a ellas.
+func _vetado(e: Dictionary, p: Vector3, d: float) -> bool:
+	if e.tipo != "sombrero":
+		return false
+	# Los sombreros no tapan la cara (la IA a veces pinta ojos, pelo o una máscara), salvo los cascos
+	# cerrados, marcados con «tapa_cara».
+	if not e.get("tapa_cara", false) and p.z > 0.02 and absf(p.x) < 0.3 and (p.y < 1.55 or (p.y < 1.58 and d < MUY_LEJOS)):
+		return true
+	return false
+
+
+## Mapa de cobertura del sombrero: para cada dirección desde el centro del cráneo (COB_AZ × COB_EL),
+## a qué distancia está la cara más lejana del sombrero (0 = por ahí no hay sombrero). Lo que quede
+## más cerca que eso en una dirección cubierta va dentro del sombrero.
+const COB_CENTRO := Vector3(0, 1.55, 0)
+const COB_AZ := 48
+const COB_EL := 24
+const COB_EL_MIN := -40.0
+
+
+func _celda_cob(d: Vector3) -> int:
+	var az := int(fposmod(atan2(d.z, d.x), TAU) / TAU * COB_AZ) % COB_AZ
+	var el := rad_to_deg(asin(clampf(d.normalized().y, -1.0, 1.0)))
+	var e := clampi(int((el - COB_EL_MIN) / (90.0 - COB_EL_MIN) * COB_EL), 0, COB_EL - 1)
+	return e * COB_AZ + az
+
+
+func _dir_cob(celda: int) -> Vector3:
+	var az := (float(celda % COB_AZ) + 0.5) / COB_AZ * TAU
+	var el := deg_to_rad(COB_EL_MIN + (float(celda / COB_AZ) + 0.5) / COB_EL * (90.0 - COB_EL_MIN))
+	return Vector3(cos(el) * cos(az), sin(el), cos(el) * sin(az))
+
+
+func _cobertura(v: PackedVector3Array, idx: PackedInt32Array) -> PackedFloat32Array:
+	var r := PackedFloat32Array()
+	r.resize(COB_AZ * COB_EL)
+	for t in idx.size() / 3:
+		var a := v[idx[t * 3]]
+		var b := v[idx[t * 3 + 1]]
+		var c := v[idx[t * 3 + 2]]
+		# Celdas que puede tocar el triángulo: las de sus vértices y su centro, más las vecinas.
+		var celdas := {}
+		for p in [a, b, c, (a + b + c) / 3.0]:
+			var k := _celda_cob(p - COB_CENTRO)
+			var e := k / COB_AZ
+			var z := k % COB_AZ
+			for de in [-1, 0, 1]:
+				for dz in [-1, 0, 1]:
+					if e + de >= 0 and e + de < COB_EL:
+						celdas[(e + de) * COB_AZ + posmod(z + dz, COB_AZ)] = true
+		for k: int in celdas:
+			var hit = Geometry3D.ray_intersects_triangle(COB_CENTRO, _dir_cob(k), a, b, c)
+			if hit != null:
+				r[k] = maxf(r[k], (hit as Vector3).distance_to(COB_CENTRO))
+	return r
+
+
+func _bajo_cobertura(cob: PackedFloat32Array, p: Vector3) -> bool:
+	var d := p - COB_CENTRO
+	var r := cob[_celda_cob(d)]
+	return r > 0.0 and d.length() < r

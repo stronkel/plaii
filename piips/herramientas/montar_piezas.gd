@@ -93,6 +93,20 @@ func _init() -> void:
 
 # ---------------------------------------------------------------- prendas
 
+## Índice (en los pesos de la base) del hueso de la cabeza: el del vértice más alto.
+func _hueso_cabeza() -> int:
+	if _cabeza_idx < 0:
+		var mejor := 0
+		for k in base_v.size():
+			if base_v[k].y > base_v[mejor].y:
+				mejor = k
+		_cabeza_idx = base_h[mejor * 4]
+	return _cabeza_idx
+
+
+var _cabeza_idx := -1
+
+
 ## Los scripts que heredan de este (catalogo.gd) solo quieren la base cargada.
 func _solo_base() -> bool:
 	return false
@@ -256,9 +270,20 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 			# se ve el fondo entre el pelo y la nuca.
 			var f := clampf((float(pr.ceñir[0]) - nv[k].y) / (float(pr.ceñir[0]) - float(pr.ceñir[1])), 0.0, 1.0)
 			nv[k] -= base_n[q] * (d - CEÑIDO) * f * f * (3.0 - 2.0 * f)
+		# Lo que cuelga delante o detrás del tronco (mochilas, faldas, capas) no va con el brazo aunque
+		# el brazo (en T) sea lo más cercano: al bajar los brazos se estiraría en láminas.
+		var qp := q
+		if absf(nv[k].x) < 0.3 and _es_brazo()[q]:
+			qp = _cercano(nv[k], true)
 		for w in 4:
-			hs[k * 4 + w] = base_h[q * 4 + w]
-			ws[k * 4 + w] = base_w[q * 4 + w]
+			hs[k * 4 + w] = base_h[qp * 4 + w]
+			ws[k * 4 + w] = base_w[qp * 4 + w]
+		# Pelo, sombreros y accesorios van rígidos con la cabeza: un ala o una melena lejos del cuerpo
+		# tendría como vecino más cercano el hombro o el brazo, y al bajar los brazos se estiraría.
+		if pr.hueco in ["pelo", "cabeza", "accesorio"]:
+			for w in 4:
+				hs[k * 4 + w] = _hueso_cabeza() if w == 0 else 0
+				ws[k * 4 + w] = 1.0 if w == 0 else 0.0
 		# Pelo y gorros no engordan (van sobre la cabeza, que no cambia con el peso).
 		pv[k] = Vector3.ZERO if pr.hueco in ["pelo", "cabeza", "accesorio", "forma_cabeza"] else base_peso[q]
 	# Vértices de la base que tapa: un rayo hacia fuera (por su normal) choca con la prenda a menos de TAPA.
@@ -336,15 +361,34 @@ func _celda(p: Vector3) -> Vector3i:
 	return Vector3i((p / CELDA).floor())
 
 
-func _cercano(p: Vector3) -> int:
+## Vértices de la base que van con los brazos (para no pegarles nada que esté delante o detrás del tronco).
+func _es_brazo() -> PackedByteArray:
+	if _brazo.is_empty():
+		var huesos := {}
+		for k in base_v.size():
+			if absf(base_v[k].x) > 0.4 and base_v[k].y > 0.85:
+				huesos[base_h[k * 4]] = true
+		_brazo.resize(base_v.size())
+		for k in base_v.size():
+			_brazo[k] = 1 if huesos.has(base_h[k * 4]) else 0
+	return _brazo
+
+
+var _brazo := PackedByteArray()
+
+
+func _cercano(p: Vector3, sin_brazo := false) -> int:
 	var c := _celda(p)
 	var mejor := -1
 	var md := INF
+	var brazo := _es_brazo() if sin_brazo else PackedByteArray()
 	for r in 3:  # amplía la búsqueda si no hay nada cerca
 		for dx in range(-1 - r, 2 + r):
 			for dy in range(-1 - r, 2 + r):
 				for dz in range(-1 - r, 2 + r):
 					for q: int in rejilla.get(c + Vector3i(dx, dy, dz), PackedInt32Array()):
+						if sin_brazo and brazo[q]:
+							continue
 						var d := p.distance_squared_to(base_v[q])
 						if d < md:
 							md = d

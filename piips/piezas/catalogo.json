@@ -1,1059 +1,1754 @@
 {
 	"accesorio_auriculares": {
+		"descripcion": "",
 		"hueco": "accesorio",
 		"nombre": "Auriculares",
 		"origen": "piip_accesories_/piip_accesories_auriculares.glb",
 		"tipo": "accesorio",
-		"triangulos": 2332.0
+		"triangulos": 2304.0
 	},
 	"accesorio_bandana": {
+		"descripcion": "",
 		"hueco": "accesorio",
 		"nombre": "Bandana",
 		"origen": "piip_accesories_/piip_accesories_bandana.glb",
 		"tipo": "accesorio",
-		"triangulos": 527.0
+		"triangulos": 708.0
 	},
 	"accesorio_cinta": {
+		"descripcion": "",
 		"hueco": "accesorio",
 		"nombre": "Cinta",
 		"origen": "piip_accesories_/piip_accesories_cinta.glb",
 		"tipo": "accesorio",
-		"triangulos": 1711.0
+		"triangulos": 1738.0
 	},
 	"accesorio_gafas_bruja": {
+		"descripcion": "",
 		"hueco": "accesorio",
 		"nombre": "Gafas de bruja",
 		"origen": "piip_accesories_/piip_accesories_gafas_bruja.glb",
 		"tipo": "accesorio",
-		"triangulos": 822.0
+		"triangulos": 849.0
 	},
 	"accesorio_gafas_mago": {
+		"descripcion": "",
 		"hueco": "accesorio",
 		"nombre": "Gafas redondas",
 		"origen": "piip_accesories_/piip_accesories_gafas_mago.glb",
 		"tipo": "accesorio",
-		"triangulos": 237.0
+		"triangulos": 308.0
 	},
 	"accesorio_gafas_pasta": {
+		"descripcion": "",
 		"hueco": "accesorio",
 		"nombre": "Gafas de pasta",
 		"origen": "piip_accesories_/piip_accesories_gafas_pasta.glb",
 		"tipo": "accesorio",
-		"triangulos": 791.0
+		"triangulos": 845.0
 	},
 	"accesorio_gafas_retro": {
+		"descripcion": "",
 		"hueco": "accesorio",
 		"nombre": "Gafas retro",
 		"origen": "piip_accesories_/piip_accesories_gafas_retro.glb",
 		"tipo": "accesorio",
-		"triangulos": 1063.0
+		"triangulos": 1123.0
 	},
 	"accesorio_visor_cyberpunk": {
+		"descripcion": "",
 		"hueco": "accesorio",
 		"nombre": "Visor",
 		"origen": "piip_accesories_/piip_accesories_visor_cyberpunk.glb",
 		"tipo": "accesorio",
-		"triangulos": 1240.0
+		"triangulos": 1346.0
 	},
 	"atuendo_artista": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Artista",
 		"origen": "piip_clothes_/piip_clothes_artista.glb",
 		"tipo": "atuendo",
-		"triangulos": 4809
+		"triangulos": 4790.0
 	},
 	"atuendo_artista_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Artista",
 		"origen": "piip_clothes_/piip_clothes_artista.glb",
 		"tipo": "calzado",
-		"triangulos": 687
+		"triangulos": 687.0
 	},
 	"atuendo_astronauta": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Astronauta",
 		"origen": "piip_clothes_/piip_clothes_astronauta.glb",
 		"tipo": "atuendo",
-		"triangulos": 5796
+		"triangulos": 5632.0
 	},
 	"atuendo_astronauta_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Astronauta",
 		"origen": "piip_clothes_/piip_clothes_astronauta.glb",
 		"tipo": "calzado",
-		"triangulos": 529
+		"triangulos": 537.0
 	},
 	"atuendo_bomber": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Bomber",
 		"origen": "piip_clothes_/piip_clothes_bomber.glb",
 		"tipo": "atuendo",
-		"triangulos": 4426
+		"triangulos": 4403.0
 	},
 	"atuendo_bomber_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Bomber",
 		"origen": "piip_clothes_/piip_clothes_bomber.glb",
 		"tipo": "calzado",
-		"triangulos": 666
+		"triangulos": 668.0
 	},
 	"atuendo_caballero": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Caballero",
 		"origen": "piip_clothes_/piip_clothes_caballero.glb",
 		"tipo": "atuendo",
-		"triangulos": 5536
+		"triangulos": 5468.0
 	},
 	"atuendo_caballero_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Caballero",
 		"origen": "piip_clothes_/piip_clothes_caballero.glb",
 		"tipo": "calzado",
-		"triangulos": 521
+		"triangulos": 521.0
 	},
 	"atuendo_casual": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Casual",
 		"origen": "piip_clothes_/piip_clothes_casual.glb",
 		"tipo": "atuendo",
-		"triangulos": 4021
+		"triangulos": 3982.0
 	},
 	"atuendo_casual_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Casual",
 		"origen": "piip_clothes_/piip_clothes_casual.glb",
 		"tipo": "calzado",
-		"triangulos": 613
+		"triangulos": 613.0
 	},
 	"atuendo_chandal_rojo": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Chándal rojo",
 		"origen": "piip_clothes_/piip_clothes_sue.glb",
 		"tipo": "atuendo",
-		"triangulos": 4273
+		"triangulos": 4252.0
 	},
 	"atuendo_chandal_rojo_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Chándal rojo",
 		"origen": "piip_clothes_/piip_clothes_sue.glb",
 		"tipo": "calzado",
-		"triangulos": 834
+		"triangulos": 834.0
 	},
 	"atuendo_chaqueta_falda": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Chaqueta y falda",
 		"origen": "piip_clothes_/piip_clothes_chaqueta_falda.glb",
 		"tipo": "atuendo",
-		"triangulos": 3928
+		"triangulos": 3918.0
 	},
 	"atuendo_chaqueta_falda_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Chaqueta y falda",
 		"origen": "piip_clothes_/piip_clothes_chaqueta_falda.glb",
 		"tipo": "calzado",
-		"triangulos": 444
+		"triangulos": 451.0
 	},
 	"atuendo_chubasquero": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Chubasquero",
 		"origen": "piip_clothes_/piip_clothes_chubasquero.glb",
 		"tipo": "atuendo",
-		"triangulos": 5258
+		"triangulos": 5144.0
 	},
 	"atuendo_chubasquero_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Chubasquero",
 		"origen": "piip_clothes_/piip_clothes_chubasquero.glb",
 		"tipo": "calzado",
-		"triangulos": 591
+		"triangulos": 593.0
 	},
 	"atuendo_cientifico": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Científico",
 		"origen": "piip_clothes_/piip_clothes_cientifico.glb",
 		"tipo": "atuendo",
-		"triangulos": 4646
+		"triangulos": 4632.0
 	},
 	"atuendo_cientifico_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Científico",
 		"origen": "piip_clothes_/piip_clothes_cientifico.glb",
 		"tipo": "calzado",
-		"triangulos": 642
+		"triangulos": 642.0
 	},
 	"atuendo_cocinero": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Cocinero",
 		"origen": "piip_clothes_/piip_clothes_cocinero.glb",
 		"tipo": "atuendo",
-		"triangulos": 4374
+		"triangulos": 4344.0
 	},
 	"atuendo_cocinero_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Cocinero",
 		"origen": "piip_clothes_/piip_clothes_cocinero.glb",
 		"tipo": "calzado",
-		"triangulos": 831
+		"triangulos": 834.0
 	},
 	"atuendo_cyberpunk": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Neón",
 		"origen": "piip_clothes_/piip_clothes_cyberpunk.glb",
 		"tipo": "atuendo",
-		"triangulos": 4881
+		"triangulos": 4771.0
 	},
 	"atuendo_cyberpunk_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Neón",
 		"origen": "piip_clothes_/piip_clothes_cyberpunk.glb",
 		"tipo": "calzado",
-		"triangulos": 603
+		"triangulos": 603.0
 	},
 	"atuendo_detective": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Gabardina",
 		"origen": "piip_clothes_/piip_clothes_detective.glb",
 		"tipo": "atuendo",
-		"triangulos": 3751
+		"triangulos": 3726.0
 	},
 	"atuendo_detective_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Gabardina",
 		"origen": "piip_clothes_/piip_clothes_detective.glb",
 		"tipo": "calzado",
-		"triangulos": 627
+		"triangulos": 627.0
 	},
 	"atuendo_drift": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Chándal retro",
 		"origen": "piip_clothes_/piip_clothes_drift.glb",
 		"tipo": "atuendo",
-		"triangulos": 4595
+		"triangulos": 4514.0
 	},
 	"atuendo_drift_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Chándal retro",
 		"origen": "piip_clothes_/piip_clothes_drift.glb",
 		"tipo": "calzado",
-		"triangulos": 866
+		"triangulos": 866.0
 	},
 	"atuendo_ejecutivo": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Ejecutivo",
 		"origen": "piip_clothes_/piip_clothes_ejecutivo.glb",
 		"tipo": "atuendo",
-		"triangulos": 4205
+		"triangulos": 4181.0
 	},
 	"atuendo_ejecutivo_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Ejecutivo",
 		"origen": "piip_clothes_/piip_clothes_ejecutivo.glb",
 		"tipo": "calzado",
-		"triangulos": 726
+		"triangulos": 726.0
 	},
 	"atuendo_esmoquin": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Esmoquin",
 		"origen": "piip_clothes_/piip_clothes_esmoquin.glb",
 		"tipo": "atuendo",
-		"triangulos": 4297
+		"triangulos": 4268.0
 	},
 	"atuendo_esmoquin_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Esmoquin",
 		"origen": "piip_clothes_/piip_clothes_esmoquin.glb",
 		"tipo": "calzado",
-		"triangulos": 738
+		"triangulos": 738.0
 	},
 	"atuendo_espartano": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Gladiador",
 		"origen": "piip_clothes_/piip_clothes_espartano.glb",
 		"tipo": "atuendo",
-		"triangulos": 4721
+		"triangulos": 4634.0
 	},
 	"atuendo_espartano_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Gladiador",
 		"origen": "piip_clothes_/piip_clothes_espartano.glb",
 		"tipo": "calzado",
-		"triangulos": 604
+		"triangulos": 610.0
 	},
 	"atuendo_explorador": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Explorador",
 		"origen": "piip_clothes_/piip_clothes_explorador.glb",
 		"tipo": "atuendo",
-		"triangulos": 4620
+		"triangulos": 4581.0
 	},
 	"atuendo_explorador_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Explorador",
 		"origen": "piip_clothes_/piip_clothes_explorador.glb",
 		"tipo": "calzado",
-		"triangulos": 792
+		"triangulos": 792.0
 	},
 	"atuendo_falda": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Jersey y falda",
 		"origen": "piip_clothes_/piip_clothes_falda.glb",
 		"tipo": "atuendo",
-		"triangulos": 4668
+		"triangulos": 4657.0
 	},
 	"atuendo_falda_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Jersey y falda",
 		"origen": "piip_clothes_/piip_clothes_falda.glb",
 		"tipo": "calzado",
-		"triangulos": 550
+		"triangulos": 550.0
 	},
 	"atuendo_futbol": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Fútbol",
 		"origen": "piip_clothes_/piip_clothes_futbol.glb",
 		"tipo": "atuendo",
-		"triangulos": 4059
+		"triangulos": 4058.0
 	},
 	"atuendo_futbol_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Fútbol",
 		"origen": "piip_clothes_/piip_clothes_futbol.glb",
 		"tipo": "calzado",
-		"triangulos": 710
+		"triangulos": 713.0
 	},
 	"atuendo_granjero": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Granjero",
 		"origen": "piip_clothes_/piip_clothes_granjero.glb",
 		"tipo": "atuendo",
-		"triangulos": 4337
+		"triangulos": 4299.0
 	},
 	"atuendo_granjero_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Granjero",
 		"origen": "piip_clothes_/piip_clothes_granjero.glb",
 		"tipo": "calzado",
-		"triangulos": 592
+		"triangulos": 592.0
+	},
+	"atuendo_guino_bayonetta": {
+		"descripcion": "Traje negro ceñido para cazar con tacones.",
+		"hueco": "atuendo",
+		"nombre": "Bruja elegante",
+		"origen": "piip_clothes_/piip_clothes_bayonetta.glb",
+		"tipo": "atuendo",
+		"triangulos": 4558.0
+	},
+	"atuendo_guino_bayonetta_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Bruja elegante",
+		"origen": "piip_clothes_/piip_clothes_bayonetta.glb",
+		"tipo": "calzado",
+		"triangulos": 662.0
+	},
+	"atuendo_guino_cazafantasmas": {
+		"descripcion": "Para cuando oigas ruidos raros en la biblioteca.",
+		"hueco": "atuendo",
+		"nombre": "Mono de exterminador",
+		"origen": "piip_clothes_/piip_clothes_cazafantasmas.glb",
+		"tipo": "atuendo",
+		"triangulos": 4161.0
+	},
+	"atuendo_guino_cazafantasmas_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Mono de exterminador",
+		"origen": "piip_clothes_/piip_clothes_cazafantasmas.glb",
+		"tipo": "calzado",
+		"triangulos": 807.0
+	},
+	"atuendo_guino_chun_li": {
+		"descripcion": "Patadas rapidísimas y moños a juego.",
+		"hueco": "atuendo",
+		"nombre": "Qipao de luchadora",
+		"origen": "piip_clothes_/piip_clothes_chun-li.glb",
+		"tipo": "atuendo",
+		"triangulos": 3995.0
+	},
+	"atuendo_guino_chun_li_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Qipao de luchadora",
+		"origen": "piip_clothes_/piip_clothes_chun-li.glb",
+		"tipo": "calzado",
+		"triangulos": 763.0
+	},
+	"atuendo_guino_cloud": {
+		"descripcion": "Hombrera, cinturones y una espada que no cabe en ningún sitio.",
+		"hueco": "atuendo",
+		"nombre": "Mercenario de pelo en punta",
+		"origen": "piip_clothes_/piip_clothes_cloud.glb",
+		"tipo": "atuendo",
+		"triangulos": 4522.0
+	},
+	"atuendo_guino_cloud_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Mercenario de pelo en punta",
+		"origen": "piip_clothes_/piip_clothes_cloud.glb",
+		"tipo": "calzado",
+		"triangulos": 639.0
+	},
+	"atuendo_guino_dante": {
+		"descripcion": "Cazar demonios también es cuestión de estilo.",
+		"hueco": "atuendo",
+		"nombre": "Gabardina roja",
+		"origen": "piip_clothes_/piip_clothes_dante.glb",
+		"tipo": "atuendo",
+		"triangulos": 5273.0
+	},
+	"atuendo_guino_dante_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Gabardina roja",
+		"origen": "piip_clothes_/piip_clothes_dante.glb",
+		"tipo": "calzado",
+		"triangulos": 438.0
+	},
+	"atuendo_guino_donkey_kong": {
+		"descripcion": "Pelaje, músculos y corbata roja.",
+		"hueco": "atuendo",
+		"nombre": "Rey de la jungla",
+		"origen": "piip_clothes_/piip_clothes_donkey_kong.glb",
+		"tipo": "atuendo",
+		"triangulos": 4434.0
+	},
+	"atuendo_guino_donkey_kong_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Rey de la jungla",
+		"origen": "piip_clothes_/piip_clothes_donkey_kong.glb",
+		"tipo": "calzado",
+		"triangulos": 695.0
+	},
+	"atuendo_guino_ezio": {
+		"descripcion": "Salto de fe al pajar incluido.",
+		"hueco": "atuendo",
+		"nombre": "Túnica de encapuchado",
+		"origen": "piip_clothes_/piip_clothes_ezio.glb",
+		"tipo": "atuendo",
+		"triangulos": 4949.0
+	},
+	"atuendo_guino_ezio_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Túnica de encapuchado",
+		"origen": "piip_clothes_/piip_clothes_ezio.glb",
+		"tipo": "calzado",
+		"triangulos": 465.0
+	},
+	"atuendo_guino_falcon": {
+		"descripcion": "Enséñame tus movimientos.",
+		"hueco": "atuendo",
+		"nombre": "Piloto galáctico",
+		"origen": "piip_clothes_/piip_clothes_falcon.glb",
+		"tipo": "atuendo",
+		"triangulos": 4779.0
+	},
+	"atuendo_guino_falcon_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Piloto galáctico",
+		"origen": "piip_clothes_/piip_clothes_falcon.glb",
+		"tipo": "calzado",
+		"triangulos": 853.0
+	},
+	"atuendo_guino_goku": {
+		"descripcion": "Para entrenar hasta romper tus límites.",
+		"hueco": "atuendo",
+		"nombre": "Gi naranja",
+		"origen": "piip_clothes_/piip_clothes_goku.glb",
+		"tipo": "atuendo",
+		"triangulos": 4150.0
+	},
+	"atuendo_guino_goku_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Gi naranja",
+		"origen": "piip_clothes_/piip_clothes_goku.glb",
+		"tipo": "calzado",
+		"triangulos": 726.0
+	},
+	"atuendo_guino_half_life": {
+		"descripcion": "Para cuando el experimento se tuerce. Palanca aparte.",
+		"hueco": "atuendo",
+		"nombre": "Traje de físico",
+		"origen": "piip_clothes_/piip_clothes_half-life.glb",
+		"tipo": "atuendo",
+		"triangulos": 4485.0
+	},
+	"atuendo_guino_half_life_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Traje de físico",
+		"origen": "piip_clothes_/piip_clothes_half-life.glb",
+		"tipo": "calzado",
+		"triangulos": 639.0
+	},
+	"atuendo_guino_halo": {
+		"descripcion": "Verde, con visor dorado y ninguna prisa por quitársela.",
+		"hueco": "atuendo",
+		"nombre": "Armadura de supersoldado",
+		"origen": "piip_clothes_/piip_clothes_halo.glb",
+		"tipo": "atuendo",
+		"triangulos": 4627.0
+	},
+	"atuendo_guino_halo_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Armadura de supersoldado",
+		"origen": "piip_clothes_/piip_clothes_halo.glb",
+		"tipo": "calzado",
+		"triangulos": 704.0
+	},
+	"atuendo_guino_harry": {
+		"descripcion": "Bufanda de tu casa y varita en el bolsillo.",
+		"hueco": "atuendo",
+		"nombre": "Uniforme de colegio de magia",
+		"origen": "piip_clothes_/piip_clothes_harry.glb",
+		"tipo": "atuendo",
+		"triangulos": 5677.0
+	},
+	"atuendo_guino_harry_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Uniforme de colegio de magia",
+		"origen": "piip_clothes_/piip_clothes_harry.glb",
+		"tipo": "calzado",
+		"triangulos": 629.0
+	},
+	"atuendo_guino_indiana": {
+		"descripcion": "Chaqueta de cuero, látigo… y serpientes no, gracias.",
+		"hueco": "atuendo",
+		"nombre": "Aventurero arqueólogo",
+		"origen": "piip_clothes_/piip_clothes_indiana.glb",
+		"tipo": "atuendo",
+		"triangulos": 3911.0
+	},
+	"atuendo_guino_indiana_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Aventurero arqueólogo",
+		"origen": "piip_clothes_/piip_clothes_indiana.glb",
+		"tipo": "calzado",
+		"triangulos": 829.0
+	},
+	"atuendo_guino_link": {
+		"descripcion": "Ir solo es peligroso: mejor así vestido.",
+		"hueco": "atuendo",
+		"nombre": "Túnica verde de héroe",
+		"origen": "piip_clothes_/piip_clothes_link.glb",
+		"tipo": "atuendo",
+		"triangulos": 4754.0
+	},
+	"atuendo_guino_link_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Túnica verde de héroe",
+		"origen": "piip_clothes_/piip_clothes_link.glb",
+		"tipo": "calzado",
+		"triangulos": 551.0
+	},
+	"atuendo_guino_mario": {
+		"descripcion": "Gorra roja, guantes blancos y a saltar.",
+		"hueco": "atuendo",
+		"nombre": "Peto de fontanero",
+		"origen": "piip_clothes_/piip_clothes_mario.glb",
+		"tipo": "atuendo",
+		"triangulos": 4457.0
+	},
+	"atuendo_guino_mario_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Peto de fontanero",
+		"origen": "piip_clothes_/piip_clothes_mario.glb",
+		"tipo": "calzado",
+		"triangulos": 714.0
+	},
+	"atuendo_guino_megaman": {
+		"descripcion": "Cañón en el brazo y botas de salto.",
+		"hueco": "atuendo",
+		"nombre": "Mono robot azul",
+		"origen": "piip_clothes_/piip_clothes_megaman.glb",
+		"tipo": "atuendo",
+		"triangulos": 4910.0
+	},
+	"atuendo_guino_megaman_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Mono robot azul",
+		"origen": "piip_clothes_/piip_clothes_megaman.glb",
+		"tipo": "calzado",
+		"triangulos": 838.0
+	},
+	"atuendo_guino_principe_arena": {
+		"descripcion": "Si te equivocas, rebobina.",
+		"hueco": "atuendo",
+		"nombre": "Príncipe de las arenas",
+		"origen": "piip_clothes_/piip_clothes_principe_arena.glb",
+		"tipo": "atuendo",
+		"triangulos": 4368.0
+	},
+	"atuendo_guino_principe_arena_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Príncipe de las arenas",
+		"origen": "piip_clothes_/piip_clothes_principe_arena.glb",
+		"tipo": "calzado",
+		"triangulos": 715.0
+	},
+	"atuendo_guino_ratchet": {
+		"descripcion": "Llave inglesa en mano y orejas al viento.",
+		"hueco": "atuendo",
+		"nombre": "Mecánico galáctico",
+		"origen": "piip_clothes_/piip_clothes_ratchet.glb",
+		"tipo": "atuendo",
+		"triangulos": 5128.0
+	},
+	"atuendo_guino_ratchet_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Mecánico galáctico",
+		"origen": "piip_clothes_/piip_clothes_ratchet.glb",
+		"tipo": "calzado",
+		"triangulos": 766.0
+	},
+	"atuendo_guino_red": {
+		"descripcion": "Mochila al hombro y toda la región por delante.",
+		"hueco": "atuendo",
+		"nombre": "Entrenador de gorra roja",
+		"origen": "piip_clothes_/piip_clothes_red.glb",
+		"tipo": "atuendo",
+		"triangulos": 4538.0
+	},
+	"atuendo_guino_red_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Entrenador de gorra roja",
+		"origen": "piip_clothes_/piip_clothes_red.glb",
+		"tipo": "calzado",
+		"triangulos": 742.0
+	},
+	"atuendo_guino_resident_leon": {
+		"descripcion": "Primer día en comisaría, y vaya día.",
+		"hueco": "atuendo",
+		"nombre": "Agente novato",
+		"origen": "piip_clothes_/piip_clothes_resident_leon.glb",
+		"tipo": "atuendo",
+		"triangulos": 4769.0
+	},
+	"atuendo_guino_resident_leon_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Agente novato",
+		"origen": "piip_clothes_/piip_clothes_resident_leon.glb",
+		"tipo": "calzado",
+		"triangulos": 731.0
+	},
+	"atuendo_guino_resident_racoon": {
+		"descripcion": "Policía de una ciudad tranquila. Demasiado tranquila.",
+		"hueco": "atuendo",
+		"nombre": "Uniforme de comisaría",
+		"origen": "piip_clothes_/piip_clothes_resident_racoon.glb",
+		"tipo": "atuendo",
+		"triangulos": 4814.0
+	},
+	"atuendo_guino_resident_racoon_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Uniforme de comisaría",
+		"origen": "piip_clothes_/piip_clothes_resident_racoon.glb",
+		"tipo": "calzado",
+		"triangulos": 757.0
+	},
+	"atuendo_guino_ryu": {
+		"descripcion": "Cinta en la frente y kimono blanco gastado de viajar.",
+		"hueco": "atuendo",
+		"nombre": "Gi de luchador callejero",
+		"origen": "piip_clothes_/piip_clothes_ryu.glb",
+		"tipo": "atuendo",
+		"triangulos": 4508.0
+	},
+	"atuendo_guino_ryu_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Gi de luchador callejero",
+		"origen": "piip_clothes_/piip_clothes_ryu.glb",
+		"tipo": "calzado",
+		"triangulos": 440.0
+	},
+	"atuendo_guino_samus": {
+		"descripcion": "Naranja, con cañón y forma de bola de serie.",
+		"hueco": "atuendo",
+		"nombre": "Armadura de cazarrecompensas",
+		"origen": "piip_clothes_/piip_clothes_samus.glb",
+		"tipo": "atuendo",
+		"triangulos": 4784.0
+	},
+	"atuendo_guino_samus_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Armadura de cazarrecompensas",
+		"origen": "piip_clothes_/piip_clothes_samus.glb",
+		"tipo": "calzado",
+		"triangulos": 708.0
+	},
+	"atuendo_guino_snake": {
+		"descripcion": "Imprescindible: una caja de cartón.",
+		"hueco": "atuendo",
+		"nombre": "Traje de infiltración",
+		"origen": "piip_clothes_/piip_clothes_snake.glb",
+		"tipo": "atuendo",
+		"triangulos": 4574.0
+	},
+	"atuendo_guino_snake_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Traje de infiltración",
+		"origen": "piip_clothes_/piip_clothes_snake.glb",
+		"tipo": "calzado",
+		"triangulos": 757.0
+	},
+	"atuendo_guino_sonic": {
+		"descripcion": "Zapatillas rojas y muchísima prisa.",
+		"hueco": "atuendo",
+		"nombre": "Erizo veloz",
+		"origen": "piip_clothes_/piip_clothes_sonic.glb",
+		"tipo": "atuendo",
+		"triangulos": 4467.0
+	},
+	"atuendo_guino_sonic_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Erizo veloz",
+		"origen": "piip_clothes_/piip_clothes_sonic.glb",
+		"tipo": "calzado",
+		"triangulos": 906.0
+	},
+	"atuendo_guino_sora": {
+		"descripcion": "Zapatones, bolsillos y una llave gigante.",
+		"hueco": "atuendo",
+		"nombre": "Traje de cremalleras",
+		"origen": "piip_clothes_/piip_clothes_sora.glb",
+		"tipo": "atuendo",
+		"triangulos": 5089.0
+	},
+	"atuendo_guino_sora_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Traje de cremalleras",
+		"origen": "piip_clothes_/piip_clothes_sora.glb",
+		"tipo": "calzado",
+		"triangulos": 800.0
+	},
+	"atuendo_guino_tomb_raider": {
+		"descripcion": "Camiseta de tirantes, dos pistoleras y ni un rasguño.",
+		"hueco": "atuendo",
+		"nombre": "Exploradora de tumbas",
+		"origen": "piip_clothes_/piip_clothes_tomb_raider.glb",
+		"tipo": "atuendo",
+		"triangulos": 4201.0
+	},
+	"atuendo_guino_tomb_raider_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Exploradora de tumbas",
+		"origen": "piip_clothes_/piip_clothes_tomb_raider.glb",
+		"tipo": "calzado",
+		"triangulos": 808.0
+	},
+	"atuendo_guino_witcher": {
+		"descripcion": "Dos espadas: una de acero y otra de plata.",
+		"hueco": "atuendo",
+		"nombre": "Brujo de caminos",
+		"origen": "piip_clothes_/piip_clothes_witcher.glb",
+		"tipo": "atuendo",
+		"triangulos": 4753.0
+	},
+	"atuendo_guino_witcher_calzado": {
+		"descripcion": "",
+		"hueco": "calzado",
+		"nombre": "Calzado · Brujo de caminos",
+		"origen": "piip_clothes_/piip_clothes_witcher.glb",
+		"tipo": "calzado",
+		"triangulos": 832.0
 	},
 	"atuendo_hawaii": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Hawaiana",
 		"origen": "piip_clothes_/piip_clothes_hawaii.glb",
 		"tipo": "atuendo",
-		"triangulos": 3748
+		"triangulos": 3728.0
 	},
 	"atuendo_hawaii_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Hawaiana",
 		"origen": "piip_clothes_/piip_clothes_hawaii.glb",
 		"tipo": "calzado",
-		"triangulos": 562
+		"triangulos": 567.0
 	},
 	"atuendo_hoodie": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Sudadera",
 		"origen": "piip_clothes_/piip_clothes_hoodie.glb",
 		"tipo": "atuendo",
-		"triangulos": 4496
+		"triangulos": 4379.0
 	},
 	"atuendo_hoodie_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Sudadera",
 		"origen": "piip_clothes_/piip_clothes_hoodie.glb",
 		"tipo": "calzado",
-		"triangulos": 661
+		"triangulos": 663.0
 	},
 	"atuendo_jersey": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Jersey",
 		"origen": "piip_clothes_/piip_clothes_jersey.glb",
 		"tipo": "atuendo",
-		"triangulos": 4480
+		"triangulos": 4458.0
 	},
 	"atuendo_jersey_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Jersey",
 		"origen": "piip_clothes_/piip_clothes_jersey.glb",
 		"tipo": "calzado",
-		"triangulos": 638
+		"triangulos": 642.0
 	},
 	"atuendo_karate": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Kárate",
 		"origen": "piip_clothes_/piip_clothes_karate.glb",
 		"tipo": "atuendo",
-		"triangulos": 4733
+		"triangulos": 4715.0
 	},
 	"atuendo_karate_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Kárate",
 		"origen": "piip_clothes_/piip_clothes_karate.glb",
 		"tipo": "calzado",
-		"triangulos": 276
+		"triangulos": 276.0
 	},
 	"atuendo_kimono_femenino": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Kimono floral",
 		"origen": "piip_clothes_/piip_clothes_kimono_femenino.glb",
 		"tipo": "atuendo",
-		"triangulos": 5738
+		"triangulos": 5723.0
 	},
 	"atuendo_kimono_femenino_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Kimono floral",
 		"origen": "piip_clothes_/piip_clothes_kimono_femenino.glb",
 		"tipo": "calzado",
-		"triangulos": 432
+		"triangulos": 435.0
 	},
 	"atuendo_kimono_masculino": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Kimono",
 		"origen": "piip_clothes_/piip_clothes_kimono_masculino.glb",
 		"tipo": "atuendo",
-		"triangulos": 5582
+		"triangulos": 5573.0
 	},
 	"atuendo_kimono_masculino_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Kimono",
 		"origen": "piip_clothes_/piip_clothes_kimono_masculino.glb",
 		"tipo": "calzado",
-		"triangulos": 502
+		"triangulos": 504.0
 	},
 	"atuendo_mago": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Túnica de mago",
 		"origen": "piip_clothes_/piip_clothes_mago.glb",
 		"tipo": "atuendo",
-		"triangulos": 4697
+		"triangulos": 4675.0
 	},
 	"atuendo_mago_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Túnica de mago",
 		"origen": "piip_clothes_/piip_clothes_mago.glb",
 		"tipo": "calzado",
-		"triangulos": 633
+		"triangulos": 633.0
 	},
 	"atuendo_mecha": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Armadura robótica",
 		"origen": "piip_clothes_/piip_clothes_mecha.glb",
 		"tipo": "atuendo",
-		"triangulos": 4585
+		"triangulos": 4557.0
 	},
 	"atuendo_mecha_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Armadura robótica",
 		"origen": "piip_clothes_/piip_clothes_mecha.glb",
 		"tipo": "calzado",
-		"triangulos": 750
+		"triangulos": 754.0
 	},
 	"atuendo_motero": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Motero",
 		"origen": "piip_clothes_/piip_clothes_motero.glb",
 		"tipo": "atuendo",
-		"triangulos": 4565
+		"triangulos": 4532.0
 	},
 	"atuendo_motero_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Motero",
 		"origen": "piip_clothes_/piip_clothes_motero.glb",
 		"tipo": "calzado",
-		"triangulos": 708
+		"triangulos": 708.0
 	},
 	"atuendo_ninja": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Ninja",
 		"origen": "piip_clothes_/piip_clothes_ninja.glb",
 		"tipo": "atuendo",
-		"triangulos": 4435
+		"triangulos": 4406.0
 	},
 	"atuendo_ninja_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Ninja",
 		"origen": "piip_clothes_/piip_clothes_ninja.glb",
 		"tipo": "calzado",
-		"triangulos": 687
+		"triangulos": 687.0
 	},
 	"atuendo_pijama_de_rayas": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Pijama de rayas",
 		"origen": "piip_clothes_/piip_clothes_pijama_de_rayas.glb",
 		"tipo": "atuendo",
-		"triangulos": 4390
+		"triangulos": 4359.0
 	},
 	"atuendo_pijama_de_rayas_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Pijama de rayas",
 		"origen": "piip_clothes_/piip_clothes_pijama_de_rayas.glb",
 		"tipo": "calzado",
-		"triangulos": 903
+		"triangulos": 905.0
 	},
 	"atuendo_pijama_dinosaurio": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Pijama dinosaurio",
 		"origen": "piip_clothes_/piip_clothes_pijama_dinosaurio.glb",
 		"tipo": "atuendo",
-		"triangulos": 4782
+		"triangulos": 4706.0
 	},
 	"atuendo_pijama_dinosaurio_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Pijama dinosaurio",
 		"origen": "piip_clothes_/piip_clothes_pijama_dinosaurio.glb",
 		"tipo": "calzado",
-		"triangulos": 750
+		"triangulos": 754.0
 	},
 	"atuendo_pijama_gato": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Pijama gato",
 		"origen": "piip_clothes_/piip_clothes_pijama_gato.glb",
 		"tipo": "atuendo",
-		"triangulos": 4630
+		"triangulos": 4595.0
 	},
 	"atuendo_pijama_gato_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Pijama gato",
 		"origen": "piip_clothes_/piip_clothes_pijama_gato.glb",
 		"tipo": "calzado",
-		"triangulos": 805
+		"triangulos": 812.0
 	},
 	"atuendo_pijama_panda": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Pijama panda",
 		"origen": "piip_clothes_/piip_clothes_pijama_panda.glb",
 		"tipo": "atuendo",
-		"triangulos": 4488
+		"triangulos": 4461.0
 	},
 	"atuendo_pijama_panda_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Pijama panda",
 		"origen": "piip_clothes_/piip_clothes_pijama_panda.glb",
 		"tipo": "calzado",
-		"triangulos": 727
+		"triangulos": 729.0
 	},
 	"atuendo_pijama_rana": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Pijama rana",
 		"origen": "piip_clothes_/piip_clothes_pijama_rana.glb",
 		"tipo": "atuendo",
-		"triangulos": 5277
+		"triangulos": 5061.0
 	},
 	"atuendo_pijama_rana_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Pijama rana",
 		"origen": "piip_clothes_/piip_clothes_pijama_rana.glb",
 		"tipo": "calzado",
-		"triangulos": 608
+		"triangulos": 610.0
 	},
 	"atuendo_pijama_tiburon": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Pijama tiburón",
 		"origen": "piip_clothes_/piip_clothes_pijama_tiburon.glb",
 		"tipo": "atuendo",
-		"triangulos": 4268
+		"triangulos": 4230.0
 	},
 	"atuendo_pijama_tiburon_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Pijama tiburón",
 		"origen": "piip_clothes_/piip_clothes_pijama_tiburon.glb",
 		"tipo": "calzado",
-		"triangulos": 806
+		"triangulos": 806.0
 	},
 	"atuendo_piloto": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Piloto",
 		"origen": "piip_clothes_/piip_clothes_piloto.glb",
 		"tipo": "atuendo",
-		"triangulos": 4419
+		"triangulos": 4388.0
 	},
 	"atuendo_piloto_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Piloto",
 		"origen": "piip_clothes_/piip_clothes_piloto.glb",
 		"tipo": "calzado",
-		"triangulos": 614
+		"triangulos": 616.0
 	},
 	"atuendo_pinafore": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Pichi",
 		"origen": "piip_clothes_/piip_clothes_pinafore.glb",
 		"tipo": "atuendo",
-		"triangulos": 4558
+		"triangulos": 4536.0
 	},
 	"atuendo_pinafore_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Pichi",
 		"origen": "piip_clothes_/piip_clothes_pinafore.glb",
 		"tipo": "calzado",
-		"triangulos": 596
+		"triangulos": 596.0
 	},
 	"atuendo_pirata": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Pirata",
 		"origen": "piip_clothes_/piip_clothes_pirata.glb",
 		"tipo": "atuendo",
-		"triangulos": 4956
+		"triangulos": 4886.0
 	},
 	"atuendo_pirata_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Pirata",
 		"origen": "piip_clothes_/piip_clothes_pirata.glb",
 		"tipo": "calzado",
-		"triangulos": 588
+		"triangulos": 588.0
 	},
 	"atuendo_poncho": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Poncho",
 		"origen": "piip_clothes_/piip_clothes_poncho.glb",
 		"tipo": "atuendo",
-		"triangulos": 5631
+		"triangulos": 5612.0
 	},
 	"atuendo_poncho_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Poncho",
 		"origen": "piip_clothes_/piip_clothes_poncho.glb",
 		"tipo": "calzado",
-		"triangulos": 502
+		"triangulos": 502.0
 	},
 	"atuendo_princesa": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Princesa",
 		"origen": "piip_clothes_/piip_clothes_princesa.glb",
 		"tipo": "atuendo",
-		"triangulos": 6991
+		"triangulos": 6958.0
 	},
 	"atuendo_princesa_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Princesa",
 		"origen": "piip_clothes_/piip_clothes_princesa.glb",
 		"tipo": "calzado",
-		"triangulos": 271
+		"triangulos": 275.0
 	},
 	"atuendo_skater": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Skater",
 		"origen": "piip_clothes_/piip_clothes_skater.glb",
 		"tipo": "atuendo",
-		"triangulos": 4525
+		"triangulos": 4521.0
 	},
 	"atuendo_skater_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Skater",
 		"origen": "piip_clothes_/piip_clothes_skater.glb",
 		"tipo": "calzado",
-		"triangulos": 684
+		"triangulos": 684.0
 	},
 	"atuendo_superheroe": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Superhéroe",
 		"origen": "piip_clothes_/piip_clothes_superheroe.glb",
 		"tipo": "atuendo",
-		"triangulos": 4480
+		"triangulos": 4462.0
 	},
 	"atuendo_superheroe_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Superhéroe",
 		"origen": "piip_clothes_/piip_clothes_superheroe.glb",
 		"tipo": "calzado",
-		"triangulos": 788
+		"triangulos": 788.0
 	},
 	"atuendo_tenista_femenino": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Tenista",
 		"origen": "piip_clothes_/piip_clothes_tenista_femenino.glb",
 		"tipo": "atuendo",
-		"triangulos": 3894
+		"triangulos": 3876.0
 	},
 	"atuendo_tenista_femenino_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Tenista",
 		"origen": "piip_clothes_/piip_clothes_tenista_femenino.glb",
 		"tipo": "calzado",
-		"triangulos": 654
+		"triangulos": 661.0
 	},
 	"atuendo_traje": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Traje",
 		"origen": "piip_clothes_/piip_clothes_traje.glb",
 		"tipo": "atuendo",
-		"triangulos": 4321
+		"triangulos": 4305.0
 	},
 	"atuendo_traje_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Traje",
 		"origen": "piip_clothes_/piip_clothes_traje.glb",
 		"tipo": "calzado",
-		"triangulos": 732
+		"triangulos": 732.0
 	},
 	"atuendo_uniforme_academia": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Uniforme de academia",
 		"origen": "piip_clothes_/piip_clothes_uniforme_academia.glb",
 		"tipo": "atuendo",
-		"triangulos": 4060
+		"triangulos": 4050.0
 	},
 	"atuendo_uniforme_academia_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Uniforme de academia",
 		"origen": "piip_clothes_/piip_clothes_uniforme_academia.glb",
 		"tipo": "calzado",
-		"triangulos": 661
+		"triangulos": 661.0
 	},
 	"atuendo_uniforme_femenino": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Uniforme escolar falda",
 		"origen": "piip_clothes_/piip_clothes_uniforme_femenino.glb",
 		"tipo": "atuendo",
-		"triangulos": 4972
+		"triangulos": 4971.0
 	},
 	"atuendo_uniforme_femenino_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Uniforme escolar falda",
 		"origen": "piip_clothes_/piip_clothes_uniforme_femenino.glb",
 		"tipo": "calzado",
-		"triangulos": 398
+		"triangulos": 400.0
 	},
 	"atuendo_uniforme_masculino": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Uniforme escolar",
 		"origen": "piip_clothes_/piip_clothes_uniforme_masculino.glb",
 		"tipo": "atuendo",
-		"triangulos": 4444
+		"triangulos": 4432.0
 	},
 	"atuendo_uniforme_masculino_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Uniforme escolar",
 		"origen": "piip_clothes_/piip_clothes_uniforme_masculino.glb",
 		"tipo": "calzado",
-		"triangulos": 736
+		"triangulos": 736.0
 	},
 	"atuendo_vaquero": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Vaquero",
 		"origen": "piip_clothes_/piip_clothes_vaquero.glb",
 		"tipo": "atuendo",
-		"triangulos": 4095
+		"triangulos": 4050.0
 	},
 	"atuendo_vaquero_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Vaquero",
 		"origen": "piip_clothes_/piip_clothes_vaquero.glb",
 		"tipo": "calzado",
-		"triangulos": 714
+		"triangulos": 714.0
 	},
 	"atuendo_vestido_gala": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Vestido de gala",
 		"origen": "piip_clothes_/piip_clothes_vestido_gala.glb",
 		"tipo": "atuendo",
-		"triangulos": 5208
+		"triangulos": 5195.0
 	},
 	"atuendo_vestido_gala_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Vestido de gala",
 		"origen": "piip_clothes_/piip_clothes_vestido_gala.glb",
 		"tipo": "calzado",
-		"triangulos": 488
+		"triangulos": 492.0
 	},
 	"atuendo_vestido_punto": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Vestido de punto",
 		"origen": "piip_clothes_/piip_clothes_vestido_punto.glb",
 		"tipo": "atuendo",
-		"triangulos": 4571
+		"triangulos": 4552.0
 	},
 	"atuendo_vestido_punto_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Vestido de punto",
 		"origen": "piip_clothes_/piip_clothes_vestido_punto.glb",
 		"tipo": "calzado",
-		"triangulos": 735
+		"triangulos": 735.0
 	},
 	"atuendo_vestido_verano": {
+		"descripcion": "",
 		"hueco": "atuendo",
 		"nombre": "Vestido de verano",
 		"origen": "piip_clothes_/piip_clothes_vestido_verano.glb",
 		"tipo": "atuendo",
-		"triangulos": 4419
+		"triangulos": 4415.0
 	},
 	"atuendo_vestido_verano_calzado": {
+		"descripcion": "",
 		"hueco": "calzado",
 		"nombre": "Calzado · Vestido de verano",
 		"origen": "piip_clothes_/piip_clothes_vestido_verano.glb",
 		"tipo": "calzado",
-		"triangulos": 479
+		"triangulos": 483.0
 	},
 	"cabeza_alargado": {
+		"descripcion": "",
 		"hueco": "forma_cabeza",
 		"nombre": "Alargada",
 		"origen": "piip_face_/piip_face_alargado.glb",
 		"tipo": "cabeza",
-		"triangulos": 5217.0
+		"triangulos": 5163.0
 	},
 	"cabeza_corazon": {
+		"descripcion": "",
 		"hueco": "forma_cabeza",
 		"nombre": "Corazón",
 		"origen": "piip_face_/piip_face_corazon.glb",
 		"tipo": "cabeza",
-		"triangulos": 5197.0
+		"triangulos": 5191.0
 	},
 	"cabeza_cuadrada": {
+		"descripcion": "",
 		"hueco": "forma_cabeza",
 		"nombre": "Cuadrada",
 		"origen": "piip_face_/piip_face_cuadrada.glb",
 		"tipo": "cabeza",
-		"triangulos": 5131.0
+		"triangulos": 5153.0
 	},
 	"cabeza_diamante": {
+		"descripcion": "",
 		"hueco": "forma_cabeza",
 		"nombre": "Diamante",
 		"origen": "piip_face_/piip_face_diamante.glb",
 		"tipo": "cabeza",
-		"triangulos": 5150.0
+		"triangulos": 5168.0
 	},
 	"cabeza_mofletuda": {
+		"descripcion": "",
 		"hueco": "forma_cabeza",
 		"nombre": "Mofletuda",
 		"origen": "piip_face_/piip_face_moflete.glb",
 		"tipo": "cabeza",
-		"triangulos": 5194.0
+		"triangulos": 5221.0
 	},
 	"cabeza_pera": {
+		"descripcion": "",
 		"hueco": "forma_cabeza",
 		"nombre": "Pera",
 		"origen": "piip_face_/piip_face_pera.glb",
 		"tipo": "cabeza",
-		"triangulos": 5311.0
+		"triangulos": 5353.0
 	},
 	"cabeza_redondita": {
+		"descripcion": "",
 		"hueco": "forma_cabeza",
 		"nombre": "Redondita",
 		"origen": "piip_face_/piip_face_redondita.glb",
 		"tipo": "cabeza",
-		"triangulos": 4827.0
+		"triangulos": 4875.0
 	},
 	"pelo_afro": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Afro",
 		"origen": "piip_hair_/piip_hair_afro.glb",
 		"tipo": "pelo",
-		"triangulos": 5367.0
+		"triangulos": 5486
 	},
 	"pelo_bob": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Media melena",
 		"origen": "piip_hair_/piip_hair_bob.glb",
 		"tipo": "pelo",
-		"triangulos": 4587.0
+		"triangulos": 4755
 	},
 	"pelo_coletas": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Coletas",
 		"origen": "piip_hair_/piip_hair_coletas.glb",
 		"tipo": "pelo",
-		"triangulos": 5493.0
+		"triangulos": 5714
 	},
 	"pelo_largo_con_raya": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Largo con raya",
 		"origen": "piip_hair_/piip_hair_largo_con_raya.glb",
 		"tipo": "pelo",
-		"triangulos": 5337.0
+		"triangulos": 5214
 	},
 	"pelo_mohawk": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Cresta",
 		"origen": "piip_hair_/piip_hair_mohawk.glb",
 		"tipo": "pelo",
-		"triangulos": 2685.0
+		"triangulos": 3569
 	},
 	"pelo_mono_despeinado": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Moño despeinado",
 		"origen": "piip_hair_/piip_hair_mono_despeinado.glb",
 		"tipo": "pelo",
-		"triangulos": 4600.0
+		"triangulos": 4798
 	},
 	"pelo_pelobrocoli": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Brócoli",
 		"origen": "piip_hair_/piip_hair_pelobrocoli.glb",
 		"tipo": "pelo",
-		"triangulos": 4230.0
+		"triangulos": 4403
 	},
 	"pelo_pixie": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Pixie",
 		"origen": "piip_hair_/piip_hair_pixie.glb",
 		"tipo": "pelo",
-		"triangulos": 4514.0
+		"triangulos": 4670
 	},
 	"pelo_pompadour": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Tupé",
 		"origen": "piip_hair_/piip_hair_pompadour.glb",
 		"tipo": "pelo",
-		"triangulos": 3479.0
+		"triangulos": 3760
 	},
 	"pelo_ponpon": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Pompón",
 		"origen": "piip_hair_/piip_hair_ponpon.glb",
 		"tipo": "pelo",
-		"triangulos": 4372.0
+		"triangulos": 4677
 	},
 	"pelo_ponytail": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Coleta",
 		"origen": "piip_hair_/piip_hair_ponytail.glb",
 		"tipo": "pelo",
-		"triangulos": 5652.0
+		"triangulos": 6012
 	},
 	"pelo_rastas": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Rastas",
 		"origen": "piip_hair_/piip_hair_rastas.glb",
 		"tipo": "pelo",
-		"triangulos": 5045.0
+		"triangulos": 5370
 	},
 	"pelo_side_part": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Raya al lado",
 		"origen": "piip_hair_/piip_hair_side_part.glb",
 		"tipo": "pelo",
-		"triangulos": 3550.0
+		"triangulos": 3736
 	},
 	"pelo_spiky": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "De punta",
 		"origen": "piip_hair_/piip_hair_spiky.glb",
 		"tipo": "pelo",
-		"triangulos": 4488.0
+		"triangulos": 4674
 	},
 	"pelo_tazon": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Tazón",
 		"origen": "piip_hair_/piip_hair_tazon.glb",
 		"tipo": "pelo",
-		"triangulos": 3214.0
+		"triangulos": 3372
 	},
 	"pelo_trenzas": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Trenzas",
 		"origen": "piip_hair_/piip_hair_trenzas.glb",
 		"tipo": "pelo",
-		"triangulos": 5098.0
+		"triangulos": 5214
 	},
 	"pelo_wavy": {
+		"descripcion": "",
 		"hueco": "pelo",
 		"nombre": "Ondulado",
 		"origen": "piip_hair_/piip_hair_wavy.glb",
 		"tipo": "pelo",
-		"triangulos": 5712.0
+		"triangulos": 5843
 	},
 	"sombrero_adorno_floral": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Flor",
 		"origen": "piip_hat_/piip_hat_adorno_floral.glb",
 		"tipo": "sombrero",
-		"triangulos": 2274.0
+		"triangulos": 2438
 	},
 	"sombrero_andino": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Gorro andino",
 		"origen": "piip_hat_/piip_hat_andino.glb",
 		"tipo": "sombrero",
-		"triangulos": 4426.0
+		"triangulos": 4382
 	},
 	"sombrero_boina": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Boina",
 		"origen": "piip_hat_/piip_hat_boina.glb",
 		"tipo": "sombrero",
-		"triangulos": 3489.0
+		"triangulos": 3496
 	},
 	"sombrero_copa": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Chistera",
 		"origen": "piip_hat_/piip_hat_copa.glb",
 		"tipo": "sombrero",
-		"triangulos": 1766.0
+		"triangulos": 2190
 	},
 	"sombrero_corona": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Corona",
 		"origen": "piip_hat_/piip_hat_corona.glb",
 		"tipo": "sombrero",
-		"triangulos": 1219.0
+		"triangulos": 1743
 	},
 	"sombrero_detective": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Gorra de cazador",
 		"origen": "piip_hat_/piip_hat_detective.glb",
 		"tipo": "sombrero",
-		"triangulos": 4203.0
+		"triangulos": 4197
+	},
+	"sombrero_gato": {
+		"descripcion": "Miau.",
+		"hueco": "cabeza",
+		"nombre": "Orejas de gato",
+		"origen": "piip_hat_/piip_hat_gato.glb",
+		"tipo": "sombrero",
+		"triangulos": 3043
+	},
+	"sombrero_guino_falcon": {
+		"descripcion": "Con su halcón en la frente.",
+		"hueco": "cabeza",
+		"nombre": "Casco de piloto galáctico",
+		"origen": "piip_hat_/piip_hat_falcon.glb",
+		"tipo": "sombrero",
+		"triangulos": 6255
+	},
+	"sombrero_guino_halo": {
+		"descripcion": "Visor dorado y cero expresión.",
+		"hueco": "cabeza",
+		"nombre": "Casco de supersoldado",
+		"origen": "piip_hat_/piip_hat_halo.glb",
+		"tipo": "sombrero",
+		"triangulos": 5195
+	},
+	"sombrero_guino_indiana": {
+		"descripcion": "Nunca se cae, ni rodando bajo una puerta.",
+		"hueco": "cabeza",
+		"nombre": "Fedora de arqueólogo",
+		"origen": "piip_hat_/piip_hat_indiana.glb",
+		"tipo": "sombrero",
+		"triangulos": 3615
+	},
+	"sombrero_guino_link": {
+		"descripcion": "Largo, verde y muy de bosque.",
+		"hueco": "cabeza",
+		"nombre": "Gorro verde de héroe",
+		"origen": "piip_hat_/piip_hat_link.glb",
+		"tipo": "sombrero",
+		"triangulos": 4276
+	},
+	"sombrero_guino_mario": {
+		"descripcion": "Su letra, la que tú quieras.",
+		"hueco": "cabeza",
+		"nombre": "Gorra roja de fontanero",
+		"origen": "piip_hat_/piip_hat_mario.glb",
+		"tipo": "sombrero",
+		"triangulos": 2944
+	},
+	"sombrero_guino_megaman": {
+		"descripcion": "Con su joya en la frente.",
+		"hueco": "cabeza",
+		"nombre": "Casco robot azul",
+		"origen": "piip_hat_/piip_hat_megaman.glb",
+		"tipo": "sombrero",
+		"triangulos": 4695
+	},
+	"sombrero_guino_ratchet": {
+		"descripcion": "Gafas de piloto para el hipersalto.",
+		"hueco": "cabeza",
+		"nombre": "Gorro de aviador galáctico",
+		"origen": "piip_hat_/piip_hat_ratchet.glb",
+		"tipo": "sombrero",
+		"triangulos": 4885
+	},
+	"sombrero_guino_red": {
+		"descripcion": "Visera girada para la gran captura.",
+		"hueco": "cabeza",
+		"nombre": "Gorra de entrenador",
+		"origen": "piip_hat_/piip_hat_red.glb",
+		"tipo": "sombrero",
+		"triangulos": 3923
+	},
+	"sombrero_guino_resident_raccon": {
+		"descripcion": "Placa brillante, turno de noche.",
+		"hueco": "cabeza",
+		"nombre": "Gorra de comisaría",
+		"origen": "piip_hat_/piip_hat_resident_raccon.glb",
+		"tipo": "sombrero",
+		"triangulos": 3631
+	},
+	"sombrero_guino_samus": {
+		"descripcion": "Visor verde y mucha determinación.",
+		"hueco": "cabeza",
+		"nombre": "Casco de cazarrecompensas",
+		"origen": "piip_hat_/piip_hat_samus.glb",
+		"tipo": "sombrero",
+		"triangulos": 5349
+	},
+	"sombrero_lana": {
+		"descripcion": "",
+		"hueco": "cabeza",
+		"nombre": "Gorro de lana",
+		"origen": "res://piips/fuentes/plaii/piezas/piip_gorro_lana.glb",
+		"tipo": "sombrero",
+		"triangulos": 4460
 	},
 	"sombrero_mago": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Sombrero de brujo",
 		"origen": "piip_hat_/piip_hat_mago.glb",
 		"tipo": "sombrero",
-		"triangulos": 3970.0
+		"triangulos": 3881
 	},
 	"sombrero_paja": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Sombrero de paja",
 		"origen": "piip_hat_/piip_hat_paja.glb",
 		"tipo": "sombrero",
-		"triangulos": 2377.0
+		"triangulos": 3615
 	},
 	"sombrero_panda": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Orejas de panda",
 		"origen": "piip_hat_/piip_hat_panda.glb",
 		"tipo": "sombrero",
-		"triangulos": 1798.0
+		"triangulos": 2878
 	},
 	"sombrero_pirata": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Tricornio",
 		"origen": "piip_hat_/piip_hat_pirata.glb",
 		"tipo": "sombrero",
-		"triangulos": 4593.0
+		"triangulos": 4730
 	},
 	"sombrero_rana": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Gorro de rana",
 		"origen": "piip_hat_/piip_hat_rana.glb",
 		"tipo": "sombrero",
-		"triangulos": 1242.0
+		"triangulos": 1354
 	},
 	"sombrero_samurai": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Kabuto",
 		"origen": "piip_hat_/piip_hat_samurai.glb",
 		"tipo": "sombrero",
-		"triangulos": 4576.0
+		"triangulos": 4589
 	},
 	"sombrero_tenis": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Visera",
 		"origen": "piip_hat_/piip_hat_tenis.glb",
 		"tipo": "sombrero",
-		"triangulos": 3455.0
+		"triangulos": 3678
 	},
 	"sombrero_tiburon": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Gorro de tiburón",
 		"origen": "piip_hat_/piip_hat_tiburon.glb",
 		"tipo": "sombrero",
-		"triangulos": 1564.0
+		"triangulos": 1744
 	},
 	"sombrero_vaquero": {
+		"descripcion": "",
 		"hueco": "cabeza",
 		"nombre": "Sombrero vaquero",
 		"origen": "piip_hat_/piip_hat_vaquero.glb",
 		"tipo": "sombrero",
-		"triangulos": 3606.0
+		"triangulos": 3684
 	}
 }

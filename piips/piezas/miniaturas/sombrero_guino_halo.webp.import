@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbj85fcfkf1a0"
-path="res://.godot/imported/gorro_lana.webp-db5974f2593af10eaadcbafe0fe84d80.ctex"
+uid="uid://cjyhpxqsx0j2n"
+path="res://.godot/imported/sombrero_guino_halo.webp-2a570759ede3859f4569d8b5af04464e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://piips/piezas/miniaturas/gorro_lana.webp"
-dest_files=["res://.godot/imported/gorro_lana.webp-db5974f2593af10eaadcbafe0fe84d80.ctex"]
+source_file="res://piips/piezas/miniaturas/sombrero_guino_halo.webp"
+dest_files=["res://.godot/imported/sombrero_guino_halo.webp-2a570759ede3859f4569d8b5af04464e.ctex"]
 
 [params]
 

@@ -304,8 +304,19 @@ func _tris_cara() -> PackedVector3Array:
 func poner_color_piel(c: Color) -> void:
 	conf.color_piel = c.to_html(false)
 	_mat_cuerpo.set_shader_parameter("color_piel", c)
+	_contorno_cara()
+	dibujo_cara.queue_redraw()
+	_vista_cara.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _prendas.has("forma_cabeza"):
 		(_prendas.forma_cabeza.material_override as ShaderMaterial).set_shader_parameter("color_piel", c)
+
+
+## En pieles oscuras, contorno claro alrededor de ojos y boca para que se sigan viendo.
+func _contorno_cara() -> void:
+	if _mat_cuerpo == null or dibujo_cara == null:
+		return
+	var l := (_mat_cuerpo.get_shader_parameter("color_piel") as Color).get_luminance()
+	dibujo_cara.contorno = Color(1, 0.96, 0.9, clampf((0.42 - l) * 3.0, 0.0, 0.75))
 
 
 func color_piel() -> Color:
@@ -341,8 +352,9 @@ func _esconder_tapado() -> void:
 				for t: int in o.get_meta("cubre_" + String(mi.get_meta("id")), PackedInt32Array()):
 					tapados[t] = true
 				# Sombreros del catálogo: el pelo se corta por la línea del ala.
-				if o.get_meta("tapa_pelo", false) and o.has_meta("borde") and orig.get_meta("hueco", "") == "pelo":
-					_bajo_el_ala(orig, o.get_meta("borde"), o.get_meta("centro"), tapados)
+				if o.has_meta("cobertura") and orig.get_meta("hueco", "") == "pelo":
+					_bajo_el_ala(orig, o.get_meta("borde"), o.get_meta("centro"), o.get_meta("cobertura"),
+						o.get_meta("tapa_pelo", false), o.get_meta("tapa_cara", false), tapados)
 		if tapados.is_empty():
 			mi.mesh = orig
 		else:
@@ -351,7 +363,18 @@ func _esconder_tapado() -> void:
 
 
 ## Triángulos del pelo que quedan por encima del borde del sombrero (más un margen): van dentro.
-func _bajo_el_ala(pelo: ArrayMesh, borde: PackedFloat32Array, centro: Vector2, tapados: Dictionary) -> void:
+## (Y solo donde el sombrero de verdad lo tapa: mapa de cobertura, ver catalogo.gd. Así una corona o una
+## flor no dejan calvo a nadie, y las cintas o correas que cuelgan no esconden el pelo que no tapan.)
+const COB_CENTRO := Vector3(0, 1.55, 0)
+const COB_AZ := 48
+const COB_EL := 24
+const COB_EL_MIN := -40.0
+
+
+## Un sombrero cerrado (tapa_pelo) aplasta el pelo: se esconde todo el que está en una dirección que tapa,
+## aunque abulte más que el sombrero. Uno abierto (corona, flor, orejas) solo esconde lo que queda dentro.
+## Un casco (tapa_cara) esconde además el pelo por debajo del borde en las direcciones que tapa.
+func _bajo_el_ala(pelo: ArrayMesh, borde: PackedFloat32Array, centro: Vector2, cob: PackedFloat32Array, cerrado: bool, casco: bool, tapados: Dictionary) -> void:
 	var a := pelo.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
@@ -361,10 +384,17 @@ func _bajo_el_ala(pelo: ArrayMesh, borde: PackedFloat32Array, centro: Vector2, t
 		for k in 3:
 			var p := v[idx[t * 3 + k]]
 			var s := int(fposmod(Vector2(p.x - centro.x, p.z - centro.y).angle(), TAU) / TAU * n) % n
-			if p.y < borde[s] + 0.02:
+			if p.y < borde[s] + 0.02 and not casco:
 				dentro = false
 				break
-		if dentro:
+		if not dentro:
+			continue
+		var d := (v[idx[t * 3]] + v[idx[t * 3 + 1]] + v[idx[t * 3 + 2]]) / 3.0 - COB_CENTRO
+		var az := int(fposmod(atan2(d.z, d.x), TAU) / TAU * COB_AZ) % COB_AZ
+		var el := rad_to_deg(asin(clampf(d.normalized().y, -1.0, 1.0)))
+		var e := clampi(int((el - COB_EL_MIN) / (90.0 - COB_EL_MIN) * COB_EL), 0, COB_EL - 1)
+		var r := cob[e * COB_AZ + az]
+		if r > 0.0 and (cerrado or d.length() < r + 0.01):
 			tapados[t] = true
 
 
@@ -582,6 +612,7 @@ func _montar_cara(sk: Skeleton3D, tris: PackedVector3Array, hueso: String) -> vo
 	dibujo_cara.escala_ojos = medidas.escala_ojos
 	dibujo_cara.separacion = medidas.separacion
 	dibujo_cara.color_cejas = Color(conf.get("colores", {}).get("pelo", "#3b2f2a"))
+	_contorno_cara()
 	_vista_cara.add_child(dibujo_cara)
 	add_child(_vista_cara)
 	# Malla que copia la cabeza, enganchada al hueso.
@@ -611,6 +642,7 @@ func _montar_cara(sk: Skeleton3D, tris: PackedVector3Array, hueso: String) -> vo
 func poner_cara(ojos: String, boca: String) -> void:
 	dibujo_cara.ojos = ojos
 	dibujo_cara.boca = boca
+	_contorno_cara()
 	dibujo_cara.queue_redraw()
 	_vista_cara.render_target_update_mode = SubViewport.UPDATE_ONCE
 

@@ -26,7 +26,6 @@ static func todas() -> Array:
 	for tipo: String in NADA:
 		r.append({"id": "nada_" + tipo, "tipo": tipo, "nombre": NADA[tipo], "piezas": [], "valor": ""})
 	r.append({"id": "pelo_revuelto", "tipo": "pelo", "nombre": "Revuelto", "piezas": ["pelo_revuelto"]})
-	r.append({"id": "gorro_lana", "tipo": "sombrero", "nombre": "Gorro de lana", "piezas": ["gorro_lana"]})
 	r.append({"id": "peto_vaquero", "tipo": "atuendo", "nombre": "Peto vaquero", "piezas": ["camiseta_amarilla", "peto_vaquero"]})
 	r.append({"id": "zapatillas_naranja", "tipo": "calzado", "nombre": "Zapatillas naranjas", "piezas": ["zapatillas_naranja"]})
 	if FileAccess.file_exists(RUTA):
@@ -35,7 +34,7 @@ static func todas() -> Array:
 		ids.sort()
 		for id: String in ids:
 			var e: Dictionary = cat[id]
-			var item := {"id": id, "tipo": e.tipo, "nombre": e.nombre, "piezas": [id]}
+			var item := {"id": id, "tipo": e.tipo, "nombre": e.nombre, "piezas": [id], "descripcion": e.get("descripcion", "")}
 			if e.tipo == "cabeza":
 				item.piezas = []
 				item.valor = id

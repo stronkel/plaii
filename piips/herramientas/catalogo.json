@@ -592,5 +592,288 @@
   "id": "atuendo_vestido_verano",
   "tipo": "atuendo",
   "nombre": "Vestido de verano"
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_gato.glb",
+  "id": "sombrero_gato",
+  "tipo": "sombrero",
+  "nombre": "Orejas de gato",
+  "descripcion": "Miau."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_bayonetta.glb",
+  "id": "atuendo_guino_bayonetta",
+  "tipo": "atuendo",
+  "nombre": "Bruja elegante",
+  "descripcion": "Traje negro ceñido para cazar con tacones."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_cazafantasmas.glb",
+  "id": "atuendo_guino_cazafantasmas",
+  "tipo": "atuendo",
+  "nombre": "Mono de exterminador",
+  "descripcion": "Para cuando oigas ruidos raros en la biblioteca."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_chun-li.glb",
+  "id": "atuendo_guino_chun_li",
+  "tipo": "atuendo",
+  "nombre": "Qipao de luchadora",
+  "descripcion": "Patadas rapidísimas y moños a juego."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_cloud.glb",
+  "id": "atuendo_guino_cloud",
+  "tipo": "atuendo",
+  "nombre": "Mercenario de pelo en punta",
+  "descripcion": "Hombrera, cinturones y una espada que no cabe en ningún sitio."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_dante.glb",
+  "id": "atuendo_guino_dante",
+  "tipo": "atuendo",
+  "nombre": "Gabardina roja",
+  "descripcion": "Cazar demonios también es cuestión de estilo."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_donkey_kong.glb",
+  "id": "atuendo_guino_donkey_kong",
+  "tipo": "atuendo",
+  "nombre": "Rey de la jungla",
+  "descripcion": "Pelaje, músculos y corbata roja."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_ezio.glb",
+  "id": "atuendo_guino_ezio",
+  "tipo": "atuendo",
+  "nombre": "Túnica de encapuchado",
+  "descripcion": "Salto de fe al pajar incluido."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_falcon.glb",
+  "id": "atuendo_guino_falcon",
+  "tipo": "atuendo",
+  "nombre": "Piloto galáctico",
+  "descripcion": "Enséñame tus movimientos."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_goku.glb",
+  "id": "atuendo_guino_goku",
+  "tipo": "atuendo",
+  "nombre": "Gi naranja",
+  "descripcion": "Para entrenar hasta romper tus límites."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_half-life.glb",
+  "id": "atuendo_guino_half_life",
+  "tipo": "atuendo",
+  "nombre": "Traje de físico",
+  "descripcion": "Para cuando el experimento se tuerce. Palanca aparte."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_halo.glb",
+  "id": "atuendo_guino_halo",
+  "tipo": "atuendo",
+  "nombre": "Armadura de supersoldado",
+  "descripcion": "Verde, con visor dorado y ninguna prisa por quitársela."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_harry.glb",
+  "id": "atuendo_guino_harry",
+  "tipo": "atuendo",
+  "nombre": "Uniforme de colegio de magia",
+  "descripcion": "Bufanda de tu casa y varita en el bolsillo."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_indiana.glb",
+  "id": "atuendo_guino_indiana",
+  "tipo": "atuendo",
+  "nombre": "Aventurero arqueólogo",
+  "descripcion": "Chaqueta de cuero, látigo… y serpientes no, gracias."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_link.glb",
+  "id": "atuendo_guino_link",
+  "tipo": "atuendo",
+  "nombre": "Túnica verde de héroe",
+  "descripcion": "Ir solo es peligroso: mejor así vestido."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_mario.glb",
+  "id": "atuendo_guino_mario",
+  "tipo": "atuendo",
+  "nombre": "Peto de fontanero",
+  "descripcion": "Gorra roja, guantes blancos y a saltar."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_megaman.glb",
+  "id": "atuendo_guino_megaman",
+  "tipo": "atuendo",
+  "nombre": "Mono robot azul",
+  "descripcion": "Cañón en el brazo y botas de salto."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_principe_arena.glb",
+  "id": "atuendo_guino_principe_arena",
+  "tipo": "atuendo",
+  "nombre": "Príncipe de las arenas",
+  "descripcion": "Si te equivocas, rebobina."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_ratchet.glb",
+  "id": "atuendo_guino_ratchet",
+  "tipo": "atuendo",
+  "nombre": "Mecánico galáctico",
+  "descripcion": "Llave inglesa en mano y orejas al viento."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_red.glb",
+  "id": "atuendo_guino_red",
+  "tipo": "atuendo",
+  "nombre": "Entrenador de gorra roja",
+  "descripcion": "Mochila al hombro y toda la región por delante."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_resident_leon.glb",
+  "id": "atuendo_guino_resident_leon",
+  "tipo": "atuendo",
+  "nombre": "Agente novato",
+  "descripcion": "Primer día en comisaría, y vaya día."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_resident_racoon.glb",
+  "id": "atuendo_guino_resident_racoon",
+  "tipo": "atuendo",
+  "nombre": "Uniforme de comisaría",
+  "descripcion": "Policía de una ciudad tranquila. Demasiado tranquila."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_ryu.glb",
+  "id": "atuendo_guino_ryu",
+  "tipo": "atuendo",
+  "nombre": "Gi de luchador callejero",
+  "descripcion": "Cinta en la frente y kimono blanco gastado de viajar."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_samus.glb",
+  "id": "atuendo_guino_samus",
+  "tipo": "atuendo",
+  "nombre": "Armadura de cazarrecompensas",
+  "descripcion": "Naranja, con cañón y forma de bola de serie."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_snake.glb",
+  "id": "atuendo_guino_snake",
+  "tipo": "atuendo",
+  "nombre": "Traje de infiltración",
+  "descripcion": "Imprescindible: una caja de cartón."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_sonic.glb",
+  "id": "atuendo_guino_sonic",
+  "tipo": "atuendo",
+  "nombre": "Erizo veloz",
+  "descripcion": "Zapatillas rojas y muchísima prisa."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_sora.glb",
+  "id": "atuendo_guino_sora",
+  "tipo": "atuendo",
+  "nombre": "Traje de cremalleras",
+  "descripcion": "Zapatones, bolsillos y una llave gigante."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_tomb_raider.glb",
+  "id": "atuendo_guino_tomb_raider",
+  "tipo": "atuendo",
+  "nombre": "Exploradora de tumbas",
+  "descripcion": "Camiseta de tirantes, dos pistoleras y ni un rasguño."
+ },
+ {
+  "archivo": "piip_clothes_/piip_clothes_witcher.glb",
+  "id": "atuendo_guino_witcher",
+  "tipo": "atuendo",
+  "nombre": "Brujo de caminos",
+  "descripcion": "Dos espadas: una de acero y otra de plata."
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_falcon.glb",
+  "id": "sombrero_guino_falcon",
+  "tipo": "sombrero",
+  "nombre": "Casco de piloto galáctico",
+  "descripcion": "Con su halcón en la frente.",
+  "tapa_cara": true
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_halo.glb",
+  "id": "sombrero_guino_halo",
+  "tipo": "sombrero",
+  "nombre": "Casco de supersoldado",
+  "descripcion": "Visor dorado y cero expresión.",
+  "tapa_cara": true
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_indiana.glb",
+  "id": "sombrero_guino_indiana",
+  "tipo": "sombrero",
+  "nombre": "Fedora de arqueólogo",
+  "descripcion": "Nunca se cae, ni rodando bajo una puerta."
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_link.glb",
+  "id": "sombrero_guino_link",
+  "tipo": "sombrero",
+  "nombre": "Gorro verde de héroe",
+  "descripcion": "Largo, verde y muy de bosque."
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_mario.glb",
+  "id": "sombrero_guino_mario",
+  "tipo": "sombrero",
+  "nombre": "Gorra roja de fontanero",
+  "descripcion": "Su letra, la que tú quieras."
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_megaman.glb",
+  "id": "sombrero_guino_megaman",
+  "tipo": "sombrero",
+  "nombre": "Casco robot azul",
+  "descripcion": "Con su joya en la frente."
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_ratchet.glb",
+  "id": "sombrero_guino_ratchet",
+  "tipo": "sombrero",
+  "nombre": "Gorro de aviador galáctico",
+  "descripcion": "Gafas de piloto para el hipersalto."
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_red.glb",
+  "id": "sombrero_guino_red",
+  "tipo": "sombrero",
+  "nombre": "Gorra de entrenador",
+  "descripcion": "Visera girada para la gran captura."
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_resident_raccon.glb",
+  "id": "sombrero_guino_resident_raccon",
+  "tipo": "sombrero",
+  "nombre": "Gorra de comisaría",
+  "descripcion": "Placa brillante, turno de noche."
+ },
+ {
+  "archivo": "piip_hat_/piip_hat_samus.glb",
+  "id": "sombrero_guino_samus",
+  "tipo": "sombrero",
+  "nombre": "Casco de cazarrecompensas",
+  "descripcion": "Visor verde y mucha determinación.",
+  "tapa_cara": true
+ },
+ {
+  "archivo": "res://piips/fuentes/plaii/piezas/piip_gorro_lana.glb",
+  "id": "sombrero_lana",
+  "tipo": "sombrero",
+  "nombre": "Gorro de lana",
+  "descripcion": ""
  }
 ]

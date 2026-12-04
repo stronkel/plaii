@@ -238,7 +238,7 @@ func _mostrar_apartado() -> void:
 			_contenido = _cuadricula(PiipCatalogo.de("ojos") + PiipCatalogo.de("boca"))
 		_:
 			var opciones := PiipCatalogo.de(tipo)
-			_titulo.text = "%d opciones." % opciones.size()
+			_titulo.text = ""
 			_contenido = _cuadricula(opciones)
 	_scroll.add_child(_contenido)
 	# El cursor empieza en lo que lleva puesto.
@@ -394,6 +394,11 @@ func _pintar_cursor() -> void:
 		c.add_theme_stylebox_override("panel", s)
 	if _cursor < _celdas.size():
 		_scroll.ensure_control_visible.call_deferred(_celdas[_cursor])
+		# Nombre y guiño de la opción bajo el cursor.
+		var o: Dictionary = _opciones[_cursor]
+		if o.has("nombre"):
+			var d := String(o.get("descripcion", ""))
+			_titulo.text = o.nombre + ("  ·  " + d if d != "" else "")
 
 
 # ---------------------------------------------------------------- entrada
