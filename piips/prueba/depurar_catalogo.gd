@@ -7,6 +7,7 @@ func _ready() -> void:
 	get_window().size = T
 	var ids := OS.get_cmdline_user_args()
 	var e := PiipEstudio.new(Color("#202020"), Color("#202020"), false)
+	var atras := OS.has_environment("ATRAS")
 	add_child(e)
 	var cam := e.camara
 	var base: Node3D = load("res://piips/fuentes/plaii/piip_base_rig.scn").instantiate()
@@ -28,7 +29,10 @@ func _ready() -> void:
 		for c in 2:
 			var dir := [Vector3(0.25, 0.1, 1), Vector3(1, 0.1, -0.35)][c] as Vector3
 			var centro := Vector3(0, 1.0, 0)
-			cam.position = centro + dir.normalized() * 4.6
+			if atras:
+				dir = [Vector3(0.3, 0.2, -1), Vector3(-0.5, 0.6, -1)][c]
+				centro = Vector3(0, 1.5, 0)
+			cam.position = centro + dir.normalized() * (2.4 if atras else 4.6)
 			cam.look_at(centro)
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw

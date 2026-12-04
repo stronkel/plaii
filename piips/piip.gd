@@ -352,14 +352,99 @@ func _esconder_tapado() -> void:
 				for t: int in o.get_meta("cubre_" + String(mi.get_meta("id")), PackedInt32Array()):
 					tapados[t] = true
 				# Sombreros del catálogo: el pelo se corta por la línea del ala.
-				if o.has_meta("cobertura") and orig.get_meta("hueco", "") == "pelo":
+				if o.has_meta("cobertura") and o.get_meta("modo", "cerrado") == "cerrado" and orig.get_meta("hueco", "") == "pelo":
 					_bajo_el_ala(orig, o.get_meta("borde"), o.get_meta("centro"), o.get_meta("cobertura"),
 						o.get_meta("tapa_pelo", false), o.get_meta("tapa_cara", false), tapados)
-		if tapados.is_empty():
+		var subir := Vector3.ZERO
+		if orig.get_meta("modo", "") == "encima" and _prendas.has("pelo") and is_instance_valid(_prendas.pelo):
+			var capa: PackedFloat32Array = (_prendas.pelo.get_meta("original") as ArrayMesh).get_meta("capa", PackedFloat32Array())
+			if not capa.is_empty():
+				subir = _subida_sobre_pelo(orig, capa)
+		var abrir := 1.0
+		if orig.get_meta("modo", "") == "encima" and _prendas.has("pelo") and is_instance_valid(_prendas.pelo):
+			var capa: PackedFloat32Array = (_prendas.pelo.get_meta("original") as ArrayMesh).get_meta("capa", PackedFloat32Array())
+			if not capa.is_empty():
+				abrir = _apertura_sobre_pelo(orig, capa)
+		if tapados.is_empty() and subir == Vector3.ZERO and abrir == 1.0:
 			mi.mesh = orig
 		else:
-			mi.mesh = _sin_triangulos(orig.surface_get_arrays(0), tapados, orig.surface_get_material(0), orig)
+			var arr := orig.surface_get_arrays(0)
+			if subir != Vector3.ZERO or abrir != 1.0:
+				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				for k in v.size():
+					# Abrir solo en horizontal: la cinta sigue a la misma altura, más ancha.
+					var d := v[k] - COB_CENTRO
+					v[k] = COB_CENTRO + Vector3(d.x * abrir, d.y, d.z * abrir) + subir
+				arr[Mesh.ARRAY_VERTEX] = v
+			mi.mesh = _sin_triangulos(arr, tapados, orig.surface_get_material(0), orig)
 	_aplicar_peso()
+
+
+## Cuánto hay que mover una pieza «encima» (corona, flor, cinta, auriculares) para que se apoye sobre el
+## pelo en vez de atravesarlo: en bloque, hacia fuera desde el centro del cráneo por donde está la pieza.
+func _subida_sobre_pelo(pieza: ArrayMesh, capa: PackedFloat32Array) -> Vector3:
+	var v: PackedVector3Array = pieza.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var cen := Vector3.ZERO
+	for p in v:
+		cen += p
+	cen /= v.size()
+	# Las que rodean la cabeza (cintas, auriculares) no se suben: se abren (ver _apertura_sobre_pelo).
+	if _rodea_cabeza(v):
+		return Vector3.ZERO
+	var u := (cen - COB_CENTRO).normalized()
+	var falta := PackedFloat32Array()
+	for p in v:
+		var d := p - COB_CENTRO
+		var r := capa[_celda_cob(d)]
+		var hueco := r + 0.006 - d.length()
+		if r > 0.0 and hueco > 0.0:
+			falta.append(hueco / maxf(0.35, d.normalized().dot(u)))
+	if falta.size() < 10:
+		return Vector3.ZERO
+	falta.sort()
+	return u * minf(falta[int(falta.size() * 0.9)], 0.15)
+
+
+## Piezas que rodean la cabeza (su centro cae cerca del centro del cráneo): se agrandan desde el centro
+## del cráneo hasta quedar por fuera del pelo.
+func _apertura_sobre_pelo(pieza: ArrayMesh, capa: PackedFloat32Array) -> float:
+	var v: PackedVector3Array = pieza.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var cen := Vector3.ZERO
+	for p in v:
+		cen += p
+	cen /= v.size()
+	if not _rodea_cabeza(v):
+		return 1.0
+	var falta := PackedFloat32Array()
+	for p in v:
+		var d := p - COB_CENTRO
+		var r := capa[_celda_cob(d)]
+		var h := Vector2(d.x, d.z).length()
+		if r > 0.0 and h > 0.05 and d.length() < r + 0.008:
+			# Cuánto hay que abrir en horizontal para que el punto quede a la distancia del pelo.
+			var hn := sqrt(maxf(0.0, pow(r + 0.008, 2) - d.y * d.y))
+			falta.append(hn / h)
+	if falta.size() < 10:
+		return 1.0
+	falta.sort()
+	return clampf(falta[int(falta.size() * 0.97)], 1.0, 2.0)
+
+
+## ¿Da la vuelta a la cabeza? (tiene puntos en casi todos los sectores alrededor del cráneo)
+func _rodea_cabeza(v: PackedVector3Array) -> bool:
+	var sectores := {}
+	for p in v:
+		var d := p - COB_CENTRO
+		if Vector2(d.x, d.z).length() < 0.6:
+			sectores[int(fposmod(atan2(d.z, d.x), TAU) / TAU * 16.0)] = true
+	return sectores.size() >= 12
+
+
+func _celda_cob(d: Vector3) -> int:
+	var az := int(fposmod(atan2(d.z, d.x), TAU) / TAU * COB_AZ) % COB_AZ
+	var el := rad_to_deg(asin(clampf(d.normalized().y, -1.0, 1.0)))
+	var e := clampi(int((el - COB_EL_MIN) / (90.0 - COB_EL_MIN) * COB_EL), 0, COB_EL - 1)
+	return e * COB_AZ + az
 
 
 ## Triángulos del pelo que quedan por encima del borde del sombrero (más un margen): van dentro.

@@ -5,7 +5,7 @@
 		"nombre": "Auriculares",
 		"origen": "piip_accesories_/piip_accesories_auriculares.glb",
 		"tipo": "accesorio",
-		"triangulos": 2304.0
+		"triangulos": 979.0
 	},
 	"accesorio_bandana": {
 		"descripcion": "",
@@ -13,7 +13,7 @@
 		"nombre": "Bandana",
 		"origen": "piip_accesories_/piip_accesories_bandana.glb",
 		"tipo": "accesorio",
-		"triangulos": 708.0
+		"triangulos": 685
 	},
 	"accesorio_cinta": {
 		"descripcion": "",
@@ -29,7 +29,7 @@
 		"nombre": "Gafas de bruja",
 		"origen": "piip_accesories_/piip_accesories_gafas_bruja.glb",
 		"tipo": "accesorio",
-		"triangulos": 849.0
+		"triangulos": 1108.0
 	},
 	"accesorio_gafas_mago": {
 		"descripcion": "",
@@ -1405,7 +1405,7 @@
 		"nombre": "Afro",
 		"origen": "piip_hair_/piip_hair_afro.glb",
 		"tipo": "pelo",
-		"triangulos": 5486
+		"triangulos": 5538.0
 	},
 	"pelo_bob": {
 		"descripcion": "",
@@ -1413,7 +1413,7 @@
 		"nombre": "Media melena",
 		"origen": "piip_hair_/piip_hair_bob.glb",
 		"tipo": "pelo",
-		"triangulos": 4755
+		"triangulos": 4926.0
 	},
 	"pelo_coletas": {
 		"descripcion": "",
@@ -1421,7 +1421,7 @@
 		"nombre": "Coletas",
 		"origen": "piip_hair_/piip_hair_coletas.glb",
 		"tipo": "pelo",
-		"triangulos": 5714
+		"triangulos": 5854.0
 	},
 	"pelo_largo_con_raya": {
 		"descripcion": "",
@@ -1429,7 +1429,7 @@
 		"nombre": "Largo con raya",
 		"origen": "piip_hair_/piip_hair_largo_con_raya.glb",
 		"tipo": "pelo",
-		"triangulos": 5214
+		"triangulos": 5541.0
 	},
 	"pelo_mohawk": {
 		"descripcion": "",
@@ -1437,7 +1437,7 @@
 		"nombre": "Cresta",
 		"origen": "piip_hair_/piip_hair_mohawk.glb",
 		"tipo": "pelo",
-		"triangulos": 3569
+		"triangulos": 3627.0
 	},
 	"pelo_mono_despeinado": {
 		"descripcion": "",
@@ -1445,7 +1445,7 @@
 		"nombre": "Moño despeinado",
 		"origen": "piip_hair_/piip_hair_mono_despeinado.glb",
 		"tipo": "pelo",
-		"triangulos": 4798
+		"triangulos": 4838.0
 	},
 	"pelo_pelobrocoli": {
 		"descripcion": "",
@@ -1453,7 +1453,7 @@
 		"nombre": "Brócoli",
 		"origen": "piip_hair_/piip_hair_pelobrocoli.glb",
 		"tipo": "pelo",
-		"triangulos": 4403
+		"triangulos": 4449.0
 	},
 	"pelo_pixie": {
 		"descripcion": "",
@@ -1461,7 +1461,7 @@
 		"nombre": "Pixie",
 		"origen": "piip_hair_/piip_hair_pixie.glb",
 		"tipo": "pelo",
-		"triangulos": 4670
+		"triangulos": 4714.0
 	},
 	"pelo_pompadour": {
 		"descripcion": "",
@@ -1469,7 +1469,7 @@
 		"nombre": "Tupé",
 		"origen": "piip_hair_/piip_hair_pompadour.glb",
 		"tipo": "pelo",
-		"triangulos": 3760
+		"triangulos": 3828.0
 	},
 	"pelo_ponpon": {
 		"descripcion": "",
@@ -1477,7 +1477,7 @@
 		"nombre": "Pompón",
 		"origen": "piip_hair_/piip_hair_ponpon.glb",
 		"tipo": "pelo",
-		"triangulos": 4677
+		"triangulos": 4746.0
 	},
 	"pelo_ponytail": {
 		"descripcion": "",
@@ -1485,7 +1485,7 @@
 		"nombre": "Coleta",
 		"origen": "piip_hair_/piip_hair_ponytail.glb",
 		"tipo": "pelo",
-		"triangulos": 6012
+		"triangulos": 6135.0
 	},
 	"pelo_rastas": {
 		"descripcion": "",
@@ -1493,7 +1493,7 @@
 		"nombre": "Rastas",
 		"origen": "piip_hair_/piip_hair_rastas.glb",
 		"tipo": "pelo",
-		"triangulos": 5370
+		"triangulos": 5549.0
 	},
 	"pelo_side_part": {
 		"descripcion": "",
@@ -1501,7 +1501,7 @@
 		"nombre": "Raya al lado",
 		"origen": "piip_hair_/piip_hair_side_part.glb",
 		"tipo": "pelo",
-		"triangulos": 3736
+		"triangulos": 3801.0
 	},
 	"pelo_spiky": {
 		"descripcion": "",
@@ -1509,7 +1509,7 @@
 		"nombre": "De punta",
 		"origen": "piip_hair_/piip_hair_spiky.glb",
 		"tipo": "pelo",
-		"triangulos": 4674
+		"triangulos": 4757.0
 	},
 	"pelo_tazon": {
 		"descripcion": "",
@@ -1517,7 +1517,7 @@
 		"nombre": "Tazón",
 		"origen": "piip_hair_/piip_hair_tazon.glb",
 		"tipo": "pelo",
-		"triangulos": 3372
+		"triangulos": 3430.0
 	},
 	"pelo_trenzas": {
 		"descripcion": "",
@@ -1525,7 +1525,7 @@
 		"nombre": "Trenzas",
 		"origen": "piip_hair_/piip_hair_trenzas.glb",
 		"tipo": "pelo",
-		"triangulos": 5214
+		"triangulos": 5258.0
 	},
 	"pelo_wavy": {
 		"descripcion": "",
@@ -1533,7 +1533,7 @@
 		"nombre": "Ondulado",
 		"origen": "piip_hair_/piip_hair_wavy.glb",
 		"tipo": "pelo",
-		"triangulos": 5843
+		"triangulos": 5961.0
 	},
 	"sombrero_adorno_floral": {
 		"descripcion": "",
@@ -1541,7 +1541,7 @@
 		"nombre": "Flor",
 		"origen": "piip_hat_/piip_hat_adorno_floral.glb",
 		"tipo": "sombrero",
-		"triangulos": 2438
+		"triangulos": 1656.0
 	},
 	"sombrero_andino": {
 		"descripcion": "",
@@ -1549,7 +1549,7 @@
 		"nombre": "Gorro andino",
 		"origen": "piip_hat_/piip_hat_andino.glb",
 		"tipo": "sombrero",
-		"triangulos": 4382
+		"triangulos": 4424.0
 	},
 	"sombrero_boina": {
 		"descripcion": "",
@@ -1557,7 +1557,7 @@
 		"nombre": "Boina",
 		"origen": "piip_hat_/piip_hat_boina.glb",
 		"tipo": "sombrero",
-		"triangulos": 3496
+		"triangulos": 3496.0
 	},
 	"sombrero_copa": {
 		"descripcion": "",
@@ -1565,7 +1565,7 @@
 		"nombre": "Chistera",
 		"origen": "piip_hat_/piip_hat_copa.glb",
 		"tipo": "sombrero",
-		"triangulos": 2190
+		"triangulos": 2190.0
 	},
 	"sombrero_corona": {
 		"descripcion": "",
@@ -1573,7 +1573,7 @@
 		"nombre": "Corona",
 		"origen": "piip_hat_/piip_hat_corona.glb",
 		"tipo": "sombrero",
-		"triangulos": 1743
+		"triangulos": 133.0
 	},
 	"sombrero_detective": {
 		"descripcion": "",
@@ -1581,7 +1581,7 @@
 		"nombre": "Gorra de cazador",
 		"origen": "piip_hat_/piip_hat_detective.glb",
 		"tipo": "sombrero",
-		"triangulos": 4197
+		"triangulos": 4213.0
 	},
 	"sombrero_gato": {
 		"descripcion": "Miau.",
@@ -1589,7 +1589,7 @@
 		"nombre": "Orejas de gato",
 		"origen": "piip_hat_/piip_hat_gato.glb",
 		"tipo": "sombrero",
-		"triangulos": 3043
+		"triangulos": 3057.0
 	},
 	"sombrero_guino_falcon": {
 		"descripcion": "Con su halcón en la frente.",
@@ -1597,7 +1597,7 @@
 		"nombre": "Casco de piloto galáctico",
 		"origen": "piip_hat_/piip_hat_falcon.glb",
 		"tipo": "sombrero",
-		"triangulos": 6255
+		"triangulos": 6366.0
 	},
 	"sombrero_guino_halo": {
 		"descripcion": "Visor dorado y cero expresión.",
@@ -1605,7 +1605,7 @@
 		"nombre": "Casco de supersoldado",
 		"origen": "piip_hat_/piip_hat_halo.glb",
 		"tipo": "sombrero",
-		"triangulos": 5195
+		"triangulos": 5234.0
 	},
 	"sombrero_guino_indiana": {
 		"descripcion": "Nunca se cae, ni rodando bajo una puerta.",
@@ -1613,7 +1613,7 @@
 		"nombre": "Fedora de arqueólogo",
 		"origen": "piip_hat_/piip_hat_indiana.glb",
 		"tipo": "sombrero",
-		"triangulos": 3615
+		"triangulos": 3632.0
 	},
 	"sombrero_guino_link": {
 		"descripcion": "Largo, verde y muy de bosque.",
@@ -1621,7 +1621,7 @@
 		"nombre": "Gorro verde de héroe",
 		"origen": "piip_hat_/piip_hat_link.glb",
 		"tipo": "sombrero",
-		"triangulos": 4276
+		"triangulos": 4297.0
 	},
 	"sombrero_guino_mario": {
 		"descripcion": "Su letra, la que tú quieras.",
@@ -1629,7 +1629,7 @@
 		"nombre": "Gorra roja de fontanero",
 		"origen": "piip_hat_/piip_hat_mario.glb",
 		"tipo": "sombrero",
-		"triangulos": 2944
+		"triangulos": 2958.0
 	},
 	"sombrero_guino_megaman": {
 		"descripcion": "Con su joya en la frente.",
@@ -1637,7 +1637,7 @@
 		"nombre": "Casco robot azul",
 		"origen": "piip_hat_/piip_hat_megaman.glb",
 		"tipo": "sombrero",
-		"triangulos": 4695
+		"triangulos": 4730.0
 	},
 	"sombrero_guino_ratchet": {
 		"descripcion": "Gafas de piloto para el hipersalto.",
@@ -1645,7 +1645,7 @@
 		"nombre": "Gorro de aviador galáctico",
 		"origen": "piip_hat_/piip_hat_ratchet.glb",
 		"tipo": "sombrero",
-		"triangulos": 4885
+		"triangulos": 4937.0
 	},
 	"sombrero_guino_red": {
 		"descripcion": "Visera girada para la gran captura.",
@@ -1653,7 +1653,7 @@
 		"nombre": "Gorra de entrenador",
 		"origen": "piip_hat_/piip_hat_red.glb",
 		"tipo": "sombrero",
-		"triangulos": 3923
+		"triangulos": 3932.0
 	},
 	"sombrero_guino_resident_raccon": {
 		"descripcion": "Placa brillante, turno de noche.",
@@ -1661,7 +1661,7 @@
 		"nombre": "Gorra de comisaría",
 		"origen": "piip_hat_/piip_hat_resident_raccon.glb",
 		"tipo": "sombrero",
-		"triangulos": 3631
+		"triangulos": 3632.0
 	},
 	"sombrero_guino_samus": {
 		"descripcion": "Visor verde y mucha determinación.",
@@ -1669,7 +1669,7 @@
 		"nombre": "Casco de cazarrecompensas",
 		"origen": "piip_hat_/piip_hat_samus.glb",
 		"tipo": "sombrero",
-		"triangulos": 5349
+		"triangulos": 5388.0
 	},
 	"sombrero_lana": {
 		"descripcion": "",
@@ -1677,7 +1677,7 @@
 		"nombre": "Gorro de lana",
 		"origen": "res://piips/fuentes/plaii/piezas/piip_gorro_lana.glb",
 		"tipo": "sombrero",
-		"triangulos": 4460
+		"triangulos": 4478.0
 	},
 	"sombrero_mago": {
 		"descripcion": "",
@@ -1685,7 +1685,7 @@
 		"nombre": "Sombrero de brujo",
 		"origen": "piip_hat_/piip_hat_mago.glb",
 		"tipo": "sombrero",
-		"triangulos": 3881
+		"triangulos": 3916.0
 	},
 	"sombrero_paja": {
 		"descripcion": "",
@@ -1693,7 +1693,7 @@
 		"nombre": "Sombrero de paja",
 		"origen": "piip_hat_/piip_hat_paja.glb",
 		"tipo": "sombrero",
-		"triangulos": 3615
+		"triangulos": 3632.0
 	},
 	"sombrero_panda": {
 		"descripcion": "",
@@ -1701,7 +1701,7 @@
 		"nombre": "Orejas de panda",
 		"origen": "piip_hat_/piip_hat_panda.glb",
 		"tipo": "sombrero",
-		"triangulos": 2878
+		"triangulos": 2887.0
 	},
 	"sombrero_pirata": {
 		"descripcion": "",
@@ -1709,7 +1709,7 @@
 		"nombre": "Tricornio",
 		"origen": "piip_hat_/piip_hat_pirata.glb",
 		"tipo": "sombrero",
-		"triangulos": 4730
+		"triangulos": 4734.0
 	},
 	"sombrero_rana": {
 		"descripcion": "",
@@ -1717,7 +1717,7 @@
 		"nombre": "Gorro de rana",
 		"origen": "piip_hat_/piip_hat_rana.glb",
 		"tipo": "sombrero",
-		"triangulos": 1354
+		"triangulos": 1395.0
 	},
 	"sombrero_samurai": {
 		"descripcion": "",
@@ -1725,7 +1725,7 @@
 		"nombre": "Kabuto",
 		"origen": "piip_hat_/piip_hat_samurai.glb",
 		"tipo": "sombrero",
-		"triangulos": 4589
+		"triangulos": 4704.0
 	},
 	"sombrero_tenis": {
 		"descripcion": "",
@@ -1733,7 +1733,7 @@
 		"nombre": "Visera",
 		"origen": "piip_hat_/piip_hat_tenis.glb",
 		"tipo": "sombrero",
-		"triangulos": 3678
+		"triangulos": 2154.0
 	},
 	"sombrero_tiburon": {
 		"descripcion": "",
@@ -1741,7 +1741,7 @@
 		"nombre": "Gorro de tiburón",
 		"origen": "piip_hat_/piip_hat_tiburon.glb",
 		"tipo": "sombrero",
-		"triangulos": 1744
+		"triangulos": 1753.0
 	},
 	"sombrero_vaquero": {
 		"descripcion": "",
@@ -1749,6 +1749,6 @@
 		"nombre": "Sombrero vaquero",
 		"origen": "piip_hat_/piip_hat_vaquero.glb",
 		"tipo": "sombrero",
-		"triangulos": 3684
+		"triangulos": 3725.0
 	}
 }

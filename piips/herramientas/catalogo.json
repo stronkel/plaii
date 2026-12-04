@@ -147,7 +147,8 @@
   "archivo": "piip_hat_/piip_hat_adorno_floral.glb",
   "id": "sombrero_adorno_floral",
   "tipo": "sombrero",
-  "nombre": "Flor"
+  "nombre": "Flor",
+  "modo": "encima"
  },
  {
   "archivo": "piip_hat_/piip_hat_andino.glb",
@@ -171,7 +172,8 @@
   "archivo": "piip_hat_/piip_hat_corona.glb",
   "id": "sombrero_corona",
   "tipo": "sombrero",
-  "nombre": "Corona"
+  "nombre": "Corona",
+  "modo": "encima"
  },
  {
   "archivo": "piip_hat_/piip_hat_detective.glb",
@@ -189,7 +191,8 @@
   "archivo": "piip_hat_/piip_hat_paja.glb",
   "id": "sombrero_paja",
   "tipo": "sombrero",
-  "nombre": "Sombrero de paja"
+  "nombre": "Sombrero de paja",
+  "copa_color_piel": true
  },
  {
   "archivo": "piip_hat_/piip_hat_panda.glb",
@@ -219,37 +222,43 @@
   "archivo": "piip_hat_/piip_hat_tenis.glb",
   "id": "sombrero_tenis",
   "tipo": "sombrero",
-  "nombre": "Visera"
+  "nombre": "Visera",
+  "modo": "encima"
  },
  {
   "archivo": "piip_hat_/piip_hat_tiburon.glb",
   "id": "sombrero_tiburon",
   "tipo": "sombrero",
-  "nombre": "Gorro de tiburón"
+  "nombre": "Gorro de tiburón",
+  "modo": "encima"
  },
  {
   "archivo": "piip_hat_/piip_hat_vaquero.glb",
   "id": "sombrero_vaquero",
   "tipo": "sombrero",
-  "nombre": "Sombrero vaquero"
+  "nombre": "Sombrero vaquero",
+  "copa_color_piel": true
  },
  {
   "archivo": "piip_accesories_/piip_accesories_auriculares.glb",
   "id": "accesorio_auriculares",
   "tipo": "accesorio",
-  "nombre": "Auriculares"
+  "nombre": "Auriculares",
+  "modo": "encima"
  },
  {
   "archivo": "piip_accesories_/piip_accesories_bandana.glb",
   "id": "accesorio_bandana",
   "tipo": "accesorio",
-  "nombre": "Bandana"
+  "nombre": "Bandana",
+  "modo": "encima"
  },
  {
   "archivo": "piip_accesories_/piip_accesories_cinta.glb",
   "id": "accesorio_cinta",
   "tipo": "accesorio",
-  "nombre": "Cinta"
+  "nombre": "Cinta",
+  "modo": "encima"
  },
  {
   "archivo": "piip_accesories_/piip_accesories_gafas_bruja.glb",
@@ -817,7 +826,8 @@
   "id": "sombrero_guino_indiana",
   "tipo": "sombrero",
   "nombre": "Fedora de arqueólogo",
-  "descripcion": "Nunca se cae, ni rodando bajo una puerta."
+  "descripcion": "Nunca se cae, ni rodando bajo una puerta.",
+  "copa_color_piel": true
  },
  {
   "archivo": "piip_hat_/piip_hat_link.glb",
