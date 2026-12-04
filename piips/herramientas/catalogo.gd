@@ -112,6 +112,9 @@ func _montar(ruta: String, e: Dictionary) -> void:
 	if _dcol(ref_cuello, ref_piel) > 0.35:
 		ref_cuello = ref_piel
 	var ref_craneo := _mediana(col, func(tr: int) -> bool: return absf(cen_t[tr].x) < 0.1 and absf(cen_t[tr].z) < 0.1 and cen_t[tr].y > 1.8 and cen_t[tr].y < 2.0)
+	# (Solo si esa coronilla es piel: si por arriba pasa la propia pieza, como la diadema de unos
+	# auriculares, su color es el de la pieza.)
+	var craneo_es_piel := _dcol(ref_craneo, ref_piel) < 0.35
 	var ref_cara := _mediana(col, func(tr: int) -> bool: return absf(dist[tr]) < 0.02 and absf(cen_t[tr].x) < 0.15 and cen_t[tr].y > 1.3 and cen_t[tr].y < 1.5 and cen_t[tr].z > 0.1)
 	print("  piel ", ref_piel.to_html(false), " cuello ", ref_cuello.to_html(false), " cara ", ref_cara.to_html(false), " gris ", ref_gris.to_html(false))
 	# En el pelo, color de la coronilla (siempre es pelo) para separar pelos claros de la piel.
@@ -133,7 +136,7 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			continue
 		# Piezas «encima» (coronas, flores, cintas): a veces la IA cambia la coronilla de ese modelo;
 		# lo que tiene su color no es pieza.
-		if e.get("modo", "") == "encima" and _parecido(col[tr], ref_craneo):
+		if e.get("modo", "") in ["encima", "ajustar"] and craneo_es_piel and _parecido(col[tr], ref_craneo):
 			continue
 		# Copa de un sombrero del color de la piel (paja): lo que queda bien por encima del cráneo.
 		if e.get("copa_color_piel", false) and cen_t[tr].y > 1.75 and dist[tr] > 0.025:
@@ -161,7 +164,7 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			es_pieza[tr] = 1
 		# Lo que sobresale mucho de la cabeza es pieza aunque su color se parezca a la piel
 		# (alas claras, coronas doradas...).
-		elif dist[tr] > MUY_LEJOS and e.get("modo", "") != "encima":
+		elif dist[tr] > MUY_LEJOS and not e.get("modo", "") in ["encima", "ajustar"]:
 			es_pieza[tr] = 1
 	# Sombreros y accesorios que la IA hizo como pieza suelta (otra isla de la malla, no la del cuerpo):
 	# la isla entera es pieza, se parezca o no a la piel.
@@ -228,8 +231,8 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			# Capa del pelo: a qué distancia del centro del cráneo llega en cada dirección (para
 			# subir encima lo que va sobre el pelo: coronas, cintas, auriculares).
 			malla.set_meta("capa", _cobertura(hechas[piezas[p].id].v, hechas[piezas[p].id].i))
-		if tipo == "accesorio" and e.get("modo", "") == "encima":
-			malla.set_meta("modo", "encima")
+		if tipo == "accesorio" and e.get("modo", "") in ["encima", "ajustar"]:
+			malla.set_meta("modo", e.modo)
 		if tipo == "cabeza":
 			# Esconde la cabeza de la base y se pinta toda del color de piel del Piip.
 			var cubre := PackedInt32Array()
@@ -251,8 +254,8 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			var cob := _cobertura(hv, hechas[piezas[p].id].i)
 			malla.set_meta("cobertura", cob)
 			# «encima» (coronas, flores, viseras): no esconden nada; el Piip las sube sobre el pelo.
-			var encima: bool = e.get("modo", "") == "encima" or cubre_craneo <= 0.75
-			malla.set_meta("modo", "encima" if encima else "cerrado")
+			var encima: bool = e.get("modo", "") in ["encima", "ajustar"] or cubre_craneo <= 0.75
+			malla.set_meta("modo", e.get("modo", "encima") if encima else "cerrado")
 			malla.set_meta("tapa_pelo", not encima)
 			malla.set_meta("tapa_cara", e.get("tapa_cara", false))
 			malla.set_meta("borde", borde)
@@ -291,7 +294,7 @@ func _en_zona(p: Vector3, tipo: String) -> bool:
 		"sombrero":
 			return p.y > 1.12 and absf(p.x) < 0.5
 		"accesorio":
-			return p.y > 1.08 and absf(p.x) < 0.5
+			return p.y > 1.13 and absf(p.x) < 0.5
 		"atuendo":
 			return p.y < CUELLO
 		"cabeza":

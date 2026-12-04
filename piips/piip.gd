@@ -365,10 +365,15 @@ func _esconder_tapado() -> void:
 			var capa: PackedFloat32Array = (_prendas.pelo.get_meta("original") as ArrayMesh).get_meta("capa", PackedFloat32Array())
 			if not capa.is_empty():
 				abrir = _apertura_sobre_pelo(orig, capa)
-		if tapados.is_empty() and subir == Vector3.ZERO and abrir == 1.0:
+		var ajustar: bool = orig.get_meta("modo", "") == "ajustar" and _prendas.has("pelo") and is_instance_valid(_prendas.pelo)
+		if tapados.is_empty() and subir == Vector3.ZERO and abrir == 1.0 and not ajustar:
 			mi.mesh = orig
 		else:
 			var arr := orig.surface_get_arrays(0)
+			if orig.get_meta("modo", "") == "ajustar" and _prendas.has("pelo") and is_instance_valid(_prendas.pelo):
+				var capa: PackedFloat32Array = (_prendas.pelo.get_meta("original") as ArrayMesh).get_meta("capa", PackedFloat32Array())
+				if not capa.is_empty():
+					arr[Mesh.ARRAY_VERTEX] = _ajustar_sobre_pelo(arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_INDEX], capa)
 			if subir != Vector3.ZERO or abrir != 1.0:
 				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 				for k in v.size():
@@ -428,6 +433,60 @@ func _apertura_sobre_pelo(pieza: ArrayMesh, capa: PackedFloat32Array) -> float:
 		return 1.0
 	falta.sort()
 	return clampf(falta[int(falta.size() * 0.97)], 1.0, 2.0)
+
+
+## Piezas «ajustar» (auriculares, diademas): cada punto que quede dentro del pelo se empuja hacia fuera
+## desde el centro del cráneo hasta su superficie; el empuje se suaviza por la malla para que la pieza se
+## doble sobre el pelo sin romperse (la diadema se arquea, los cascos se apartan enteros).
+func _ajustar_sobre_pelo(v: PackedVector3Array, idx: PackedInt32Array, capa: PackedFloat32Array) -> PackedVector3Array:
+	var n := v.size()
+	var emp := PackedVector3Array()
+	emp.resize(n)
+	for k in n:
+		var d := v[k] - COB_CENTRO
+		var r := capa[_celda_cob(d)]
+		var falta := r + 0.008 - d.length()
+		if r > 0.0 and falta > 0.0 and d.length() > 0.05:
+			emp[k] = d.normalized() * falta
+	# Vecinos (soldando los vértices repetidos en la misma posición).
+	var clave := {}
+	var grupo := PackedInt32Array()
+	grupo.resize(n)
+	for k in n:
+		var c := v[k].snappedf(0.0005)
+		if not clave.has(c):
+			clave[c] = clave.size()
+		grupo[k] = clave[c]
+	var vecinos: Array = []
+	vecinos.resize(clave.size())
+	for g in vecinos.size():
+		vecinos[g] = {}
+	for t in idx.size() / 3:
+		for a in 3:
+			for b in 3:
+				if a != b:
+					vecinos[grupo[idx[t * 3 + a]]][grupo[idx[t * 3 + b]]] = true
+	var eg := PackedVector3Array()
+	eg.resize(clave.size())
+	for k in n:
+		if emp[k].length_squared() > eg[grupo[k]].length_squared():
+			eg[grupo[k]] = emp[k]
+	# Suavizado: cada punto toma al menos la media de sus vecinos (así el empuje se reparte por la pieza).
+	for vuelta in 12:
+		var nueva := eg.duplicate()
+		for g in eg.size():
+			var suma := Vector3.ZERO
+			for o: int in vecinos[g]:
+				suma += eg[o]
+			if vecinos[g].size() > 0:
+				var media: Vector3 = suma / vecinos[g].size()
+				if media.length_squared() > nueva[g].length_squared():
+					nueva[g] = media
+		eg = nueva
+	var r := v.duplicate()
+	for k in n:
+		r[k] = v[k] + eg[grupo[k]]
+	return r
 
 
 ## ¿Da la vuelta a la cabeza? (tiene puntos en casi todos los sectores alrededor del cráneo)
