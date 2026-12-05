@@ -13,6 +13,15 @@
 ## | R3               | R, rueda               | acerca a la cara / aleja                   |
 ## | Start            | F                      | guarda                                     |
 ##
+## Pegatinas (pantalla 21): A sobre una pegatina la pone en la cara (hasta 12) y entra a colocarla.
+## | Mando                  | Teclado / ratón     | Qué hace con la pegatina |
+## | Stick izq. / cruceta   | flechas, arrastrar  | la mueve                 |
+## | Stick der. ◀ ▶ / LB RB | Q / E               | la gira                  |
+## | Stick der. ▲ ▼ / LT RT | Z / C, rueda        | la agranda o la encoge   |
+## | Y                      | I                   | la voltea                |
+## | X                      | V, Supr             | la quita                 |
+## | A / B                  | Intro / Esc         | la deja ahí              |
+##
 ## Uso suelto: godot --path . res://piips/editor/editor_piip.tscn
 ## Dentro de Plaii: añadir PiipEditor.new() con «ruta» puesta y escuchar «cerrado».
 class_name PiipEditor
@@ -21,7 +30,7 @@ extends Control
 signal cerrado(estado: Dictionary)
 
 const APARTADOS := [
-	["cuerpo", "Cuerpo"], ["cabeza", "Cabeza"], ["cara", "Cara"], ["pelo", "Pelo"], ["sombrero", "Sombrero"],
+	["cuerpo", "Cuerpo"], ["cabeza", "Cabeza"], ["cara", "Cara"], ["pegatinas", "Pegatinas"], ["pelo", "Pelo"], ["sombrero", "Sombrero"],
 	["accesorio", "Accesorio"], ["atuendo", "Ropa"], ["calzado", "Calzado"], ["postura", "Postura"],
 ]
 const HUECOS := {"pelo": ["pelo"], "sombrero": ["cabeza"], "accesorio": ["accesorio"],
@@ -35,8 +44,16 @@ const POR_DEFECTO := {
 	"pelo": "pelo_revuelto", "sombrero": "nada_sombrero", "nariz": "nada_nariz", "accesorio": "nada_accesorio",
 	"atuendo": "peto_vaquero", "calzado": "zapatillas_naranja",
 	"ojos": "brillo", "boca": "sonrisa", "postura": "pie",
-	"cejas": "arco", "color_ojos": "#6b4428", "mejillas": "rubor",
+	"cejas": "arco", "color_ojos": "#6b4428", "mejillas": "rubor", "pegatinas": [],
 }
+## Pegatinas: velocidades al colocarlas (por segundo, a fondo).
+const PEG_MOVER := 0.45
+const PEG_GIRAR := 150.0
+const PEG_ESCALA := 1.6
+const PISTAS := [["A", "Elegir"], ["B", "Salir"], ["X", "Al azar"], ["Y", "Probar postura"], ["View", "Deshacer"],
+	["LT RT", "Girar"], ["R3", "Cara"], ["Start", "Guardar"]]
+const PISTAS_PEGATINA := [["L", "Mover"], ["R ◀ ▶ · LB RB", "Girar"], ["R ▲ ▼ · LT RT", "Tamaño"], ["Y", "Voltear"],
+	["X", "Quitar"], ["A", "Dejar"]]
 
 ## Dónde se guarda el Piip (piip.json).
 var ruta := "user://piips/piip.json"
@@ -65,6 +82,9 @@ var _celdas: Array[Control] = []
 var _pos: Array[Vector2i] = []      # fila y columna de cada celda    # lo que se puede seleccionar en el apartado actual
 var _opciones: Array = []           # opción de cada celda (Dictionary) o fila del cuerpo
 var _aviso: Label
+var _pistas: HBoxContainer
+var _colocando := -1                # pegatina que se está colocando (-1 = ninguna)
+var _giro_antes := 0.0
 
 
 func _ready() -> void:
@@ -108,7 +128,8 @@ static func conf_de(e: Dictionary) -> Dictionary:
 		"base": "plaii", "cabeza": e.get("cabeza", ""), "color_piel": e.get("color_piel", "#c98d68"),
 		"cuerpo": e.get("cuerpo", {}), "piezas": piezas, "postura": e.get("postura", "pie"),
 		"cara": {"ojos": e.get("ojos", "brillo"), "boca": e.get("boca", "sonrisa"), "cejas": e.get("cejas", "arco"),
-			"mejillas": e.get("mejillas", "rubor"), "color_ojos": e.get("color_ojos", "#6b4428")},
+			"mejillas": e.get("mejillas", "rubor"), "color_ojos": e.get("color_ojos", "#6b4428"),
+			"pegatinas": (e.get("pegatinas", []) as Array).duplicate(true)},
 	}
 
 
@@ -189,12 +210,17 @@ func _construir_interfaz() -> void:
 	var pie := PanelContainer.new()
 	pie.add_theme_stylebox_override("panel", Tema.caja(Tema.SUPERFICIE_2, 0, 0, 0, Tema.ACENTO, 10))
 	filas.add_child(pie)
-	var pistas := HBoxContainer.new()
-	pistas.alignment = BoxContainer.ALIGNMENT_CENTER
-	pistas.add_theme_constant_override("separation", 22)
-	pie.add_child(pistas)
-	for p in [["A", "Elegir"], ["B", "Salir"], ["X", "Al azar"], ["Y", "Probar postura"], ["View", "Deshacer"],
-			["LT RT", "Girar"], ["R3", "Cara"], ["Start", "Guardar"]]:
+	_pistas = HBoxContainer.new()
+	_pistas.alignment = BoxContainer.ALIGNMENT_CENTER
+	_pistas.add_theme_constant_override("separation", 22)
+	pie.add_child(_pistas)
+	_poner_pistas()
+
+
+func _poner_pistas() -> void:
+	for c in _pistas.get_children():
+		c.queue_free()
+	for p in (PISTAS_PEGATINA if _colocando >= 0 else PISTAS):
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 6)
 		var b := PanelContainer.new()
@@ -206,7 +232,7 @@ func _construir_interfaz() -> void:
 		var tl := Tema.etiqueta(14, Tema.TEXTO_SUAVE)
 		tl.text = p[1]
 		h.add_child(tl)
-		pistas.add_child(h)
+		_pistas.add_child(h)
 
 
 func _pintar_pestanas() -> void:
@@ -237,6 +263,9 @@ func _mostrar_apartado() -> void:
 		"cuerpo":
 			_titulo.text = "Piel y proporciones. ◀ ▶ cambia el valor."
 			_contenido = _vista_cuerpo()
+		"pegatinas":
+			_titulo.text = ""
+			_contenido = _vista_pegatinas()
 		"cara":
 			_titulo.text = ""
 			_contenido = _secciones([["Ojos", PiipCatalogo.de("ojos")], ["Color de ojos", PiipCatalogo.de("color_ojos")],
@@ -247,7 +276,7 @@ func _mostrar_apartado() -> void:
 			_contenido = _cuadricula(opciones)
 	_scroll.add_child(_contenido)
 	# El cursor empieza en lo que lleva puesto.
-	if tipo != "cuerpo":
+	if not tipo in ["cuerpo", "pegatinas"]:
 		for i in _opciones.size():
 			if _puesto(_opciones[i]):
 				_cursor = i
@@ -293,7 +322,7 @@ func _cuadricula(opciones: Array, muestras := false) -> Control:
 			v.add_child(m)
 		else:
 			var img := TextureRect.new()
-			img.custom_minimum_size = Vector2(0, 104 if not o.tipo in ["ojos", "cejas", "boca", "mejillas"] else 64)
+			img.custom_minimum_size = Vector2(0, 104 if not o.tipo in ["ojos", "cejas", "boca", "mejillas", "pegatina"] else 64)
 			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			img.texture = PiipCatalogo.miniatura(o.id)
@@ -316,6 +345,22 @@ func _cuadricula(opciones: Array, muestras := false) -> Control:
 		_celdas.append(c)
 		_opciones.append(o)
 	return g
+
+
+## Pegatinas: las que llevas (A para recolocarlas) y las que puedes añadir.
+func _vista_pegatinas() -> Control:
+	var puestas: Array = []
+	var lista: Array = estado.pegatinas
+	for i in lista.size():
+		var tipo := String(lista[i].get("id", ""))
+		puestas.append({"id": "pegatina_" + tipo, "tipo": "pegatina", "valor": tipo, "puesta": i,
+			"nombre": "%d · %s" % [i + 1, PiipCatalogo.PEGATINAS.get(tipo, tipo)]})
+	var secs := []
+	if not puestas.is_empty():
+		secs.append(["En tu cara (%d de %d) · A para moverla" % [lista.size(), PiipCatalogo.MAX_PEGATINAS], puestas])
+	var lleno := lista.size() >= PiipCatalogo.MAX_PEGATINAS
+	secs.append(["Añadir · ya llevas %d, quita alguna" % lista.size() if lleno else "Añadir", PiipCatalogo.de("pegatina")])
+	return _secciones(secs)
 
 
 func _vista_cuerpo() -> Control:
@@ -400,6 +445,8 @@ func _actualizar_barras() -> void:
 
 func _puesto(o: Dictionary) -> bool:
 	match String(o.get("tipo", "")):
+		"pegatina":
+			return o.has("puesta") and o.puesta == _colocando
 		"cabeza":
 			return estado.cabeza == o.valor
 		"ojos", "boca", "cejas", "mejillas", "color_ojos":
@@ -439,6 +486,12 @@ func _input(ev: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	var tipo: String = APARTADOS[_apartado][0]
+	if _colocando >= 0:
+		if ev is InputEventMouse:
+			return
+		_input_pegatina(ev)
+		get_viewport().set_input_as_handled()
+		return
 	if ev.is_action_pressed("seccion_anterior"):
 		_ir_apartado(_apartado - 1)
 	elif ev.is_action_pressed("seccion_siguiente"):
@@ -463,7 +516,16 @@ func _input(ev: InputEvent) -> void:
 	elif ev.is_action_pressed("ui_cancel"):
 		_salir()
 	elif ev.is_action_pressed("accion_x"):
-		_al_azar()
+		# En Pegatinas, X sobre una que llevas la quita; en el resto, Piip al azar.
+		if tipo == "pegatinas":
+			if _cursor < _opciones.size() and _opciones[_cursor].has("puesta"):
+				_apuntar()
+				estado.pegatinas.remove_at(_opciones[_cursor].puesta)
+				_piip.poner_rasgos({"pegatinas": estado.pegatinas})
+				_mostrar_apartado()
+				_avisar("Pegatina quitada")
+		else:
+			_al_azar()
 	elif ev.is_action_pressed("accion_y"):
 		_probar_postura()
 	elif ev.is_action_pressed("reescanear"):
@@ -479,6 +541,16 @@ func _input(ev: InputEvent) -> void:
 
 
 func _raton_en_piip(ev: InputEvent) -> void:
+	if _colocando >= 0:
+		# Colocando: arrastrar mueve la pegatina y la rueda cambia su tamaño.
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_cambiar_pegatina(Vector2.ZERO, 0.0, 1.08 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.08)
+		elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+			_arrastrando = ev.pressed
+		elif ev is InputEventMouseMotion and _arrastrando:
+			# Con la cara de cerca, el ancho de la vista es algo más de una cara.
+			_cambiar_pegatina(ev.relative / maxf(_vista.size.x, 1.0) * 1.7, 0.0, 1.0)
+		return
 	if ev is InputEventMouseButton:
 		if ev.button_index == MOUSE_BUTTON_LEFT:
 			_arrastrando = ev.pressed
@@ -491,8 +563,14 @@ func _raton_en_piip(ev: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var g := Input.get_action_strength("sistema_siguiente") - Input.get_action_strength("sistema_anterior")
-	_giro += g * delta * 2.4
+	if _colocando >= 0:
+		_mover_pegatina(delta)
+		# De frente y de cerca mientras se coloca.
+		_giro = lerp_angle(_giro, 0.0, minf(1.0, delta * 8.0))
+		_cerca = true
+	else:
+		var g := Input.get_action_strength("sistema_siguiente") - Input.get_action_strength("sistema_anterior")
+		_giro += g * delta * 2.4
 	_zoom = move_toward(_zoom, 1.0 if _cerca else 0.0, delta * 3.0)
 	if _piip != null:
 		_piip.rotation.y = _giro
@@ -539,6 +617,19 @@ func _elegir() -> void:
 	var o: Dictionary = _opciones[_cursor]
 	if _puesto(o):
 		return
+	if o.tipo == "pegatina":
+		if o.has("puesta"):
+			_empezar_pegatina(o.puesta)
+		elif (estado.pegatinas as Array).size() >= PiipCatalogo.MAX_PEGATINAS:
+			_avisar("Ya llevas %d pegatinas" % PiipCatalogo.MAX_PEGATINAS)
+		else:
+			# Nueva: en la frente, un poco a un lado según cuántas haya.
+			_apuntar()
+			var n := (estado.pegatinas as Array).size()
+			estado.pegatinas.append({"id": o.valor, "x": 0.5 + 0.12 * ((n % 3) - 1), "y": 0.24,
+				"giro": 0.0, "escala": 1.0, "espejo": false})
+			_empezar_pegatina(n, false)
+		return
 	_apuntar()
 	match String(o.tipo):
 		"cabeza":
@@ -561,6 +652,83 @@ func _elegir() -> void:
 				if not calzado.is_empty():
 					_poner_pieza(calzado)
 	_pintar_cursor()
+
+
+# ---------------------------------------------------------------- pegatinas
+
+func _empezar_pegatina(i: int, apuntar := true) -> void:
+	if apuntar:
+		_apuntar()
+	_colocando = i
+	_giro_antes = _giro
+	_arrastrando = false
+	_piip.dibujo_cara.seleccionada = i
+	_piip.poner_rasgos({"pegatinas": estado.pegatinas})
+	_poner_pistas()
+	_mostrar_apartado()
+	_titulo.text = "Colocando: %s" % PiipCatalogo.PEGATINAS.get(String(estado.pegatinas[i].id), "")
+
+
+func _terminar_pegatina() -> void:
+	var i := _colocando
+	_colocando = -1
+	_piip.dibujo_cara.seleccionada = -1
+	_piip.poner_rasgos({"pegatinas": estado.pegatinas})
+	_giro = _giro_antes
+	_cerca = false
+	_poner_pistas()
+	_mostrar_apartado()
+	# El cursor, en la que acabas de dejar.
+	for k in _opciones.size():
+		if _opciones[k].get("puesta", -1) == i:
+			_cursor = k
+			_pintar_cursor()
+			break
+
+
+func _input_pegatina(ev: InputEvent) -> void:
+	if ev.is_action_pressed("ui_accept") or ev.is_action_pressed("ui_cancel"):
+		_terminar_pegatina()
+	elif ev.is_action_pressed("accion_y"):
+		var p: Dictionary = estado.pegatinas[_colocando]
+		p.espejo = not p.get("espejo", false)
+		_piip.poner_rasgos({"pegatinas": estado.pegatinas})
+	elif ev.is_action_pressed("accion_x") or (ev is InputEventKey and ev.pressed and ev.keycode == KEY_DELETE):
+		estado.pegatinas.remove_at(_colocando)
+		_terminar_pegatina()
+		_avisar("Pegatina quitada")
+	elif ev.is_action_pressed("reescanear"):
+		_colocando = -1
+		_poner_pistas()
+		_deshacer()
+
+
+## Mandos y teclas que se mantienen pulsados: mover, girar y tamaño.
+func _mover_pegatina(delta: float) -> void:
+	var mover := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var giro := Input.get_action_strength("seccion_siguiente") - Input.get_action_strength("seccion_anterior")
+	var tam := Input.get_action_strength("sistema_siguiente") - Input.get_action_strength("sistema_anterior")
+	for j in Input.get_connected_joypads():
+		var rx := Input.get_joy_axis(j, JOY_AXIS_RIGHT_X)
+		var ry := Input.get_joy_axis(j, JOY_AXIS_RIGHT_Y)
+		if absf(rx) > 0.2:
+			giro += rx
+		if absf(ry) > 0.2:
+			tam -= ry
+	if mover.length() < 0.01 and absf(giro) < 0.01 and absf(tam) < 0.01:
+		return
+	_cambiar_pegatina(mover * PEG_MOVER * delta, giro * PEG_GIRAR * delta, pow(PEG_ESCALA, clampf(tam, -1, 1) * delta))
+
+
+func _cambiar_pegatina(mover: Vector2, girar: float, escalar: float) -> void:
+	if _colocando < 0 or _colocando >= (estado.pegatinas as Array).size():
+		return
+	var p: Dictionary = estado.pegatinas[_colocando]
+	p.x = clampf(float(p.get("x", 0.5)) + mover.x, 0.0, 1.0)
+	p.y = clampf(float(p.get("y", 0.5)) + mover.y, 0.0, 1.0)
+	p.giro = wrapf(float(p.get("giro", 0.0)) + girar, -180.0, 180.0)
+	p.escala = clampf(float(p.get("escala", 1.0)) * escalar, 0.4, 3.0)
+	_piip.poner_rasgos({"pegatinas": estado.pegatinas})
 
 
 func _poner_pieza(o: Dictionary) -> void:

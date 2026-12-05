@@ -43,8 +43,10 @@ var escala_ojos := 1.0     # tamaño de ojos y cejas
 var contorno := Color(1, 1, 1, 0)
 var _tinta := OSCURO
 var _contorneando := false
-## Pegatinas: [{"id": "estrella", "x": 0.75, "y": 0.3, "giro": 0.0, "escala": 1.0}]
+## Pegatinas: [{"id": "estrella", "x": 0.75, "y": 0.3, "giro": 0.0, "escala": 1.0, "espejo": false}]
 var pegatinas: Array = []
+## Pegatina que se está colocando en el editor (se marca con un aro; no se guarda). -1 = ninguna.
+var seleccionada := -1
 
 
 func _draw() -> void:
@@ -71,6 +73,12 @@ func _draw() -> void:
 	_boca(Vector2(0.5, altura_boca))
 	for p: Dictionary in pegatinas:
 		_pegatina(p)
+	if seleccionada >= 0 and seleccionada < pegatinas.size():
+		var p: Dictionary = pegatinas[seleccionada]
+		var r := float(p.get("escala", 1.0)) * 0.06 * 1.45 * TAM
+		var c := _p(Vector2(p.get("x", 0.5), p.get("y", 0.5)))
+		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.95), 0.012 * TAM, true)
+		draw_arc(c, r, 0, TAU, 48, Color("#6c5ce7"), 0.006 * TAM, true)
 
 
 ## Color de relleno: en la pasada de contorno, todo sale del color del contorno.
@@ -294,7 +302,7 @@ func _pegatina(p: Dictionary) -> void:
 	var c := Vector2(p.get("x", 0.5), p.get("y", 0.5))
 	var giro := float(p.get("giro", 0.0))
 	var e: float = float(p.get("escala", 1.0)) * 0.06
-	draw_set_transform(_p(c), deg_to_rad(giro), Vector2.ONE)
+	draw_set_transform(_p(c), deg_to_rad(giro), Vector2(-1.0 if p.get("espejo", false) else 1.0, 1.0))
 	var o := Vector2.ZERO
 	match String(p.get("id", "")):
 		"estrella":

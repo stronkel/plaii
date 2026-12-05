@@ -17,6 +17,10 @@ const BOCAS := {"sonrisa": "Sonrisa", "abierta": "Abierta", "recta": "Recta", "o
 	"dientes": "Dientes", "lengua": "Lengua fuera", "colmillo": "Colmillo", "ondulada": "Nervios", "mueca": "Mueca",
 	"beso": "Beso", "triste": "Triste", "d": "Carcajada", "conejo": "Conejo"}
 const MEJILLAS := {"rubor": "Rubor", "circulos": "Coloretes", "rayitas": "Rayitas", "pecas": "Pecas", "ninguna": "Nada"}
+const PEGATINAS := {"estrella": "Estrella", "corazon": "Corazón", "pecas": "Pecas", "rayo": "Rayo", "tirita": "Tirita",
+	"gota": "Gota", "nota": "Nota", "flor": "Flor", "luna": "Luna", "chispa": "Chispa", "lunar": "Lunar",
+	"pixel": "Corazón pixel", "mando": "Mando", "cruz": "Cruz"}
+const MAX_PEGATINAS := 12
 const COLORES_OJOS := {"#6b4428": "Marrón", "#2a2a33": "Negro", "#3b6fd8": "Azul", "#3aa36b": "Verde",
 	"#d99a1e": "Ámbar", "#8592a3": "Gris", "#8a5cf0": "Violeta", "#e85d75": "Rosa"}
 const POSTURAS := {"pie": "De pie", "saludo": "Saludo", "victoria": "Victoria", "pensando": "Pensando",
@@ -58,6 +62,8 @@ static func todas() -> Array:
 		r.append({"id": "boca_" + k, "tipo": "boca", "nombre": BOCAS[k], "valor": k})
 	for k: String in MEJILLAS:
 		r.append({"id": "mejillas_" + k, "tipo": "mejillas", "nombre": MEJILLAS[k], "valor": k})
+	for k: String in PEGATINAS:
+		r.append({"id": "pegatina_" + k, "tipo": "pegatina", "nombre": PEGATINAS[k], "valor": k})
 	for k: String in POSTURAS:
 		r.append({"id": "postura_" + k, "tipo": "postura", "nombre": POSTURAS[k], "valor": k})
 	_todas = r

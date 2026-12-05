@@ -49,6 +49,19 @@ entre los ojos y la boca del Piip) y se hace una malla limpia con ese relieve. E
 cabeza puesta, a la misma altura sobre su cara, y usa el material del cuerpo (va del color de la piel).
 Bajo un casco que tapa la cara no se ve. En el editor va en Cara → Nariz.
 
+## Pegatinas (pantalla 21)
+
+Apartado «Pegatinas» del editor: 14 pegatinas (`PiipCatalogo.PEGATINAS`), hasta 12 en la cara. A pone una
+y entra a colocarla: stick izquierdo o flechas la mueven (o arrastrar con el ratón), stick derecho o LB/RB la
+giran, stick derecho o LT/RT (rueda) cambian su tamaño, Y la voltea, X la quita, A o B la dejan. La cámara se
+pone de frente y de cerca mientras tanto. Se guardan en `piip.json` («pegatinas»: id, x, y, giro, escala,
+espejo) y se dibujan en la textura de la cara (`PiipCaraDibujo`). Falta el pincel y la goma (trazos).
+
+## Visor web de revisión
+
+`herramientas/exportar_visor.tscn -- <carpeta> [tipo ...]` hornea el Piip en reposo con cada atuendo (y su
+calzado, el cuerpo recortado igual) en un formato pequeño para una página three.js donde revisarlos girándolos.
+
 ## Telas
 
 Las piezas llevan relieve de tejido dibujado en el shader (sin texturas): algodón, punto, vaquero, peluche,

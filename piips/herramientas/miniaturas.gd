@@ -31,7 +31,7 @@ func _ready() -> void:
 	for item: Dictionary in PiipCatalogo.todas():
 		if solo.size() > 0 and not item.id in solo:
 			continue
-		if item.tipo in ["ojos", "boca", "cejas", "mejillas", "color_ojos"]:
+		if item.tipo in ["ojos", "boca", "cejas", "mejillas", "color_ojos", "pegatina"]:
 			continue
 		var p := Piip.new()
 		add_child(p)
@@ -59,7 +59,7 @@ func _ready() -> void:
 	vista.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vista)
 	for item: Dictionary in PiipCatalogo.todas():
-		if not item.tipo in ["ojos", "boca", "cejas", "mejillas"] or (solo.size() > 0 and not item.id in solo):
+		if not item.tipo in ["ojos", "boca", "cejas", "mejillas", "pegatina"] or (solo.size() > 0 and not item.id in solo):
 			continue
 		var d := PiipCaraDibujo.new()
 		d.ojos = item.valor if item.tipo == "ojos" else ("punto" if item.tipo == "cejas" else "ninguno")
@@ -67,6 +67,10 @@ func _ready() -> void:
 		d.mejillas = item.valor if item.tipo == "mejillas" else "ninguna"
 		d.cejas = item.valor if item.tipo == "cejas" else ("arco" if item.tipo == "ojos" else "ninguna")
 		d.color_ojos = Color("#3b6fd8")
+		if item.tipo == "pegatina":
+			d.ojos = "ninguno"
+			d.cejas = "ninguna"
+			d.pegatinas = [{"id": item.valor, "x": 0.5, "y": 0.5, "escala": 3.0}]
 		vista.add_child(d)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
@@ -74,6 +78,8 @@ func _ready() -> void:
 		var zona := Rect2i(156, int(512 * d.altura_boca) - 60, 200, 120)
 		if item.tipo in ["ojos", "cejas"]:
 			zona = Rect2i(76, int(512 * d.altura_ojos) - 100, 360, 180)
+		elif item.tipo == "pegatina":
+			zona = Rect2i(146, 146, 220, 220)
 		elif item.tipo == "mejillas":
 			zona = Rect2i(30, int(512 * (d.altura_ojos + 0.15)) - 60, 452, 120)
 		img = img.get_region(zona)
