@@ -165,6 +165,10 @@ func _montar(ruta: String, e: Dictionary) -> void:
 		# En los atuendos los brazos pueden ir tapados (mangas, guantes): la piel de referencia es la cara.
 		var como_piel: bool = _parecido(c, ref_cara) if e.tipo == "atuendo" else (_parecido(c, ref_piel) or _parecido(c, ref_cuello))
 		if e.tipo == "atuendo":
+			# Barbilla, cuello y manos de color piel nunca son atuendo, aunque la cabeza o las manos de ese
+			# modelo queden algo apartadas de las de la base (salían como flecos bajo la barbilla).
+			if como_piel and piel[tr] and (cen_t[tr].y > 1.0 or absf(cen_t[tr].x) > 0.55):
+				continue
 			# Donde la base lleva ropa interior, el atuendo la sustituye: ahí todo es atuendo aunque su color
 			# se parezca a la piel (gabardinas, chalecos beis); si no, se abren agujeros y asoma el gris.
 			if dist[tr] > LEJOS or not como_piel or not piel[tr]:
