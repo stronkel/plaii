@@ -21,6 +21,11 @@ func _ready() -> void:
 		caja = c if primera else caja.merge(c)
 		primera = false
 		print("tris ", mi.mesh.get_faces().size() / 3)
+		if OS.has_environment("SIN_TEXTURA"):
+			var gris := StandardMaterial3D.new()
+			gris.albedo_color = Color(0.8, 0.8, 0.8)
+			gris.roughness = 0.5
+			mi.material_override = gris
 		var m := mi.mesh.surface_get_material(0)
 		if m is BaseMaterial3D:
 			var t: Texture2D = m.albedo_texture
@@ -35,11 +40,18 @@ func _ready() -> void:
 	for lado in 2:
 		rotation.y = 0.0
 		var d := Vector3(0, 0.05, 1 if lado == 0 else -1).normalized()
-		e.camara.position = centro + d * caja.size.y * 3.4
-		e.camara.look_at(centro)
+		var cerca := float(OS.get_environment("CERCA")) if OS.has_environment("CERCA") else 0.0
+		var mira := centro + Vector3(0, caja.size.y * 0.3, 0) * signf(cerca)
+		e.camara.position = mira + d * caja.size.y * (3.4 - cerca)
+		e.camara.look_at(mira)
+		continue_mira(e, mira)
 		for i in 3: await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
 		img.convert(Image.FORMAT_RGBA8)
 		lam.blit_rect(img, Rect2i(Vector2i.ZERO, T), Vector2i(lado * T.x, 0))
 	lam.save_png(a[1])
 	get_tree().quit()
+
+
+func continue_mira(e: PiipEstudio, mira: Vector3) -> void:
+	e.camara.look_at(mira)

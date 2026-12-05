@@ -317,6 +317,16 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 				if hecho: break
 			if hecho: break
 		tapado[q] = 1 if hecho else 0
+	# Huecos sueltos: un triángulo de la base con dos vértices tapados tapa también el tercero (dos
+	# pasadas). Con la base fina (60.000 triángulos) quedaban motas de piel o de gris entre la ropa.
+	for _p in 2:
+		var mas := tapado.duplicate()
+		for t in base_i.size() / 3:
+			var n_t := tapado[base_i[t * 3]] + tapado[base_i[t * 3 + 1]] + tapado[base_i[t * 3 + 2]]
+			if n_t == 2:
+				for j in 3:
+					mas[base_i[t * 3 + j]] = 1
+		tapado = mas
 	var cubre := PackedInt32Array()
 	# Pelo y gorros van rígidos sobre la cabeza y siempre por fuera: no hace falta esconder el cráneo
 	# (y si se esconde, al taparse el pelo con un gorro quedan huecos en la nuca).

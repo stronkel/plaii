@@ -17,6 +17,7 @@ const SUBIR := 1.0  # la malla va de y=-1 a y=0,97: se sube para que los pies qu
 
 # Articulaciones medidas en la malla (espacio de la malla, ya subida). Lado .l = +X.
 # Modelo del 3-12 (ropa interior gris), en pose T: brazos horizontales a la altura del pecho.
+# Base de Hunyuan (5-12): mismas medidas, pero los brazos van 4 cm hacia delante.
 const J := {
 	"hips": Vector3(0, 0.55, 0.0),
 	"spine": Vector3(0, 0.70, 0.0),
@@ -26,11 +27,11 @@ const J := {
 	"lowerleg": Vector3(0.13, 0.30, 0.0),
 	"foot": Vector3(0.13, 0.14, 0.0),
 	"toes": Vector3(0.13, 0.04, 0.15),
-	"upperarm": Vector3(0.29, 0.965, 0.0),
-	"lowerarm": Vector3(0.47, 0.965, 0.0),
-	"wrist": Vector3(0.64, 0.965, 0.0),
-	"hand": Vector3(0.70, 0.965, 0.0),
-	"handslot": Vector3(0.80, 0.965, 0.0),
+	"upperarm": Vector3(0.29, 0.965, 0.04),
+	"lowerarm": Vector3(0.47, 0.965, 0.04),
+	"wrist": Vector3(0.64, 0.965, 0.04),
+	"hand": Vector3(0.70, 0.965, 0.04),
+	"handslot": Vector3(0.80, 0.965, 0.04),
 }
 # Textura limpia y máscara de piel (herramientas/limpiar_piel.py).
 const TEXTURA := "res://piips/fuentes/plaii/piip_base_piel.png"
@@ -280,8 +281,10 @@ func _candidatos(sk: Skeleton3D, p: Vector3) -> Array:
 	var b := func(nombres: Array) -> Array: return nombres.map(func(x): return sk.find_bone(x))
 	var lado := "l" if p.x >= 0.0 else "r"
 	var sx := 1.0 if lado == "l" else -1.0
-	# Cabeza (por encima del cuello).
-	if p.y > J.head.y + 0.05:
+	# Cabeza (por encima del cuello). En la base de Hunyuan la barbilla y la parte de abajo de la cabeza
+	# bajan hasta y = 1,10: lo que está ahí fuera del cilindro del cuello también es cabeza (si no, al
+	# ponerse en postura se estiraba como una aleta bajo la barbilla).
+	if p.y > J.head.y + 0.05 or (p.y > J.head.y - 0.025 and Vector2(p.x, p.z).length() > 0.135):
 		return b.call(["head"])
 	# Brazo: cerca del eje del brazo (en 3D, pose A), por debajo del hombro.
 	# Radio algo mayor en la mano. Así la cara interior del brazo, pegada al tronco, va con el brazo.
@@ -296,7 +299,9 @@ func _candidatos(sk: Skeleton3D, p: Vector3) -> Array:
 			d_brazo = minf(d_brazo, _dist_seg(p, a, c) - radio)
 		var hombro := _lado(J.upperarm, sx)
 		# Por debajo del codo hay hueco entre brazo y tronco: todo lo que queda fuera es brazo.
-		var fuera := absf(p.x) > 0.42 and p.y < J.lowerarm.y
+		# Y más allá del hombro todo es brazo o mano (los pulgares de la base de Hunyuan suben y salen
+		# hacia delante, fuera del radio de la mano, y se quedaban con el tronco: aletas al bajar los brazos).
+		var fuera := (absf(p.x) > 0.42 and p.y < J.lowerarm.y) or absf(p.x) > 0.5
 		# La parte alta del hombro (por encima del eje y hacia dentro) va con el pecho:
 		# sin clavícula, si sigue al brazo se hunde al levantarlo.
 		var techo_hombro := p.y > hombro.y + 0.02 and absf(p.x) < absf(hombro.x) + 0.06

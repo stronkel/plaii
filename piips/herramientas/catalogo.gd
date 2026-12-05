@@ -20,6 +20,7 @@ const DIF_COLOR := 0.16    # distancia de color (RGB 0–1) a partir de la que e
 const CUELLO := 1.13
 const CORTE_CABEZA := 1.09  # las cabezas sustituyen a la de la base desde aquí (bajo la mandíbula)
 var TEX_MAX := int(OS.get_environment("TEX_MAX")) if OS.has_environment("TEX_MAX") else 1024
+const BASE_ANTIGUA := "res://piips/fuentes/plaii/piip_base_10k.glb"  # con la que se hicieron las narices
 const TEX_MR := 512  # el mapa de metal y rugosidad no necesita tanta resolución
 const NARIZ_ALTO := 0.005  # lo que sale de la cara más que esto es nariz
 const NARIZ_BAJAR := 9       # filas (de PiipNariz.PASO) que se baja la nariz respecto al modelo
@@ -229,6 +230,8 @@ func _montar(ruta: String, e: Dictionary) -> void:
 		img.resize(TEX_MAX, TEX_MAX, Image.INTERPOLATE_LANCZOS)
 	if APLANAR:
 		img = _aplanar(img, e.id)
+	if e.tipo == "cabeza":
+		img = _limpiar_cabeza(img, e.id)
 	img.generate_mipmaps()
 	var tex := PortableCompressedTexture2D.new()
 	tex.create_from_image(img, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSY, false, 0.85)
@@ -648,7 +651,9 @@ func _montar_nariz(e: Dictionary, v: PackedVector3Array, idx: PackedInt32Array) 
 	var nx := PiipNariz.NX
 	var ny := PiipNariz.NY
 	var zm := PiipNariz.frente(v, idx)
-	var zb := PiipNariz.frente(base_v, base_i)
+	# Las narices se generaron sobre la base antigua (10.000 triángulos): el relieve se mide contra esa
+	# cara, no contra la base actual, que es más lisa y algo distinta. Luego se pone sobre cualquier cabeza.
+	var zb := _frente_base_antigua()
 	var h := PackedFloat32Array()
 	h.resize(nx * ny)
 	for c in h.size():
@@ -894,6 +899,20 @@ func _resolver(m: Array) -> PackedFloat64Array:
 	return x
 
 
+func _frente_base_antigua() -> PackedFloat32Array:
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	doc.append_from_file(ProjectSettings.globalize_path(BASE_ANTIGUA), st)
+	var esc := doc.generate_scene(st)
+	var mi: MeshInstance3D = esc.find_children("*", "MeshInstance3D", true, false)[0]
+	var a := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for k in v.size():
+		v[k] = mi.transform * v[k] + Vector3(0, SUBIR, 0)
+	esc.free()
+	return PiipNariz.frente(v, a[Mesh.ARRAY_INDEX])
+
+
 func _suavizar_rejilla(r: PackedFloat32Array, pasadas: int) -> PackedFloat32Array:
 	var nx := PiipNariz.NX
 	var ny := PiipNariz.NY
@@ -1073,6 +1092,20 @@ func _bajo_cobertura(cob: PackedFloat32Array, p: Vector3) -> bool:
 	var d := p - COB_CENTRO
 	var r := cob[_celda_cob(d)]
 	return r > 0.0 and d.length() < r
+
+
+func _limpiar_cabeza(img: Image, id: String) -> Image:
+	var ent := "/tmp/piip_cab_%s.png" % id
+	var sal := "/tmp/piip_cab_%s_limpia.png" % id
+	img.save_png(ent)
+	var salida := []
+	var r := OS.execute("python3", [ProjectSettings.globalize_path("res://piips/herramientas/limpiar_cabeza.py"), ent, sal], salida, true)
+	print("  ", "".join(salida).strip_edges())
+	if r != 0 or not FileAccess.file_exists(sal):
+		return img
+	var limpia := Image.load_from_file(sal)
+	limpia.convert(img.get_format())
+	return limpia
 
 
 func _aplanar(img: Image, id: String) -> Image:

@@ -5,7 +5,11 @@
 - El resto de la piel (brazos, piernas, cuello) también pasa a ese tono; la ropa gris se deja.
 - Guarda además una máscara de piel (blanco = piel) para cambiar el tono desde Plaii.
 
-Uso: python3 piips/herramientas/limpiar_piel.py piips/fuentes/plaii/piip_base.glb
+Con --matices (base de Hunyuan, 5-12): la piel conserva la textura (degradados, mejillas); solo se
+borran las manchas oscuras de la cabeza (los ojos que la IA pinta aunque se le pida cara lisa),
+rellenándolas con la piel de alrededor.
+
+Uso: python3 piips/herramientas/limpiar_piel.py piips/fuentes/plaii/piip_base.glb [--matices]
 Salida: <misma carpeta>/piip_base_piel.png y piip_base_mascara.png
 """
 import io
@@ -72,7 +76,17 @@ def main(ruta):
     piel = Image.fromarray(((m_piel | m_cab) * 255).astype(np.uint8))
     piel = piel.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.5))
     a = np.asarray(piel).astype(np.float32)[:, :, None] / 255.0
-    limpia = px * (1 - a) + tono[None, None, :] * a
+    if MATICES:
+        import cv2
+        # Manchas: en la cabeza, bastante más oscuras que la piel de alrededor (no las sombras suaves).
+        local = cv2.GaussianBlur(luz, (0, 0), 12)
+        manchas = m_cab & ((luz < local * 0.9) | (sat < 0.25))
+        manchas = cv2.dilate(manchas.astype(np.uint8) * 255, np.ones((25, 25), np.uint8))
+        print("manchas borradas:", int((manchas > 0).sum()), "píxeles")
+        limpia = cv2.inpaint(px.clip(0, 255).astype(np.uint8)[:, :, ::-1], manchas, 15, cv2.INPAINT_TELEA)[:, :, ::-1]
+        limpia = limpia.astype(np.float32)
+    else:
+        limpia = px * (1 - a) + tono[None, None, :] * a
 
     carpeta = Path(ruta).parent
     base = Path(ruta).stem
@@ -80,6 +94,8 @@ def main(ruta):
     piel.save(carpeta / f"{base}_mascara.png")
     print("guardado", carpeta / f"{base}_piel.png", "y", carpeta / f"{base}_mascara.png")
 
+
+MATICES = "--matices" in sys.argv
 
 if __name__ == "__main__":
     main(sys.argv[1])

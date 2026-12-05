@@ -13,16 +13,16 @@ func _ready() -> void:
 	add_child(e)
 	var lam := Image.create(T.x * 2 * ids.size(), T.y, false, Image.FORMAT_RGBA8)
 	for k in ids.size():
-		var piezas := [ids[k]]
-		if ResourceLoader.exists("res://piips/piezas/%s_calzado.res" % ids[k]):
+		var piezas := [] if ids[k] == "nada" else [ids[k]]
+		if ids[k] != "nada" and ResourceLoader.exists("res://piips/piezas/%s_calzado.res" % ids[k]):
 			piezas.append(ids[k] + "_calzado")
 		var p := Piip.new()
 		add_child(p)
 		await p.construir({"base": "plaii", "piezas": piezas})
 		for i in 3: await get_tree().process_frame
 		for lado in 2:
-			p.rotation.y = 0.3 if lado == 0 else PI + 0.3
-			var centro := Vector3(0, 1.0, 0)
+			p.rotation.y = (0.3 if lado == 0 else PI + 0.3) if not OS.has_environment("LADO") else (0.3 if lado == 0 else 1.3)
+			var centro := Vector3(0, float(OS.get_environment("ALTO")) if OS.has_environment("ALTO") else 1.0, 0)
 			e.camara.position = centro + Vector3(0, 0.12, 1).normalized() * dist
 			e.camara.look_at(centro)
 			for i in 3: await RenderingServer.frame_post_draw
