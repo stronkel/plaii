@@ -32,7 +32,10 @@ func _ready() -> void:
 			if atras:
 				dir = [Vector3(0.3, 0.2, -1), Vector3(-0.5, 0.6, -1)][c]
 				centro = Vector3(0, 1.5, 0)
-			cam.position = centro + dir.normalized() * (2.4 if atras else 4.6)
+			if OS.has_environment("CARA"):
+				dir = [Vector3(0.15, 0.05, 1), Vector3(1, 0.05, 0.25)][c]
+				centro = Vector3(0, 1.42, 0.3)
+			cam.position = centro + dir.normalized() * (0.75 if OS.has_environment("CARA") else 2.4 if atras else 4.6)
 			cam.look_at(centro)
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw

@@ -869,7 +869,7 @@
 		"nombre": "Jersey",
 		"origen": "piip_clothes_/piip_clothes_jersey.glb",
 		"tipo": "atuendo",
-		"triangulos": 4629
+		"triangulos": 4629.0
 	},
 	"atuendo_jersey_calzado": {
 		"descripcion": "",
@@ -877,7 +877,7 @@
 		"nombre": "Calzado · Jersey",
 		"origen": "piip_clothes_/piip_clothes_jersey.glb",
 		"tipo": "calzado",
-		"triangulos": 642
+		"triangulos": 642.0
 	},
 	"atuendo_karate": {
 		"descripcion": "",
@@ -1398,6 +1398,78 @@
 		"origen": "piip_face_/piip_face_redondita.glb",
 		"tipo": "cabeza",
 		"triangulos": 4875.0
+	},
+	"nariz_aguilena": {
+		"descripcion": "Con caballete y la punta hacia abajo.",
+		"hueco": "nariz",
+		"nombre": "Aguileña",
+		"origen": "piip_nose/piip_nose_9_aguilena_hooked.glb",
+		"tipo": "nariz",
+		"triangulos": 1364
+	},
+	"nariz_boton": {
+		"descripcion": "Pequeña y redonda, apenas asoma.",
+		"hueco": "nariz",
+		"nombre": "Botón",
+		"origen": "piip_nose/piip_nose_1_boton_sutil.glb",
+		"tipo": "nariz",
+		"triangulos": 1042
+	},
+	"nariz_bulbo": {
+		"descripcion": "Una bolita en la punta.",
+		"hueco": "nariz",
+		"nombre": "Bulbo",
+		"origen": "piip_nose/piip_nose_5_redonda_bulbo_sutil.glb",
+		"tipo": "nariz",
+		"triangulos": 1824
+	},
+	"nariz_chata": {
+		"descripcion": "Ancha y pegada a la cara.",
+		"hueco": "nariz",
+		"nombre": "Chata",
+		"origen": "piip_nose/piip_nose_3_ancha_chata_sutil.glb",
+		"tipo": "nariz",
+		"triangulos": 1430
+	},
+	"nariz_cuadrada": {
+		"descripcion": "De bloque, con la punta plana.",
+		"hueco": "nariz",
+		"nombre": "Cuadrada",
+		"origen": "piip_nose/piip_nose_8_cuadrada_square.glb",
+		"tipo": "nariz",
+		"triangulos": 996
+	},
+	"nariz_larga": {
+		"descripcion": "Fina y estirada hacia abajo.",
+		"hueco": "nariz",
+		"nombre": "Larga",
+		"origen": "piip_nose/piip_nose_4_larga_y_fina_sutil.glb",
+		"tipo": "nariz",
+		"triangulos": 1290
+	},
+	"nariz_puntiaguda": {
+		"descripcion": "Afilada, de duende.",
+		"hueco": "nariz",
+		"nombre": "Puntiaguda",
+		"origen": "piip_nose/piip_nose_7_puntiaguda_pointed.glb",
+		"tipo": "nariz",
+		"triangulos": 1150
+	},
+	"nariz_respingona": {
+		"descripcion": "Mira un poco hacia arriba.",
+		"hueco": "nariz",
+		"nombre": "Respingona",
+		"origen": "piip_nose/piip_nose_6_respingona_upturned.glb",
+		"tipo": "nariz",
+		"triangulos": 908
+	},
+	"nariz_triangular": {
+		"descripcion": "Recta y de punta suave.",
+		"hueco": "nariz",
+		"nombre": "Triangular",
+		"origen": "piip_nose/piip_nose_2_triangular_sutil.glb",
+		"tipo": "nariz",
+		"triangulos": 1264
 	},
 	"pelo_afro": {
 		"descripcion": "",

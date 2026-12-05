@@ -368,9 +368,12 @@ func _celda(p: Vector3) -> Vector3i:
 func _es_brazo() -> PackedByteArray:
 	if _brazo.is_empty():
 		var huesos := {}
+		# (Solo a la altura de los brazos en T: más arriba, las orejas también pasan de x = 0.4 y la
+		# cabeza contaría como brazo.)
 		for k in base_v.size():
-			if absf(base_v[k].x) > 0.4 and base_v[k].y > 0.85:
+			if absf(base_v[k].x) > 0.45 and base_v[k].y > 0.85 and base_v[k].y < 1.25:
 				huesos[base_h[k * 4]] = true
+		huesos.erase(_hueso_cabeza())
 		_brazo.resize(base_v.size())
 		for k in base_v.size():
 			_brazo[k] = 1 if huesos.has(base_h[k * 4]) else 0
@@ -398,7 +401,7 @@ func _cercano(p: Vector3, sin_brazo := false) -> int:
 							mejor = q
 		if mejor >= 0:
 			return mejor
-	return 0
+	return _cercano(p) if sin_brazo else 0
 
 
 ## Para cada gorro y cada peinado: qué triángulos del pelo quedan debajo del gorro (se esconden al

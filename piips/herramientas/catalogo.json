@@ -886,5 +886,68 @@
   "tipo": "sombrero",
   "nombre": "Gorro de lana",
   "descripcion": ""
+ },
+ {
+  "archivo": "piip_nose/piip_nose_1_boton_sutil.glb",
+  "id": "nariz_boton",
+  "tipo": "nariz",
+  "nombre": "Botón",
+  "descripcion": "Pequeña y redonda, apenas asoma."
+ },
+ {
+  "archivo": "piip_nose/piip_nose_2_triangular_sutil.glb",
+  "id": "nariz_triangular",
+  "tipo": "nariz",
+  "nombre": "Triangular",
+  "descripcion": "Recta y de punta suave."
+ },
+ {
+  "archivo": "piip_nose/piip_nose_3_ancha_chata_sutil.glb",
+  "id": "nariz_chata",
+  "tipo": "nariz",
+  "nombre": "Chata",
+  "descripcion": "Ancha y pegada a la cara."
+ },
+ {
+  "archivo": "piip_nose/piip_nose_4_larga_y_fina_sutil.glb",
+  "id": "nariz_larga",
+  "tipo": "nariz",
+  "nombre": "Larga",
+  "descripcion": "Fina y estirada hacia abajo."
+ },
+ {
+  "archivo": "piip_nose/piip_nose_5_redonda_bulbo_sutil.glb",
+  "id": "nariz_bulbo",
+  "tipo": "nariz",
+  "nombre": "Bulbo",
+  "descripcion": "Una bolita en la punta."
+ },
+ {
+  "archivo": "piip_nose/piip_nose_6_respingona_upturned.glb",
+  "id": "nariz_respingona",
+  "tipo": "nariz",
+  "nombre": "Respingona",
+  "descripcion": "Mira un poco hacia arriba."
+ },
+ {
+  "archivo": "piip_nose/piip_nose_7_puntiaguda_pointed.glb",
+  "id": "nariz_puntiaguda",
+  "tipo": "nariz",
+  "nombre": "Puntiaguda",
+  "descripcion": "Afilada, de duende."
+ },
+ {
+  "archivo": "piip_nose/piip_nose_8_cuadrada_square.glb",
+  "id": "nariz_cuadrada",
+  "tipo": "nariz",
+  "nombre": "Cuadrada",
+  "descripcion": "De bloque, con la punta plana."
+ },
+ {
+  "archivo": "piip_nose/piip_nose_9_aguilena_hooked.glb",
+  "id": "nariz_aguilena",
+  "tipo": "nariz",
+  "nombre": "Aguileña",
+  "descripcion": "Con caballete y la punta hacia abajo."
  }
 ]

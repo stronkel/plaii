@@ -23,7 +23,7 @@ const POSTURAS := {"pie": "De pie", "saludo": "Saludo", "victoria": "Victoria", 
 	"senalar": "Señalar", "jarras": "En jarras", "trofeo": "Con trofeo"}
 const PIELES := ["#f6d3b8", "#efc09c", "#e5ab82", "#c98d68", "#b0764f", "#8d5a3b", "#6b4029", "#4a2c1d"]
 const NADA := {"cabeza": "Base", "pelo": "Sin pelo", "sombrero": "Nada", "accesorio": "Nada",
-	"atuendo": "Ropa interior", "calzado": "Descalzo"}
+	"atuendo": "Ropa interior", "calzado": "Descalzo", "nariz": "Sin nariz"}
 
 static var _todas: Array = []
 

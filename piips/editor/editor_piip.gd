@@ -25,14 +25,14 @@ const APARTADOS := [
 	["accesorio", "Accesorio"], ["atuendo", "Ropa"], ["calzado", "Calzado"], ["postura", "Postura"],
 ]
 const HUECOS := {"pelo": ["pelo"], "sombrero": ["cabeza"], "accesorio": ["accesorio"],
-	"atuendo": ["atuendo", "interior", "exterior"], "calzado": ["calzado"]}
+	"atuendo": ["atuendo", "interior", "exterior"], "calzado": ["calzado"], "nariz": ["nariz"]}
 const DESLIZADORES := [["altura", "Altura"], ["peso", "Complexión"], ["cabeza", "Tamaño de cabeza"], ["cabeza_ancho", "Ancho de cabeza"]]
 const COLUMNAS := 4
 const PASO := 0.25
 const POR_DEFECTO := {
 	"version": 1, "cabeza": "", "color_piel": "#c98d68",
 	"cuerpo": {"altura": 0.0, "peso": 0.0, "cabeza": 0.0, "cabeza_ancho": 0.0},
-	"pelo": "pelo_revuelto", "sombrero": "nada_sombrero", "accesorio": "nada_accesorio",
+	"pelo": "pelo_revuelto", "sombrero": "nada_sombrero", "nariz": "nada_nariz", "accesorio": "nada_accesorio",
 	"atuendo": "peto_vaquero", "calzado": "zapatillas_naranja",
 	"ojos": "brillo", "boca": "sonrisa", "postura": "pie",
 	"cejas": "arco", "color_ojos": "#6b4428", "mejillas": "rubor",
@@ -101,7 +101,7 @@ func guardar() -> void:
 ## Configuración de Piip.construir() a partir de un piip.json (sirve para cualquier pantalla).
 static func conf_de(e: Dictionary) -> Dictionary:
 	var piezas: Array = []
-	for tipo in ["atuendo", "calzado", "pelo", "sombrero", "accesorio"]:
+	for tipo in ["atuendo", "calzado", "pelo", "sombrero", "accesorio", "nariz"]:
 		var item := PiipCatalogo.por_id(String(e.get(tipo, "")))
 		piezas.append_array(item.get("piezas", []))
 	return {
@@ -240,7 +240,7 @@ func _mostrar_apartado() -> void:
 		"cara":
 			_titulo.text = ""
 			_contenido = _secciones([["Ojos", PiipCatalogo.de("ojos")], ["Color de ojos", PiipCatalogo.de("color_ojos")],
-				["Cejas", PiipCatalogo.de("cejas")], ["Boca", PiipCatalogo.de("boca")], ["Mejillas", PiipCatalogo.de("mejillas")]])
+				["Cejas", PiipCatalogo.de("cejas")], ["Nariz", PiipCatalogo.de("nariz")], ["Boca", PiipCatalogo.de("boca")], ["Mejillas", PiipCatalogo.de("mejillas")]])
 		_:
 			var opciones := PiipCatalogo.de(tipo)
 			_titulo.text = ""
@@ -406,8 +406,8 @@ func _puesto(o: Dictionary) -> bool:
 			return estado.get(o.tipo, "") == o.valor
 		"postura":
 			return estado.postura == o.valor
-		"pelo", "sombrero", "accesorio", "atuendo", "calzado":
-			return estado[o.tipo] == o.id
+		"pelo", "sombrero", "accesorio", "atuendo", "calzado", "nariz":
+			return estado.get(o.tipo, "nada_" + String(o.tipo)) == o.id
 	return false
 
 
@@ -618,6 +618,7 @@ func _al_azar() -> void:
 	estado.pelo = azar.call("pelo", 0.1)
 	estado.sombrero = azar.call("sombrero", 0.55)
 	estado.accesorio = azar.call("accesorio", 0.7)
+	estado.nariz = azar.call("nariz", 0.4)
 	estado.atuendo = azar.call("atuendo", 0.0)
 	var calzado := String(estado.atuendo) + "_calzado"
 	estado.calzado = calzado if not PiipCatalogo.por_id(calzado).is_empty() else azar.call("calzado", 0.2)

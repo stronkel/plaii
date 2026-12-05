@@ -263,6 +263,8 @@ func poner_prenda(id: String) -> void:
 	mi.set_meta("id", id)
 	mi.set_meta("original", malla)
 	mi.skin = _cuerpo.skin
+	if hueco == "nariz":
+		mi.material_override = _mat_cuerpo  # del color de la piel, como la cara
 	if hueco == "forma_cabeza":
 		var mc: ShaderMaterial = malla.surface_get_material(0).duplicate()
 		mc.set_shader_parameter("color_piel", _mat_cuerpo.get_shader_parameter("color_piel"))
@@ -354,6 +356,9 @@ func _esconder_tapado() -> void:
 	_cuerpo.mesh = _sin_triangulos(_cuerpo_arrays, fuera, _cuerpo.mesh.surface_get_material(0), _cuerpo_original)
 	for mi: MeshInstance3D in vivas:
 		var orig: ArrayMesh = mi.get_meta("original")
+		if orig.get_meta("hueco", "") == "nariz":
+			_poner_nariz(mi, orig)
+			continue
 		var tapados := {}
 		for otra: MeshInstance3D in vivas:
 			if otra != mi:
@@ -392,6 +397,29 @@ func _esconder_tapado() -> void:
 				arr[Mesh.ARRAY_VERTEX] = v
 			mi.mesh = _sin_triangulos(arr, tapados, orig.surface_get_material(0), orig)
 	_aplicar_peso()
+
+
+## La nariz va sobre la cara de la cabeza puesta; bajo un casco cerrado no se ve.
+func _poner_nariz(mi: MeshInstance3D, orig: ArrayMesh) -> void:
+	var casco := false
+	if _prendas.has("cabeza") and is_instance_valid(_prendas.cabeza):
+		casco = (_prendas.cabeza.get_meta("original") as ArrayMesh).get_meta("tapa_cara", false)
+	mi.visible = not casco
+	var cabeza := ""
+	if _prendas.has("forma_cabeza") and is_instance_valid(_prendas.forma_cabeza):
+		cabeza = _prendas.forma_cabeza.get_meta("id")
+	if cabeza == "":
+		mi.mesh = orig
+		return
+	var clave := String(mi.get_meta("id")) + "@" + cabeza
+	if not _narices.has(clave):
+		var c: ArrayMesh = _prendas.forma_cabeza.get_meta("original")
+		var a := c.surface_get_arrays(0)
+		_narices[clave] = PiipNariz.sobre(orig, a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])
+	mi.mesh = _narices[clave]
+
+
+var _narices := {}
 
 
 ## Cuánto hay que mover una pieza «encima» (corona, flor, cinta, auriculares) para que se apoye sobre el

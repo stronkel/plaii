@@ -13,6 +13,7 @@ const ENCUADRE := {  # tipo → [centro, dirección, distancia]
 	"atuendo": [Vector3(0, 0.62, 0), Vector3(0.3, 0.1, 1), 4.0],
 	"calzado": [Vector3(0, 0.12, 0.03), Vector3(0.5, 0.55, 1), 1.9],
 	"postura": [Vector3(0, 0.95, 0), Vector3(0.3, 0.12, 1), 5.2],
+	"nariz": [Vector3(-0.08, 1.38, 0.3), Vector3(1, 0.1, 1.1), 1.7],
 }
 
 

@@ -40,6 +40,15 @@ La lista de qué entra está en `herramientas/catalogo.json` (archivo, id, tipo,
 los trajes y sombreros de personajes de otras marcas (regla de identidad propia) y dos sombreros que no se
 separan bien (orejas de gato, casco de hoplita).
 
+## Narices
+
+Mismo sistema (`piip_nose/`, tipo «nariz»), pero la IA deja la cara muy basta, así que no se recortan
+triángulos: se mide cuánto sale la cara del modelo sobre la de la base en una rejilla delante de la cara
+(`nariz.gd`, `PiipNariz`), se queda el bulto de la nariz (simétrico, algo más pequeño y bajo para que quepa
+entre los ojos y la boca del Piip) y se hace una malla limpia con ese relieve. En el Piip se recoloca sobre la
+cabeza puesta, a la misma altura sobre su cara, y usa el material del cuerpo (va del color de la piel).
+Bajo un casco que tapa la cara no se ve. En el editor va en Cara → Nariz.
+
 ## Telas
 
 Las piezas llevan relieve de tejido dibujado en el shader (sin texturas): algodón, punto, vaquero, peluche,
@@ -54,4 +63,5 @@ godot --path . res://piips/editor/editor_piip.tscn                 # el editor, 
 xvfb-run godot --path . --rendering-driver opengl3 --audio-driver Dummy res://piips/prueba/editor_capturas.tscn
 xvfb-run godot --path . ... res://piips/prueba/catalogo_hoja.tscn -- pelo sombrero accesorio atuendo
 xvfb-run godot --path . ... res://piips/prueba/cabezas.tscn
+xvfb-run godot --path . ... res://piips/prueba/narices.tscn [-- nariz1,nariz2 cabeza1,cabeza2]
 ```

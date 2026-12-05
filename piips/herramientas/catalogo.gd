@@ -20,6 +20,12 @@ const DIF_COLOR := 0.16    # distancia de color (RGB 0–1) a partir de la que e
 const CUELLO := 1.13
 const CORTE_CABEZA := 1.09  # las cabezas sustituyen a la de la base desde aquí (bajo la mandíbula)
 const TEX_MAX := 1024
+const NARIZ_ALTO := 0.005  # lo que sale de la cara más que esto es nariz
+const NARIZ_BAJAR := 9       # filas (de PiipNariz.PASO) que se baja la nariz respecto al modelo
+const NARIZ_ESCALA := 0.72   # tamaño (ancho y alto) respecto al modelo
+const NARIZ_ALTURA := 0.85   # cuánto sale, respecto al modelo
+const NARIZ_PIE := 4        # celdas (de PiipNariz.PASO) en las que la nariz baja hasta la cara
+const NARIZ_SUAVE := 3      # pasadas de suavizado del relieve (la malla de la IA es muy basta ahí)
 ## Colores planos de vinilo en las texturas (quita ruido y manchurrones de la IA): APLANAR=1 en el entorno.
 var APLANAR := OS.get_environment("APLANAR") == "1"
 
@@ -81,7 +87,7 @@ func _montar(ruta: String, e: Dictionary) -> void:
 	# Algunas generaciones traen un suelo debajo: fuera los trozos planos y anchos.
 	var suelo := _suelo(v, a[Mesh.ARRAY_INDEX])
 	_encajar(v, e.tipo, suelo)
-	if e.tipo == "cabeza":
+	if e.tipo in ["cabeza", "nariz"]:
 		_encajar_craneo(v)
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_NORMAL] = _normales(v, a[Mesh.ARRAY_INDEX])
@@ -105,6 +111,11 @@ func _montar(ruta: String, e: Dictionary) -> void:
 		dist[tr] = (cen - base_v[q]).dot(base_n[q])
 		col.append(_muestra(img, (uv[idx[tr * 3]] + uv[idx[tr * 3 + 1]] + uv[idx[tr * 3 + 2]]) / 3.0))
 		piel[tr] = 1 if _muestra(mascara_img, base_uv[q]).r > 0.5 else 0
+	if e.tipo == "nariz":
+		_cara_sobre_base(v, idx, cen_t, dist)
+		_montar_nariz(e, v, idx)
+		esc.free()
+		return
 	# Colores de referencia de ESTE modelo (la IA cambia un poco el tono de cada generación):
 	# piel en antebrazos y manos, gris de la ropa interior en el pecho.
 	var ref_piel := _mediana(col, func(tr: int) -> bool: return absf(dist[tr]) < 0.008 and piel[tr] and absf(cen_t[tr].x) > 0.5)
@@ -307,7 +318,7 @@ func _montar(ruta: String, e: Dictionary) -> void:
 
 
 func _hueco(tipo: String) -> String:
-	return {"pelo": "pelo", "sombrero": "cabeza", "accesorio": "accesorio", "atuendo": "atuendo", "cabeza": "forma_cabeza"}[tipo]
+	return {"pelo": "pelo", "sombrero": "cabeza", "accesorio": "accesorio", "atuendo": "atuendo", "cabeza": "forma_cabeza", "nariz": "nariz"}[tipo]
 
 
 func _en_zona(p: Vector3, tipo: String) -> bool:
@@ -322,6 +333,8 @@ func _en_zona(p: Vector3, tipo: String) -> bool:
 			return p.y < CUELLO
 		"cabeza":
 			return p.y > CORTE_CABEZA - 0.015
+		"nariz":
+			return absf(p.x) < 0.12 and p.y > 1.3 and p.y < 1.62 and p.z > 0.1
 	return false
 
 
@@ -580,6 +593,300 @@ func _depurar(id: String, a: Array, es_pieza: PackedByteArray) -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://depurar"))
 	ResourceSaver.save(m, "user://depurar/" + id + ".res")
+
+
+## Narices: la cara de cada generación queda algo hundida o adelantada respecto a la base; se lleva
+## hacia delante o atrás para que el contorno de la nariz (mejillas, frente, labio) coincida con la base.
+func _cara_sobre_base(v: PackedVector3Array, idx: PackedInt32Array, cen_t: PackedVector3Array, dist: PackedFloat32Array) -> void:
+	var ds: Array[float] = []
+	for tr in cen_t.size():
+		var c := cen_t[tr]
+		if c.z < 0.2 or absf(c.x) > 0.2 or c.y < 1.25 or c.y > 1.65:
+			continue
+		if absf(c.x) < 0.08 and c.y > 1.31 and c.y < 1.52:
+			continue  # la nariz
+		ds.append(dist[tr])
+	ds.sort()
+	var med: float = ds[ds.size() / 2] if ds.size() > 0 else 0.0
+	print("  cara: se mueve ", snappedf(-med, 0.001), " hacia delante")
+	for k in v.size():
+		if v[k].z > 0.0 and v[k].y > 1.15:
+			v[k].z -= med
+	for tr in cen_t.size():
+		var c := (v[idx[tr * 3]] + v[idx[tr * 3 + 1]] + v[idx[tr * 3 + 2]]) / 3.0
+		if c.z > 0.0 and c.y > 1.15:
+			cen_t[tr] = c
+			var q := _cercano(c)
+			dist[tr] = (c - base_v[q]).dot(base_n[q])
+
+
+## Narices: la IA hace la malla muy basta por la cara, así que no se recortan triángulos: se mide cuánto
+## sale la cara del modelo sobre la de la base en una rejilla (PiipNariz), se queda el bulto de la nariz
+## y se hace una malla limpia con ese relieve, que en el Piip se recoloca sobre la cabeza que lleve.
+func _montar_nariz(e: Dictionary, v: PackedVector3Array, idx: PackedInt32Array) -> void:
+	var nx := PiipNariz.NX
+	var ny := PiipNariz.NY
+	var zm := PiipNariz.frente(v, idx)
+	var zb := PiipNariz.frente(base_v, base_i)
+	var h := PackedFloat32Array()
+	h.resize(nx * ny)
+	for c in h.size():
+		h[c] = zm[c] - zb[c] if is_finite(zm[c]) and is_finite(zb[c]) else 0.0
+	h = _suavizar_rejilla(h, NARIZ_SUAVE)
+	h = _sin_fondo(h)
+	# Simétrica (la IA las saca algo torcidas).
+	var sim := h.duplicate()
+	for j in ny:
+		for i in nx:
+			sim[j * nx + i] = (h[j * nx + i] + h[j * nx + nx - 1 - i]) * 0.5
+	h = sim
+	if OS.has_environment("MEDIR"):
+		var im := Image.create(nx, ny, false, Image.FORMAT_RGB8)
+		for c in h.size():
+			var val := clampf(h[c] / 0.08 + 0.5, 0, 1)
+			im.set_pixel(c % nx, ny - 1 - c / nx, Color(val, val, val))
+		im.save_png("user://nariz_" + e.id + ".png")
+	# Pico de la nariz en el centro de la cara y bulto conectado a él.
+	var pico := -1
+	for j in ny:
+		for i in nx:
+			var x := PiipNariz.X0 + i * PiipNariz.PASO
+			var y := PiipNariz.Y0 + j * PiipNariz.PASO
+			if absf(x) < 0.05 and y > 1.3 and y < 1.52 and (pico < 0 or h[j * nx + i] > h[pico]):
+				pico = j * nx + i
+	# Núcleo: lo conectado al pico que sale más de un 40 % de él (en el relieve se ve un borde claro).
+	var umbral := maxf(NARIZ_ALTO, h[pico] * 0.4)
+	var dentro := PackedByteArray()
+	dentro.resize(nx * ny)
+	var pila := [pico]
+	dentro[pico] = 1
+	while not pila.is_empty():
+		var c: int = pila.pop_back()
+		for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var i: int = c % nx + o.x
+			var j: int = c / nx + o.y
+			if i < 0 or j < 0 or i >= nx or j >= ny:
+				continue
+			var d := j * nx + i
+			if not dentro[d] and h[d] > umbral:
+				dentro[d] = 1
+				pila.append(d)
+	# Alrededor del núcleo, el pie de la nariz se funde con la cara en NARIZ_PIE celdas.
+	var lejos := PackedFloat32Array()
+	lejos.resize(nx * ny)
+	for c in lejos.size():
+		lejos[c] = 0.0 if dentro[c] else 99.0
+	for _p in NARIZ_PIE + 1:
+		for j in ny:
+			for i in nx:
+				var c := j * nx + i
+				for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+					if i + o.x < 0 or j + o.y < 0 or i + o.x >= nx or j + o.y >= ny:
+						continue
+					lejos[c] = minf(lejos[c], lejos[(j + o.y) * nx + i + o.x] + (1.414 if o.x != 0 and o.y != 0 else 1.0))
+	var alto := PackedFloat32Array()
+	alto.resize(nx * ny)
+	for c in alto.size():
+		alto[c] = maxf(h[c], 0.0) * (1.0 - smoothstep(0.0, NARIZ_PIE, lejos[c]))
+	alto = _suavizar_rejilla(alto, 2)
+	# Más pequeña y más baja que en el modelo: los ojos del Piip son grandes y van más abajo que los de
+	# la IA, y la nariz tiene que caber entre ojos y boca sin taparlos.
+	var cy := 0.0
+	var peso := 0.0
+	for c in alto.size():
+		cy += (c / nx) * alto[c]
+		peso += alto[c]
+	cy /= maxf(peso, 1e-6)
+	var cx := (nx - 1) * 0.5
+	var nueva := PackedFloat32Array()
+	nueva.resize(alto.size())
+	for j in ny:
+		for i in nx:
+			var fi := cx + (i - cx) / NARIZ_ESCALA
+			var fj := cy + (j + NARIZ_BAJAR - cy) / NARIZ_ESCALA
+			if fi < 0 or fj < 0 or fi > nx - 1.001 or fj > ny - 1.001:
+				continue
+			var i0 := int(fi)
+			var j0 := int(fj)
+			var u := fi - i0
+			var w := fj - j0
+			var a0 := lerpf(alto[j0 * nx + i0], alto[j0 * nx + i0 + 1], u)
+			var a1 := lerpf(alto[(j0 + 1) * nx + i0], alto[(j0 + 1) * nx + i0 + 1], u)
+			nueva[j * nx + i] = lerpf(a0, a1, w) * NARIZ_ALTURA
+	alto = nueva
+	# Malla: celdas con relieve y una vuelta más alrededor (borde a ras de la cara).
+	var usa := PackedByteArray()
+	usa.resize(nx * ny)
+	var caja := Rect2()
+	var primera := true
+	for j in ny:
+		for i in nx:
+			if alto[j * nx + i] < 0.0004:
+				continue
+			for dj in range(-2, 3):
+				for di in range(-2, 3):
+					if i + di >= 0 and j + dj >= 0 and i + di < nx and j + dj < ny:
+						usa[(j + dj) * nx + i + di] = 1
+	var num := PackedInt32Array()
+	num.resize(nx * ny)
+	num.fill(-1)
+	var nv := PackedVector3Array()
+	var nu := PackedVector2Array()
+	var na := PackedFloat32Array()
+	for j in ny:
+		for i in nx:
+			var c := j * nx + i
+			if not usa[c] or not is_finite(zb[c]):
+				continue
+			var p := Vector3(PiipNariz.X0 + i * PiipNariz.PASO, PiipNariz.Y0 + j * PiipNariz.PASO, zb[c] + alto[c] - PiipNariz.HUNDIR)
+			num[c] = nv.size()
+			nv.append(p)
+			nu.append(base_uv[_cercano(Vector3(p.x, p.y, zb[c]))])
+			na.append(alto[c])
+			if primera:
+				caja = Rect2(p.x, p.y, 0, 0)
+				primera = false
+			caja = caja.expand(Vector2(p.x, p.y))
+	var ni := PackedInt32Array()
+	for j in ny - 1:
+		for i in nx - 1:
+			var a := num[j * nx + i]
+			var b := num[j * nx + i + 1]
+			var c := num[(j + 1) * nx + i]
+			var d := num[(j + 1) * nx + i + 1]
+			if a < 0 or b < 0 or c < 0 or d < 0:
+				continue
+			ni.append_array([a, d, b, a, c, d])
+	var maxa := 0.0
+	for x in na:
+		maxa = maxf(maxa, x)
+	print("  nariz: ", ni.size() / 3, " triángulos, de x ", snappedf(caja.position.x, 0.001), " a ", snappedf(caja.end.x, 0.001),
+		", de y ", snappedf(caja.position.y, 0.001), " a ", snappedf(caja.end.y, 0.001), ", sale ", snappedf(maxa, 0.001))
+	var hs := PackedInt32Array()
+	var ws := PackedFloat32Array()
+	hs.resize(nv.size() * 4)
+	ws.resize(nv.size() * 4)
+	for k in nv.size():
+		hs[k * 4] = _hueso_cabeza()
+		ws[k * 4] = 1.0
+	var nn := PiipNariz.normales(nv, ni)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = nv
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_TEX_UV] = nu
+	arr[Mesh.ARRAY_INDEX] = ni
+	arr[Mesh.ARRAY_BONES] = hs
+	arr[Mesh.ARRAY_WEIGHTS] = ws
+	var forma := []
+	forma.resize(Mesh.ARRAY_MAX)
+	var ceros := PackedVector3Array()
+	ceros.resize(nv.size())
+	forma[Mesh.ARRAY_VERTEX] = ceros
+	forma[Mesh.ARRAY_NORMAL] = nn
+	var malla := ArrayMesh.new()
+	malla.add_blend_shape("peso")
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [forma])
+	# Material propio (para miniaturas); en el Piip la nariz usa el del cuerpo, así va del color de la piel.
+	var blanco := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	blanco.fill(Color.WHITE)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://piips/vinilo.gdshader")
+	mat.set_shader_parameter("atlas", ImageTexture.create_from_image(blanco))
+	mat.set_shader_parameter("usar_mascara", true)
+	mat.set_shader_parameter("mascara_piel", ImageTexture.create_from_image(blanco))
+	mat.set_shader_parameter("aplanar", 0.0)
+	malla.surface_set_material(0, mat)
+	malla.set_meta("hueco", "nariz")
+	malla.set_meta("tipo", "nariz")
+	malla.set_meta("nombre", e.nombre)
+	malla.set_meta("alto", na)
+	malla.set_meta("cubre", PackedInt32Array())
+	var res: String = SALIDA + e.id + ".res"
+	ResourceSaver.save(malla, res)
+	catalogo[e.id] = {"tipo": "nariz", "hueco": "nariz", "nombre": e.nombre, "origen": e.archivo,
+		"triangulos": ni.size() / 3, "descripcion": e.get("descripcion", "")}
+
+
+## Quita a la rejilla la diferencia general de forma entre la cara del modelo y la de la base (mejillas,
+## mentón): una superficie de segundo grado ajustada a todo menos al bulto de la nariz.
+func _sin_fondo(h: PackedFloat32Array) -> PackedFloat32Array:
+	var nx := PiipNariz.NX
+	var usa := PackedByteArray()
+	usa.resize(h.size())
+	usa.fill(1)
+	var coef := PackedFloat64Array()
+	coef.resize(6)
+	for vuelta in 4:
+		var m := []
+		for r in 6:
+			var fila := PackedFloat64Array()
+			fila.resize(7)
+			m.append(fila)
+		for c in h.size():
+			if not usa[c]:
+				continue
+			var x := (c % nx) / float(nx) - 0.5
+			var y := (c / nx) / float(PiipNariz.NY) - 0.5
+			var f := [1.0, x, y, x * x, x * y, y * y]
+			for r in 6:
+				for k in 6:
+					m[r][k] += f[r] * f[k]
+				m[r][6] += f[r] * h[c]
+		coef = _resolver(m)
+		for c in h.size():
+			var x := (c % nx) / float(nx) - 0.5
+			var y := (c / nx) / float(PiipNariz.NY) - 0.5
+			var b := coef[0] + coef[1] * x + coef[2] * y + coef[3] * x * x + coef[4] * x * y + coef[5] * y * y
+			usa[c] = 1 if h[c] - b < 0.004 else 0
+	var r := h.duplicate()
+	for c in h.size():
+		var x := (c % nx) / float(nx) - 0.5
+		var y := (c / nx) / float(PiipNariz.NY) - 0.5
+		r[c] = h[c] - (coef[0] + coef[1] * x + coef[2] * y + coef[3] * x * x + coef[4] * x * y + coef[5] * y * y)
+	return r
+
+
+func _resolver(m: Array) -> PackedFloat64Array:
+	var n := m.size()
+	for i in n:
+		var p := i
+		for r in range(i + 1, n):
+			if absf(m[r][i]) > absf(m[p][i]):
+				p = r
+		var t = m[i]
+		m[i] = m[p]
+		m[p] = t
+		if absf(m[i][i]) < 1e-12:
+			continue
+		for r in range(i + 1, n):
+			var f: float = m[r][i] / m[i][i]
+			for k in range(i, n + 1):
+				m[r][k] -= f * m[i][k]
+	var x := PackedFloat64Array()
+	x.resize(n)
+	for i in range(n - 1, -1, -1):
+		var s: float = m[i][n]
+		for k in range(i + 1, n):
+			s -= m[i][k] * x[k]
+		x[i] = s / m[i][i] if absf(m[i][i]) > 1e-12 else 0.0
+	return x
+
+
+func _suavizar_rejilla(r: PackedFloat32Array, pasadas: int) -> PackedFloat32Array:
+	var nx := PiipNariz.NX
+	var ny := PiipNariz.NY
+	for _p in pasadas:
+		var s := r.duplicate()
+		for j in range(1, ny - 1):
+			for i in range(1, nx - 1):
+				var t := 0.0
+				for dj in range(-1, 2):
+					for di in range(-1, 2):
+						t += r[(j + dj) * nx + i + di]
+				s[j * nx + i] = t / 9.0
+		r = s
+	return r
 
 
 ## Distancia de color que pesa más el tono que el brillo (la luz horneada cambia sobre todo el brillo).
