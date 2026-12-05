@@ -105,6 +105,12 @@ uniform float aplanar : hint_range(0.0, 1.0) = 0.7;
 uniform sampler2D mascara_piel : hint_default_black, filter_linear;
 uniform bool usar_mascara = false;
 uniform vec4 color_piel : source_color = vec4(0.91, 0.71, 0.56, 1.0);
+// Color medio de la piel en la textura original (a = 0: sin dato). Con él la piel elegida conserva los
+// degradados de la textura (mejillas más cálidas, sombras suaves) en vez de quedar lisa.
+uniform vec4 ref_piel = vec4(0.0);
+// Metal y rugosidad por píxel (glTF: G = rugosidad, B = metal), de los texturizadores PBR.
+uniform sampler2D mapa_mr : hint_default_white, filter_linear_mipmap;
+uniform bool usar_mr = false;
 uniform float saturacion : hint_range(0.0, 1.5) = 1.0;
 uniform float envolver : hint_range(0.0, 1.0) = 0.3;  // cuánto «da la vuelta» la luz
 uniform float satinado : hint_range(0.0, 1.0) = 0.1; // fuerza del brillo
@@ -140,7 +146,16 @@ void fragment() {
 	}
 	float gris = dot(c, vec3(0.299, 0.587, 0.114));
 	if (usar_mascara) {
-		c = mix(c, color_piel.rgb, texture(mascara_piel, UV).r);
+		vec3 piel = color_piel.rgb;
+		if (ref_piel.a > 0.0) {
+			// La luz de la textura (relativa a su piel media), aplicada al tono elegido.
+			vec3 t = texture(atlas, UV).rgb;
+			float k = dot(t, vec3(0.299, 0.587, 0.114)) / max(dot(ref_piel.rgb, vec3(0.299, 0.587, 0.114)), 0.01);
+			vec3 matiz = t / max(ref_piel.rgb, vec3(0.01));
+			matiz /= max(dot(matiz, vec3(0.333)), 0.01);
+			piel = clamp(color_piel.rgb * clamp(k, 0.6, 1.35) * mix(vec3(1.0), matiz, 0.35), 0.0, 1.0);
+		}
+		c = mix(c, piel, texture(mascara_piel, UV).r);
 		gris = dot(c, vec3(0.299, 0.587, 0.114));
 	}
 	ALBEDO = mix(vec3(gris), c, saturacion);
@@ -150,8 +165,14 @@ void fragment() {
 	}
 #endif
 	NORMAL = normal_tela(NORMAL, VERTEX);
-	ROUGHNESS = 0.8;
-	METALLIC = 0.0;
+	if (usar_mr) {
+		vec3 mr = texture(mapa_mr, UV).rgb;
+		ROUGHNESS = clamp(mr.g, 0.12, 1.0);
+		METALLIC = mr.b;
+	} else {
+		ROUGHNESS = 0.8;
+		METALLIC = 0.0;
+	}
 }
 
 void light() {
@@ -161,8 +182,20 @@ void light() {
 	vec3 luz = LIGHT_COLOR * ATTENUATION / PI;
 	DIFFUSE_LIGHT += luz * mix(color_sombra.rgb * 0.22, vec3(1.0), d);
 	vec3 h = normalize(LIGHT + VIEW);
-	float esp = pow(max(dot(NORMAL, h), 0.0), 12.0);
-	SPECULAR_LIGHT += luz * esp * satinado * especular * PI;
+	if (usar_mr) {
+		// Brillo según la rugosidad de cada punto (GGX) y del color del metal donde lo es.
+		float a = max(ROUGHNESS * ROUGHNESS, 0.02);
+		float a2 = a * a;
+		float ndh = max(dot(NORMAL, h), 0.0);
+		float q = ndh * ndh * (a2 - 1.0) + 1.0;
+		float dist_ggx = a2 / (PI * q * q);
+		vec3 f0 = mix(vec3(0.04), ALBEDO, METALLIC);
+		vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(dot(h, VIEW), 0.0), 5.0);
+		SPECULAR_LIGHT += luz * PI * dist_ggx * f * 0.25 * max(ndl, 0.0);
+	} else {
+		float esp = pow(max(dot(NORMAL, h), 0.0), 12.0);
+		SPECULAR_LIGHT += luz * esp * satinado * especular * PI;
+	}
 	float r = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
 	SPECULAR_LIGHT += luz * r * borde * especular * max(ndl + 0.4, 0.0);
 }

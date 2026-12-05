@@ -49,6 +49,8 @@ var base_h: PackedInt32Array
 var base_w: PackedFloat32Array
 var base_i: PackedInt32Array
 var base_uv: PackedVector2Array
+## Mapa de metal y rugosidad (glTF: G = rugosidad, B = metal) de la pieza que se está montando, o null.
+var mapa_mr: Texture2D
 var base_peso: PackedVector3Array  # desplazamiento de cada vértice de la base con «peso» = 1
 var rejilla := {}
 const CELDA := 0.06
@@ -350,6 +352,9 @@ func _guardar_prenda(pr: Dictionary, p: int, etiqueta: PackedInt32Array, a: Arra
 	mat.set_shader_parameter("atlas", tex)
 	mat.set_shader_parameter("aplanar", 0.0)
 	mat.set_shader_parameter("saturacion", 0.9)
+	if mapa_mr != null:
+		mat.set_shader_parameter("usar_mr", true)
+		mat.set_shader_parameter("mapa_mr", mapa_mr)
 	malla.surface_set_material(0, mat)
 	malla.set_meta("hueco", pr.hueco)
 	malla.set_meta("cubre", cubre)

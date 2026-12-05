@@ -168,6 +168,7 @@ func _montar_plaii() -> void:
 	mi.mesh = mi.mesh.duplicate()
 	_mat_cuerpo = (mi.mesh.surface_get_material(0) as ShaderMaterial).duplicate()
 	mi.mesh.surface_set_material(0, _mat_cuerpo)
+	_mat_cuerpo.set_shader_parameter("ref_piel", ref_piel(_mat_cuerpo))
 	_cuerpo_original = mi.mesh
 	_cuerpo_arrays = mi.mesh.surface_get_arrays(0)
 	if conf.has("color_piel"):
@@ -269,11 +270,50 @@ func poner_prenda(id: String) -> void:
 		var mc: ShaderMaterial = malla.surface_get_material(0).duplicate()
 		mc.set_shader_parameter("color_piel", _mat_cuerpo.get_shader_parameter("color_piel"))
 		mc.set_shader_parameter("saturacion", _mat_cuerpo.get_shader_parameter("saturacion"))
+		mc.set_shader_parameter("ref_piel", ref_piel(mc))
 		mi.material_override = mc
 	_cuerpo.get_parent().add_child(mi)
 	mi.skeleton = NodePath("..")
 	_prendas[hueco] = mi
 	_esconder_tapado()
+
+
+## Color medio de la piel en la textura de un material con máscara de piel (para conservar sus
+## degradados al cambiar el tono). Se guarda por textura: se calcula una vez.
+static var _refs := {}
+static func ref_piel(m: ShaderMaterial) -> Color:
+	var at: Texture2D = m.get_shader_parameter("atlas")
+	if at == null:
+		return Color(0, 0, 0, 0)
+	var clave := at.get_rid()
+	if _refs.has(clave):
+		return _refs[clave]
+	var img := at.get_image()
+	var masc_t: Texture2D = m.get_shader_parameter("mascara_piel")
+	var masc: Image = masc_t.get_image() if masc_t != null else null
+	if img == null:
+		return Color(0, 0, 0, 0)
+	if img.is_compressed():
+		img.decompress()
+	if masc != null and masc.is_compressed():
+		masc.decompress()
+	var suma := Color(0, 0, 0, 0)
+	var n := 0
+	for j in 64:
+		for i in 64:
+			var u := (i + 0.5) / 64.0
+			var v := (j + 0.5) / 64.0
+			if masc != null and masc.get_pixel(int(u * masc.get_width()), int(v * masc.get_height())).r < 0.5:
+				continue
+			var c := img.get_pixel(int(u * img.get_width()), int(v * img.get_height()))
+			# Fuera el fondo del atlas (casi negro o casi blanco).
+			if c.get_luminance() < 0.15 or c.get_luminance() > 0.97:
+				continue
+			suma += c
+			n += 1
+	var r := Color(suma.r / n, suma.g / n, suma.b / n, 1.0) if n > 20 else Color(0, 0, 0, 0)
+	_refs[clave] = r
+	return r
 
 
 ## Cambia la forma de la cabeza (res://piips/piezas/cabeza_*.res; "" = la de la base) y rehace la cara.

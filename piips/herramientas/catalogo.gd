@@ -20,6 +20,7 @@ const DIF_COLOR := 0.16    # distancia de color (RGB 0–1) a partir de la que e
 const CUELLO := 1.13
 const CORTE_CABEZA := 1.09  # las cabezas sustituyen a la de la base desde aquí (bajo la mandíbula)
 var TEX_MAX := int(OS.get_environment("TEX_MAX")) if OS.has_environment("TEX_MAX") else 1024
+const TEX_MR := 512  # el mapa de metal y rugosidad no necesita tanta resolución
 const NARIZ_ALTO := 0.005  # lo que sale de la cara más que esto es nariz
 const NARIZ_BAJAR := 9       # filas (de PiipNariz.PASO) que se baja la nariz respecto al modelo
 const NARIZ_ESCALA := 0.72   # tamaño (ancho y alto) respecto al modelo
@@ -76,6 +77,12 @@ func _montar(ruta: String, e: Dictionary) -> void:
 	var img := mat.albedo_texture.get_image()
 	if img.is_compressed():
 		img.decompress()
+	# Metal y rugosidad (si el modelo los trae, p. ej. los texturizadores PBR de Wan2GP).
+	var img_mr: Image = null
+	if mat.roughness_texture != null and mat.roughness_texture != mat.albedo_texture:
+		img_mr = mat.roughness_texture.get_image()
+		if img_mr.is_compressed():
+			img_mr.decompress()
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var t := Transform3D.IDENTITY
 	var n: Node = src
@@ -228,6 +235,16 @@ func _montar(ruta: String, e: Dictionary) -> void:
 	var ruta_tex: String = SALIDA + "tex/" + e.id + ".res"
 	ResourceSaver.save(tex, ruta_tex)
 	tex = load(ruta_tex)
+	mapa_mr = null
+	if img_mr != null:
+		img_mr.convert(Image.FORMAT_RGB8)
+		img_mr.resize(TEX_MR, TEX_MR, Image.INTERPOLATE_BILINEAR)
+		img_mr.generate_mipmaps()
+		var mr := PortableCompressedTexture2D.new()
+		mr.create_from_image(img_mr, PortableCompressedTexture2D.COMPRESSION_MODE_LOSSY, false, 0.9)
+		var ruta_mr: String = SALIDA + "tex/" + e.id + "_mr.res"
+		ResourceSaver.save(mr, ruta_mr)
+		mapa_mr = load(ruta_mr)
 	# Etiquetas para _guardar_prenda: 0 = la pieza (1 = calzado en los atuendos), -1 resto.
 	var etiqueta := PackedInt32Array()
 	etiqueta.resize(nt)
