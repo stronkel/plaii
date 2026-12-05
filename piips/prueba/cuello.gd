@@ -21,11 +21,23 @@ func _ready() -> void:
 	var e := PiipEstudio.new(Color("#ff00ff"), Color("#ff00ff"), false)
 	add_child(e)
 	var cam := e.camara
-	var lam := Image.create(T.x * VISTAS.size(), T.y * COMBOS.size(), false, Image.FORMAT_RGBA8)
-	for f in COMBOS.size():
+	# Combinaciones a mano: -- cabeza_redondita+pelo_bob nada ...  («nada» = el Piip sin piezas)
+	var combos: Array = COMBOS
+	if OS.get_cmdline_user_args().size() > 0:
+		combos = []
+		for arg in OS.get_cmdline_user_args():
+			var c := {"piezas": []}
+			for id in arg.split("+"):
+				if id.begins_with("cabeza_"):
+					c.cabeza = id
+				elif id != "nada":
+					c.piezas.append(id)
+			combos.append(c)
+	var lam := Image.create(T.x * VISTAS.size(), T.y * combos.size(), false, Image.FORMAT_RGBA8)
+	for f in combos.size():
 		var p := Piip.new()
 		add_child(p)
-		await p.construir(COMBOS[f].merged({"base": "plaii"}))
+		await p.construir((combos[f] as Dictionary).merged({"base": "plaii"}))
 		for i in 3: await get_tree().process_frame
 		for c in VISTAS.size():
 			var centro: Vector3 = VISTAS[c][1]

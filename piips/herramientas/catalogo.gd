@@ -293,9 +293,19 @@ func _montar(ruta: String, e: Dictionary) -> void:
 			print("  esconde ", cubre_o.size(), " triángulos de las orejas")
 		if tipo == "cabeza":
 			# Esconde la cabeza de la base y se pinta toda del color de piel del Piip.
+			# Bien por encima de la mandíbula se esconde siempre; en la zona de la mandíbula y la nuca,
+			# solo lo que la cabeza nueva tapa (por fuera o por dentro). Con un corte recto por altura
+			# quedaba un hueco abierto entre la cabeza nueva y el cuello de la base.
+			var tapa_cab := _tapado_por(malla)
 			var cubre := PackedInt32Array()
 			for bt in base_i.size() / 3:
-				if base_v[base_i[bt * 3]].y > CORTE_CABEZA and base_v[base_i[bt * 3 + 1]].y > CORTE_CABEZA and base_v[base_i[bt * 3 + 2]].y > CORTE_CABEZA:
+				var todos := true
+				for k in 3:
+					var q := base_i[bt * 3 + k]
+					if base_v[q].y < CORTE_CABEZA - 0.03 or (base_v[q].y < CORTE_CABEZA + 0.08 and not tapa_cab[q]):
+						todos = false
+						break
+				if todos:
 					cubre.append(bt)
 			malla.set_meta("cubre", cubre)
 			var blanco := Image.create(4, 4, false, Image.FORMAT_RGB8)
@@ -897,6 +907,46 @@ func _resolver(m: Array) -> PackedFloat64Array:
 			s -= m[i][k] * x[k]
 		x[i] = s / m[i][i] if absf(m[i][i]) > 1e-12 else 0.0
 	return x
+
+
+## Vértices de la base que una malla tapa: un rayo por la normal (hacia fuera, desde algo dentro, o
+## hacia dentro) la encuentra cerca.
+func _tapado_por(malla: ArrayMesh) -> PackedByteArray:
+	var arr := malla.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var rej := {}
+	for t in idx.size() / 3:
+		var c := _celda((v[idx[t * 3]] + v[idx[t * 3 + 1]] + v[idx[t * 3 + 2]]) / 3.0)
+		if not rej.has(c):
+			rej[c] = PackedInt32Array()
+		rej[c].append(t)
+	var r := PackedByteArray()
+	r.resize(base_v.size())
+	for q in base_v.size():
+		if base_v[q].y < CORTE_CABEZA - 0.04 or base_v[q].y > CORTE_CABEZA + 0.1:
+			continue
+		var c := _celda(base_v[q])
+		var hecho := false
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				for dz in range(-1, 2):
+					for t: int in rej.get(c + Vector3i(dx, dy, dz), PackedInt32Array()):
+						var a := v[idx[t * 3]]
+						var b := v[idx[t * 3 + 1]]
+						var d := v[idx[t * 3 + 2]]
+						var h = Geometry3D.ray_intersects_triangle(base_v[q] - base_n[q] * 0.02, base_n[q], a, b, d)
+						if h != null and base_v[q].distance_to(h) < 0.05:
+							hecho = true
+						else:
+							h = Geometry3D.ray_intersects_triangle(base_v[q] + base_n[q] * 0.002, -base_n[q], a, b, d)
+							hecho = h != null and base_v[q].distance_to(h) < 0.04
+						if hecho: break
+					if hecho: break
+				if hecho: break
+			if hecho: break
+		r[q] = 1 if hecho else 0
+	return r
 
 
 func _frente_base_antigua() -> PackedFloat32Array:
