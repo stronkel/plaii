@@ -405,17 +405,18 @@ func _poner_nariz(mi: MeshInstance3D, orig: ArrayMesh) -> void:
 	if _prendas.has("cabeza") and is_instance_valid(_prendas.cabeza):
 		casco = (_prendas.cabeza.get_meta("original") as ArrayMesh).get_meta("tapa_cara", false)
 	mi.visible = not casco
-	var cabeza := ""
+	var cabeza := "base"
 	if _prendas.has("forma_cabeza") and is_instance_valid(_prendas.forma_cabeza):
 		cabeza = _prendas.forma_cabeza.get_meta("id")
-	if cabeza == "":
-		mi.mesh = orig
-		return
 	var clave := String(mi.get_meta("id")) + "@" + cabeza
 	if not _narices.has(clave):
-		var c: ArrayMesh = _prendas.forma_cabeza.get_meta("original")
-		var a := c.surface_get_arrays(0)
-		_narices[clave] = PiipNariz.sobre(orig, a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])
+		# Centrada en la cara dibujada (la malla de la cabeza no está del todo centrada en x = 0).
+		var tris := _tris_cara()
+		var caja := AABB(tris[0], Vector3.ZERO)
+		for v in tris:
+			caja = caja.expand(v)
+		var idx := PackedInt32Array(range(tris.size()))
+		_narices[clave] = PiipNariz.sobre(orig, tris, idx, caja.get_center().x)
 	mi.mesh = _narices[clave]
 
 

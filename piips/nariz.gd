@@ -60,13 +60,14 @@ static func en(r: PackedFloat32Array, x: float, y: float) -> float:
 	return lerpf(lerpf(a, b, u), lerpf(c, d, u), w)
 
 
-## La nariz recolocada sobre otra cara (vértices de la cabeza en reposo).
-static func sobre(nariz: ArrayMesh, cara_v: PackedVector3Array, cara_i: PackedInt32Array) -> ArrayMesh:
+## La nariz recolocada sobre otra cara (vértices de la cabeza en reposo), con su centro en x = centro_x.
+static func sobre(nariz: ArrayMesh, cara_v: PackedVector3Array, cara_i: PackedInt32Array, centro_x := 0.0) -> ArrayMesh:
 	var cara := frente(cara_v, cara_i)
 	var alto: PackedFloat32Array = nariz.get_meta("alto")
 	var a := nariz.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	for k in v.size():
+		v[k].x += centro_x
 		var z := en(cara, v[k].x, v[k].y)
 		if is_finite(z):
 			v[k].z = z + alto[k] - HUNDIR

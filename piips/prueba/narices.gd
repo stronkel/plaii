@@ -30,7 +30,7 @@ func _ready() -> void:
 				var rc := sk.global_transform * sk.get_bone_global_rest(sk.find_bone(p.base.huesos.cabeza))
 				var t := hc * rc.affine_inverse()
 				var centro := t * Vector3(0, 1.4, 0.3)
-				var dir := t.basis * (Vector3(0.5, 0.05, 1) if lado == 0 else Vector3(1, 0.02, 0.05))
+				var dir := t.basis * ((Vector3(0, 0.02, 1) if OS.has_environment("FRENTE") else Vector3(0.5, 0.05, 1)) if lado == 0 else Vector3(1, 0.02, 0.05))
 				cam.position = centro + dir.normalized() * float(OS.get_environment("DIST") if OS.has_environment("DIST") else "1.1")
 				cam.look_at(centro)
 				await RenderingServer.frame_post_draw
