@@ -7,10 +7,19 @@
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
 
+#ifndef _WIN32
+#include <csignal>
+#endif
+
 using namespace godot;
 
 static void iniciar(ModuleInitializationLevel nivel) {
 	if (nivel == MODULE_INITIALIZATION_LEVEL_SCENE) {
+#ifndef _WIN32
+		// Escribir en una conexión que el otro lado ya cerró (Discord, la red de un núcleo…) manda
+		// SIGPIPE, que en Linux cierra el programa entero sin avisar. Se ignora: el envío da error y ya.
+		std::signal(SIGPIPE, SIG_IGN);
+#endif
 		GDREGISTER_CLASS(NucleoLibretro);
 		GDREGISTER_CLASS(ClienteLogros);
 		GDREGISTER_CLASS(DiscordIPC);

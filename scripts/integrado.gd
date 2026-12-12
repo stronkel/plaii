@@ -45,6 +45,9 @@ static func ruta_nucleo(sistema_id: String) -> String:
 static func puede(sistema_id: String) -> bool:
 	if Nucleos3D.NUCLEOS.has(sistema_id) and Nucleos3D.modo_externo(sistema_id):
 		return false
+	# Cualquier consola puede quedar «con su emulador siempre» (a mano o tras un cierre al arrancar).
+	if str(Config.obtener(["interfaz", "modo_3d_sistema", sistema_id], "")) == "externo":
+		return false
 	return activado() and extension_lista() and ruta_nucleo(sistema_id) != ""
 
 

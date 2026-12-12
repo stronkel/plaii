@@ -118,6 +118,7 @@ func _ready() -> void:
 	t_cuenta.autostart = true
 	t_cuenta.timeout.connect(subir_cuenta)
 	add_child(t_cuenta)
+	get_tree().create_timer(2.5).timeout.connect(_revisar_fallo_anterior)
 	steam = Steam.new()
 	add_child(steam)
 	steam.biblioteca_cambiada.connect(func(): _escanear_tiendas())
@@ -1173,8 +1174,10 @@ func _jugar_externo(sistema_id: String, juego: Dictionary, motivo := "") -> void
 func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir: Variant = false) -> void:
 	var j := JuegoIntegrado.new()
 	add_child(j)
+	VigiaFallos.empezar(sistema_id, juego, Integrado.nombre_nucleo(sistema_id))
 	var error := j.iniciar(sistema_id, juego)
 	if error != "":
+		VigiaFallos.terminar()
 		j.queue_free()
 		# Si el núcleo no arranca (p. ej. los experimentales) y hay emulador instalado, se usa ese.
 		if not Lanzador.elegir_comando(sistema_id).is_empty() and Nucleos3D.lista().has(sistema_id):
@@ -1197,10 +1200,28 @@ func _jugar_integrado(sistema_id: String, juego: Dictionary, seguir: Variant = f
 	sistema_activo = sistema_id
 	inicio_partida = Time.get_ticks_msec()
 	discord.jugando(sistema_id, juego)
+	get_tree().create_timer(VigiaFallos.ESTABLE_S).timeout.connect(func():
+		if integrado == j:
+			VigiaFallos.estable())
 	j.terminado.connect(func(_e):
+		VigiaFallos.terminar()
 		integrado = null
 		_descongelar_interfaz()
 		_partida_terminada())
+
+
+## La vez anterior Plaii se cerró al poco de abrir un juego con su núcleo integrado: se avisa y esa
+## consola queda con su emulador instalado (se deshace en Ajustes).
+func _revisar_fallo_anterior() -> void:
+	var d := VigiaFallos.revisar()
+	if d.is_empty():
+		return
+	var consola := str(Config.sistemas.get(str(d.sistema), {}).get("nombre", d.sistema))
+	var texto := "La última vez Plaii se cerró al abrir «%s» (%s) dentro de Plaii. Desde ahora %s se abre con su emulador instalado; se puede volver a lo integrado en Ajustes." % [d.juego, consola, consola]
+	if str(d.get("registro", "")) != "":
+		texto += "\n\nRegistro de ese cierre (para mandarlo): " + str(d.registro)
+	print("[plaii] " + texto)
+	abrir_modal(VentanaAviso.new(self, "Plaii se cerró al abrir un juego", texto, [["Entendido", func(): pass]]))
 
 
 ## Con un núcleo integrado en marcha, la interfaz de debajo (fondo animado, secciones, dock, reloj…)

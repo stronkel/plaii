@@ -41,7 +41,7 @@ bool DiscordIPC::escribir(const void *d, size_t n) {
 #else
 	const char *p = (const char *)d;
 	while (n > 0) {
-		ssize_t r = ::send(sock, p, n, 0);
+		ssize_t r = ::send(sock, p, n, MSG_NOSIGNAL);
 		if (r <= 0) return false;
 		p += r;
 		n -= (size_t)r;
