@@ -273,16 +273,52 @@ static func _guardar_fondo(id: String, t: Texture2D) -> void:
 
 ## Iconos y marcos: reducidos a 512 px (se ven a 340 como mucho): menos memoria y menos tiempo.
 static func _cargar(r: String) -> Texture2D:
-	var img := CargaImagenes.leer(r, 512)
+	var _t := Tirones.t()
+	var _r := __cargar_medido(r)
+	Tirones.fin("leer imagen " + r.get_file(), _t)
+	return _r
+
+
+static func __cargar_medido(r: String) -> Texture2D:
+	var img: Image = null
+	_cerrojo.lock()
+	var previa := _previas.has(r)
+	if previa:
+		img = _previas[r]
+		_previas.erase(r)
+	_cerrojo.unlock()
+	if not previa:
+		img = CargaImagenes.leer(r, 512)
 	return ImageTexture.create_from_image(img) if img else null
 
 
-## Deja leídos los iconos y marcos de todas las consolas, uno por fotograma, para que la Biblioteca
-## no tenga que leerlos de disco al abrirse.
+static var _previas: Dictionary = {}   # ruta → Image ya leída en otro hilo (precargar)
+static var _cerrojo := Mutex.new()
+
+
+## Deja leídos los iconos y marcos de todas las consolas para que la Biblioteca no tenga que
+## leerlos de disco al abrirse. Leer y reducir cada PNG (10–40 ms) se hace en otro hilo; aquí solo
+## se crea la textura, una consola por fotograma.
 static func precargar(arbol: SceneTree) -> void:
 	for id in Config.sistemas:
+		var rutas := [ArteRemoto.ruta("sistemas", id), ArteRemoto.ruta("marcos", id)]
+		var tarea := WorkerThreadPool.add_task(func():
+			for r in rutas:
+				if r == "":
+					continue
+				var img := CargaImagenes.leer(r, 512)
+				_cerrojo.lock()
+				_previas[r] = img
+				_cerrojo.unlock())
+		while not WorkerThreadPool.is_task_completed(tarea):
+			await arbol.process_frame
+		WorkerThreadPool.wait_for_task_completion(tarea)
 		imagen_propia(id)
 		marco(id)
+		_cerrojo.lock()
+		for r in rutas:
+			_previas.erase(r)   # lo que no se usó (había otra elegida a mano) no se queda en memoria
+		_cerrojo.unlock()
 		await arbol.process_frame
 
 
@@ -338,6 +374,12 @@ static func preparar_panel(panel: Control, st: StyleBoxFlat, id: String, lado: f
 ## Emblema a pantalla completa de un control (tarjeta de sistema): degradado, el dibujo grande y
 ## medio transparente a la derecha y la sigla. Si hay imagen propia, solo la imagen.
 static func llenar(dentro: Control, id: String, lado: float, subtitulo := "") -> void:
+	var _t := Tirones.t()
+	_llenar_medido(dentro, id, lado, subtitulo)
+	Tirones.fin("emblema " + id, _t)
+
+
+static func _llenar_medido(dentro: Control, id: String, lado: float, subtitulo := "") -> void:
 	var propia := imagen_propia(id)
 	if propia:
 		var tr := TextureRect.new()

@@ -71,6 +71,12 @@ static func _base_de(sistema_id: String, juego: Dictionary) -> String:
 
 
 func pedir(sistema_id: String, juego: Dictionary, tipo: String = "icon") -> void:
+	var _t := Tirones.t()
+	_pedir_medido(sistema_id, juego, tipo)
+	Tirones.fin("pedir arte " + tipo, _t)
+
+
+func _pedir_medido(sistema_id: String, juego: Dictionary, tipo: String = "icon") -> void:
 	var clave := clave_de(sistema_id, juego, tipo)
 	if _texturas.has(clave):
 		_uso[clave] = Time.get_ticks_msec()

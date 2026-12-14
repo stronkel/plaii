@@ -92,6 +92,7 @@ func _ready() -> void:
 	if OS.get_name() == "Android":
 		OS.request_permissions()
 	Mando.configurar()
+	add_child(Tirones.new())
 	DisplayServer.window_set_min_size(Vector2i(960, 600))
 	aplicar_pantalla()
 	medios = Medios.new()
@@ -118,7 +119,6 @@ func _ready() -> void:
 	t_cuenta.autostart = true
 	t_cuenta.timeout.connect(subir_cuenta)
 	add_child(t_cuenta)
-	get_tree().create_timer(2.5).timeout.connect(_revisar_fallo_anterior)
 	steam = Steam.new()
 	add_child(steam)
 	steam.biblioteca_cambiada.connect(func(): _escanear_tiendas())
@@ -137,22 +137,12 @@ func _ready() -> void:
 	actualizador = Actualizador.new()
 	add_child(actualizador)
 	actualizador.estado.connect(func(t): mostrar_estado(t))
-	_mirar_actualizacion.call_deferred()
-	_arte_a_biblioteca.call_deferred()
-	# Iconos y marcos de consola leídos de antemano, poco a poco (la Biblioteca se abre al momento).
-	get_tree().create_timer(1.5).timeout.connect(func(): Emblemas.precargar(get_tree()))
 	arte_remoto = ArteRemoto.new()
 	add_child(arte_remoto)
 	arte_remoto.cambiado.connect(func():
 		medios.olvidar_sin_caratula()   # lo que no tenía nadie puede estar ahora en el repositorio
 		medios.olvidar_arte()
 		iconos_cambiados())
-	(func():
-		await get_tree().create_timer(5.0).timeout
-		arte_remoto.actualizar()).call_deferred()
-	(func():
-		await get_tree().create_timer(3.0).timeout
-		traer_cuenta()).call_deferred()
 	vigia = VigiaBiblioteca.new()
 	add_child(vigia)
 	vigia.cambiado.connect(func(id):
@@ -195,10 +185,12 @@ func _ready() -> void:
 		add_child(intro)
 		intro.terminada.connect(func():
 			sonidos.actualizar_musica(_jugando())
+			_arranque_en_segundo_plano()
 			_primeros_pasos())
 		intro.iniciar.call_deferred(sonidos)
 	else:
 		sonidos.actualizar_musica()
+		_arranque_en_segundo_plano.call_deferred()
 		if get_tree().current_scene == self:
 			_primeros_pasos.call_deferred()
 	var reloj_bandeja := Timer.new()
@@ -207,10 +199,27 @@ func _ready() -> void:
 	reloj_bandeja.timeout.connect(revisar_bandeja)
 	add_child(reloj_bandeja)
 	get_window().files_dropped.connect(_al_soltar_archivos)
+
+
+## Lo que Plaii hace al arrancar y no hace falta para ver Inicio (tiendas, nube, cuenta, arte,
+## actualizaciones…). Empieza cuando acaba la intro: antes se cruzaba con ella y la trababa.
+func _arranque_en_segundo_plano() -> void:
+	if _arrancado:
+		return
+	_arrancado = true
+	_revisar_fallo_anterior.call_deferred()
+	_mirar_actualizacion.call_deferred()
 	revisar_bandeja.call_deferred()
-	sincronizar_nube.call_deferred()
-	_escanear_tiendas.call_deferred(true)
-	(func(): arte_plataforma.actualizar(Config.ids_con_juegos())).call_deferred()
+	# Iconos y marcos de consola leídos de antemano, poco a poco (la Biblioteca se abre al momento).
+	get_tree().create_timer(0.3).timeout.connect(func(): Emblemas.precargar(get_tree()))
+	get_tree().create_timer(0.6).timeout.connect(_arte_a_biblioteca)
+	get_tree().create_timer(1.0).timeout.connect(func(): _escanear_tiendas(true))
+	get_tree().create_timer(1.5).timeout.connect(sincronizar_nube)
+	get_tree().create_timer(2.0).timeout.connect(traer_cuenta)
+	get_tree().create_timer(2.5).timeout.connect(func(): arte_plataforma.actualizar(Config.ids_con_juegos()))
+	get_tree().create_timer(4.0).timeout.connect(func(): arte_remoto.actualizar())
+
+var _arrancado := false
 
 
 ## Compatibilidad: las secciones crean sus textos con App.etiqueta(); ahora usa el tema.
@@ -416,6 +425,12 @@ func ir_paso(paso: int) -> void:
 
 
 func ir_a(indice: int) -> void:
+	var _t := Tirones.t()
+	_ir_a_medido(indice)
+	Tirones.fin("ir a sección %d" % indice, _t)
+
+
+func _ir_a_medido(indice: int) -> void:
 	indice = clampi(indice, 0, secciones.size() - 1)
 	# Perfil infantil: sin Ajustes, Descargas ni Vídeo y apps.
 	if Infantil.es_actual() and indice in SIN_INFANTIL:
@@ -430,6 +445,7 @@ func ir_a(indice: int) -> void:
 		if sonidos:
 			sonidos.tocar("seccion")
 	actual = indice
+	Tirones.seccion(str(secciones[actual].get_script().resource_path.get_file().get_basename()))
 	secciones[actual].visible = true
 	barra.marcar(DOCK.find(MADRE.get(actual, actual)))
 	if sonidos:

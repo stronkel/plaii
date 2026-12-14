@@ -24,6 +24,13 @@ static var _cerrojo := Mutex.new()
 
 
 static func cargar(sistema_id: String) -> Array:
+	var _t := Tirones.t()
+	var _r := _cargar_medido(sistema_id)
+	Tirones.fin("índice " + sistema_id, _t)
+	return _r
+
+
+static func _cargar_medido(sistema_id: String) -> Array:
 	return _leer(sistema_id).duplicate(true)   # copia: quien la recibe puede cambiarla
 
 

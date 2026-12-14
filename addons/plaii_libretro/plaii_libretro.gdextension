@@ -12,4 +12,4 @@ windows.release.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.wind
 android.release.arm64 = "res://addons/plaii_libretro/bin/libplaii_libretro.android.template_release.arm64.so"
 linux.debug.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.linux.template_debug.x86_64.so"
 windows.debug.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.windows.template_debug.x86_64.dll"
-android.debug.arm64 = "res://addons/plaii_libretro/bin/libplaii_libretro.android.template_debug.arm64.so"
+android.debug.arm64 = "res://addons/plaii_libretro/bin/libplaii_libretro.android.template_release.arm64.so"

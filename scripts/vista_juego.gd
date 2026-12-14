@@ -227,6 +227,12 @@ func _poner_fondo(id: String, real: Dictionary, pedir: bool) -> void:
 ## mueve la fila y cambia el título; el resto (tarjetas, botones, fondo nuevo, disco y red) se pinta
 ## cuando paras.
 func elegido() -> void:
+	var _t := Tirones.t()
+	_elegido_medido()
+	Tirones.fin("paso de juego", _t)
+
+
+func _elegido_medido() -> void:
 	var ahora := Time.get_ticks_msec()
 	var rapido := ahora - _ultimo_paso_ms < PASO_RAPIDO_MS
 	_ultimo_paso_ms = ahora
@@ -275,6 +281,12 @@ func _juego() -> Dictionary:
 
 ## Rehace todo para el juego elegido.
 func pintar() -> void:
+	var _t := Tirones.t()
+	_pintar_medido()
+	Tirones.fin("pintar juego", _t)
+
+
+func _pintar_medido() -> void:
 	_reloj.stop()
 	_fila.modulate.a = 1.0
 	_info.modulate.a = 1.0

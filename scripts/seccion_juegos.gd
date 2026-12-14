@@ -598,6 +598,12 @@ func _salir_barra() -> void:
 # ---------- Nivel 2: juegos ----------
 
 func abrir_sistema(id: String) -> void:
+	var _t := Tirones.t()
+	_abrir_sistema_medido(id)
+	Tirones.fin("abrir consola " + id, _t)
+
+
+func _abrir_sistema_medido(id: String) -> void:
 	if id == "" or not Config.sistemas.has(id):
 		return
 	if en_consolas:
@@ -997,6 +1003,12 @@ func _actualizar_favoritos() -> void:
 
 ## Han cambiado los juegos de la consola abierta (vigilancia de carpetas): se rehace sin perder el sitio.
 func refrescar_juegos() -> void:
+	var _t := Tirones.t()
+	_refrescar_juegos_medido()
+	Tirones.fin("refrescar juegos", _t)
+
+
+func _refrescar_juegos_medido() -> void:
 	var ruta_sel := str(juegos[seleccion].get("ruta", "")) if seleccion < juegos.size() else ""
 	juegos_todos = Indice.cargar(_sistema_actual())
 	juegos = _filtrar(juegos_todos)
@@ -1008,6 +1020,12 @@ func refrescar_juegos() -> void:
 
 ## Vista «juego»: elegir otro juego de la fila.
 func elegir_juego(i: int) -> void:
+	var _t := Tirones.t()
+	_elegir_juego_medido(i)
+	Tirones.fin("elegir juego", _t)
+
+
+func _elegir_juego_medido(i: int) -> void:
 	if i < 0 or i >= juegos.size() or i == seleccion:
 		return
 	seleccion = i
@@ -1082,6 +1100,12 @@ func _escanear_en_hilo(t: Thread, id: String, raiz: String, sistemas: Dictionary
 
 
 func _escaneo_terminado(t: Thread, id: String, resultado: Dictionary) -> void:
+	var _t := Tirones.t()
+	__escaneo_terminado_medido(t, id, resultado)
+	Tirones.fin("escaneo listo " + id, _t)
+
+
+func __escaneo_terminado_medido(t: Thread, id: String, resultado: Dictionary) -> void:
 	t.wait_to_finish()
 	if hilo == t:
 		hilo = null

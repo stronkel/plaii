@@ -75,7 +75,7 @@ jobs:
         run: |
           mkdir -p salida/windows salida/linux
           $GODOT_BIN --headless --path . --import || true
-          $GODOT_BIN --headless --path . --export-debug "Windows" salida/windows/Plaii.exe
+          $GODOT_BIN --headless --path . --export-release "Windows" salida/windows/Plaii.exe
           $GODOT_BIN --headless --path . --export-release "Linux" salida/linux/Plaii.x86_64
           chmod +x salida/linux/Plaii.x86_64
       - name: Núcleos (buildbot de libretro) y textos
