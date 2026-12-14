@@ -51,4 +51,4 @@ joypads/ignore_joypad_on_unfocused_application=false
 ; Número de versión de Plaii (el que sube en cada publicación). No se usa application/config/version
 ; porque Godot lo mete en el AppUserModelID de Windows: si cambiara, el icono anclado en la barra de
 ; tareas dejaría de reconocer a Plaii y saldría un segundo icono.
-version_publica="68"
+version_publica="69"

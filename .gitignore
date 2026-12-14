@@ -15,3 +15,5 @@ android/plaii_pantallas/.gradle/
 android/build/
 addons/plaii_pantallas/bin/*.aar
 *.keystore
+addons/plaii_libretro/godot-cpp
+addons/plaii_libretro/fuente/bin/

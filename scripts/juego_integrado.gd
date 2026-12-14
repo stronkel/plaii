@@ -197,8 +197,8 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 	if problema != "":
 		return problema
 	nucleo.poner_directorios(Integrado.dir_bios(sistema_id), Integrado.dir_guardado(sistema_id))
-	var guardadas = Config.obtener(["nucleos", Integrado.nombre_nucleo(sistema_id)], {})
-	nucleo.poner_opciones_iniciales(guardadas if typeof(guardadas) == TYPE_DICTIONARY else {})
+	# Lo de la consola y, encima, lo que se haya puesto solo para este juego.
+	nucleo.poner_opciones_iniciales(OpcionesEmulador.guardadas(sistema_id, juego))
 	if not nucleo.cargar_nucleo(Integrado.ruta_nucleo(sistema_id)):
 		return nucleo.error()
 	var rom := Integrado.preparar_rom(SinConexion.ruta_para_jugar(sistema_id, juego))
@@ -212,6 +212,7 @@ func iniciar(p_sistema: String, p_juego: Dictionary) -> String:
 		nucleo.descargar()
 		return e
 	pantalla.texture = nucleo.textura()
+	OpcionesEmulador.recordar(Integrado.nombre_nucleo(sistema_id), nucleo.opciones())   # para Ajustes → Emuladores
 	_gpu = nucleo.has_method("textura_gl") and nucleo.render_hw()
 	# Núcleos 3D con imagen compartida: en su propio hilo (Ajustes → Juego → «Núcleo 3D en su hilo»).
 	if _gpu and nucleo.has_method("arrancar_hilo") and str(Config.obtener(["interfaz", "hilo_nucleo"], "si")) == "si":
@@ -1386,8 +1387,12 @@ func _pintar_menu() -> void:
 				"accion": "pantallas_ds", "activo": true, "icono": "juegos"})
 	elif menu_nivel == "opciones":
 		_menu_titulo.text = "Opciones de %s  (◀▶ cambia)" % nucleo.nombre_nucleo()
-		for o in nucleo.opciones():
-			_menu_acciones.append(_accion_opcion(o))
+		_menu_acciones.append({"texto": "Aplicar a: ◀ %s ▶" % ("solo este juego" if _ambito_juego else "toda la consola"),
+			"accion": "ambito", "activo": true, "icono": "juegos"})
+		for p in OpcionesEmulador.PESTANAS:
+			for o in nucleo.opciones():
+				if not OpcionesEmulador.oculta(o) and OpcionesEmulador.pestana(o) == p:
+					_menu_acciones.append(_accion_opcion(o))
 	if menu_nivel == "principal":
 		_cinta_acciones = _menu_acciones.duplicate()
 		_cinta_sel = clampi(menu_sel, 0, _cinta_acciones.size() - 1)
@@ -1603,10 +1608,12 @@ func _opcion_resolucion() -> Dictionary:
 	return {}
 
 
+var _ambito_juego := false   # opciones del emulador en la pausa: para toda la consola o solo este juego
+
+
 func _accion_opcion(o: Dictionary, nombre := "") -> Dictionary:
-	var i_val: int = maxi(Array(o.valores).find(o.actual), 0)
-	var etq: String = o.etiquetas[i_val] if i_val < o.etiquetas.size() else o.actual
-	return {"texto": "%s: ◀ %s ▶" % [nombre if nombre != "" else o.nombre, etq], "accion": "opcion", "opcion": o,
+	var etq := OpcionesEmulador.etiqueta_valor(o, str(o.actual))
+	return {"texto": "%s: ◀ %s ▶" % [nombre if nombre != "" else OpcionesEmulador.nombre(o), etq], "accion": "opcion", "opcion": o,
 		"activo": true, "icono": "galeria" if nombre != "" else "ajustes", "resolucion": nombre != ""}
 
 
@@ -1630,6 +1637,8 @@ func _cambiar_valor(paso: int) -> void:
 		"vsync":
 			Config.poner(["interfaz", "vsync"], VSYNCS[wrapi(VSYNCS.find(vsync()) + paso, 0, VSYNCS.size())])
 			aplicar_vsync()
+		"ambito":
+			_ambito_juego = not _ambito_juego
 		"opcion":
 			var o: Dictionary = a.opcion
 			var vals: Array = Array(o.valores)
@@ -1637,7 +1646,7 @@ func _cambiar_valor(paso: int) -> void:
 				return
 			var nuevo: String = vals[wrapi(vals.find(o.actual) + paso, 0, vals.size())]
 			nucleo.poner_opcion(o.clave, nuevo)
-			Config.poner(["nucleos", Integrado.nombre_nucleo(sistema_id), o.clave], nuevo)
+			OpcionesEmulador.poner(sistema_id, o.clave, nuevo, juego if _ambito_juego else {})
 			if a.get("resolucion", false) or o.clave in CLAVES_RESOLUCION:
 				_avisar("Resolución interna: %s. Si no cambia, «Reiniciar» (el juego se reinicia)." % nuevo)
 	Config.guardar()
@@ -1786,7 +1795,7 @@ func _elegir_item() -> void:
 				menu_nivel = a.accion
 				menu_sel = nucleo.disco_actual() if a.accion == "discos" else 0
 				_pintar_menu()
-			"opcion":
+			"opcion", "ambito":
 				_cambiar_valor(1)
 			"captura":
 				continuar()

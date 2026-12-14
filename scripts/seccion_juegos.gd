@@ -8,8 +8,8 @@ extends Seccion
 
 const SEP := 26
 const ALTO_BARRA := 76
-const VISTAS := ["juego", "carrusel", "cuadricula"]
-const NOMBRES_VISTA := {"juego": "Juego (tarjetas)", "carrusel": "Carrusel (portátil)", "cuadricula": "Cuadrícula (sobremesa)"}
+const VISTAS := ["juego", "columna", "carrusel", "cuadricula"]
+const NOMBRES_VISTA := {"juego": "Juego (tarjetas)", "columna": "Columna", "carrusel": "Carrusel (portátil)", "cuadricula": "Cuadrícula (sobremesa)"}
 const ICONO_BARRA := 52.0
 const ICONO_BARRA_ACTIVO := 64.0
 const FILTROS := ["todos", "favoritos", "jugados", "sin_jugar", "ocultos"]
@@ -306,6 +306,27 @@ func _refiltrar() -> void:
 	_construir_juegos()
 
 
+## Menú rápido: pide el arte que falte (caja, icono, fondo y logo) de los juegos de esta consola o de
+## todas. Va a la cola de descargas de Medios (en segundo plano, con su ritmo). Devuelve cuántos juegos.
+func bajar_arte_que_falta(todas: bool) -> int:
+	var ids: Array = Config.ids_con_juegos() if todas else [_sistema_actual()]
+	var n := 0
+	for id in ids:
+		var lista: Array = juegos_todos if id == _sistema_actual() else Indice.cargar(id)
+		for j in lista:
+			if j.has("miembros"):
+				continue
+			for tipo in ["icon", "hero", "logo"]:
+				app.medios.pedir(id, j, tipo)
+			n += 1
+	return n
+
+
+## «Juego» y «Columna» son la misma vista (VistaJuego), con la fila en horizontal o en vertical.
+func _vista_juego() -> bool:
+	return vista() in ["juego", "columna"]
+
+
 func vista() -> String:
 	var v: String = str(Config.obtener(["interfaz", "vista_juegos"], "juego"))
 	return v if v in VISTAS else "juego"   # «lista» (columna XMB) de antes → «juego»
@@ -356,7 +377,7 @@ func ayuda() -> Array:
 		return [["B", "Inicio"], ["◀▶", "Consola"], ["▲", "Filtro"], ["Y", "Buscar"], ["Start", "Icono y marco"], ["A", "Entrar"]]
 	if en_barra:
 		return [["◀▶", "Consola"], ["A", "Entrar"], ["▼", "Juegos"]]
-	if vista() == "juego" and not juegos.is_empty():
+	if _vista_juego() and not juegos.is_empty():
 		return vista_juego.ayuda()
 	var sistema := ["▲", "Consolas"]
 	if _es_saga(seleccion) and not en_barra:
@@ -389,7 +410,7 @@ func entrada(event: InputEvent) -> bool:
 			app.abrir_modal(MenuConsola.new(app, selector.elegido()))
 			return true
 		return false   # B: Inicio
-	if vista() == "juego" and not en_barra and not juegos.is_empty():
+	if _vista_juego() and not en_barra and not juegos.is_empty():
 		if event.is_action_pressed("ui_cancel") and vista_juego.zona != "fila":
 			vista_juego.zona = "fila"
 			vista_juego._marcar()
@@ -468,8 +489,9 @@ func mover(d: Vector2i) -> void:
 			_pedir_visibles()
 		return
 	_sistema_al_dia()
-	if vista() == "juego":
-		if d.y < 0 and (vista_juego.zona == "fila" or juegos.is_empty()):
+	if _vista_juego():
+		var a_la_tira: bool = (vista_juego.zona == "fila" and (not vista_juego.columna or seleccion == 0)) or juegos.is_empty()
+		if d.y < 0 and a_la_tira:
 			_entrar_barra()
 		elif not juegos.is_empty():
 			vista_juego.mover(d)
@@ -573,7 +595,7 @@ func _ir_a_sistema(i: int) -> void:
 
 func _entrar_barra() -> void:
 	en_barra = true
-	if vista() == "juego":
+	if _vista_juego():
 		vista_juego.zona = "fuera"
 		vista_juego._marcar()
 		vista_juego.pintar()
@@ -585,7 +607,7 @@ func _entrar_barra() -> void:
 
 func _salir_barra() -> void:
 	en_barra = false
-	if vista() == "juego":
+	if _vista_juego():
 		vista_juego.zona = "fila"
 		vista_juego._marcar()
 		vista_juego.pintar()
@@ -643,7 +665,7 @@ func _construir_juegos() -> void:
 	tarjetas = []
 	clave_a_indice.clear()
 	_mosaico_de.clear()
-	var es_juego := vista() == "juego"
+	var es_juego := _vista_juego()
 	var es_lista := vista() == "carrusel"
 	lista.horizontal = true
 	lista.visible = es_lista
@@ -669,6 +691,7 @@ func _construir_juegos() -> void:
 				_mosaico_de[Medios.clave_de(id, juegos[i].miembros[k])] = [i, k]
 	# Solo se crean las tarjetas de cerca de la selección (lista) o de las filas a la vista (cuadrícula).
 	if es_juego:
+		vista_juego.columna = vista() == "columna"
 		vista_juego.zona = "fuera" if en_barra else "fila"
 		vista_juego.pintar()
 	elif es_lista:
@@ -951,7 +974,7 @@ func _asegurar_visible(i: int) -> void:
 
 ## Pide solo las imágenes a la vista (filas visibles o vecinas en la lista).
 func _pedir_visibles() -> void:
-	if tarjetas.is_empty() or not is_visible_in_tree() or vista() == "juego":
+	if tarjetas.is_empty() or not is_visible_in_tree() or _vista_juego():
 		return
 	var indices: Array = []
 	if vista() != "cuadricula":
@@ -986,7 +1009,7 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 	if seleccion < juegos.size() and clave == Medios.clave_de(_sistema_actual(), juegos[seleccion], "cover"):
 		info_caja_img.texture = tex
 		info_caja.visible = vista() == "carrusel"
-	if vista() == "juego" and vista_juego.visible:
+	if _vista_juego() and vista_juego.visible:
 		vista_juego.al_caratula(clave, tex)
 
 
@@ -997,7 +1020,7 @@ func _actualizar_favoritos() -> void:
 			_tarjeta(i).poner_favorito(not _es_saga(i) and Favoritos.es_favorito(id, juegos[i].ruta))
 	if vista() == "carrusel":
 		_info_juego()
-	elif vista() == "juego" and vista_juego.visible:
+	elif _vista_juego() and vista_juego.visible:
 		vista_juego.pintar()
 
 
@@ -1052,7 +1075,7 @@ func _cambiar_sistema(paso: int) -> void:
 	# Pasando consolas deprisa: solo se mueve la tira y se pone su fondo; la consola (juegos, NAS,
 	# Steam…) se abre cuando paras.
 	_construir_barra()
-	if vista() == "juego":
+	if _vista_juego():
 		vista_juego.pasando_consolas(_sistema_actual())
 	_reloj_sistema.start()
 

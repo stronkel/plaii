@@ -28,6 +28,7 @@ const APARTADOS := [
 	["pantalla", "Pantalla y tema", "galeria", "Tema, colores, fondo, vistas, intro"],
 	["sonido", "Música y sonidos", "play", "Paquete de música, Mi música, volumen"],
 	["juego", "Juego y núcleos", "mando", "Mandos, núcleos descargables, imagen, rebobinar"],
+	["opciones_emu", "Opciones de los emuladores", "sis_mando_moderno", "Vídeo, sonido, controles y rendimiento de cada emulador, con su explicación"],
 	["emuladores", "Emuladores y streaming", "disco", "Emuladores instalados, Moonlight, Chiaki"],
 	["diagnostico", "Diagnóstico", "ajustes", "Versión, gráficos, núcleos y BIOS; guardar informe"],
 ]
@@ -62,6 +63,11 @@ var _mandos: SeccionMandos     # Mandos y jugadores, dentro de Ajustes (no en ot
 var _sel_lat := 1              # 0 = Mandos; 1.. = APARTADOS
 var _items_lat: Array = []     # [{panel, icono, etiqueta}]
 var _descripcion: Label
+var _derecha: VBoxContainer
+var _muestra_tarjeta: PanelContainer
+var _muestra: Muestra
+var _desc_titulo: Label
+var _chips: HFlowContainer
 
 
 func _init(p_app: Node) -> void:
@@ -71,11 +77,16 @@ func _init(p_app: Node) -> void:
 	fila.add_theme_constant_override("separation", 28)
 	add_child(fila)
 
-	# Lateral
+	# Lateral: apartados con iconos en una tarjeta (LB/RB salta de uno a otro).
+	var tarjeta_lat := PanelContainer.new()
+	var st_lat := Tema.caja(Tema.SUPERFICIE, 24, 10)
+	st_lat.set_content_margin_all(10)
+	tarjeta_lat.add_theme_stylebox_override("panel", st_lat)
+	tarjeta_lat.custom_minimum_size.x = 300
+	fila.add_child(tarjeta_lat)
 	var lat := VBoxContainer.new()
-	lat.custom_minimum_size.x = 290
-	lat.add_theme_constant_override("separation", 4)
-	fila.add_child(lat)
+	lat.add_theme_constant_override("separation", 2)
+	tarjeta_lat.add_child(lat)
 	var opciones_lat: Array = [LATERAL_MANDOS] + APARTADOS
 	for k in opciones_lat.size():
 		var a: Array = opciones_lat[k]
@@ -118,10 +129,38 @@ func _init(p_app: Node) -> void:
 	_lista.size_flags_horizontal = SIZE_EXPAND_FILL
 	_lista.add_theme_constant_override("separation", 6)
 	relleno.add_child(_lista)
+	# Derecha: cómo queda y qué hace la opción elegida, con todos sus valores.
+	_derecha = VBoxContainer.new()
+	_derecha.custom_minimum_size.x = 330
+	_derecha.add_theme_constant_override("separation", 10)
+	fila.add_child(_derecha)
+	_muestra_tarjeta = PanelContainer.new()
+	var st_m := Tema.caja(Tema.SUPERFICIE, 22, 10)
+	st_m.set_content_margin_all(16)
+	_muestra_tarjeta.add_theme_stylebox_override("panel", st_m)
+	_derecha.add_child(_muestra_tarjeta)
+	_muestra = Muestra.new()
+	_muestra.custom_minimum_size = Vector2(290, 130)
+	_muestra_tarjeta.add_child(_muestra)
+	var tarjeta_d := PanelContainer.new()
+	var st_d := Tema.caja(Tema.SUPERFICIE, 22, 10)
+	st_d.set_content_margin_all(18)
+	tarjeta_d.add_theme_stylebox_override("panel", st_d)
+	_derecha.add_child(tarjeta_d)
+	var cd := VBoxContainer.new()
+	cd.add_theme_constant_override("separation", 8)
+	tarjeta_d.add_child(cd)
+	_desc_titulo = Tema.etiqueta(17, Tema.TEXTO, true)
+	_desc_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cd.add_child(_desc_titulo)
 	_descripcion = Tema.etiqueta(15, Tema.TEXTO_SUAVE)
 	_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_descripcion.custom_minimum_size = Vector2(200, 40)
-	columna.add_child(_descripcion)
+	_descripcion.custom_minimum_size = Vector2(290, 0)
+	cd.add_child(_descripcion)
+	_chips = HFlowContainer.new()
+	_chips.add_theme_constant_override("h_separation", 6)
+	_chips.add_theme_constant_override("v_separation", 6)
+	cd.add_child(_chips)
 	if OS.has_environment("PLAII_AJUSTES_PLANOS"):
 		zona = "filas"
 
@@ -151,7 +190,11 @@ func ayuda() -> Array:
 				return [b, ["Y", "Borrar"], ["X", "Pegar"], ["A", "Elegir…"]]
 			return [b, ["Y", "Borrar"], ["X", "Pegar"], ["A", "Escribir"]]
 		"opciones":
-			return [b, ["A", "Cambiar"] if _binaria(def) else ["◀ ▶", "Cambiar"]]
+			var p: Array = [b, ["LB/RB", "Apartado"]]
+			if def.has("por_defecto"):
+				p.append(["X", "Restablecer"])
+			p.append(["A", "Cambiar"] if _binaria(def) else ["◀ ▶", "Cambiar"])
+			return p
 		_:
 			return [b, ["A", "Abrir"]]
 
@@ -429,6 +472,9 @@ func _construir() -> void:
 	elif ap == "diagnostico":
 		grupos.append(["", [{"tipo": "accion", "etiqueta": "Abrir diagnóstico",
 			"accion": "diagnostico", "pista": _opcion_lat(_sel_lat)[3]}]])
+	elif ap == "opciones_emu":
+		grupos.append(["", [{"tipo": "accion", "etiqueta": "Abrir las opciones de los emuladores",
+			"accion": "opciones_emu", "pista": _opcion_lat(_sel_lat)[3]}]])
 	else:
 		var orden: Array = GRUPOS.get(ap, [])
 		var por_grupo := {}
@@ -562,7 +608,31 @@ func _pintar(i: int) -> void:
 			f.opcion.visible = true
 
 
-## Texto de ayuda de la fila elegida (abajo).
+func _pintar_derecha() -> void:
+	_derecha.visible = apartado != "mandos"
+	_muestra_tarjeta.visible = apartado == "pantalla"
+	_muestra.queue_redraw()
+	for c in _chips.get_children():
+		c.queue_free()
+	if zona == "lateral" or filas.is_empty():
+		_desc_titulo.text = str(_opcion_lat(_sel_lat)[1])
+		return
+	var def: Dictionary = filas[seleccion].def
+	_desc_titulo.text = str(filas[seleccion].etiqueta.text)
+	if def.tipo == "opciones":
+		var actual := _leer(def)
+		for v in def.get("opciones", []):
+			var chip := PanelContainer.new()
+			var a := str(v) == actual
+			chip.add_theme_stylebox_override("panel", Tema.pildora(Tema.ACENTO if a else Tema.SUPERFICIE_2, 10, 4))
+			var l := Tema.etiqueta(13, Color.WHITE if a else Tema.TEXTO, true)
+			var nombre: String = str(def.get("nombres", {}).get(v, v))
+			l.text = (nombre if nombre != "" else "Sin preferencia").get_slice(" (", 0).get_slice(":", 0)
+			chip.add_child(l)
+			_chips.add_child(chip)
+
+
+## Texto de ayuda de la fila elegida (a la derecha).
 func _texto_descripcion() -> String:
 	if zona == "lateral":
 		return str(_opcion_lat(_sel_lat)[3])
@@ -641,6 +711,7 @@ func _marcar() -> void:
 		it.etiqueta.add_theme_color_override("font_color", col)
 		it.icono.modulate = Tema.ACENTO if activo else Tema.TEXTO_SUAVE
 	_descripcion.text = _texto_descripcion()
+	_pintar_derecha()
 	_asegurar_visible.call_deferred()
 	app.actualizar_ayuda()
 
@@ -713,6 +784,9 @@ func _entrar() -> void:
 	if id == "diagnostico":
 		app.abrir_modal(VentanaDiagnostico.new(app))
 		return
+	if id == "opciones_emu":
+		app.abrir_modal(VentanaOpcionesEmulador.new(app))
+		return
 	if filas.is_empty():
 		return
 	zona = "filas"
@@ -725,7 +799,27 @@ func _volver() -> void:
 	_marcar()
 
 
+## Dentro de un apartado, LB/RB pasan al apartado de al lado (en la columna, LB/RB siguen
+## cambiando de sección de Plaii).
+func usa_lb_rb() -> bool:
+	return zona == "filas" and not editando and not OS.has_environment("PLAII_AJUSTES_PLANOS") and apartado != "mandos"
+
+
 func entrada(event: InputEvent) -> bool:
+	if usa_lb_rb() and (event.is_action_pressed("seccion_anterior") or event.is_action_pressed("seccion_siguiente")):
+		var paso := -1 if event.is_action_pressed("seccion_anterior") else 1
+		var n := clampi(_sel_lat + paso, 1, _items_lat.size() - 1)   # 0 = Mandos (su propia página)
+		if n != _sel_lat:
+			_sel_lat = n
+			seleccion = 0
+			_construir()
+			if _opcion_lat(n)[0] in ["diagnostico", "opciones_emu"] or filas.is_empty():
+				zona = "lateral"
+			else:
+				zona = "filas"
+			_marcar()
+			app.sonidos.tocar("mover")
+		return true
 	if zona == "lateral":
 		if event.is_action_pressed("ui_accept"):
 			_entrar()
@@ -750,6 +844,10 @@ func entrada(event: InputEvent) -> bool:
 				mover(Vector2i(1, 0))
 			"accion":
 				_ejecutar(def.accion)
+		return true
+	if def.tipo == "opciones" and event.is_action_pressed("accion_x") and def.has("por_defecto"):
+		_guardar_valor(def, str(def.por_defecto))
+		_marcar()
 		return true
 	if def.tipo == "texto" and event.is_action_pressed("accion_x"):
 		var pegado := DisplayServer.clipboard_get().strip_edges()
@@ -785,7 +883,7 @@ func _on_lateral_pulsado(k: int) -> void:
 		zona = "lateral"
 		_construir()
 		var id: String = _opcion_lat(k)[0]
-		if id == "diagnostico":
+		if id in ["diagnostico", "opciones_emu"]:
 			_entrar()
 	else:
 		_entrar()
@@ -894,6 +992,9 @@ func _guardar_valor(def: Dictionary, valor: String) -> void:
 func _ejecutar(accion: String) -> void:
 	if accion == "diagnostico":
 		app.abrir_modal(VentanaDiagnostico.new(app))
+		return
+	if accion == "opciones_emu":
+		app.abrir_modal(VentanaOpcionesEmulador.new(app))
 		return
 	match accion:
 		"crear_biblioteca":
@@ -1045,3 +1146,30 @@ class Interruptor extends Control:
 		draw_style_box(sb, r)
 		var x := lerpf(15.0, r.size.x - 15.0, _t)
 		draw_circle(Vector2(x, 15), 12.0, Color.WHITE, true, -1.0, true)
+
+
+## «Así queda»: una muestra con los colores y el tema de ahora (se repinta al cambiar).
+class Muestra extends Control:
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, Tema.FONDO)
+		for x in range(8, int(size.x), 16):
+			for y in range(8, int(size.y), 16):
+				draw_circle(Vector2(x, y), 1.2, Tema.PUNTOS)
+		var lado := size.y - 30
+		var cajas := [Rect2(Vector2(size.x / 2 - lado - 8, 15), Vector2(lado, lado)), Rect2(Vector2(size.x / 2 + 8, 15), Vector2(lado, lado))]
+		var colores := [Tema.ACENTO, Tema.ACENTO_2]
+		for i in 2:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = colores[i]
+			sb.set_corner_radius_all(int(lado * 0.12))
+			if i == 0:
+				sb.border_color = Tema.SUPERFICIE
+				sb.set_border_width_all(4)
+				var halo := StyleBoxFlat.new()
+				halo.bg_color = Color(0, 0, 0, 0)
+				halo.border_color = Tema.ACENTO
+				halo.set_border_width_all(3)
+				halo.set_corner_radius_all(int(lado * 0.12) + 6)
+				draw_style_box(halo, cajas[i].grow(6))
+			draw_style_box(sb, cajas[i])

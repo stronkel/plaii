@@ -840,7 +840,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var s: Seccion = secciones[actual]
 	if s.ocupado():
 		return
-	if event.is_action_pressed("seccion_anterior"):
+	if (event.is_action_pressed("seccion_anterior") or event.is_action_pressed("seccion_siguiente")) \
+			and s.has_method("usa_lb_rb") and s.usa_lb_rb():
+		s.entrada(event)   # p. ej. en Ajustes, LB/RB pasan de apartado
+	elif event.is_action_pressed("seccion_anterior"):
 		ir_paso(-1)
 	elif event.is_action_pressed("seccion_siguiente"):
 		ir_paso(1)

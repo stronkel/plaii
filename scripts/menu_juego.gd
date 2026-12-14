@@ -59,6 +59,9 @@ func _construir() -> void:
 	for f in filas:
 		f.panel.queue_free()
 	filas.clear()
+	for c in _cabeceras:
+		c.queue_free()
+	_cabeceras.clear()
 	if _es_juego():
 		var especial: String = Config.sistemas.get(sistema_id, {}).get("especial", "")
 		_fila("jugar", "Instalar" if juego.get("instalado", true) == false else "Jugar", "play")
@@ -85,8 +88,31 @@ func _construir() -> void:
 		_fila("abrir", "Abrir la saga «%s»" % juego.get("saga", ""), "juegos")
 	if seccion.has_method("filtro"):   # desde Inicio no hay filtro
 		_fila("filtro", "Mostrar: ◀ %s ▶" % SeccionJuegos.nombre_filtro(seccion.filtro()), "lista")
+		# Menú rápido: lo de esta consola, a un botón (antes repartido por Ajustes y la ficha).
+		_cabecera("ESTA CONSOLA · " + str(Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)).to_upper())
+		_fila("vista", "Vista: ◀ %s ▶" % SeccionJuegos.NOMBRES_VISTA[seccion.vista()], "juegos")
+		_fila("arte_consola", "Bajar el arte que falta de esta consola", "descargas")
+		_fila("arte_todas", "Bajar el arte que falta de todas", "descargas")
+		_fila("reescanear", "Volver a buscar juegos", "volver")
+		_fila("buscar", "Buscar en la biblioteca", "lista")
+		if Integrado.nombre_nucleo(sistema_id) != "" and Integrado.ruta_nucleo(sistema_id) != "":
+			_fila("opciones_emu", "Opciones del emulador de esta consola", "ajustes")
 	sel = clampi(sel, 0, filas.size() - 1)
 	_pintar()
+
+
+var _cabeceras: Array = []
+
+
+func _cabecera(texto: String) -> void:
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_top", 10)
+	m.add_theme_constant_override("margin_left", 8)
+	var l := Tema.etiqueta(12, Tema.TEXTO_SUAVE, true)
+	l.text = texto
+	m.add_child(l)
+	_caja.add_child(m)
+	_cabeceras.append(m)
 
 
 func _tarjeta_inicio() -> Dictionary:
@@ -189,6 +215,25 @@ func _hacer(id: String) -> void:
 		"bios":
 			cerrar()
 			app.abrir_modal(VentanaBios.new(app, sistema_id))
+		"vista":
+			_vista(1)
+		"arte_consola", "arte_todas":
+			var n: int = seccion.bajar_arte_que_falta(id == "arte_todas")
+			app.mostrar_estado("Buscando el arte que falta de %d juegos (en segundo plano; Descargas enseña cómo va)." % n)
+			cerrar()
+		"reescanear":
+			cerrar()
+			seccion._reescanear()
+			app.mostrar_estado("Buscando juegos en %s…" % str(Config.sistemas.get(sistema_id, {}).get("nombre", sistema_id)))
+		"buscar":
+			cerrar()
+			app.abrir_busqueda()
+		"opciones_emu":
+			cerrar()
+			var v := VentanaOpcionesEmulador.new(app)
+			v.sel_consola = maxi(v.consolas.find(sistema_id), 0)
+			v._cargar_consola()
+			app.abrir_modal(v)
 
 
 static func _renombrar(t: String, p_app: Node, p_seccion: Node, s: String, j: Dictionary) -> void:
@@ -204,6 +249,15 @@ static func _renombrar(t: String, p_app: Node, p_seccion: Node, s: String, j: Di
 	if p_app.secciones[p_app.INICIO].has_method("refrescar"):
 		p_app.secciones[p_app.INICIO].refrescar()
 	p_app.mostrar_estado("Ahora se llama «%s»; buscando su carátula…" % con_nombre.nombre)
+
+
+func _vista(paso: int) -> void:
+	var lista: Array = SeccionJuegos.VISTAS
+	var nueva: String = lista[wrapi(lista.find(seccion.vista()) + paso, 0, lista.size())]
+	Config.poner(["interfaz", "vista_juegos"], nueva)
+	Config.guardar()
+	seccion._construir_juegos()
+	_construir()
 
 
 func _filtro(paso: int) -> void:
@@ -238,7 +292,7 @@ func cerrar() -> void:
 # ---------- Interfaz de ventana para App ----------
 
 func titulo() -> String:
-	return "Opciones del juego"
+	return "Menú rápido" if seccion.has_method("filtro") else "Opciones del juego"
 
 
 func ayuda() -> Array:
@@ -255,6 +309,8 @@ func mover(d: Vector2i) -> void:
 		_pintar()
 	elif d.x != 0 and filas[sel].id == "filtro":
 		_filtro(d.x)
+	elif d.x != 0 and filas[sel].id == "vista":
+		_vista(d.x)
 
 
 func rueda(paso: int) -> void:

@@ -131,15 +131,17 @@ private:
 	retro_disk_control_ext_callback disco{};
 	bool hay_disco = false;
 	struct Opcion {
-		std::string descripcion, info, por_defecto, actual;
+		std::string descripcion, info, por_defecto, actual, categoria;
 		std::vector<std::pair<std::string, std::string>> valores;   // valor, etiqueta
 	};
+	std::map<std::string, std::string> categorias_nucleo;   // clave → nombre (opciones v2)
+	void registrar_categorias(const retro_core_option_v2_category *cats);
 	std::map<std::string, Opcion> opciones_nucleo;
 	std::vector<std::string> orden_opciones;
 	std::map<std::string, std::string> iniciales;   // valores guardados por Plaii
 	bool opciones_cambiadas = false;
 	void registrar_opcion(const char *clave, const char *desc, const char *info, const char *def,
-			const retro_core_option_value *valores);
+			const retro_core_option_value *valores, const char *categoria = nullptr);
 	int mapa_version = 0;
 	Ref<Image> img;
 	Ref<ImageTexture> tex;

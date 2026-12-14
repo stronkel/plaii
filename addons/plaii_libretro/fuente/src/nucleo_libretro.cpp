@@ -519,6 +519,7 @@ void NucleoLibretro::descargar() {
 	hay_disco = false;
 	opciones_nucleo.clear();
 	orden_opciones.clear();
+	categorias_nucleo.clear();
 	datos_rom.clear();
 	audio.clear();
 }
@@ -544,11 +545,12 @@ String NucleoLibretro::mapa_info() const {
 // ---------- Opciones del núcleo ----------
 
 void NucleoLibretro::registrar_opcion(const char *clave, const char *desc, const char *info, const char *def,
-		const retro_core_option_value *valores) {
+		const retro_core_option_value *valores, const char *categoria) {
 	if (!clave) return;
 	Opcion o;
 	o.descripcion = desc ? desc : clave;
 	o.info = info ? info : "";
+	o.categoria = categoria ? categoria : "";
 	for (auto *v = valores; v && v->value; v++)
 		o.valores.push_back({v->value, v->label ? v->label : v->value});
 	o.por_defecto = def ? def : (o.valores.empty() ? "" : o.valores[0].first);
@@ -556,6 +558,11 @@ void NucleoLibretro::registrar_opcion(const char *clave, const char *desc, const
 	o.actual = ini != iniciales.end() ? ini->second : o.por_defecto;
 	if (opciones_nucleo.find(clave) == opciones_nucleo.end()) orden_opciones.push_back(clave);
 	opciones_nucleo[clave] = o;
+}
+
+void NucleoLibretro::registrar_categorias(const retro_core_option_v2_category *cats) {
+	for (auto *k = cats; k && k->key; k++)
+		categorias_nucleo[k->key] = k->desc ? k->desc : k->key;
 }
 
 void NucleoLibretro::poner_opciones_iniciales(const Dictionary &valores) {
@@ -575,6 +582,9 @@ Array NucleoLibretro::opciones() const {
 		d["info"] = String::utf8(o.info.c_str());
 		d["actual"] = String::utf8(o.actual.c_str());
 		d["por_defecto"] = String::utf8(o.por_defecto.c_str());
+		d["categoria"] = String::utf8(o.categoria.c_str());
+		auto cat = categorias_nucleo.find(o.categoria);
+		d["nombre_categoria"] = cat != categorias_nucleo.end() ? String::utf8(cat->second.c_str()) : String();
 		Array vals, etqs;
 		for (auto &v : o.valores) {
 			vals.append(String::utf8(v.first.c_str()));
@@ -756,16 +766,22 @@ bool NucleoLibretro::cb_entorno(unsigned cmd, void *data) {
 					n->registrar_opcion(o->key, o->desc, o->info, o->default_value, o->values);
 			return true;
 		case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:
-			if (n && data)
+			if (n && data) {
+				n->registrar_categorias(((const retro_core_options_v2 *)data)->categories);
 				for (auto *o = ((const retro_core_options_v2 *)data)->definitions; o && o->key; o++)
-					n->registrar_opcion(o->key, o->desc, o->info, o->default_value, o->values);
+					n->registrar_opcion(o->key, o->desc_categorized ? o->desc_categorized : o->desc,
+						o->info_categorized ? o->info_categorized : o->info, o->default_value, o->values, o->category_key);
+			}
 			return true;
 		case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:
 			if (n && data) {
 				auto *intl = (const retro_core_options_v2_intl *)data;
-				if (intl->us)
+				if (intl->us) {
+					n->registrar_categorias(intl->us->categories);
 					for (auto *o = intl->us->definitions; o && o->key; o++)
-						n->registrar_opcion(o->key, o->desc, o->info, o->default_value, o->values);
+						n->registrar_opcion(o->key, o->desc_categorized ? o->desc_categorized : o->desc,
+							o->info_categorized ? o->info_categorized : o->info, o->default_value, o->values, o->category_key);
+				}
 			}
 			return true;
 		case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY:

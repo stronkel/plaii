@@ -7,6 +7,9 @@ extends Control
 
 const TAM_FILA := 112.0
 const TAM_ELEGIDO := 150.0
+const TAM_COLUMNA := 260.0          # vista en columna: la carátula elegida, más grande
+
+var columna := false                # vista en columna: carátulas en vertical a la izquierda
 const TARJETAS := ["trofeos", "capturas", "partidas", "datos"]
 
 var app: Node
@@ -31,6 +34,7 @@ var _claves_fondo: Dictionary = {}   # claves de imagen que puede usar el fondo 
 var _fichas: Dictionary = {}      # clave de su icono → Tarjeta de la fila (se reutilizan al moverse)
 var _lado_fichas := -1.0
 var _sistema_fichas := ""
+var _columna_fichas := false
 var _reloj: Timer                 # el detalle (tarjetas, botones…) espera a que pares de pasar juegos
 var _ultimo_paso_ms := -100000
 const PASO_RAPIDO_MS := 260       # pasos más seguidos que esto = botón dejado pulsado o pasada rápida
@@ -151,6 +155,11 @@ func _colocar() -> void:
 	m.set_shader_parameter("fundido", 150.0 / pantalla.y)
 	# El velo de la izquierda cubre el bloque de texto (unos 1000 px), sea cual sea el ancho.
 	m.set_shader_parameter("izquierda", clampf(1050.0 / pantalla.x, 0.3, 0.95))
+	if columna:
+		_colocar_columna(m, g, pantalla)
+		return
+	_tarjetas.visible = true
+	_fila.clip_contents = false
 	var alto_t := clampf(size.y * 0.3, 128.0, 196.0)
 	var y_t := size.y - alto_t - 14
 	var ancho := size.x - 80
@@ -184,6 +193,25 @@ func _colocar() -> void:
 	_info.position = Vector2(40, arriba)
 	_info.size = Vector2(760, maxf(y_t - 14 - arriba, 10.0))
 	(_fondo.material as ShaderMaterial).set_shader_parameter("abajo", clampf((g.y + y_t - 120.0) / pantalla.y, 0.3, 0.9))
+
+
+## Vista en columna: la carátula elegida grande a la izquierda (en vertical, la anterior encima y la
+## siguiente debajo), el título y los botones en el centro y el fondo del juego entero.
+func _colocar_columna(m: ShaderMaterial, g: Vector2, pantalla: Vector2) -> void:
+	_tarjetas.visible = false
+	# La columna no se sale por arriba (ahí están la tira de consolas y la barra de Plaii).
+	_fila.position = Vector2.ZERO
+	_fila.size = size
+	_fila.clip_contents = true
+	if zona == "tarjetas":
+		zona = "botones"
+	_lado = clampf(size.y * 0.46, 120.0, TAM_COLUMNA)
+	_titulo.max_lines_visible = 2
+	var alto_info := _info.get_combined_minimum_size().y
+	var x := 40.0 + _lado + 70.0
+	_info.position = Vector2(x, maxf((size.y - alto_info) * 0.5, 10.0))
+	_info.size = Vector2(minf(760.0, size.x - x - 40.0), alto_info)
+	m.set_shader_parameter("abajo", 0.97)
 
 
 ## Fondo de la consola (leído en otro hilo la primera vez): se pone cuando llega si sigues en la tira.
@@ -370,19 +398,21 @@ func _boton(accion: String, texto: String, principal: bool) -> void:
 
 func _pintar_fila() -> void:
 	var id: String = seccion._sistema_actual()
-	if _lado_fichas != _lado or _sistema_fichas != id:
+	if _lado_fichas != _lado or _sistema_fichas != id or _columna_fichas != columna:
 		for c in _fila.get_children():
 			_fila.remove_child(c)
 			c.queue_free()
 		_fichas.clear()
 		_lado_fichas = _lado
 		_sistema_fichas = id
+		_columna_fichas = columna
 	var sel: int = seccion.seleccion
-	var desde := maxi(sel - 1, 0)
+	var desde := maxi(sel - (3 if columna else 1), 0)
 	var escala := TAM_FILA / TAM_ELEGIDO
 	var x := 40.0
 	var vivas := {}
-	for i in range(desde, mini(seccion.juegos.size(), desde + 10)):
+	var en_columna: Array = []   # [Tarjeta, lado] para colocarlas en vertical al final
+	for i in range(desde, mini(seccion.juegos.size(), desde + (9 if columna else 10))):
 		var g: Dictionary = seccion.juegos[i]
 		var real: Dictionary = g.miembros[0] if g.has("saga") else g
 		var clave := Medios.clave_de(id, real)
@@ -417,11 +447,31 @@ func _pintar_fila() -> void:
 		vivas[clave] = true
 		t.set_meta("indice", i)
 		var elegido := i == sel
-		var lado := _lado if elegido else _lado * escala
-		t.scale = Vector2.ONE * (1.0 if elegido else escala)
-		t.position = Vector2(x, 14 + (_lado - lado))
+		var esc := escala if not columna else 0.52
+		var lado := _lado if elegido else _lado * esc
+		t.scale = Vector2.ONE * (1.0 if elegido else esc)
 		t.modulate = Color(1, 1, 1, 1.0 if elegido else 0.82)
+		if columna:
+			en_columna.append([t, lado, i])
+			continue
+		t.position = Vector2(x, 14 + (_lado - lado))
 		x += lado + 14
+	if columna:
+		# La elegida centrada en vertical; las de antes encima y las de después debajo.
+		var y_sel := (size.y - _lado) * 0.5
+		var arriba := y_sel
+		var abajo := y_sel + _lado + 16
+		for k in range(en_columna.size() - 1, -1, -1):
+			var e: Array = en_columna[k]
+			if e[2] < sel:
+				arriba -= e[1] + 16
+				e[0].position = Vector2(40 + (_lado - e[1]) * 0.5, arriba)
+		for e in en_columna:
+			if e[2] == sel:
+				e[0].position = Vector2(40, y_sel)
+			elif e[2] > sel:
+				e[0].position = Vector2(40 + (_lado - e[1]) * 0.5, abajo)
+				abajo += e[1] + 16
 	for clave in _fichas.keys():
 		if not vivas.has(clave):
 			var t: Tarjeta = _fichas[clave]
@@ -660,6 +710,9 @@ func _marcar_fila() -> void:
 
 
 func mover(d: Vector2i) -> void:
+	if columna:
+		_mover_columna(d)
+		return
 	match zona:
 		"fila":
 			if d.x != 0:
@@ -687,6 +740,32 @@ func mover(d: Vector2i) -> void:
 			elif d.y < 0:
 				zona = "botones"
 				_marcar()
+
+
+## En columna: ▲▼ pasan de juego y ▶ va a los botones (◀ vuelve a la columna).
+func _mover_columna(d: Vector2i) -> void:
+	match zona:
+		"fila":
+			if d.y != 0:
+				seccion.elegir_juego(clampi(seccion.seleccion + d.y, 0, seccion.juegos.size() - 1))
+			elif d.x > 0:
+				_al_dia()
+				if _acciones_botones.is_empty():
+					return
+				zona = "botones"
+				boton = 0
+				_marcar()
+		"botones":
+			if d.x < 0 and boton == 0:
+				zona = "fila"
+				_marcar()
+			elif d.x != 0:
+				boton = clampi(boton + d.x, 0, _acciones_botones.size() - 1)
+				_marcar()
+			elif d.y != 0:
+				zona = "fila"
+				_marcar()
+				seccion.elegir_juego(clampi(seccion.seleccion + d.y, 0, seccion.juegos.size() - 1))
 
 
 ## A: según la zona. Devuelve true si lo ha hecho la vista.
@@ -730,4 +809,6 @@ func ayuda() -> Array:
 		a = "Abrir saga"
 	if zona == "fuera":
 		return [["◀▶", "Consola"], ["▼", "Juegos"]]
-	return [["B", "Consolas" if zona == "fila" else "Atrás"], ["LT/RT", "Consola"], ["▼", "Más"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Opciones"], ["A", a]]
+	if columna:
+		return [["B", "Consolas" if zona == "fila" else "Atrás"], ["LT/RT", "Consola"], ["▶", "Botones"] if zona == "fila" else ["◀", "Juegos"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Menú"], ["A", a]]
+	return [["B", "Consolas" if zona == "fila" else "Atrás"], ["LT/RT", "Consola"], ["▼", "Más"], ["X", "Favorito"], ["View", "Vista"], ["Start", "Menú"], ["A", a]]
