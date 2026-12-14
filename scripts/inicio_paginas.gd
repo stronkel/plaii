@@ -3,7 +3,8 @@ extends RefCounted
 ## Las páginas de Inicio que hace cada perfil (la primera, automática, no se guarda): una rejilla de
 ## 6 × 3 huecos con tarjetas de varios tamaños. Se guarda en el perfil (viaja con su nube).
 ## Tarjeta: {tipo, x, y, w, h, ...} con tipo juego {sistema, ruta, nombre}, consola {sistema},
-## app {app}, streaming {id}, media, plaza.
+## app {app}, streaming {id}, media, plaza, musica, carpeta {id, nombre, juegos: [{sistema, ruta, nombre}],
+## arte: "mosaico" | "juego" (con arte_juego = índice) | "imagen" (con arte_ruta)}.
 
 const COLUMNAS := 6
 const FILAS := 3
@@ -35,6 +36,7 @@ static func clave(t: Dictionary) -> String:
 		"consola": return "consola|%s" % t.get("sistema", "")
 		"app": return "app|%s" % str(t.get("app", {}).get("url", t.get("app", {}).get("nombre", "")))
 		"streaming": return "streaming|%s" % t.get("id", "")
+		"carpeta": return "carpeta|%s" % t.get("id", "")
 	return str(t.get("tipo", ""))
 
 
@@ -76,7 +78,7 @@ static func anclar(t: Dictionary) -> int:
 	if esta(t):
 		return 0
 	var paginas := cargar()
-	var tam := Vector2i(2, 2) if str(t.get("tipo", "")) == "juego" else Vector2i(1, 1)
+	var tam := Vector2i(2, 2) if str(t.get("tipo", "")) in ["juego", "carpeta"] else Vector2i(1, 1)
 	for i in paginas.size():
 		for tm in [tam, Vector2i(1, 1)]:
 			var h := hueco(paginas[i], tm.x, tm.y)
@@ -102,3 +104,51 @@ static func _poner(pagina: Dictionary, t: Dictionary, pos: Vector2i, tam: Vector
 	if not pagina.has("tarjetas"):
 		pagina.tarjetas = []
 	pagina.tarjetas.append(c)
+
+
+# ---------- Carpetas ----------
+
+## Todas las carpetas de todas las páginas: [{pagina, i, tarjeta}].
+static func carpetas() -> Array:
+	var res: Array = []
+	var paginas := cargar()
+	for pi in paginas.size():
+		var ts: Array = paginas[pi].get("tarjetas", [])
+		for i in ts.size():
+			if str(ts[i].get("tipo", "")) == "carpeta":
+				res.append({"pagina": pi, "i": i, "tarjeta": ts[i]})
+	return res
+
+
+static func juego_de(sistema: String, juego: Dictionary) -> Dictionary:
+	return {"sistema": sistema, "ruta": str(juego.get("ruta", "")), "nombre": str(juego.get("nombre", ""))}
+
+
+static func en_carpeta(t: Dictionary, sistema: String, ruta: String) -> bool:
+	for j in t.get("juegos", []):
+		if str(j.sistema) == sistema and str(j.ruta) == ruta:
+			return true
+	return false
+
+
+## Nueva carpeta con esos juegos, en el primer hueco 2×2 (o 1×1). Devuelve su id o "".
+static func nueva_carpeta(nombre: String, juegos: Array) -> String:
+	var id := "c%d" % Time.get_unix_time_from_system()
+	if anclar({"tipo": "carpeta", "id": id, "nombre": nombre, "juegos": juegos.duplicate(true), "arte": "mosaico"}) == 0:
+		return ""
+	return id
+
+
+## Mete un juego en una carpeta (si no estaba). Devuelve false si no existe la carpeta.
+static func anadir_a_carpeta(id: String, j: Dictionary) -> bool:
+	var paginas := cargar()
+	for p in paginas:
+		for t in p.get("tarjetas", []):
+			if str(t.get("tipo", "")) == "carpeta" and str(t.get("id", "")) == id:
+				if not en_carpeta(t, str(j.sistema), str(j.ruta)):
+					if not t.has("juegos"):
+						t.juegos = []
+					t.juegos.append(j)
+					guardar(paginas)
+				return true
+	return false

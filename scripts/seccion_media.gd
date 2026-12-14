@@ -54,6 +54,8 @@ func ayuda() -> Array:
 	if sel < _items.size() and _items[sel].tipo == "app":
 		r.append(["X", "Quitar"])
 		r.append(["Y", "Anclar a Inicio"])
+	elif sel < _items.size() and _items[sel].tipo == "musica":
+		r.append(["Y", "Anclar a Inicio"])
 	r.append(["Start", "Añadir web"])
 	r.append(["A", "Abrir"])
 	return r
@@ -69,6 +71,7 @@ func refrescar() -> void:
 	var disco: Dictionary = app.lector.disco if app.lector else {}
 	if not disco.is_empty():
 		_items.append({"tipo": "disco", "disco": disco})
+	_items.append({"tipo": "musica"})
 	if str(Config.obtener(["rutas", "jellyfin"], "")) == "":
 		_items.append({"tipo": "jellyfin"})
 	for a in AppsMedia.lista():
@@ -111,6 +114,10 @@ func _tarjeta(it: Dictionary) -> PanelContainer:
 			icono = "disco"
 			texto = str(it.disco.etiqueta)
 			sub = LectorDiscos.nombre_tipo(it.disco.tipo) + ("  ·  A: jugar" if LectorDiscos.es_juego(it.disco) else "  ·  A: reproducir")
+		"musica":
+			icono = "app_musica"
+			texto = "Música"
+			sub = "Tus discos de fondo" if not app.sonidos.reproduciendo() else "Sonando: " + str(app.sonidos.cola_info.get("nombre", ""))
 		"jellyfin":
 			icono = "app_servidor"
 			texto = "Jellyfin"
@@ -158,6 +165,7 @@ func _tarjeta(it: Dictionary) -> PanelContainer:
 	match it.tipo:
 		"app": color = AppsMedia.color(str(it.app.id))
 		"jellyfin": color = Color("#6a4fb3")
+		"musica": color = Color("#d9583b")
 		"anadir": color = Tema.TEXTO_SUAVE
 	p.set_meta("color", color)
 	return p
@@ -206,6 +214,10 @@ func entrada(event: InputEvent) -> bool:
 	if event.is_action_pressed("filtro"):
 		_anadir()
 		return true
+	if event.is_action_pressed("accion_y") and sel < _items.size() and _items[sel].tipo == "musica":
+		var nm := InicioPaginas.anclar({"tipo": "musica"})
+		app.mostrar_estado(("Música anclada en la página %d de Inicio." % (nm + 1)) if nm > 0 else "Ya estaba en Inicio (o no queda sitio).")
+		return true
 	if event.is_action_pressed("accion_y") and sel < _items.size() and _items[sel].tipo == "app":
 		var n := InicioPaginas.anclar({"tipo": "app", "app": _items[sel].app})
 		app.mostrar_estado(("Anclada en la página %d de Inicio." % (n + 1)) if n > 0 else "Ya estaba en Inicio (o no queda sitio).")
@@ -222,6 +234,8 @@ func _abrir() -> void:
 			app.abrir_disco(it.disco)
 		"app":
 			app.abrir_app_media(it.app)
+		"musica":
+			app.abrir_musica()
 		"jellyfin":
 			app.escribir("Dirección de Jellyfin (p. ej. http://192.168.1.20:8096)", "http://").aceptado.connect(func(t: String):
 				var u := t.strip_edges()

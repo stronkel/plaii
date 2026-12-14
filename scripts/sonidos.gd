@@ -9,6 +9,7 @@ extends Node
 ## Ajustes: interfaz.sonidos, interfaz.musica, interfaz.volumen (dispositivo); paquete y lista (perfil).
 
 signal cancion(titulo: String)   # Mi música: empieza una canción (la App enseña el cartel)
+signal reproductor_cambio        # Música: empieza otra pista, pausa, para… (mini reproductor y pantalla)
 
 const EFECTOS := ["mover", "aceptar", "atras", "seccion", "error", "logro", "intro"]
 const VOLUMEN_EFECTOS_DB := -6.0
@@ -28,7 +29,7 @@ const PAQUETES := {
 	"pianola": {"nombre": "Pianola (piano que nunca se repite)", "tipo": "ambiente", "efectos": "_cristal"},
 	"personal": {"nombre": "Mi música", "tipo": "personal", "efectos": ""},
 }
-const EXT_MUSICA := ["ogg", "mp3", "wav"]
+const EXT_MUSICA := ["ogg", "mp3", "wav", "flac"]
 
 const VOLUMEN_CLIP_DB := -8.0
 const ATENUACION_CLIP_DB := -16.0
@@ -46,6 +47,15 @@ var _ultimo_mover := 0
 var ambiente: Pianola
 var _lista_personal: Array = []       # rutas por sonar
 var _firma_personal := ""             # para no rehacer la lista si no ha cambiado
+
+# Reproductor de «Música»: un disco o una lista que suena en lugar de la música de ambiente.
+var cola: Array = []                  # rutas de las pistas
+var cola_i := -1                      # la que suena
+var cola_info: Dictionary = {}        # {nombre, artista, portada} del disco o la lista
+var pausado := false
+var cargando := false
+var _jugando := false
+var _carga_id := 0
 
 
 func _ready() -> void:
@@ -197,6 +207,8 @@ func _db() -> float:
 # ---------- Qué suena ----------
 
 func _sonar() -> void:
+	if reproduciendo():
+		return
 	var paq: Dictionary = PAQUETES[paquete()]
 	if paq.tipo == "ambiente":
 		_parar_temas()
@@ -303,10 +315,31 @@ static func cargar_archivo(ruta: String) -> AudioStream:
 			return AudioStreamMP3.load_from_file(ruta)
 		"wav":
 			return AudioStreamWAV.load_from_file(ruta)
+		"flac":
+			return cargar_flac(ruta)
 	return null
 
 
+## FLAC: lo decodifica la extensión de Plaii (Godot no lo lee) a PCM de 16 bits.
+static func cargar_flac(ruta: String) -> AudioStream:
+	if not ClassDB.class_exists("DecodificadorFlac"):
+		return null
+	var d: Dictionary = ClassDB.class_call_static("DecodificadorFlac", "decodificar", ruta)
+	if d.is_empty():
+		return null
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.stereo = int(d.canales) == 2
+	w.mix_rate = int(d.frecuencia)
+	w.data = d.datos
+	return w
+
+
 func _al_acabar() -> void:
+	if reproduciendo():
+		if not pausado and not cargando and not _musica.playing:
+			_pasar(1, true)
+		return
 	# Solo «Mi música» acaba (las pistas van en bucle): pasa a la siguiente.
 	if _quiere and PAQUETES[paquete()].tipo == "personal":
 		_siguiente_personal()
@@ -314,6 +347,10 @@ func _al_acabar() -> void:
 
 ## Arranca o para la música según Ajustes (y nunca mientras se juega). También tras cambiar de paquete.
 func actualizar_musica(jugando := false) -> void:
+	_jugando = jugando
+	if reproduciendo():
+		_aplicar_al_jugar()
+		return
 	_quiere = activado("musica") and not jugando and _volumen() > 0.0
 	if _quiere:
 		_firma_personal = "" if PAQUETES[paquete()].tipo != "personal" else _firma_personal
@@ -321,3 +358,139 @@ func actualizar_musica(jugando := false) -> void:
 	else:
 		_parar_temas()
 		ambiente.parar(0.4)
+
+
+# ---------- Reproductor de «Música» ----------
+
+static func ajuste_musica(clave: String, defecto: String) -> String:
+	return str(Config.obtener(["musica", clave], defecto))
+
+
+func reproduciendo() -> bool:
+	return not cola.is_empty() and cola_i >= 0
+
+
+## Pone a sonar `pistas` desde la `inicio` (barajadas si el orden es aleatorio), en lugar del ambiente.
+func reproducir(pistas: Array, inicio := 0, info := {}) -> void:
+	if pistas.is_empty():
+		return
+	cola = pistas.duplicate()
+	cola_info = info
+	if ajuste_musica("orden", "disco") == "aleatorio":
+		var primera = cola[clampi(inicio, 0, cola.size() - 1)]
+		cola.shuffle()
+		cola.erase(primera)
+		cola.push_front(primera)
+		inicio = 0
+	ambiente.parar(0.4)
+	pausado = false
+	_ir_a(clampi(inicio, 0, cola.size() - 1))
+
+
+func siguiente() -> void:
+	_pasar(1, false)
+
+
+func anterior() -> void:
+	# Como en cualquier reproductor: pasados 3 s, ⏮ vuelve al principio de la misma.
+	if _musica.playing and _musica.get_playback_position() > 3.0:
+		_musica.seek(0.0)
+		return
+	_pasar(-1, false)
+
+
+func _pasar(paso: int, solo: bool) -> void:
+	if not reproduciendo():
+		return
+	var n := cola_i + paso
+	if n >= cola.size() or n < 0:
+		if solo and ajuste_musica("al_acabar", "ambiente") == "ambiente":
+			parar()
+			return
+		n = wrapi(n, 0, cola.size())
+	_ir_a(n)
+
+
+func alternar_pausa() -> void:
+	if not reproduciendo():
+		return
+	pausado = not pausado
+	_musica.stream_paused = pausado
+	reproductor_cambio.emit()
+
+
+## Para el reproductor y vuelve la música de ambiente.
+func parar() -> void:
+	cola = []
+	cola_i = -1
+	cola_info = {}
+	pausado = false
+	_carga_id += 1
+	cargando = false
+	_parar_temas()
+	_tema = ""
+	reproductor_cambio.emit()
+	if _quiere:
+		_firma_personal = ""
+		_sonar()
+
+
+func _ir_a(i: int) -> void:
+	cola_i = i
+	cargando = true
+	_carga_id += 1
+	var id := _carga_id
+	var ruta: String = cola[i]
+	reproductor_cambio.emit()
+	# Se carga en otro hilo: un FLAC del NAS tarda (y no debe trabar la interfaz).
+	var res := {}
+	var tarea := WorkerThreadPool.add_task(func(): res["s"] = cargar_archivo(ruta))
+	while not WorkerThreadPool.is_task_completed(tarea):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(tarea)
+	if id != _carga_id:
+		return   # mientras cargaba se pidió otra
+	cargando = false
+	var st: AudioStream = res.get("s")
+	if st == null:
+		push_warning("Música: no se pudo abrir " + ruta)
+		_pasar(1, true)
+		return
+	if st is AudioStreamMP3:
+		(st as AudioStreamMP3).loop = false
+	elif st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = false
+	elif st is AudioStreamWAV:
+		(st as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_DISABLED
+	_posiciones.erase(ruta)
+	_tema = ""
+	_poner(st, ruta)
+	_musica.stream_paused = pausado
+	_aplicar_al_jugar()
+	cancion.emit(EtiquetasAudio.titulo(ruta))
+	reproductor_cambio.emit()
+
+
+## Al jugar: pausa (por defecto), sigue bajito o sigue igual.
+func _aplicar_al_jugar() -> void:
+	if not reproduciendo():
+		return
+	var modo := ajuste_musica("al_jugar", "pausa")
+	if _jugando and modo == "pausa":
+		_musica.stream_paused = true
+	else:
+		_musica.stream_paused = pausado
+	var db := _db() + (-14.0 if _jugando and modo == "bajito" else 0.0)
+	if _musica.playing:
+		create_tween().tween_property(_musica, "volume_db", db, 0.5)
+
+
+## {pos, dur} de la pista que suena (segundos).
+func progreso() -> Dictionary:
+	if not reproduciendo() or _musica.stream == null:
+		return {"pos": 0.0, "dur": 0.0}
+	return {"pos": _musica.get_playback_position(), "dur": _musica.stream.get_length()}
+
+
+func pista_actual() -> String:
+	return str(cola[cola_i]) if reproduciendo() else ""

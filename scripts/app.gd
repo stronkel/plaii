@@ -41,6 +41,10 @@ var ficha: Ficha
 var barra: BarraSecciones
 var titulo: Label
 var reloj: Label
+var mini_musica: PanelContainer
+var _mini_portada: TextureRect
+var _mini_texto: Label
+var _mini_portada_ruta := ""
 var cartel_cancion: PanelContainer
 var _cartel_texto: Label
 var _tween_cartel: Tween
@@ -273,6 +277,29 @@ func _construir_ui() -> void:
 	caja_titulo.add_child(titulo)
 	arriba.add_child(caja_titulo)
 
+	# Mini reproductor de «Música» (solo cuando suena algo): portada, disco y pista, y ⏸/▶.
+	mini_musica = PanelContainer.new()
+	mini_musica.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 8, 6))
+	mini_musica.visible = false
+	var fila_mini := HBoxContainer.new()
+	fila_mini.add_theme_constant_override("separation", 10)
+	mini_musica.add_child(fila_mini)
+	var mini_portada_caja := PanelContainer.new()
+	mini_portada_caja.custom_minimum_size = Vector2(38, 38)
+	mini_portada_caja.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	mini_portada_caja.add_theme_stylebox_override("panel", Tema.caja(Tema.ACENTO, 19, 0))
+	_mini_portada = TextureRect.new()
+	_mini_portada.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mini_portada.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	mini_portada_caja.add_child(_mini_portada)
+	fila_mini.add_child(mini_portada_caja)
+	_mini_texto = Tema.etiqueta(15, Tema.TEXTO, true)
+	_mini_texto.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_mini_texto.custom_minimum_size.x = 150
+	fila_mini.add_child(_mini_texto)
+	Tema.clicable(mini_musica, abrir_musica)
+	arriba.add_child(mini_musica)
+
 	var caja_reloj := PanelContainer.new()
 	caja_reloj.add_theme_stylebox_override("panel", Tema.pildora(Tema.SUPERFICIE, 20, 10))
 	var fila_reloj := HBoxContainer.new()
@@ -342,6 +369,7 @@ func _construir_ui() -> void:
 	cartel_cancion.z_index = 19
 	add_child(cartel_cancion)
 	sonidos.cancion.connect(_mostrar_cancion)
+	sonidos.reproductor_cambio.connect(_pintar_mini_musica)
 
 	ficha = Ficha.new(self)
 	add_child(ficha)
@@ -1108,6 +1136,33 @@ func tapado(m: Control) -> bool:
 func cerrar_modal(m: Control) -> void:
 	modales.erase(m)
 	actualizar_ayuda()
+
+
+## «Música» (Media → Música, tarjeta de Inicio, mini reproductor de arriba).
+func abrir_musica() -> void:
+	for m in modales:
+		if m is VentanaMusica:
+			return
+	abrir_modal(VentanaMusica.new(self))
+
+
+func _pintar_mini_musica() -> void:
+	if mini_musica == null:
+		return
+	mini_musica.visible = sonidos.reproduciendo()
+	if not mini_musica.visible:
+		return
+	var info: Dictionary = sonidos.cola_info
+	_mini_texto.text = "%s · %d/%d %s" % [str(info.get("nombre", "Música")), sonidos.cola_i + 1, sonidos.cola.size(), "▶" if sonidos.pausado else "⏸"]
+	var por := str(info.get("portada", ""))
+	if por != _mini_portada_ruta:
+		_mini_portada_ruta = por
+		_mini_portada.texture = null
+		if por != "":
+			var im := Image.load_from_file(por)
+			if im and not im.is_empty():
+				im.resize(76, 76, Image.INTERPOLATE_BILINEAR)
+				_mini_portada.texture = ImageTexture.create_from_image(im)
 
 
 ## Abre el selector de carpetas (o de archivos) y llama a `al_elegir(ruta)` si se elige algo.

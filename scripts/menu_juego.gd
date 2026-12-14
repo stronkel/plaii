@@ -12,6 +12,7 @@ var juego: Dictionary         # puede ser {} (lista vacía) o una carpeta de sag
 var filas: Array = []         # [{id, texto, panel, etiqueta}]
 var sel := 0
 var _caja: VBoxContainer
+var _modo_carpetas := false   # lista de carpetas de Inicio para meter el juego
 
 
 func _init(p_app: Node, p_seccion: Node, p_sistema: String, p_juego: Dictionary) -> void:
@@ -62,6 +63,17 @@ func _construir() -> void:
 	for c in _cabeceras:
 		c.queue_free()
 	_cabeceras.clear()
+	if _modo_carpetas:
+		_cabecera("AÑADIR A UNA CARPETA DE INICIO")
+		for c in InicioPaginas.carpetas():
+			var t: Dictionary = c.tarjeta
+			var ya := InicioPaginas.en_carpeta(t, sistema_id, str(juego.get("ruta", "")))
+			_fila("carpeta:" + str(t.get("id", "")), "%s (%d)%s" % [str(t.get("nombre", "Carpeta")), t.get("juegos", []).size(), " · ya está" if ya else ""], "juegos")
+		_fila("carpeta_nueva", "Carpeta nueva…", "inicio")
+		_fila("carpeta_volver", "Volver", "volver")
+		sel = clampi(sel, 0, filas.size() - 1)
+		_pintar()
+		return
 	if _es_juego():
 		var especial: String = Config.sistemas.get(sistema_id, {}).get("especial", "")
 		_fila("jugar", "Instalar" if juego.get("instalado", true) == false else "Jugar", "play")
@@ -71,6 +83,7 @@ func _construir() -> void:
 		_fila("favorito", "Quitar de favoritos" if Favoritos.es_favorito(sistema_id, juego.ruta) else "Añadir a favoritos", "estrella")
 		_fila("pendiente", "Quitar de «Jugar a continuación»" if Pendientes.esta(sistema_id, juego.ruta) else "Añadir a «Jugar a continuación»", "reloj")
 		_fila("anclar", "Ya está en Inicio" if InicioPaginas.esta(_tarjeta_inicio()) else "Anclar a Inicio", "inicio")
+		_fila("carpeta", "Añadir a una carpeta de Inicio…", "juegos")
 		_fila("nombre", "Cambiar nombre…", "lista")
 		_fila("caratula", "Elegir otra carátula…", "galeria")
 		if especial in ["", "windows"]:
@@ -97,6 +110,12 @@ func _construir() -> void:
 		_fila("buscar", "Buscar en la biblioteca", "lista")
 		if Integrado.nombre_nucleo(sistema_id) != "" and Integrado.ruta_nucleo(sistema_id) != "":
 			_fila("opciones_emu", "Opciones del emulador de esta consola", "ajustes")
+	if app.sonidos.reproduciendo():
+		_cabecera("MÚSICA · " + str(app.sonidos.cola_info.get("nombre", "")).to_upper())
+		_fila("mus_pausa", "Seguir" if app.sonidos.pausado else "Pausa", "play")
+		_fila("mus_siguiente", "Siguiente canción", "play")
+		_fila("mus_anterior", "Canción anterior", "volver")
+		_fila("mus_abrir", "Abrir Música", "app_musica")
 	sel = clampi(sel, 0, filas.size() - 1)
 	_pintar()
 
@@ -154,6 +173,20 @@ func _pintar() -> void:
 
 
 func _hacer(id: String) -> void:
+	if id.begins_with("carpeta"):
+		_hacer_carpeta(id)
+		return
+	if id.begins_with("mus_"):
+		match id:
+			"mus_pausa": app.sonidos.alternar_pausa()
+			"mus_siguiente": app.sonidos.siguiente()
+			"mus_anterior": app.sonidos.anterior()
+			"mus_abrir":
+				cerrar()
+				app.abrir_musica()
+				return
+		_construir()
+		return
 	if id.begins_with("permitir:"):
 		Infantil.alternar_permitido(id.get_slice(":", 1), sistema_id, juego.ruta)
 		_construir()
@@ -234,6 +267,46 @@ func _hacer(id: String) -> void:
 			v.sel_consola = maxi(v.consolas.find(sistema_id), 0)
 			v._cargar_consola()
 			app.abrir_modal(v)
+
+
+func _hacer_carpeta(id: String) -> void:
+	var j := InicioPaginas.juego_de(sistema_id, juego)
+	match id:
+		"carpeta":
+			_modo_carpetas = true
+			sel = 0
+			_construir()
+		"carpeta_volver":
+			_modo_carpetas = false
+			sel = 0
+			_construir()
+		"carpeta_nueva":
+			var tec: TecladoPantalla = app.escribir("Nombre de la carpeta", "")
+			tec.aceptado.connect(func(texto: String):
+				var nombre := texto.strip_edges()
+				if nombre == "":
+					return
+				if InicioPaginas.nueva_carpeta(nombre, [j]) != "":
+					app.mostrar_estado("Carpeta «%s» creada en Inicio con %s." % [nombre, juego.get("nombre", "")])
+				else:
+					app.mostrar_estado("No queda sitio en Inicio para otra carpeta.", true)
+				_refrescar_inicio()
+				cerrar())
+		_:
+			var cid := id.get_slice(":", 1)
+			InicioPaginas.anadir_a_carpeta(cid, j)
+			app.mostrar_estado("%s está en la carpeta." % str(juego.get("nombre", "")))
+			_refrescar_inicio()
+			cerrar()
+
+
+func _refrescar_inicio() -> void:
+	var si: Node = app.secciones[app.INICIO]
+	if si.has_method("refrescar"):
+		si.refrescar()
+	# La página de Inicio guarda sus tarjetas en memoria: que relea el archivo (si no, lo pisaría).
+	if "vista_pagina" in si and si.vista_pagina != null:
+		si.vista_pagina.mostrar(si.vista_pagina.indice)
 
 
 static func _renombrar(t: String, p_app: Node, p_seccion: Node, s: String, j: Dictionary) -> void:

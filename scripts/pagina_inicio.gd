@@ -21,6 +21,8 @@ var _arte: Dictionary = {}          # clave de imagen → [índice de tarjeta]
 var _celda := Vector2(200, 160)
 var _origen := Vector2.ZERO
 var _aviso: Label
+var _destino := -1                  # con una tarjeta cogida: la tarjeta sobre la que se soltaría
+var _arte_mosaico: Dictionary = {}  # clave de imagen → [[índice de tarjeta, hueco del mosaico]]
 
 
 func _init(p_app: Node) -> void:
@@ -65,6 +67,8 @@ func _construir() -> void:
 			n.queue_free()
 	_nodos.clear()
 	_arte.clear()
+	_arte_mosaico.clear()
+	_destino = -1
 	var ts := tarjetas()
 	_aviso.visible = ts.is_empty()
 	_aviso.text = "Esta página está vacía.\nAncla aquí juegos, consolas o apps: Start sobre cualquiera → «Anclar a Inicio»." if not editando \
@@ -79,6 +83,8 @@ func _construir() -> void:
 	for i in ts.size():
 		if str(ts[i].tipo) == "juego":
 			_pedir_arte(ts[i], i)   # con la tarjeta ya en su sitio (y medida)
+		elif str(ts[i].tipo) == "carpeta":
+			_pedir_arte_carpeta(ts[i], i)
 	_marcar()
 
 
@@ -127,6 +133,13 @@ func _tarjeta(t: Dictionary, i: int) -> Control:
 			color = Color("#c2448f")
 			titulo = "La Plaza"
 			icono = "galeria"
+		"carpeta":
+			color = Tema.SUPERFICIE
+			titulo = str(t.get("nombre", "Carpeta"))
+		"musica":
+			color = Color("#d9583b")
+			titulo = "Música"
+			icono = "app_musica"
 	p.add_theme_stylebox_override("panel", Tema.caja(color, 22, 8))
 	p.set_meta("i", i)
 	var capa := Control.new()   # aquí va el arte (ArteTarjeta)
@@ -135,7 +148,9 @@ func _tarjeta(t: Dictionary, i: int) -> Control:
 	p.add_child(capa)
 	if str(t.tipo) == "consola":
 		Emblemas.llenar(capa, str(t.sistema), _celda.y * float(t.h))
-	if icono != "":
+	if str(t.tipo) == "carpeta":
+		_cuerpo_carpeta(p, t, titulo)
+	elif icono != "":
 		var c := CenterContainer.new()
 		c.mouse_filter = MOUSE_FILTER_IGNORE
 		var v := VBoxContainer.new()
@@ -234,6 +249,106 @@ func _pedir_arte(t: Dictionary, i: int) -> void:
 		app.medios.pedir(sistema, juego, tipo)
 
 
+## Carpeta: con mosaico, tarjeta clara con las carátulas y el nombre debajo; con la carátula de un
+## juego o una imagen propia, el arte a sangre (en la capa) y el nombre encima, como un juego.
+func _cuerpo_carpeta(p: PanelContainer, t: Dictionary, titulo: String) -> void:
+	var js: Array = t.get("juegos", [])
+	var cuenta := PanelContainer.new()
+	cuenta.add_theme_stylebox_override("panel", Tema.pildora(Tema.ACENTO, 10, 3))
+	cuenta.size_flags_horizontal = SIZE_SHRINK_END
+	cuenta.size_flags_vertical = SIZE_SHRINK_CENTER
+	var nc := Tema.etiqueta(13, Color.WHITE, true)
+	nc.text = str(js.size())
+	cuenta.add_child(nc)
+	var m := MarginContainer.new()
+	m.mouse_filter = MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	v.mouse_filter = MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 8)
+	m.add_child(v)
+	var fila := HBoxContainer.new()
+	fila.mouse_filter = MOUSE_FILTER_IGNORE
+	var l := Tema.etiqueta(18 if int(t.w) * int(t.h) >= 4 else 14, Tema.TEXTO, true)
+	l.text = titulo
+	l.size_flags_horizontal = SIZE_EXPAND_FILL
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.clip_text = true
+	fila.add_child(l)
+	fila.add_child(cuenta)
+	if str(t.get("arte", "mosaico")) == "mosaico":
+		for lado in ["left", "right", "top", "bottom"]:
+			m.add_theme_constant_override("margin_" + lado, 12)
+		var mos := MosaicoCarpeta.new()
+		mos.set_anchors_preset(PRESET_TOP_LEFT)
+		mos.size_flags_vertical = SIZE_EXPAND_FILL
+		var colores: Array = []
+		for j in js.slice(0, 4):
+			colores.append(Tema.color_sistema(str(j.sistema)).darkened(0.15))
+		mos.poner_colores(colores)
+		v.add_child(mos)
+		v.add_child(fila)
+		p.set_meta("mosaico", mos)
+	else:
+		for lado in ["left", "right", "top", "bottom"]:
+			m.add_theme_constant_override("margin_" + lado, 14)
+		p.add_theme_stylebox_override("panel", Tema.caja(Tema.TEXTO, 22, 8))
+		var sombra := TextureRect.new()
+		var gr := Gradient.new()
+		gr.set_color(0, Color(0, 0, 0, 0))
+		gr.set_color(1, Color(0.03, 0.03, 0.08, 0.8))
+		var gt := GradientTexture2D.new()
+		gt.gradient = gr
+		gt.fill_from = Vector2(0.5, 0.45)
+		gt.fill_to = Vector2(0.5, 1.0)
+		sombra.texture = gt
+		sombra.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sombra.stretch_mode = TextureRect.STRETCH_SCALE
+		sombra.mouse_filter = MOUSE_FILTER_IGNORE
+		p.add_child(sombra)
+		v.alignment = BoxContainer.ALIGNMENT_END
+		l.add_theme_color_override("font_color", Color.WHITE)
+		l.add_theme_constant_override("outline_size", 4)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.4))
+		v.add_child(fila)
+	p.add_child(m)
+
+
+func _pedir_arte_carpeta(t: Dictionary, i: int) -> void:
+	var js: Array = t.get("juegos", [])
+	match str(t.get("arte", "mosaico")):
+		"juego":
+			var k := clampi(int(t.get("arte_juego", 0)), 0, maxi(js.size() - 1, 0))
+			if js.is_empty():
+				return
+			var j: Dictionary = js[k]
+			_pedir_arte({"sistema": j.sistema, "ruta": j.ruta, "nombre": j.get("nombre", ""), "w": t.w, "h": t.h}, i)
+		"imagen":
+			var ruta := str(t.get("arte_ruta", ""))
+			if FileAccess.file_exists(ruta):
+				_cargar_propio(ruta, i)
+		_:
+			var n := _nodo(i)
+			if n == null or not n.has_meta("mosaico"):
+				return
+			var mos: MosaicoCarpeta = n.get_meta("mosaico")
+			for k in mini(js.size(), 4):
+				var j: Dictionary = js[k]
+				var juego := _juego(j)
+				var puesto := false
+				for tipo in ["cover", "icon"]:
+					var clave := Medios.clave_de(str(j.sistema), juego, tipo)
+					if not _arte_mosaico.has(clave):
+						_arte_mosaico[clave] = []
+					_arte_mosaico[clave].append([i, k])
+					var tex: Texture2D = app.medios.textura(clave)
+					if tex and not puesto:
+						mos.poner(k, tex)
+						puesto = true
+				if not puesto:
+					app.medios.pedir(str(j.sistema), juego, "cover")
+					app.medios.pedir(str(j.sistema), juego, "icon")
+
+
 func _cargar_propio(ruta: String, i: int) -> void:
 	var res := {}
 	var tarea := WorkerThreadPool.add_task(func(): res["img"] = Image.load_from_file(ruta))
@@ -262,6 +377,12 @@ func _on_caratula(clave: String, tex: Texture2D) -> void:
 		var n := _nodo(i)
 		if n and not n.has_meta("arte"):
 			_poner_arte(i, tex)
+	for par in _arte_mosaico.get(clave, []):
+		var n := _nodo(par[0])
+		if n and n.has_meta("mosaico"):
+			var mos: MosaicoCarpeta = n.get_meta("mosaico")
+			if mos.texturas[par[1]] == null:
+				mos.poner(par[1], tex)
 
 
 func _nodo(i: int) -> Control:
@@ -325,8 +446,12 @@ func _marcar() -> void:
 		if cogida and activa:
 			s.border_color = Color("#f08a24")
 			s.shadow_color = Color("#f08a24", 0.4)
+		var destino := cogida and i == _destino
+		if destino:
+			s.border_color = Color("#2fa36b")
+			s.shadow_color = Color("#2fa36b", 0.45)
 		marco.add_theme_stylebox_override("panel", s)
-		marco.visible = activa
+		marco.visible = activa or destino
 		n.rotation_degrees = (0.6 if i % 2 == 0 else -0.6) if editando and not activa else 0.0
 		n.pivot_offset = n.size / 2
 		n.z_index = 2 if activa and cogida else 0
@@ -347,8 +472,18 @@ func mover(d: Vector2i) -> bool:
 		if InicioPaginas.cabe(pagina(), nx, ny, int(t.w), int(t.h), sel):
 			t.x = nx
 			t.y = ny
+			_destino = -1
 			_colocar()
 			_marcar()
+		elif str(t.tipo) in ["juego", "carpeta"]:
+			# No cabe: si en esa dirección hay un juego o una carpeta, se ofrece soltarlo encima.
+			var celda := Vector2i(nx + (int(t.w) - 1 if d.x > 0 else 0), ny + (int(t.h) - 1 if d.y > 0 else 0))
+			var otra := _tarjeta_en(celda, sel)
+			if otra >= 0 and str(ts[otra].tipo) in ["juego", "carpeta"] and not (str(t.tipo) == "carpeta" and str(ts[otra].tipo) == "juego"):
+				_destino = otra
+				_marcar()
+				app.mostrar_estado("A: meter «%s» en %s" % [str(t.get("nombre", "")),
+					"la carpeta «%s»" % str(ts[otra].get("nombre", "")) if str(ts[otra].tipo) == "carpeta" else "una carpeta nueva con «%s»" % str(ts[otra].get("nombre", ""))])
 		return true
 	var a: Dictionary = ts[sel]
 	var c := Vector2(int(a.x) + int(a.w) / 2.0, int(a.y) + int(a.h) / 2.0)
@@ -381,6 +516,9 @@ func entrada(event: InputEvent) -> bool:
 		if event.is_action_pressed("ui_accept"):
 			_abrir()
 			return true
+		if event.is_action_pressed("filtro") and sel < tarjetas().size() and str(tarjetas()[sel].tipo) == "carpeta":
+			_abrir()
+			return true
 		if event.is_action_pressed("filtro") and sel < tarjetas().size() and str(tarjetas()[sel].tipo) == "juego":
 			var t: Dictionary = tarjetas()[sel]
 			app.abrir_modal(MenuJuego.new(app, self, str(t.sistema), _juego(t)))
@@ -390,7 +528,9 @@ func entrada(event: InputEvent) -> bool:
 	if event.is_action_pressed("ui_cancel"):
 		if cogida:
 			cogida = false
+			_destino = -1
 			_guardar()
+			_marcar()
 		else:
 			editar(false)
 		return true
@@ -402,7 +542,11 @@ func entrada(event: InputEvent) -> bool:
 			cambiada.emit()
 		return true
 	if event.is_action_pressed("ui_accept"):
+		if cogida and _destino >= 0:
+			_juntar(sel, _destino)
+			return true
 		cogida = not cogida
+		_destino = -1
 		if not cogida:
 			_guardar()
 		_marcar()
@@ -417,6 +561,9 @@ func entrada(event: InputEvent) -> bool:
 		_guardar()
 		_construir()
 		return true
+	if event.is_action_pressed("filtro") and str(ts[sel].tipo) == "carpeta" and not cogida:
+		_abrir()
+		return true
 	if event.is_action_pressed("filtro") and str(ts[sel].tipo) == "juego":
 		var t: Dictionary = ts[sel]
 		var prop := (_celda.x * int(t.w) + HUECO * (int(t.w) - 1)) / maxf(1.0, _celda.y * int(t.h) + HUECO * (int(t.h) - 1))
@@ -428,6 +575,56 @@ func entrada(event: InputEvent) -> bool:
 		_llevar_a(indice + (-1 if event.is_action_pressed("sistema_anterior") else 1))
 		return true
 	return true   # en modo editar, nada más se escapa
+
+
+## Índice de la tarjeta que ocupa esa celda (sin contar `ignorar`) o -1.
+func _tarjeta_en(celda: Vector2i, ignorar: int) -> int:
+	var ts := tarjetas()
+	for i in ts.size():
+		if i == ignorar:
+			continue
+		var t: Dictionary = ts[i]
+		if celda.x >= int(t.x) and celda.x < int(t.x) + int(t.w) and celda.y >= int(t.y) and celda.y < int(t.y) + int(t.h):
+			return i
+	return -1
+
+
+## Suelta la tarjeta `a` sobre `b`: juego sobre juego hace una carpeta nueva en el sitio de `b`;
+## juego (o carpeta) sobre carpeta mete sus juegos en ella.
+func _juntar(a: int, b: int) -> void:
+	var ts := tarjetas()
+	var ta: Dictionary = ts[a]
+	var tb: Dictionary = ts[b]
+	var llevar: Array = ta.get("juegos", []) if str(ta.tipo) == "carpeta" \
+		else [{"sistema": str(ta.sistema), "ruta": str(ta.ruta), "nombre": str(ta.get("nombre", ""))}]
+	var carpeta: Dictionary
+	if str(tb.tipo) == "carpeta":
+		carpeta = tb
+	else:
+		carpeta = {"tipo": "carpeta", "id": "c%d" % Time.get_unix_time_from_system(), "nombre": "Carpeta nueva",
+			"arte": "mosaico", "juegos": [{"sistema": str(tb.sistema), "ruta": str(tb.ruta), "nombre": str(tb.get("nombre", ""))}],
+			"x": tb.x, "y": tb.y, "w": tb.w, "h": tb.h}
+		ts[b] = carpeta
+	if not carpeta.has("juegos"):
+		carpeta.juegos = []
+	for j in llevar:
+		if not InicioPaginas.en_carpeta(carpeta, str(j.sistema), str(j.ruta)):
+			carpeta.juegos.append(j)
+	ts.remove_at(a)
+	sel = b if b < a else b - 1
+	cogida = false
+	_destino = -1
+	_guardar()
+	_construir()
+	if str(carpeta.get("nombre", "")) == "Carpeta nueva":
+		var tec: TecladoPantalla = app.escribir("Nombre de la carpeta", "")
+		tec.aceptado.connect(func(texto: String):
+			if texto.strip_edges() != "":
+				carpeta.nombre = texto.strip_edges()
+				_guardar()
+				_construir())
+	else:
+		app.mostrar_estado("Dentro de «%s» (%d juegos)." % [str(carpeta.nombre), carpeta.juegos.size()])
 
 
 func editar(si: bool) -> void:
@@ -505,6 +702,10 @@ func _abrir() -> void:
 			app.ir_a(app.MEDIA)
 		"plaza":
 			app.abrir_modal(Plaza.new(app))
+		"carpeta":
+			app.abrir_modal(VentanaCarpeta.new(app, self, sel))
+		"musica":
+			app.abrir_musica()
 
 
 ## Para el fondo con la imagen del juego (como en la primera página).
@@ -521,6 +722,7 @@ func titulo() -> String:
 		match str(t.tipo):
 			"juego": return str(t.get("nombre", ""))
 			"consola": return str(Config.sistemas.get(str(t.sistema), {}).get("nombre", ""))
+			"carpeta": return str(t.get("nombre", "Carpeta"))
 	return str(pagina().get("nombre", "Inicio"))
 
 

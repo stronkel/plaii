@@ -9,8 +9,8 @@ static func titulo(ruta: String) -> String:
 	match ruta.get_extension().to_lower():
 		"mp3":
 			t = _id3(ruta)
-		"ogg":
-			t = _vorbis(ruta)
+		"ogg", "flac":
+			t = _vorbis(ruta)   # FLAC guarda las etiquetas igual que Ogg (comentarios Vorbis)
 	var nombre := str(t.get("titulo", "")).strip_edges()
 	if nombre == "":
 		nombre = _limpiar(ruta.get_file().get_basename())
