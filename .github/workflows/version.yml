@@ -1,10 +1,12 @@
-# YA NO SE USA SOLA: las versiones se compilan en stronkel/plaii-versiones (.github/workflows/compilar.yml),
-# que es público y no gasta minutos. Esta queda para lanzarla a mano si hiciera falta.
+# Con el repo público, GitHub no gasta minutos: se compila aquí. Si vuelve a ser privado, usar
+# stronkel/plaii-versiones (.github/workflows/compilar.yml, con el secreto PLAII_REPO_TOKEN).
 # Plaii: cada subida a main compila la extensión (Linux y Windows), exporta el juego, añade los núcleos
 # del buildbot de libretro y publica los zips en «Releases».
 name: Versión
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
