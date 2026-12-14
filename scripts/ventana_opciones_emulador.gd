@@ -20,6 +20,8 @@ var _pestanas: HBoxContainer
 var _items_pestanas: Array = []
 var _filas: VBoxContainer
 var _scroll: ScrollContainer
+var _scroll_consolas: ScrollContainer
+var _scroll_desc: ScrollContainer
 var _nucleo_txt: Label
 var _desc_titulo: Label
 var _desc: Label
@@ -47,6 +49,7 @@ func _init(p_app: Node) -> void:
 	margen.add_theme_constant_override("margin_right", 24)
 	margen.add_theme_constant_override("margin_top", 90)
 	margen.add_theme_constant_override("margin_bottom", 104)
+	margen.clip_contents = true
 	add_child(margen)
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 22)
@@ -63,6 +66,7 @@ func _init(p_app: Node) -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	tarjeta_c.add_child(sc)
+	_scroll_consolas = sc
 	_lista_consolas = VBoxContainer.new()
 	_lista_consolas.size_flags_horizontal = SIZE_EXPAND_FILL
 	_lista_consolas.add_theme_constant_override("separation", 2)
@@ -154,7 +158,13 @@ func _init(p_app: Node) -> void:
 	var std := Tema.caja(Tema.SUPERFICIE, 22, 10)
 	std.set_content_margin_all(18)
 	tarjeta_d.add_theme_stylebox_override("panel", std)
-	der.add_child(tarjeta_d)
+	_scroll_desc = ScrollContainer.new()
+	_scroll_desc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll_desc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll_desc.size_flags_vertical = SIZE_EXPAND_FILL
+	der.add_child(_scroll_desc)
+	tarjeta_d.size_flags_horizontal = SIZE_EXPAND_FILL
+	_scroll_desc.add_child(tarjeta_d)
 	var cd := VBoxContainer.new()
 	cd.add_theme_constant_override("separation", 8)
 	tarjeta_d.add_child(cd)
@@ -207,6 +217,7 @@ func _pintar() -> void:
 	var id := _sistema()
 	_nucleo_txt.text = Integrado.nombre_nucleo(id) if id != "" else ""
 	for c in _filas.get_children():
+		_filas.remove_child(c)
 		c.queue_free()
 	_filas_ops = OpcionesEmulador.de_pestana(_ops, OpcionesEmulador.PESTANAS[pestana], id) if id != "" else []
 	_vacio.visible = _filas_ops.is_empty()
@@ -286,15 +297,25 @@ func _pintar_desc() -> void:
 
 func _asegurar_visible() -> void:
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	_scroll_desc.scroll_vertical = 0
+	if not consolas.is_empty() and sel_consola < _items_consolas.size():
+		_ver(_scroll_consolas, _items_consolas[sel_consola])
 	if zona != "filas" or sel >= _filas.get_child_count():
 		_scroll.scroll_vertical = 0
 		return
-	var f: Control = _filas.get_child(sel)
+	_ver(_scroll, _filas.get_child(sel))
+
+
+# Desplaza `sc` lo justo para que `f` (hijo directo de su lista) se vea entero.
+func _ver(sc: ScrollContainer, f: Control) -> void:
 	var y := f.position.y
-	if y < _scroll.scroll_vertical:
-		_scroll.scroll_vertical = int(y)
-	elif y + f.size.y > _scroll.scroll_vertical + _scroll.size.y:
-		_scroll.scroll_vertical = int(y + f.size.y - _scroll.size.y)
+	var alto := sc.size.y
+	if y < sc.scroll_vertical:
+		sc.scroll_vertical = int(y)
+	elif y + f.size.y > sc.scroll_vertical + alto:
+		sc.scroll_vertical = int(ceil(y + f.size.y - alto))
 
 
 func _cambiar(paso: int) -> void:
