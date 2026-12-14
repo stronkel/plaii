@@ -5,6 +5,11 @@ compatibility_minimum = "4.7"
 
 [libraries]
 
-linux.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.linux.template_debug.x86_64.so"
-windows.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.windows.template_debug.x86_64.dll"
-android.arm64 = "res://addons/plaii_libretro/bin/libplaii_libretro.android.template_debug.arm64.so"
+; Las versiones publicadas llevan la extensión en modo final (template_release, -O3, sin
+; comprobaciones de depuración). La de depuración queda para el editor y las pruebas.
+linux.release.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.linux.template_release.x86_64.so"
+windows.release.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.windows.template_release.x86_64.dll"
+android.release.arm64 = "res://addons/plaii_libretro/bin/libplaii_libretro.android.template_release.arm64.so"
+linux.debug.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.linux.template_debug.x86_64.so"
+windows.debug.x86_64 = "res://addons/plaii_libretro/bin/libplaii_libretro.windows.template_debug.x86_64.dll"
+android.debug.arm64 = "res://addons/plaii_libretro/bin/libplaii_libretro.android.template_debug.arm64.so"

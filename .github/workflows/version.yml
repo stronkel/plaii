@@ -34,7 +34,7 @@ jobs:
         working-directory: addons/plaii_libretro/fuente
         run: |
           for p in linux "windows use_mingw=yes"; do
-            scons -j4 platform=$p target=template_debug api_version=4.7 build_profile=perfil.json
+            scons -j4 platform=$p target=template_release api_version=4.7 build_profile=perfil.json
           done
           ls -la bin
       - name: Compilar para Android (arm64)
@@ -42,7 +42,7 @@ jobs:
         working-directory: addons/plaii_libretro/fuente
         run: |
           NDK_VER="$(basename "$ANDROID_NDK_LATEST_HOME")"
-          scons -j4 platform=android arch=arm64 target=template_debug api_version=4.7 build_profile=perfil.json ndk_version="$NDK_VER"
+          scons -j4 platform=android arch=arm64 target=template_release api_version=4.7 build_profile=perfil.json ndk_version="$NDK_VER"
           ls -la bin
       - uses: actions/upload-artifact@v4
         with:
@@ -116,9 +116,12 @@ jobs:
             rm salida/windows/portable.txt
           }
           # Arte de consola público (marcos de Antonio): en todas las versiones, en su propia carpeta.
+          # Sin los .import que Godot crea junto a cada imagen (fuera del .pck no sirven de nada).
           for so in windows linux; do mkdir -p salida/$so/incluido && cp -r incluido/consolas_publico salida/$so/incluido/; done
+          find salida -name "*.import" -delete
           empaquetar $PWD/publico
           for so in windows linux; do mkdir -p salida/$so/incluido && cp -r incluido/consolas salida/$so/incluido/; done
+          find salida -name "*.import" -delete
           empaquetar $PWD
       - name: Publicar
         env:
