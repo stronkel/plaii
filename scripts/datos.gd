@@ -10,15 +10,24 @@ const MARCADOR := "portable.txt"
 static var _base := ""
 
 
+## Carpeta del programa (donde están «nucleos», «incluido», portable.txt…): la del ejecutable; en
+## Mac, la que contiene Plaii.app (dentro de la app no se puede añadir nada sin romper su firma).
+static func dir_programa() -> String:
+	var d := OS.get_executable_path().get_base_dir()
+	if OS.get_name() == "macOS" and d.ends_with(".app/Contents/MacOS"):
+		return d.get_base_dir().get_base_dir().get_base_dir()
+	return d
+
+
 static func portable() -> bool:
 	if OS.has_feature("editor") or OS.get_name() == "Android":
 		return false
-	return FileAccess.file_exists(OS.get_executable_path().get_base_dir().path_join(MARCADOR))
+	return FileAccess.file_exists(dir_programa().path_join(MARCADOR))
 
 
 static func base() -> String:
 	if _base == "":
-		var b := OS.get_executable_path().get_base_dir().path_join("datos") if portable() \
+		var b := dir_programa().path_join("datos") if portable() \
 			else ProjectSettings.globalize_path("user://")
 		b = b.simplify_path()
 		DirAccess.make_dir_recursive_absolute(b)

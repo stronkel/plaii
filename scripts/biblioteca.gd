@@ -82,7 +82,7 @@ static func buscar_bibliotecas() -> Array:
 	else:
 		var home := OS.get_environment("HOME")
 		bases.append(home)
-		for raiz in ["/run/media", "/media", "/mnt"]:
+		for raiz in ["/run/media", "/media", "/mnt", "/Volumes"]:
 			if DirAccess.dir_exists_absolute(raiz):
 				bases.append(raiz)
 				for d in DirAccess.get_directories_at(raiz):

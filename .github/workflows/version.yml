@@ -1,7 +1,7 @@
 # Con el repo público, GitHub no gasta minutos: se compila aquí. Si vuelve a ser privado, usar
 # stronkel/plaii-versiones (.github/workflows/compilar.yml, con el secreto PLAII_REPO_TOKEN).
-# Plaii: cada subida a main compila la extensión (Linux y Windows), exporta el juego, añade los núcleos
-# del buildbot de libretro y publica los zips en «Releases».
+# Plaii: cada subida a main compila la extensión (Linux, Windows, Android y Mac), exporta el juego,
+# añade los núcleos del buildbot de libretro y publica los zips en «Releases».
 name: Versión
 
 on:
@@ -138,6 +138,7 @@ jobs:
           printf '%s\n' "**¿Qué bajo?**" "" \
             "- **Windows:** \`Plaii-instalador-windows-$VERSION.exe\` (recomendado). Sin instalar: \`Plaii-portatil-win64-$VERSION.zip\` (descomprimir y abrir Plaii.exe; guarda todo en su carpeta)." \
             "- **Steam Deck / Linux:** \`Plaii-linux-steamdeck-$VERSION.zip\`." \
+            "- **Mac (Intel y Apple Silicon):** \`Plaii-macos-$VERSION.zip\` (sale unos minutos después). Descomprimir, mover la carpeta a Aplicaciones y la primera vez clic derecho en Plaii → Abrir." \
             "- \`Plaii-windows-$VERSION.zip\`: lo usa Plaii para actualizarse solo; no hace falta bajarlo." "" \
             "Novedades: $(git log -1 --pretty=%s)" > notas.md
           gh release create "v$VERSION" publico/* -R stronkel/plaii-versiones --title "Plaii $VERSION" --notes-file notas.md
@@ -201,3 +202,79 @@ jobs:
           VERSION="$(grep -oP 'version_publica="\K[^"]+' project.godot).${GITHUB_RUN_NUMBER}"
           mv salida/Plaii.apk "Plaii-android-$VERSION.apk"
           gh release upload "v$VERSION" "Plaii-android-$VERSION.apk"
+
+  # Mac: en un Mac de GitHub (la extensión necesita el SDK de Apple). Plaii.app universal (Intel y
+  # Apple Silicon) con firma ad hoc; los núcleos se descargan dentro de Plaii. Si algo falla aquí, las
+  # demás versiones salen igual.
+  mac:
+    needs: exportar
+    runs-on: macos-14
+    continue-on-error: true
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: godot-cpp
+        run: |
+          git init addons/plaii_libretro/godot-cpp
+          cd addons/plaii_libretro/godot-cpp
+          git remote add origin https://github.com/godotengine/godot-cpp
+          git fetch --depth 1 origin "$GODOT_CPP"
+          git checkout FETCH_HEAD
+          git submodule update --init --depth 1
+      - name: Compilar la extensión (universal)
+        working-directory: addons/plaii_libretro/fuente
+        run: |
+          python3 -m pip install --break-system-packages scons || pip3 install scons
+          scons -j3 platform=macos arch=universal target=template_release api_version=4.7 build_profile=perfil.json
+          ls -la bin
+          cp bin/libplaii_libretro.macos.template_release.universal.dylib ../bin/
+      - name: Godot y plantillas
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/${GODOT}-stable
+          curl -sSL -o godot.zip $base/Godot_v${GODOT}-stable_macos.universal.zip && ditto -x -k godot.zip .
+          curl -sSL -o plantillas.tpz $base/Godot_v${GODOT}-stable_export_templates.tpz
+          dest="$HOME/Library/Application Support/Godot/export_templates/${GODOT}.stable"
+          mkdir -p "$dest"
+          unzip -q plantillas.tpz "templates/macos.zip" "templates/version.txt" -d tmp && mv tmp/templates/* "$dest/"
+          echo "GODOT_BIN=$PWD/Godot.app/Contents/MacOS/Godot" >> $GITHUB_ENV
+      - name: Apps de nube de Plaii (secreto PLAII_NUBE_JSON, opcional)
+        env:
+          NUBE: ${{ secrets.PLAII_NUBE_JSON }}
+        run: |
+          if [ -n "$NUBE" ]; then printf '%s' "$NUBE" > config/nube.json; echo "nube.json incluido"; fi
+      - name: Exportar y empaquetar
+        run: |
+          VERSION="$(sed -n 's/^version_publica="\(.*\)"/\1/p' project.godot).${GITHUB_RUN_NUMBER}"
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          mkdir -p salida
+          "$GODOT_BIN" --headless --path . --import || true
+          "$GODOT_BIN" --headless --path . --export-release "macOS" salida/Plaii.zip
+          # Carpeta «Plaii»: Plaii.app y, junto a ella, lo que no puede ir dentro sin romper la firma.
+          mkdir -p paquete/Plaii
+          ditto -x -k salida/Plaii.zip paquete/Plaii
+          ls paquete/Plaii
+          codesign -dv paquete/Plaii/Plaii.app 2>&1 | head -3 || true
+          mkdir -p paquete/Plaii/incluido
+          cp -R incluido/consolas_publico paquete/Plaii/incluido/
+          find paquete -name "*.import" -delete
+          ABRIR="Abrir: mueve la carpeta Plaii a Aplicaciones y abre Plaii.app. La primera vez macOS avisa de que no puede verificarla: clic derecho en Plaii → Abrir → Abrir (o Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente»)."
+          sed -e "s|{VERSION}|$VERSION|" -e "s|{PLATAFORMA}|Mac (Intel y Apple Silicon)|" -e "s|{ABRIR}|$ABRIR|" -e "s|{NOVEDADES}|$(git log -1 --pretty=%s)|" \
+            herramientas/LEEME-plantilla.txt > paquete/Plaii/LEEME.txt
+          cp config/nube.example.json paquete/Plaii/
+          (cd paquete && ditto -c -k --sequesterRsrc Plaii ../publico.zip)
+          cp -R incluido/consolas paquete/Plaii/incluido/
+          find paquete -name "*.import" -delete
+          (cd paquete && ditto -c -k --sequesterRsrc Plaii ../privado.zip)
+          mv publico.zip "Plaii-macos-$VERSION.zip.publico"
+          mv privado.zip "Plaii-macos-$VERSION.zip"
+          ls -la *.zip*
+      - name: Subir a la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOKEN_ABIERTO: ${{ secrets.PLAII_VERSIONES_TOKEN }}
+        run: |
+          gh release upload "v$VERSION" "Plaii-macos-$VERSION.zip"
+          if [ -n "$TOKEN_ABIERTO" ]; then
+            mkdir -p abierto && cp "Plaii-macos-$VERSION.zip.publico" "abierto/Plaii-macos-$VERSION.zip"
+            GH_TOKEN="$TOKEN_ABIERTO" gh release upload "v$VERSION" "abierto/Plaii-macos-$VERSION.zip" -R stronkel/plaii-versiones
+          fi

@@ -1,186 +1,233 @@
 {
-  "_comentario": "Dónde buscar los emuladores externos si no se han configurado en Ajustes. ~ = carpeta personal; %VAR% = variable de entorno de Windows; {\"flatpak\": id} = aplicación flatpak (Steam Deck). dir_bios: carpeta de BIOS del emulador, adonde Plaii copia las de <biblioteca>/bios/<sistema>.",
-  "pcsx2": {
-    "nombre": "PCSX2",
-    "windows": [
-      "%ProgramFiles%/PCSX2/pcsx2-qt.exe",
-      "%LOCALAPPDATA%/Programs/PCSX2/pcsx2-qt.exe",
-      "C:/Emuladores/PCSX2/pcsx2-qt.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "net.pcsx2.PCSX2"
-      },
-      "~/Applications/pcsx2-Qt.AppImage",
-      "/usr/bin/pcsx2-qt"
-    ],
-    "dir_bios": {
-      "windows": "%USERPROFILE%/Documents/PCSX2/bios",
-      "linux": "~/.config/PCSX2/bios",
-      "flatpak": "~/.var/app/net.pcsx2.PCSX2/config/PCSX2/bios"
-    },
-    "bios_de": "ps2"
+ "_comentario": "Dónde buscar los emuladores externos si no se han configurado en Ajustes. ~ = carpeta personal; %VAR% = variable de entorno de Windows; {\"flatpak\": id} = aplicación flatpak (Steam Deck); «macos»: el ejecutable de dentro de la .app. dir_bios: carpeta de BIOS del emulador, adonde Plaii copia las de <biblioteca>/bios/<sistema>.",
+ "pcsx2": {
+  "nombre": "PCSX2",
+  "windows": [
+   "%ProgramFiles%/PCSX2/pcsx2-qt.exe",
+   "%LOCALAPPDATA%/Programs/PCSX2/pcsx2-qt.exe",
+   "C:/Emuladores/PCSX2/pcsx2-qt.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "net.pcsx2.PCSX2"
+   },
+   "~/Applications/pcsx2-Qt.AppImage",
+   "/usr/bin/pcsx2-qt"
+  ],
+  "dir_bios": {
+   "windows": "%USERPROFILE%/Documents/PCSX2/bios",
+   "linux": "~/.config/PCSX2/bios",
+   "flatpak": "~/.var/app/net.pcsx2.PCSX2/config/PCSX2/bios",
+   "macos": "~/Library/Application Support/PCSX2/bios"
   },
-  "dolphin": {
-    "nombre": "Dolphin",
-    "windows": [
-      "%ProgramFiles%/Dolphin/Dolphin.exe",
-      "%ProgramFiles%/Dolphin-x64/Dolphin.exe",
-      "C:/Emuladores/Dolphin-x64/Dolphin.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "org.DolphinEmu.dolphin-emu"
-      },
-      "/usr/bin/dolphin-emu"
-    ]
-  },
-  "ppsspp": {
-    "nombre": "PPSSPP",
-    "windows": [
-      "%ProgramFiles%/PPSSPP/PPSSPPWindows64.exe",
-      "C:/Emuladores/PPSSPP/PPSSPPWindows64.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "org.ppsspp.PPSSPP"
-      },
-      "/usr/bin/PPSSPPSDL"
-    ]
-  },
-  "melonds": {
-    "nombre": "melonDS",
-    "windows": [
-      "%ProgramFiles%/melonDS/melonDS.exe",
-      "C:/Emuladores/melonDS/melonDS.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "net.kuribo64.melonDS"
-      },
-      "/usr/bin/melonDS"
-    ]
-  },
-  "azahar": {
-    "nombre": "Azahar",
-    "windows": [
-      "%ProgramFiles%/Azahar/azahar.exe",
-      "%LOCALAPPDATA%/Azahar/azahar.exe",
-      "C:/Emuladores/Azahar/azahar.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "org.azahar_emu.Azahar"
-      },
-      "/usr/bin/azahar"
-    ]
-  },
-  "cemu": {
-    "nombre": "Cemu",
-    "windows": [
-      "%ProgramFiles%/Cemu/Cemu.exe",
-      "C:/Emuladores/Cemu/Cemu.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "info.cemu.Cemu"
-      },
-      "~/Applications/Cemu.AppImage",
-      "/usr/bin/cemu"
-    ]
-  },
-  "ryujinx": {
-    "nombre": "Ryujinx",
-    "windows": [
-      "%ProgramFiles%/Ryujinx/Ryujinx.exe",
-      "C:/Emuladores/Ryujinx/Ryujinx.exe",
-      "%LOCALAPPDATA%/Ryujinx/Ryujinx.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "io.github.ryubing.Ryujinx"
-      },
-      "~/Applications/Ryujinx.AppImage"
-    ]
-  },
-  "eden": {
-    "nombre": "Eden",
-    "windows": [
-      "%ProgramFiles%/Eden/eden.exe",
-      "C:/Emuladores/Eden/eden.exe"
-    ],
-    "linux": [
-      "~/Applications/Eden.AppImage",
-      "/usr/bin/eden"
-    ]
-  },
-  "rpcs3": {
-    "nombre": "RPCS3",
-    "windows": [
-      "%ProgramFiles%/RPCS3/rpcs3.exe",
-      "C:/Emuladores/RPCS3/rpcs3.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "net.rpcs3.RPCS3"
-      },
-      "~/Applications/rpcs3.AppImage"
-    ]
-  },
-  "duckstation": {
-    "nombre": "DuckStation",
-    "windows": [
-      "%LOCALAPPDATA%/Programs/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe",
-      "%ProgramFiles%/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe",
-      "C:/Emuladores/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "org.duckstation.DuckStation"
-      },
-      "~/Applications/DuckStation-x64.AppImage",
-      "/usr/bin/duckstation-qt"
-    ]
-  },
-  "shadps4": {
-    "nombre": "shadPS4",
-    "windows": [
-      "C:/Emuladores/shadPS4/shadPS4.exe",
-      "%LOCALAPPDATA%/shadPS4/shadPS4.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "net.shadps4.shadPS4"
-      },
-      "~/Applications/Shadps4-qt.AppImage",
-      "~/Applications/shadPS4.AppImage"
-    ]
-  },
-  "xemu": {
-    "nombre": "xemu",
-    "windows": [
-      "%ProgramFiles%/xemu/xemu.exe",
-      "C:/Emuladores/xemu/xemu.exe",
-      "%LOCALAPPDATA%/xemu/xemu.exe"
-    ],
-    "linux": [
-      {
-        "flatpak": "app.xemu.xemu"
-      },
-      "~/Applications/xemu.AppImage",
-      "/usr/bin/xemu"
-    ]
-  },
-  "xenia": {
-    "nombre": "Xenia Canary",
-    "windows": [
-      "C:/Emuladores/Xenia/xenia_canary.exe",
-      "C:/Emuladores/xenia_canary/xenia_canary.exe",
-      "%LOCALAPPDATA%/Xenia/xenia_canary.exe"
-    ],
-    "linux": [
-      "~/Applications/xenia_canary",
-      "~/Applications/xenia_canary.AppImage"
-    ]
-  }
+  "bios_de": "ps2",
+  "macos": [
+   "/Applications/PCSX2.app/Contents/MacOS/PCSX2",
+   "~/Applications/PCSX2.app/Contents/MacOS/PCSX2"
+  ]
+ },
+ "dolphin": {
+  "nombre": "Dolphin",
+  "windows": [
+   "%ProgramFiles%/Dolphin/Dolphin.exe",
+   "%ProgramFiles%/Dolphin-x64/Dolphin.exe",
+   "C:/Emuladores/Dolphin-x64/Dolphin.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "org.DolphinEmu.dolphin-emu"
+   },
+   "/usr/bin/dolphin-emu"
+  ],
+  "macos": [
+   "/Applications/Dolphin.app/Contents/MacOS/Dolphin",
+   "~/Applications/Dolphin.app/Contents/MacOS/Dolphin"
+  ]
+ },
+ "ppsspp": {
+  "nombre": "PPSSPP",
+  "windows": [
+   "%ProgramFiles%/PPSSPP/PPSSPPWindows64.exe",
+   "C:/Emuladores/PPSSPP/PPSSPPWindows64.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "org.ppsspp.PPSSPP"
+   },
+   "/usr/bin/PPSSPPSDL"
+  ],
+  "macos": [
+   "/Applications/PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL",
+   "~/Applications/PPSSPPSDL.app/Contents/MacOS/PPSSPPSDL",
+   "/Applications/PPSSPP.app/Contents/MacOS/PPSSPP",
+   "~/Applications/PPSSPP.app/Contents/MacOS/PPSSPP"
+  ]
+ },
+ "melonds": {
+  "nombre": "melonDS",
+  "windows": [
+   "%ProgramFiles%/melonDS/melonDS.exe",
+   "C:/Emuladores/melonDS/melonDS.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "net.kuribo64.melonDS"
+   },
+   "/usr/bin/melonDS"
+  ],
+  "macos": [
+   "/Applications/melonDS.app/Contents/MacOS/melonDS",
+   "~/Applications/melonDS.app/Contents/MacOS/melonDS"
+  ]
+ },
+ "azahar": {
+  "nombre": "Azahar",
+  "windows": [
+   "%ProgramFiles%/Azahar/azahar.exe",
+   "%LOCALAPPDATA%/Azahar/azahar.exe",
+   "C:/Emuladores/Azahar/azahar.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "org.azahar_emu.Azahar"
+   },
+   "/usr/bin/azahar"
+  ],
+  "macos": [
+   "/Applications/Azahar.app/Contents/MacOS/azahar",
+   "~/Applications/Azahar.app/Contents/MacOS/azahar"
+  ]
+ },
+ "cemu": {
+  "nombre": "Cemu",
+  "windows": [
+   "%ProgramFiles%/Cemu/Cemu.exe",
+   "C:/Emuladores/Cemu/Cemu.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "info.cemu.Cemu"
+   },
+   "~/Applications/Cemu.AppImage",
+   "/usr/bin/cemu"
+  ],
+  "macos": [
+   "/Applications/Cemu.app/Contents/MacOS/Cemu",
+   "~/Applications/Cemu.app/Contents/MacOS/Cemu"
+  ]
+ },
+ "ryujinx": {
+  "nombre": "Ryujinx",
+  "windows": [
+   "%ProgramFiles%/Ryujinx/Ryujinx.exe",
+   "C:/Emuladores/Ryujinx/Ryujinx.exe",
+   "%LOCALAPPDATA%/Ryujinx/Ryujinx.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "io.github.ryubing.Ryujinx"
+   },
+   "~/Applications/Ryujinx.AppImage"
+  ],
+  "macos": [
+   "/Applications/Ryujinx.app/Contents/MacOS/Ryujinx",
+   "~/Applications/Ryujinx.app/Contents/MacOS/Ryujinx"
+  ]
+ },
+ "eden": {
+  "nombre": "Eden",
+  "windows": [
+   "%ProgramFiles%/Eden/eden.exe",
+   "C:/Emuladores/Eden/eden.exe"
+  ],
+  "linux": [
+   "~/Applications/Eden.AppImage",
+   "/usr/bin/eden"
+  ]
+ },
+ "rpcs3": {
+  "nombre": "RPCS3",
+  "windows": [
+   "%ProgramFiles%/RPCS3/rpcs3.exe",
+   "C:/Emuladores/RPCS3/rpcs3.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "net.rpcs3.RPCS3"
+   },
+   "~/Applications/rpcs3.AppImage"
+  ],
+  "macos": [
+   "/Applications/RPCS3.app/Contents/MacOS/rpcs3",
+   "~/Applications/RPCS3.app/Contents/MacOS/rpcs3"
+  ]
+ },
+ "duckstation": {
+  "nombre": "DuckStation",
+  "windows": [
+   "%LOCALAPPDATA%/Programs/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe",
+   "%ProgramFiles%/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe",
+   "C:/Emuladores/DuckStation/duckstation-qt-x64-ReleaseLTCG.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "org.duckstation.DuckStation"
+   },
+   "~/Applications/DuckStation-x64.AppImage",
+   "/usr/bin/duckstation-qt"
+  ],
+  "macos": [
+   "/Applications/DuckStation.app/Contents/MacOS/DuckStation",
+   "~/Applications/DuckStation.app/Contents/MacOS/DuckStation"
+  ]
+ },
+ "shadps4": {
+  "nombre": "shadPS4",
+  "windows": [
+   "C:/Emuladores/shadPS4/shadPS4.exe",
+   "%LOCALAPPDATA%/shadPS4/shadPS4.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "net.shadps4.shadPS4"
+   },
+   "~/Applications/Shadps4-qt.AppImage",
+   "~/Applications/shadPS4.AppImage"
+  ],
+  "macos": [
+   "/Applications/shadps4.app/Contents/MacOS/shadps4",
+   "~/Applications/shadps4.app/Contents/MacOS/shadps4"
+  ]
+ },
+ "xemu": {
+  "nombre": "xemu",
+  "windows": [
+   "%ProgramFiles%/xemu/xemu.exe",
+   "C:/Emuladores/xemu/xemu.exe",
+   "%LOCALAPPDATA%/xemu/xemu.exe"
+  ],
+  "linux": [
+   {
+    "flatpak": "app.xemu.xemu"
+   },
+   "~/Applications/xemu.AppImage",
+   "/usr/bin/xemu"
+  ],
+  "macos": [
+   "/Applications/xemu.app/Contents/MacOS/xemu",
+   "~/Applications/xemu.app/Contents/MacOS/xemu"
+  ]
+ },
+ "xenia": {
+  "nombre": "Xenia Canary",
+  "windows": [
+   "C:/Emuladores/Xenia/xenia_canary.exe",
+   "C:/Emuladores/xenia_canary/xenia_canary.exe",
+   "%LOCALAPPDATA%/Xenia/xenia_canary.exe"
+  ],
+  "linux": [
+   "~/Applications/xenia_canary",
+   "~/Applications/xenia_canary.AppImage"
+  ]
+ }
 }

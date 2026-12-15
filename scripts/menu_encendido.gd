@@ -23,7 +23,7 @@ var _nota: Label
 
 static func puede(accion: String) -> bool:
 	if accion in ["suspender", "reiniciar", "apagar"]:
-		return OS.get_name() in ["Windows", "Linux"]
+		return OS.get_name() in ["Windows", "Linux", "macOS"]
 	return true
 
 
@@ -128,6 +128,12 @@ static func sistema(app: Node, accion: String) -> void:
 			"apagar": r = OS.create_process("shutdown", ["/s", "/t", "0"])
 			"reiniciar": r = OS.create_process("shutdown", ["/r", "/t", "0"])
 			"suspender": r = OS.create_process("rundll32.exe", ["powrprof.dll,SetSuspendState", "0,1,0"])
+	elif OS.get_name() == "macOS":
+		match accion:
+			"suspender": r = OS.create_process("/usr/bin/pmset", ["sleepnow"])
+			_:
+				var orden := "shut down" if accion == "apagar" else "restart"
+				r = OS.create_process("/usr/bin/osascript", ["-e", "tell application \"System Events\" to " + orden])
 	else:
 		r = OS.create_process("systemctl", [{"apagar": "poweroff", "reiniciar": "reboot", "suspender": "suspend"}[accion]])
 	if r <= 0:

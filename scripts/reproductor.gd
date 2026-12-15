@@ -19,6 +19,12 @@ static func encontrar() -> Dictionary:
 		if FileAccess.file_exists(scoop):
 			return {"id": "mpv", "ruta": scoop}
 		return {}
+	if OS.get_name() == "macOS":
+		for par in [["vlc", "/Applications/VLC.app/Contents/MacOS/VLC"], ["mpv", "/Applications/mpv.app/Contents/MacOS/mpv"],
+				["mpv", "/opt/homebrew/bin/mpv"], ["mpv", "/usr/local/bin/mpv"]]:
+			if FileAccess.file_exists(par[1]):
+				return {"id": par[0], "ruta": par[1]}
+		return {}
 	for par in [["mpv", "mpv"], ["vlc", "vlc"]]:
 		var salida := []
 		if OS.execute("which", [par[1]], salida) == 0 and str(salida[0]).strip_edges() != "":

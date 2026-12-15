@@ -21,7 +21,7 @@ var _servidor: TCPServer
 
 
 func _ready() -> void:
-	for ruta in [OS.get_executable_path().get_base_dir().path_join("nube.json"), Datos.u("nube.json"), "res://config/nube.json"]:
+	for ruta in [Datos.dir_programa().path_join("nube.json"), Datos.u("nube.json"), "res://config/nube.json"]:
 		if FileAccess.file_exists(ruta):
 			var d = JSON.parse_string(FileAccess.get_file_as_string(ruta))
 			if typeof(d) == TYPE_DICTIONARY:

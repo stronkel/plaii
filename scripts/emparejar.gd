@@ -138,7 +138,7 @@ func _empaquetar() -> PackedByteArray:
 			claves[k] = Config.clave(k)
 	if not claves.is_empty():
 		res["claves"] = claves
-	for ruta in [OS.get_executable_path().get_base_dir().path_join("nube.json"), Datos.u("nube.json")]:
+	for ruta in [Datos.dir_programa().path_join("nube.json"), Datos.u("nube.json")]:
 		if FileAccess.file_exists(ruta):
 			res["nube_claves"] = FileAccess.get_file_as_string(ruta)
 			break

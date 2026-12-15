@@ -25,7 +25,7 @@ static func carpetas_nucleos() -> Array[String]:
 	var propia := str(Config.obtener(["integrado", "dir_nucleos"], ""))
 	if propia != "":
 		res.append(propia)
-	res.append(OS.get_executable_path().get_base_dir().path_join("nucleos"))
+	res.append(Datos.dir_programa().path_join("nucleos"))
 	res.append(Datos.u("nucleos"))
 	return res
 

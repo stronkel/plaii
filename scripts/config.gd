@@ -27,7 +27,7 @@ func _ready() -> void:
 func _candidatas_dispositivo() -> Array[String]:
 	return [
 		Datos.u(NOMBRE_DISPOSITIVO),
-		OS.get_executable_path().get_base_dir().path_join(NOMBRE_DISPOSITIVO),
+		Datos.dir_programa().path_join(NOMBRE_DISPOSITIVO),
 		"res://config/" + NOMBRE_DISPOSITIVO,
 	]
 

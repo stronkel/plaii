@@ -79,7 +79,7 @@ func _comprobar_en(repositorio: String, con_token: bool) -> String:
 	nueva = {}
 	if v <= version_actual():
 		return "Tienes la última versión (%d)." % version_actual()
-	var buscar := "windows" if OS.get_name() == "Windows" else "linux"
+	var buscar: String = {"Windows": "windows", "macOS": "macos"}.get(OS.get_name(), "linux")
 	for a in d.get("assets", []):
 		var n := str(a.get("name", ""))
 		if n.ends_with(".zip") and buscar in n:
@@ -153,12 +153,20 @@ func instalar(app: Node, al_cerrar := false) -> void:
 	ProgresoDescargas.fase("plaii", "Preparando la instalación")
 	estado.emit("Preparando la instalación…")
 	var carpeta := zip.get_base_dir().path_join("v" + str(nueva.version))
-	var e := _descomprimir(zip, carpeta)
+	var e := _descomprimir_mac(zip, carpeta) if OS.get_name() == "macOS" else _descomprimir(zip, carpeta)
 	if e != "":
 		_fallo(e)
 		return
+	# Mac: si el zip trae la carpeta «Plaii» por encima de Plaii.app, se copia lo de dentro.
+	if OS.get_name() == "macOS" and not DirAccess.dir_exists_absolute(carpeta.path_join("Plaii.app")):
+		for d in DirAccess.get_directories_at(carpeta):
+			if DirAccess.dir_exists_absolute(carpeta.path_join(d).path_join("Plaii.app")):
+				carpeta = carpeta.path_join(d)
+				break
 	var programa := OS.get_executable_path()
-	var dir_programa := programa.get_base_dir()
+	var dir_programa := Datos.dir_programa()
+	if OS.get_name() == "macOS":
+		programa = dir_programa.path_join("Plaii.app")
 	if not _escribible(dir_programa):
 		_fallo("No se puede escribir en %s. Descomprime a mano: %s" % [dir_programa, carpeta])
 		return
@@ -191,6 +199,14 @@ func _notification(what: int) -> void:
 		var a := _al_cerrar
 		_al_cerrar = {}
 		_lanzar_guion(a.carpeta, a.destino, a.programa, false)
+
+
+## Mac: con ditto, que guarda los permisos de ejecución y la firma de Plaii.app (ZIPReader no).
+static func _descomprimir_mac(zip: String, carpeta: String) -> String:
+	DirAccess.make_dir_recursive_absolute(carpeta)
+	if OS.execute("/usr/bin/ditto", ["-x", "-k", zip, carpeta]) != 0:
+		return "No se pudo descomprimir la versión nueva."
+	return ""
 
 
 static func _descomprimir(zip: String, carpeta: String) -> String:
@@ -239,6 +255,15 @@ static func _lanzar_guion(origen: String, destino: String, programa: String, rea
 			+ "robocopy \"%s\" \"%s\" /E /NFL /NDL /NJH /NJS >nul\r\n" % [o, d] + ("start \"\" \"%s\"\r\n" % p if reabrir else ""))
 		f.close()
 		OS.create_process("cmd.exe", ["/c", bat.replace("/", "\\")])
+	elif OS.get_name() == "macOS":
+		# Se copia encima (Plaii.app, nucleos, incluido…) y se abre la app con «open».
+		var sh := origen.get_base_dir().path_join("instalar.sh")
+		var f := FileAccess.open(sh, FileAccess.WRITE)
+		f.store_string("#!/bin/sh\nwhile kill -0 %d 2>/dev/null; do sleep 1; done\n/bin/cp -Rf \"%s\"/. \"%s\"/\n" % [pid, origen, destino]
+			+ ("/usr/bin/open \"%s\"\n" % programa if reabrir else ""))
+		f.close()
+		OS.execute("/bin/chmod", ["+x", sh])
+		OS.create_process("/bin/sh", [sh])
 	else:
 		var sh := origen.get_base_dir().path_join("instalar.sh")
 		var f := FileAccess.open(sh, FileAccess.WRITE)

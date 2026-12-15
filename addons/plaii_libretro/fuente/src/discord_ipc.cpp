@@ -12,6 +12,9 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include <sys/time.h>
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0   // macOS: no existe; SIGPIPE ya se ignora al cargar la extensión
+#endif
 #endif
 
 DiscordIPC::~DiscordIPC() { cerrar(); }

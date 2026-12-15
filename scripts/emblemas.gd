@@ -101,7 +101,7 @@ static func incluida(tipo: String, id: String) -> Texture2D:
 				var tr := _cargar(remota)
 				if tr:
 					return tr
-		var junto: String = OS.get_executable_path().get_base_dir().path_join("incluido").path_join(paquete)
+		var junto: String = Datos.dir_programa().path_join("incluido").path_join(paquete)
 		if not OS.has_feature("editor") and DirAccess.dir_exists_absolute(junto):
 			for ext in ["png", "jpg"]:
 				var t := _cargar(junto.path_join("%s/%s.%s" % [tipo, id, ext]))
@@ -137,7 +137,7 @@ static func llevar_a_biblioteca() -> int:
 		for h in aj.get("huellas", []):
 			antiguas[str(h)] = true
 	var copiados := 0
-	var junto := OS.get_executable_path().get_base_dir().path_join("incluido/consolas")
+	var junto := Datos.dir_programa().path_join("incluido/consolas")
 	for tipo in ["sistemas", "marcos", "heroes"]:
 		var destino: String = temas.path_join(tipo)
 		var suelto: String = junto.path_join(tipo)
@@ -208,7 +208,7 @@ static func ruta_fondo(id: String) -> String:
 		if FileAccess.file_exists(r):
 			return r
 	for paquete in PAQUETES:
-		var junto: String = OS.get_executable_path().get_base_dir().path_join("incluido").path_join(paquete)
+		var junto: String = Datos.dir_programa().path_join("incluido").path_join(paquete)
 		for ext in ["png", "jpg"]:
 			var r2 := junto.path_join("heroes/%s.%s" % [id, ext])
 			if not OS.has_feature("editor") and FileAccess.file_exists(r2):

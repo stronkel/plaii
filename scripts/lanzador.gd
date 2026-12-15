@@ -31,6 +31,13 @@ static func _expandir(ruta: String) -> String:
 	return ruta
 
 
+## Clave de config/emuladores.json para este sistema: windows, macos o linux.
+static func plataforma() -> String:
+	if Config.es_windows:
+		return "windows"
+	return "macos" if OS.get_name() == "macOS" else "linux"
+
+
 static func _flatpak_instalado(app_id: String) -> bool:
 	for base in ["/var/lib/flatpak/app/", _expandir("~/.local/share/flatpak/app/")]:
 		if DirAccess.dir_exists_absolute(base + app_id):
@@ -41,7 +48,7 @@ static func _flatpak_instalado(app_id: String) -> bool:
 ## Busca el emulador en los sitios habituales: {ejecutable, args_previos, flatpak?, detectado: true}.
 static func detectar(id: String) -> Dictionary:
 	var def: Dictionary = conocidos().get(id, {})
-	for cand in def.get("windows" if Config.es_windows else "linux", []):
+	for cand in def.get(plataforma(), []):
 		if typeof(cand) == TYPE_DICTIONARY and cand.has("flatpak"):
 			if _flatpak_instalado(cand.flatpak):
 				for fp in ["/usr/bin/flatpak", "/bin/flatpak"]:
@@ -62,7 +69,7 @@ static func copiar_bios(id: String, emu: Dictionary) -> void:
 	var origen := str(Config.obtener(["rutas", "bios"], "")).path_join(def.bios_de)
 	if not DirAccess.dir_exists_absolute(origen) or DirAccess.get_files_at(origen).is_empty():
 		return
-	var clave := "flatpak" if emu.has("flatpak") else ("windows" if Config.es_windows else "linux")
+	var clave := "flatpak" if emu.has("flatpak") else plataforma()
 	var destino := _expandir(str(def.dir_bios.get(clave, "")))
 	if destino == "":
 		return

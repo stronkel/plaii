@@ -159,6 +159,12 @@ func _lugares() -> Array:
 		for i in DirAccess.get_drive_count():
 			var u := DirAccess.get_drive_name(i)
 			poner.call("Unidad %s" % u, u + "/", "disco")
+	elif OS.get_name() == "macOS":
+		# Mac: discos, USB y carpetas del NAS conectadas (Finder → Ir → Conectarse al servidor) en /Volumes.
+		for d in DirAccess.get_directories_at("/Volumes"):
+			if d != "Macintosh HD":
+				poner.call("Disco o red · %s" % d, "/Volumes".path_join(d), "disco")
+		poner.call("Raíz del sistema", "/", "ajustes")
 	else:
 		# microSD y USB (Steam Deck: /run/media/deck/<etiqueta> o /run/media/<etiqueta>), montajes del NAS.
 		for base in ["/run/media/" + OS.get_environment("USER"), "/run/media", "/media/" + OS.get_environment("USER"), "/mnt"]:

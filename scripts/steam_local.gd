@@ -29,7 +29,8 @@ static func _buscar_raiz() -> String:
 		candidatas.append("C:/Program Files (x86)/Steam")
 	else:
 		var home := OS.get_environment("HOME")
-		candidatas += [home + "/.steam/steam", home + "/.local/share/Steam", home + "/.var/app/com.valvesoftware.Steam/.local/share/Steam"]
+		candidatas += [home + "/.steam/steam", home + "/.local/share/Steam", home + "/.var/app/com.valvesoftware.Steam/.local/share/Steam",
+			home + "/Library/Application Support/Steam"]
 	for c in candidatas:
 		if DirAccess.dir_exists_absolute(c.path_join("steamapps")):
 			return c

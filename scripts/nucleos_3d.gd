@@ -85,7 +85,7 @@ static func carpetas_bios_pcsx2() -> Array:
 
 
 static func plataforma() -> String:
-	return {"Windows": "windows", "Linux": "linux", "Android": "android"}.get(OS.get_name(), "")
+	return {"Windows": "windows", "Linux": "linux", "Android": "android", "macOS": "macos"}.get(OS.get_name(), "")
 
 
 ## Núcleos descargables en esta plataforma.
@@ -94,12 +94,19 @@ static func lista() -> Dictionary:
 		var l := CLASICOS.duplicate()
 		l.merge(NUCLEOS)
 		return l
+	if plataforma() == "macos":
+		# En Mac no van dentro de la descarga: se bajan los clásicos aquí. Los 3D, de momento, con el
+		# emulador de Mac (la extensión aún no crea contextos OpenGL en macOS).
+		return CLASICOS.duplicate()
 	return NUCLEOS
 
 
 static func url_nucleo(nucleo: String) -> String:
 	if plataforma() == "android":
 		return "%s/nightly/android/latest/arm64-v8a/%s_libretro_android.so.zip" % [Config.url_servicio("buildbot", BUILDBOT), nucleo]
+	if plataforma() == "macos":
+		var arq := "arm64" if Engine.get_architecture_name() == "arm64" else "x86_64"
+		return "%s/nightly/apple/osx/%s/latest/%s_libretro.dylib.zip" % [Config.url_servicio("buildbot", BUILDBOT), arq, nucleo]
 	var ext := "dll" if OS.get_name() == "Windows" else "so"
 	return "%s/nightly/%s/x86_64/latest/%s_libretro.%s.zip" % [Config.url_servicio("buildbot", BUILDBOT), plataforma(), nucleo, ext]
 
