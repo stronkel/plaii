@@ -207,11 +207,16 @@ static func _recorrer(ruta: String, exts: PackedStringArray, juegos: Array, limp
 		if archivo.get_extension().to_lower() in exts:
 			if filtro.is_valid() and not filtro.call(ruta.path_join(archivo)):
 				continue
-			juegos.append({
+			var j := {
 				"nombre": _nombre_bonito(archivo.get_basename(), limpiador),
 				"archivo": archivo,
 				"ruta": ruta.path_join(archivo),
-			})
+			}
+			# Serie en el nombre (archivos preparados para OPL: «SLUS_209.46.Juego.iso»).
+			var serie := NombreJuego.serie(archivo.get_basename())
+			if serie != "":
+				j["serie"] = serie
+			juegos.append(j)
 	for sub in dir.get_directories():
 		_recorrer(ruta.path_join(sub), exts, juegos, limpiador, nivel + 1, filtro, profundidad)
 
@@ -223,5 +228,5 @@ static func limpiar_nombre(base: String) -> String:
 
 
 static func _nombre_bonito(base: String, limpiador: RegEx) -> String:
-	var limpio := limpiador.sub(base, "", true).replace("_", " ").strip_edges()
+	var limpio := limpiador.sub(NombreJuego.sin_serie(base), "", true).replace("_", " ").strip_edges()
 	return limpio if not limpio.is_empty() else base

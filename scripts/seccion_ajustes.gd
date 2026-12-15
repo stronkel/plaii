@@ -40,7 +40,7 @@ static func _grupo(def: Dictionary) -> String:
 	var ruta: Array = def.get("ruta", [])
 	var r0: String = ruta[0] if ruta.size() > 0 else ""
 	var r1: String = ruta[1] if ruta.size() > 1 else ""
-	if accion in ["crear_biblioteca", "buscar_biblioteca", "abrir_bandeja", "anadir_windows", "importar"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas", "no_instalados", "caratulas_libretro"]:
+	if accion in ["crear_biblioteca", "buscar_biblioteca", "abrir_bandeja", "anadir_windows", "importar"] or r0 == "region_preferida" or r1 in ["biblioteca", "roms", "media", "sagas", "no_instalados", "caratulas_libretro", "traducir_nombres"]:
 		return "biblioteca"
 	if accion in ["perfiles", "asistente", "nube"] or r0 in ["social", "discord"]:
 		return "perfil"
@@ -255,6 +255,8 @@ func _definiciones() -> Array:
 		{"tipo": "opciones", "etiqueta": "Región preferida de carátulas", "ruta": ["region_preferida"], "opciones": REGIONES},
 		{"tipo": "opciones", "etiqueta": "Carátulas sin clave (libretro-thumbnails)", "ruta": ["interfaz", "caratulas_libretro"],
 			"opciones": ["si", "no"], "nombres": {"si": "Sí: cajas y capturas sin cuenta ni clave", "no": "No: solo iiDB / SteamGridDB"}, "por_defecto": "si"},
+		{"tipo": "opciones", "etiqueta": "Juegos con el título en otro idioma", "ruta": ["interfaz", "traducir_nombres"],
+			"opciones": ["si", "no"], "nombres": {"si": "Buscar su nombre en inglés (Wikidata, sin clave)", "no": "No: solo el nombre del archivo"}, "por_defecto": "si"},
 		{"tipo": "opciones", "etiqueta": "Pantalla", "ruta": ["interfaz", "pantalla"], "opciones": ["completa", "ventana"],
 			"nombres": {"completa": "Pantalla completa", "ventana": "Ventana"}, "por_defecto": "completa"},
 		{"tipo": "opciones", "etiqueta": "Leyenda de botones", "ruta": ["interfaz", "pistas"], "opciones": ["minimas", "todas"],

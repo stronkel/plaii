@@ -51,53 +51,32 @@ static func nombres(sistema_id: String, juego: Dictionary) -> Array:
 	var archivo: String = str(juego.get("archivo", "")).get_basename()
 	if sistema_id in ["arcade", "neogeo"]:
 		r.append(str(juego.get("nombre", "")))
+	# El nombre exacto de la base de libretro (si ya se identificó) acierta a la primera.
+	for k in ["nombre_exacto", "nombre_en"]:
+		if str(juego.get(k, "")) != "":
+			r.append(str(juego[k]))
 	if archivo != "":
 		r.append(archivo)
+		var sin := NombreJuego.sin_serie(archivo)
+		if sin != archivo:
+			r.append(sin)
 	if str(juego.get("nombre", "")) not in r:
 		r.append(str(juego.get("nombre", "")))
-	return r.filter(func(x): return x != "")
+	var unicos: Array = []
+	for x in r:
+		if x != "" and x not in unicos:
+			unicos.append(x)
+	return unicos
 
 
-## Forma comparable: sin paréntesis ni corchetes, sin artículos movidos, solo letras y números.
+## Forma comparable (ver NombreJuego): sin tildes, región, corchetes, serie ni artículos.
 static func normalizar(n: String) -> String:
-	var s := n.to_lower()
-	var limpio := ""
-	var nivel := 0
-	for ch in s:
-		if ch in "([":
-			nivel += 1
-		elif ch in ")]":
-			nivel = maxi(nivel - 1, 0)
-		elif nivel == 0:
-			limpio += ch
-	limpio = limpio.replace(", the", "").replace("the ", "").replace(" - ", " ")
-	var res := ""
-	for ch in limpio:
-		if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9"):
-			res += ch
-	return res
+	return NombreJuego.clave(n)
 
 
-## Elige en la lista el que mejor encaja: mismo nombre normalizado y, entre ellos, la región
-## preferida (Europe, USA…), luego el más corto (sin «Beta», «Rev 1»…).
-static func mejor(lista: PackedStringArray, buscado: String, region: String) -> String:
-	var objetivo := normalizar(buscado)
-	if objetivo == "":
-		return ""
-	var iguales: Array = []
-	for n in lista:
-		if normalizar(n) == objetivo:
-			iguales.append(n)
-	if iguales.is_empty():
-		return ""
-	var pref := region if region != "" else "Europe"
-	iguales.sort_custom(func(a, b):
-		var pa := int(a.contains(pref)) * 2 + int(a.contains("USA") or a.contains("World"))
-		var pb := int(b.contains(pref)) * 2 + int(b.contains("USA") or b.contains("World"))
-		if pa != pb:
-			return pa > pb
-		return a.length() < b.length())
-	return iguales[0]
+## El de la lista que es el mismo juego (nombres parecidos, saga opcional, región preferida) o "".
+static func mejor(lista: PackedStringArray, buscado: String, region: String, id := "") -> String:
+	return NombreJuego.mejor(lista, buscado, region, id)
 
 
 static func archivo_lista(sistema_id: String, tipo: String) -> String:

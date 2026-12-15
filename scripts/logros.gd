@@ -285,13 +285,11 @@ func versiones_admitidas(consola: int, nombre: String) -> Array:
 		var f := FileAccess.open(cache, FileAccess.WRITE)
 		if f:
 			f.store_string(JSON.stringify(lista.map(func(g): return {"ID": g.get("ID"), "Title": g.get("Title")})))
-	var buscado := BaseLibretro.normalizar(nombre)
-	var gid := 0
+	var titulos := PackedStringArray()
 	for g in lista:
-		var t := BaseLibretro.normalizar(str(g.get("Title", "")))
-		if t == buscado or (buscado.length() > 6 and (t.begins_with(buscado) or buscado.begins_with(t))):
-			gid = int(g.get("ID", 0))
-			break
+		titulos.append(str(g.get("Title", "")))
+	var m := NombreJuego.mejor(titulos, nombre, "", "ra|%d|%d" % [int(consola), titulos.size()])
+	var gid := int(lista[titulos.find(m)].get("ID", 0)) if m != "" else 0
 	if gid == 0:
 		return []
 	var r = await _ra_web("API_GetGameHashes.php", {"i": gid})

@@ -35,6 +35,8 @@ var _sin_caratula: Dictionary = {}  # base o base#tipo -> true (ninguna fuente l
 var _avisos_dados: Dictionary = {}
 var _proximo_iidb_ms := 0
 var _info: Dictionary = {}          # base -> datos del juego (info.json), en memoria
+var _traducciones: Dictionary = {}  # nombre en otro idioma → nombre en inglés ("" = no se encontró)
+var _series: Dictionary = {}        # ruta → serie leída de la imagen ("" = no tiene)
 var _repo_mirado: Dictionary = {} # base -> true (ya se comparó con el repositorio de arte en esta sesión)
 var _listados: Dictionary = {}   # carpeta -> {t: ms, f: {archivo: true}} (no preguntar archivo a archivo al NAS)
 const VIDA_LISTADO_MS := 60000
@@ -53,6 +55,13 @@ func _ready() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO_SIN_CARATULA))
 		if typeof(d) == TYPE_DICTIONARY:
 			_sin_caratula = d
+	# Versión 72: el reconocimiento de nombres es más flexible (serie de OPL, saga, otro idioma): lo
+	# que antes no se encontró se vuelve a buscar una vez.
+	if int(Config.obtener(["medios", "busqueda_nombres"], 0)) < 72:
+		_sin_caratula.clear()
+		_guardar_sin_caratula()
+		Config.poner(["medios", "busqueda_nombres"], 72)
+		Config.guardar()
 
 
 ## Textura ya cargada en memoria, o null.
@@ -378,7 +387,7 @@ func _pedir_al_repo(sistema_id: String, juego: Dictionary, clave: String) -> boo
 		return false
 	_repo_mirado[base] = true
 	var items: Array = []
-	for it in ArteRemoto.de_juego(sistema_id, juego, str(Config.obtener(["region_preferida"], ""))):
+	for it in ArteRemoto.de_juego(sistema_id, con_nombres(sistema_id, juego), str(Config.obtener(["region_preferida"], ""))):
 		if DEL_REPO.has(it.tipo):
 			items.append(it)   # el sonido va aparte (sonido())
 	if items.is_empty():
@@ -432,7 +441,7 @@ func sonido(sistema_id: String, juego: Dictionary) -> String:
 		return _sonidos_mirados[base]
 	_sonidos_mirados[base] = ""
 	var it := {}
-	for x in ArteRemoto.de_juego(sistema_id, juego, str(Config.obtener(["region_preferida"], ""))):
+	for x in ArteRemoto.de_juego(sistema_id, con_nombres(sistema_id, juego), str(Config.obtener(["region_preferida"], ""))):
 		if x.tipo == "sonido":
 			it = x
 	var local := ""
@@ -503,6 +512,13 @@ func _descargar(t: Dictionary) -> void:
 	var pedidos: Array = t.claves.map(func(c): return c.get_slice("#", 1))
 	if Config.clave("iidb") != "":
 		var r := await _buscar_en_iidb(t.juego)
+		if r.estado == "no_encontrado":
+			# Nombre del archivo raro (serie de OPL, otro idioma…): otra vez con el de la base de libretro.
+			var otro := await _nombre_para_buscar(t.sistema_id, t.juego)
+			if otro != "" and NombreJuego.clave(otro) != NombreJuego.clave(str(t.juego.nombre)):
+				var j2: Dictionary = t.juego.duplicate()
+				j2.nombre = Biblioteca.limpiar_nombre(otro)
+				r = await _buscar_en_iidb(j2)
 		if r.estado == "limite":
 			# iiDB pide ir más despacio: se devuelve a la cola y se reintenta tras una pausa.
 			await get_tree().create_timer(PAUSA_LIMITE_S).timeout
@@ -530,6 +546,9 @@ func _descargar(t: Dictionary) -> void:
 			# Con el nombre exacto No-Intro/Redump las carátulas aciertan a la primera.
 			juego_lr = t.juego.duplicate()
 			juego_lr["archivo"] = str(e.get("name", "")) + ".x"
+		elif _traducciones.get(str(t.juego.get("nombre", "")), "") != "":
+			juego_lr = t.juego.duplicate()
+			juego_lr["nombre_en"] = _traducciones[str(t.juego.nombre)]
 	# Sin clave: libretro-thumbnails (cajas y capturas; también si iiDB no tenía el juego).
 	if _libretro_activo() and MiniaturasLibretro.tiene(t.sistema_id):
 		for tipo in ["cover", "hero"]:
@@ -709,7 +728,118 @@ func _en_base_libretro(sistema_id: String, juego: Dictionary) -> Dictionary:
 	if idx.is_empty():
 		return {}
 	var ident := await _calcular_identidad(str(juego.get("ruta", "")))
-	return BaseLibretro.buscar(idx, ident, str(juego.get("nombre", "")))
+	var serie := await _serie_de(sistema_id, juego)
+	await NombreJuego.preparar(BaseLibretro.nombres(idx), "rdb|" + sistema_id)
+	var e := BaseLibretro.buscar(idx, ident, str(juego.get("nombre", "")), serie, sistema_id)
+	if e.is_empty():
+		# Título en otro idioma («La Leyenda de Zelda…»): su nombre en inglés, de Wikidata.
+		var en := await nombre_en_ingles(str(juego.get("nombre", "")))
+		if en != "":
+			e = BaseLibretro.buscar(idx, {}, en, "", sistema_id)
+	return e
+
+
+## Nombre con el que buscar en otras fuentes: el exacto de la base de libretro o el traducido; "".
+func _nombre_para_buscar(sistema_id: String, juego: Dictionary) -> String:
+	if _libretro_activo() and BaseLibretro.tiene(sistema_id):
+		var e := await _en_base_libretro(sistema_id, juego)
+		if not e.is_empty():
+			return str(e.get("name", ""))
+	return await nombre_en_ingles(str(juego.get("nombre", "")))
+
+
+## El juego con los nombres ya sabidos (exacto de libretro, en inglés) para buscar su arte.
+func con_nombres(sistema_id: String, juego: Dictionary) -> Dictionary:
+	var d := info(sistema_id, juego)
+	var en := str(_traducciones.get(str(juego.get("nombre", "")), ""))
+	if str(d.get("nombre_exacto", "")) == "" and en == "":
+		return juego
+	var j := juego.duplicate()
+	if str(d.get("nombre_exacto", "")) != "":
+		j["nombre_exacto"] = str(d.nombre_exacto)
+	if en != "":
+		j["nombre_en"] = en
+	return j
+
+
+const SISTEMAS_CON_SERIE := ["psx", "ps1", "ps2", "psp"]
+
+
+## Serie del disco: la del nombre del archivo o, si no, la de dentro de la imagen (PS1/PS2/PSP).
+func _serie_de(sistema_id: String, juego: Dictionary) -> String:
+	var s := str(juego.get("serie", ""))
+	if s == "":
+		s = NombreJuego.serie(str(juego.get("archivo", "")).get_basename())
+	if s != "" or sistema_id not in SISTEMAS_CON_SERIE:
+		return s
+	var ruta := str(juego.get("ruta", ""))
+	if _series.has(ruta):
+		return _series[ruta]
+	var res := {}
+	var tarea := WorkerThreadPool.add_task(func(): res["s"] = NombreJuego.serie_de_imagen(ruta))
+	while not WorkerThreadPool.is_task_completed(tarea):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(tarea)
+	_series[ruta] = str(res.get("s", ""))
+	return _series[ruta]
+
+
+## Nombre en inglés de un juego escrito en otro idioma (Wikidata: etiquetas y alias en español,
+## francés e italiano de los elementos que son videojuegos). "" si no se sabe.
+## Se guarda lo encontrado (y lo no encontrado) para no volver a preguntar.
+func nombre_en_ingles(nombre: String) -> String:
+	nombre = nombre.strip_edges()
+	if nombre.length() < 4 or str(Config.obtener(["interfaz", "traducir_nombres"], "si")) == "no":
+		return ""
+	if _traducciones.is_empty():
+		var c := Datos.u("traducciones_nombres.json")
+		if FileAccess.file_exists(c):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(c))
+			if typeof(d) == TYPE_DICTIONARY:
+				_traducciones = d
+	if _traducciones.has(nombre):
+		return str(_traducciones[nombre])
+	var cab := PackedStringArray(["User-Agent: Plaii (https://github.com/stronkel/plaii; frontend de emulación)", "Accept: application/json"])
+	var ids: Array = []
+	for idioma in ["es", "fr", "it"]:
+		var wd := Config.url_servicio("wikidata", "https://www.wikidata.org")
+		var url := wd + "/w/api.php?action=wbsearchentities&format=json&type=item&limit=7&language=%s&uselang=%s&search=%s" % [idioma, idioma, nombre.uri_encode()]
+		var r := await _http(url, HTTPClient.METHOD_GET, cab, "")
+		if not r.ok:
+			return ""   # sin red: no se apunta nada, se probará otra vez
+		var d = JSON.parse_string(r.body.get_string_from_utf8())
+		if typeof(d) != TYPE_DICTIONARY:
+			continue
+		for it in d.get("search", []):
+			# Solo si lo que coincide es la etiqueta o un alias en ese idioma, y parecido de verdad.
+			var texto := str(it.get("match", {}).get("text", it.get("label", "")))
+			if NombreJuego.parecido(texto, nombre) >= 0.9 and str(it.get("id", "")) not in ids:
+				ids.append(str(it.id))
+		if not ids.is_empty():
+			break
+	var en := ""
+	if not ids.is_empty():
+		var url2 := Config.url_servicio("wikidata", "https://www.wikidata.org") + "/w/api.php?action=wbgetentities&format=json&props=labels|claims&languages=en&ids=" + "|".join(ids.slice(0, 7))
+		var r2 := await _http(url2, HTTPClient.METHOD_GET, cab, "")
+		var d2 = JSON.parse_string(r2.body.get_string_from_utf8()) if r2.ok else null
+		if typeof(d2) == TYPE_DICTIONARY:
+			for id in ids:
+				var ent: Dictionary = d2.get("entities", {}).get(id, {})
+				var es_juego := false
+				for c in ent.get("claims", {}).get("P31", []):
+					if str(c.get("mainsnak", {}).get("datavalue", {}).get("value", {}).get("id", "")) == "Q7889":
+						es_juego = true
+				var etiqueta := str(ent.get("labels", {}).get("en", {}).get("value", ""))
+				if es_juego and etiqueta != "":
+					en = etiqueta
+					break
+	_traducciones[nombre] = en if NombreJuego.clave(en) != NombreJuego.clave(nombre) else ""
+	DirAccess.make_dir_recursive_absolute(Datos.u(""))
+	var f := FileAccess.open(Datos.u("traducciones_nombres.json"), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(_traducciones))
+		f.close()
+	return str(_traducciones[nombre])
 
 
 ## URL de la imagen en libretro-thumbnails o "" (nombre exacto y, si no, el parecido de la lista).
@@ -728,8 +858,10 @@ func _buscar_en_libretro(sistema_id: String, juego: Dictionary, tipo: String) ->
 		lista = MiniaturasLibretro.leer_indice((d.body as PackedByteArray).get_string_from_utf8())
 		MiniaturasLibretro.guardar_lista(sistema_id, tipo, lista)
 	var region := str(Config.obtener(["region_preferida"], ""))
+	var id_lista := "thumb|%s|%s" % [sistema_id, tipo]
+	await NombreJuego.preparar(lista, id_lista)
 	for n in MiniaturasLibretro.nombres(sistema_id, juego):
-		var m := MiniaturasLibretro.mejor(lista, n, region)
+		var m := MiniaturasLibretro.mejor(lista, n, region, id_lista)
 		if m != "":
 			return MiniaturasLibretro.url(sistema_id, tipo, m)
 	return ""
@@ -914,6 +1046,8 @@ func reidentificar(sistema_id: String, juego: Dictionary) -> void:
 			DirAccess.remove_absolute(carpeta.path_join("info.json"))
 			_refrescar_listados()
 	var base := _base_de(sistema_id, juego)
+	_traducciones.erase(str(juego.get("nombre", "")))
+	_series.erase(str(juego.get("ruta", "")))
 	_sin_caratula.erase(base)
 	for tipo in ["icon", "cover", "hero"]:
 		var clave := clave_de(sistema_id, juego, tipo)

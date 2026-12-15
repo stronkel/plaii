@@ -101,7 +101,8 @@ static func huella(raiz: String, sistema_id: String, sistemas: Dictionary) -> St
 		return ""
 	var partes: PackedStringArray = []
 	_fechas(dir, partes, 0)
-	return str(partes.size()) + ":" + str(hash("|".join(partes)))
+	# «n72»: cambia cuando cambia cómo se leen los nombres (v72, serie de OPL), para releer una vez.
+	return "n72:" + str(partes.size()) + ":" + str(hash("|".join(partes)))
 
 
 static func _fechas(dir: String, partes: PackedStringArray, nivel: int) -> void:

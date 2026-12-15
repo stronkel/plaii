@@ -174,6 +174,17 @@ static func _de_juego_en(carpeta_sis: String, sistema_id: String, juego: Diction
 						break
 				if elegido != "":
 					break
+		if elegido == "":
+			# Nombre distinto (saga, guiones, serie de OPL…): el más parecido de la carpeta.
+			var archivos: Array = crudo.keys()
+			var nombres := PackedStringArray()
+			for a in archivos:
+				nombres.append(str(a).get_basename())
+			for n in candidatos:
+				var m := NombreJuego.mejor(nombres, str(n), region, "arte|%s|%s" % [carpeta_sis, c])
+				if m != "":
+					elegido = archivos[nombres.find(m)]
+					break
 		if elegido != "":
 			res.append({"tipo": CARPETAS_JUEGO[c], "rel": "juegos/%s/%s/%s" % [carpeta_sis, c, elegido],
 				"sha": crudo[elegido], "ext": elegido.get_extension().to_lower()})

@@ -58,8 +58,9 @@ static func indice(sistema_id: String, http: Callable) -> Dictionary:
 	return idx
 
 
-## Datos de un juego: {} si no está.
-static func buscar(idx: Dictionary, identidad: Dictionary, nombre: String) -> Dictionary:
+## Datos de un juego: {} si no está. Por hash; si no, por la serie (de disco o del nombre); si no,
+## por el nombre (exacto y, si no, parecido: ver NombreJuego).
+static func buscar(idx: Dictionary, identidad: Dictionary, nombre: String, serie := "", sistema_id := "") -> Dictionary:
 	if idx.is_empty():
 		return {}
 	var v := str(identidad.get("value", "")).to_lower()
@@ -67,10 +68,27 @@ static func buscar(idx: Dictionary, identidad: Dictionary, nombre: String) -> Di
 		var tabla: Dictionary = idx.get("md5" if identidad.get("kind") == "md5" else "crc", {})
 		if tabla.has(v):
 			return idx.entradas[int(tabla[v])]
-	var n := normalizar(nombre)
-	if idx.get("nombre", {}).has(n):
-		return idx.entradas[int(idx.nombre[n])]
-	return {}
+	if serie != "":
+		var e := por_serie(idx, serie)
+		if not e.is_empty():
+			return e
+	if nombre == "":
+		return {}
+	var lista := nombres(idx)
+	var m := NombreJuego.mejor(lista, nombre, str(Config.obtener(["region_preferida"], "")), "rdb|" + sistema_id)
+	if m == "":
+		return {}
+	return idx.entradas[lista.find(m)]
+
+
+## Nombres de todas las entradas (en el orden de `entradas`).
+static func nombres(idx: Dictionary) -> PackedStringArray:
+	if not idx.has("_nombres"):
+		var ns := PackedStringArray()
+		for e in idx.get("entradas", []):
+			ns.append(str(e.get("name", "")))
+		idx["_nombres"] = ns
+	return idx._nombres
 
 
 ## Juego por su número de serie de disco («SLES_503.30» → «SLES-50330»): {} si no está.
@@ -96,21 +114,9 @@ static func _limpiar_serie(s: String) -> String:
 	return r
 
 
-## «Legend of Zelda, The - The Minish Cap (Europe) (En,Fr)» y «The Legend of Zelda: The Minish Cap»
-## quedan igual: sin región, sin artículos movidos, sin signos.
+## Forma comparable de un nombre (ver NombreJuego).
 static func normalizar(n: String) -> String:
-	var s := n.to_lower()
-	var corte := s.find(" (")
-	if corte > 0:
-		s = s.substr(0, corte)
-	s = s.replace(", the - ", " - ").replace(", the", "")
-	if s.begins_with("the "):
-		s = s.substr(4)
-	var res := ""
-	for c in s:
-		if (c >= "a" and c <= "z") or (c >= "0" and c <= "9"):
-			res += c
-	return res
+	return NombreJuego.clave(n)
 
 
 ## Convierte el .rdb (cabecera «RARCHDB» + entradas MessagePack) en el índice.
