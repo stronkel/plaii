@@ -208,7 +208,7 @@ jobs:
   # demás versiones salen igual.
   mac:
     needs: exportar
-    runs-on: macos-14
+    runs-on: macos-latest
     continue-on-error: true
     timeout-minutes: 60
     steps:
